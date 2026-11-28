@@ -4,7 +4,10 @@
             <h1 class="tracking-tight font-semibold text-2xl">{{ $departure->trip->title }}</h1>
             <p class="text-ink/65 text-sm">{{ $departure->starts_at->format('M j') }} · trip chat</p>
         </div>
-        <a href="{{ route('trips.show', $departure->trip) }}" class="ml-auto text-sm text-ink/65">‹ Trip</a>
+        {{-- A taken-down trip's page is a 404, so there is no trip page to go back to. --}}
+        @unless($departure->trip->isTakenDown())
+            <a href="{{ route('trips.show', $departure->trip) }}" class="ml-auto text-sm text-ink/65">‹ Trip</a>
+        @endunless
     </div>
 
     @if($pinned)

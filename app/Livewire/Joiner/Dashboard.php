@@ -351,7 +351,8 @@ class Dashboard extends Component
         foreach ($reservations as $r) {
             $trip = $r->departure?->trip;
 
-            if (! $trip || $r->status !== 'confirmed' || $r->departure->status !== 'completed') {
+            // The review form is on the trip page, which is a 404 once moderation takes the trip down.
+            if (! $trip || $trip->isTakenDown() || $r->status !== 'confirmed' || $r->departure->status !== 'completed') {
                 continue;
             }
 

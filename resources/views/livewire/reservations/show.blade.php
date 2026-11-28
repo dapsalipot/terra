@@ -52,8 +52,10 @@
             joiner arriving here from their dashboard wants the dashboard, not the trip page they
             never visited. The label says "Back" rather than the trip title for the same reason:
             naming a destination the button may not go to is a lie the user only finds by clicking.
+
+            A taken-down trip's page is a 404, so the fallback is then the home page.
         --}}
-        <a href="{{ route('trips.show', $trip) }}" wire:navigate dusk="back"
+        <a href="{{ $trip->isTakenDown() ? route('home') : route('trips.show', $trip) }}" wire:navigate dusk="back"
            x-data
            x-on:click="if (window.history.length > 1) { $event.preventDefault(); window.history.back(); }"
            class="inline-flex items-center py-1.5 -my-1.5 text-sm text-ink/65 hover:text-ink">← Back</a>
