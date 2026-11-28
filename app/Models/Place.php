@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Provinces;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Sluggable\HasSlug;
@@ -21,5 +22,11 @@ class Place extends Model
     public function trips()
     {
         return $this->hasMany(Trip::class);
+    }
+
+    /** The province's name, or null for a place that has none: outside the Philippines, or not matched yet. */
+    public function provinceLabel(): ?string
+    {
+        return $this->province === null ? null : Provinces::label($this->province);
     }
 }

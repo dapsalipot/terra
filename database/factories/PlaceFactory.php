@@ -17,4 +17,9 @@ class PlaceFactory extends Factory
             'category' => 'hike',
         ];
     }
+
+    public function inProvince(string $key): static
+    {
+        return $this->state(['country' => 'Philippines', 'province' => $key]);
+    }
 }
