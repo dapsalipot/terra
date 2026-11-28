@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -773,4 +774,69 @@ it('always offers the not-travelling toggle', function () {
         ->assertSeeHtml('dusk="booker-traveling"')
         ->set('partySize', 3)
         ->assertSeeHtml('dusk="booker-traveling"');
+});
+
+/*
+ * Seats can go while a form is being filled in. The refusal used to lower the seat count and leave
+ * every card on the form, so the review sheet listed everyone at the lower price and only the
+ * first of them were booked.
+ */
+
+/** The join form filled in for Ada, who is booking, and Ben and Cara. */
+function threeTravellerForm(Trip $trip): Testable
+{
+    $form = Livewire::test(Register::class, ['trip' => $trip])
+        ->set('partySize', 3)
+        ->set('contact', [
+            'first_name' => 'Ada', 'middle_name' => '', 'last_name' => 'Reyes',
+            'email' => 'ada@example.com', 'phone' => '09171234567',
+        ])
+        ->set('createAccount', false);
+
+    foreach ([1 => 'Ben', 2 => 'Cara'] as $seat => $name) {
+        $form->set("participants.{$seat}.first_name", $name)
+            ->set("participants.{$seat}.last_name", 'Cruz')
+            ->set("participants.{$seat}.email", "seat{$seat}@example.com");
+    }
+
+    foreach (range(0, 2) as $seat) {
+        $form->set("participants.{$seat}.emergency_contact_name", 'Rosa Reyes')
+            ->set("participants.{$seat}.emergency_contact_phone", '09171112222');
+    }
+
+    return $form;
+}
+
+it('cuts the form down to the seats left after a full refusal, and says who came off', function () {
+    $form = threeTravellerForm($this->trip);
+    Reservation::factory()->create([
+        'trip_departure_id' => $this->departure->id, 'party_size' => 9, 'status' => 'confirmed',
+    ]);
+
+    $form->call('review')->call('submit')
+        ->assertNoRedirect()
+        ->assertSet('partySize', 1)
+        ->assertCount('participants', 1)
+        // Still on the sheet, so the shorter list and the new price are in front of whoever confirms.
+        ->assertSet('showReview', true)
+        ->assertSet('error', 'This departure now has only 1 seat left, so we took Ben Cruz and Cara Cruz off this booking. Nothing is booked yet. Check who is going, then confirm.');
+
+    // Confirming again books exactly who the sheet shows.
+    $form->call('submit')->assertRedirect();
+
+    expect(Reservation::where('contact_email', 'ada@example.com')->sole()->participants->map->fullName()->all())
+        ->toBe(['Ada Reyes']);
+});
+
+it('leaves the form as it was when no seat is left at all', function () {
+    $form = threeTravellerForm($this->trip);
+    Reservation::factory()->create([
+        'trip_departure_id' => $this->departure->id, 'party_size' => 10, 'status' => 'confirmed',
+    ]);
+
+    $form->call('review')->call('submit')
+        ->assertNoRedirect()
+        ->assertSet('partySize', 3)
+        ->assertCount('participants', 3)
+        ->assertSet('error', 'This departure is full.');
 });

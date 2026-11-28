@@ -223,18 +223,51 @@ it('keeps no ID photo when a later one cannot be saved', function () {
         ->and($disk->allFiles('ids'))->toBeEmpty();
 });
 
-it('saves a photo only for a traveller who gets a seat', function () {
+it('takes the photos off the form with the travellers a full refusal removes', function () {
     Storage::fake('local');
     $departure = idDeparture();
     $form = idJoinForm($departure->trip, seats: 3);
-    // Seats go while the form is open. The refusal lowers the seat count and leaves all three
-    // travellers on the form.
+    // Seats go while the form is open, leaving room for one.
     Reservation::factory()->for($departure, 'departure')->create(['party_size' => 9, 'status' => 'confirmed']);
 
-    $form->call('submit')->assertNoRedirect()->assertSet('partySize', 1);
+    $form->call('submit')->assertNoRedirect()->assertSet('partySize', 1)->assertCount('ids', 1);
     $form->call('submit')->assertRedirect();
 
     $kept = Reservation::where('contact_email', 'ada@example.com')->sole()->participants->pluck('id_image')->all();
 
     expect(Storage::disk('local')->allFiles('ids'))->toHaveCount(1)->toBe($kept);
+});
+
+it('does not hand a removed traveller\'s photo to whoever gets the seat next', function () {
+    Storage::fake('local');
+    $form = idJoinForm(idDeparture()->trip, seats: 2);
+
+    // Seat 2 goes and somebody else is given it. The photo that was there is not theirs.
+    $form->call('removeSeat')->call('addSeat')
+        ->set('participants.1.first_name', 'Dee')
+        ->set('participants.1.last_name', 'Santos')
+        ->set('participants.1.email', 'dee@example.com')
+        ->set('participants.1.emergency_contact_name', 'Rosa Reyes')
+        ->set('participants.1.emergency_contact_phone', '09171112222')
+        ->call('submit')
+        ->assertHasErrors(['ids.1' => 'required'])
+        ->assertNoRedirect();
+});
+
+/*
+ * The form keeps cards and seats in step, but the browser sets both, so a hand-made request can
+ * ask for one seat and send two travellers.
+ */
+it('saves a photo only for a traveller who gets a seat', function () {
+    Storage::fake('local');
+    $form = idJoinForm(idDeparture()->trip);
+    $travellers = $form->get('participants');
+
+    $form->set('participants', [$travellers[0], array_merge($travellers[0], ['first_name' => 'Dee'])])
+        ->set('ids.1', UploadedFile::fake()->image('another.jpg'))
+        ->call('submit')
+        ->assertRedirect();
+
+    expect(Storage::disk('local')->allFiles('ids'))->toHaveCount(1)
+        ->toBe(Reservation::sole()->participants->pluck('id_image')->all());
 });

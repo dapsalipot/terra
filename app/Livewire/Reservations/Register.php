@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\RegistrationService;
 use App\Services\WaitlistService;
 use App\Support\PageMeta;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
@@ -287,10 +288,47 @@ class Register extends Component
             $this->participants[] = self::BLANK_PARTICIPANT;
         }
 
-        // Trim from the end so filled earlier seats survive.
-        $this->participants = array_slice($this->participants, 0, $this->partySize);
-
+        $this->trimToPartySize();
         $this->saveDraft();
+    }
+
+    /**
+     * One card, and at most one photo, per seat. A seat that goes takes its photo with it: left
+     * behind, the photo would be attached to whoever was given that seat next.
+     */
+    private function trimToPartySize(): void
+    {
+        // From the end, so filled earlier seats survive.
+        $this->participants = array_slice($this->participants, 0, $this->partySize);
+        $this->ids = array_intersect_key($this->ids, $this->participants);
+    }
+
+    /**
+     * After a "full" refusal, cut the form down to the seats left and say who came off.
+     *
+     * Cards and seat count have to move together: with more cards than seats, the review sheet
+     * listed everyone at the lower price and only the first of them were booked. With no seat left
+     * there is nothing to cut to, so the form stays as it was typed.
+     */
+    private function cutToSeatsLeft(): void
+    {
+        $left = $this->departure->fresh()->spotsLeft();
+
+        if ($left < 1 || $left >= count($this->participants)) {
+            return;
+        }
+
+        $removed = array_map(
+            fn (array $p) => trim(($p['first_name'] ?? '').' '.($p['last_name'] ?? '')),
+            array_slice($this->participants, $left),
+        );
+
+        $this->partySize = $left;
+        $this->trimToPartySize();
+        $this->saveDraft();
+
+        $this->error = 'This departure now has only '.$left.' '.Str::plural('seat', $left).' left, so we took '
+            .Arr::join($removed, ', ', ' and ').' off this booking. Nothing is booked yet. Check who is going, then confirm.';
     }
 
     public function updatedContact(): void
@@ -582,7 +620,7 @@ class Register extends Component
             // No seats were held, so this is not one of the visitor's bookings.
             $this->releaseBooking();
             $this->error = $e->getMessage();
-            $this->partySize = max(1, (int) $this->departure->fresh()->spotsLeft());
+            $this->cutToSeatsLeft();
 
             return null;
         } finally {
