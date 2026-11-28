@@ -75,7 +75,7 @@ it('leaves old posts and recaps out of Discover', function () {
 - [ ] **Step 2: Run to confirm failure.** `./vendor/bin/pest tests/Feature/DiscoverComposerTest.php`
 - [ ] **Step 3: Implement the migration, the properties and `publishPost()` changes** (validate `postTripId` as a trip of this host that is published with an open future departure; ignore the switch without a trip or a photo). In the composer view add, below the textarea, a "Tag a trip" select (placeholder "No trip", options "{title} · {next date}") and a "Show in Discover" switch that appears when a trip is chosen and a photo is attached, on by default; reset both fields after posting. Existing composer behaviour is unchanged when neither is used.
 - [ ] **Step 4: Run the file plus `tests/Feature/HostPageTest.php tests/Feature/HostProfilePageTest.php tests/Feature/ListingVisibilityTest.php`.** All pass.
-- [ ] **Step 5: Commit.** `git add -A && git commit -m "feat: let a host tag a trip and show a photo post in discover"`
+- [ ] **Step 5: Commit.** `git add -- <your files> && git commit -m "feat: let a host tag a trip and show a photo post in discover" -- <your files>`. Name only this task's files, because other sessions share the checkout.
 
 ---
 
@@ -126,7 +126,7 @@ it('caps the candidate set and runs a fixed number of queries', function () {
 - [ ] **Step 2: Run to confirm failure.** `./vendor/bin/pest tests/Feature/DiscoverFeedTest.php`
 - [ ] **Step 3: Implement `next()`.** Select qualifying posts newest first (`whereHas('images')`, `whereHas('trip', fn ($t) => $t->listedFor($viewer)->whereHas('openDepartures'))`, limit 200) with the eager loads above; drop `$seen`; for a signed-in viewer mark each post familiar when every Philippine itinerary place's province is in `VisitedProvinces::for($viewer)` or its place id is one the viewer has already booked (a finished confirmed booking), unfamiliar first; then interleave hosts greedily (take the first remaining post whose host differs from the previous one, else the first); return the first `$size`.
 - [ ] **Step 4: Run the file.** All pass.
-- [ ] **Step 5: Commit.** `git add -A && git commit -m "feat: select and order the discover feed"`
+- [ ] **Step 5: Commit.** `git add -- <your files> && git commit -m "feat: select and order the discover feed" -- <your files>`. Name only this task's files, because other sessions share the checkout.
 
 ---
 
@@ -174,7 +174,7 @@ it('reserves the route name and hides the footer', function () {
 - [ ] **Step 2: Run to confirm failure.** `./vendor/bin/pest tests/Feature/DiscoverPageTest.php`
 - [ ] **Step 3: Implement.** `render()` loads the shown posts by id (in `$shown` order) with the eager loads and passes them to the view. View: a `snap-y snap-mandatory overflow-y-scroll` column whose cards are the height of the visible screen above the tab bar and below the nav; the first card's image `loading="eager"`, the rest `lazy`; each card as the spec describes (photo, gradient, avatar and name, clamped caption, trip line with title, place and province, next date and price, a primary Book button, dots for several photos); `x-intersect="$wire.loadMore()"` on the third-from-last card while `$hasMore`; on desktop a centred phone-width strip on a dark ground with arrow keys stepping between cards; reduced-motion turns off smooth scrolling. Add the route above the catch-all handle route, reserve the handle, add the `footer` flag to the site layout, and a "Discover" link to the desktop nav.
 - [ ] **Step 4: Run the file.** All pass. Build assets and look at `/discover` at desktop and 320px with seeded posts once.
-- [ ] **Step 5: Commit.** `git add -A && git commit -m "feat: add discover, a vertical feed of host photos"`
+- [ ] **Step 5: Commit.** `git add -- <your files> && git commit -m "feat: add discover, a vertical feed of host photos" -- <your files>`. Name only this task's files, because other sessions share the checkout.
 
 ---
 
@@ -191,7 +191,7 @@ it('reserves the route name and hides the footer', function () {
 - [ ] **Step 2: Run to confirm failure.** `./vendor/bin/pest tests/Feature/TabBarTest.php`
 - [ ] **Step 3: Implement the tab and the icon.**
 - [ ] **Step 4: Run `tests/Feature/TabBarTest.php tests/Feature/BrandTest.php tests/Feature/HomePageTest.php`.** All pass.
-- [ ] **Step 5: Commit.** `git add -A && git commit -m "feat: put discover in the phone tab bar"`
+- [ ] **Step 5: Commit.** `git add -- <your files> && git commit -m "feat: put discover in the phone tab bar" -- <your files>`. Name only this task's files, because other sessions share the checkout.
 
 ---
 
@@ -205,4 +205,4 @@ it('reserves the route name and hides the footer', function () {
 - [ ] **Step 2: Write the Dusk test** `DiscoverFlowTest::test_a_traveler_scrolls_and_books`: open `/discover` on a phone-sized window, scroll the column until a second batch loads (the card count grows), tap Book on a card and land on that trip's join page; repeat the first check at 320px.
 - [ ] **Step 3: Add `/discover` to the contrast audit** (guest and joiner passes) so the card text over photos is audited.
 - [ ] **Step 4: Final run.** Pest: `DiscoverComposerTest DiscoverFeedTest DiscoverPageTest TabBarTest FakeDataSeederTest HostPageTest HomePageTest`. Dusk, one run as in `docs/DUSK.md`: `--filter 'DiscoverFlowTest|ContrastAuditTest|MobileNavTest|AdminConsoleFlowTest'`. Afterwards look at `/discover` on terra.test at desktop and 320px.
-- [ ] **Step 5: Commit and push.** `git add -A && git commit -m "chore: cover discover end to end" && git push origin master`
+- [ ] **Step 5: Commit and push.** `git add -- <your files> && git commit -m "chore: cover discover end to end" -- <your files>`, then check that `git log origin/master..HEAD` holds only commits you expect and run `git push origin master`. Name only this task's files, because other sessions share the checkout.

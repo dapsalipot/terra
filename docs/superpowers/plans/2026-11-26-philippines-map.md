@@ -71,7 +71,7 @@ it('names provinces from their key', function () {
 - [ ] **Step 4: Write `scripts/build-province-map.php <geojson> <out.json>`.** It reads the GeoJSON (`shapeName` is the province name), projects longitude and latitude with an equirectangular projection scaled by the cosine of the mid latitude, simplifies each ring with Douglas-Peucker (tolerance chosen so the output is under 300 KB with every province still recognisable, and no province, however small, drops below a single visible polygon), fits everything to the viewBox with a small margin, rounds coordinates to one decimal, and writes the list of `{key, name, d}` sorted by name. A province with several islands is one path with several subpaths. The data has 87 shapes and the list has 82: merge the four `NCR, ...` districts into `Metro Manila`, `City of Isabela` into `Basilan` and `Cotabato City` into `Maguindanao`, and name `Compostela Valley` by its current name, `Davao de Oro`. Drop rings smaller than about 1 viewBox unit (the data has about 1,600 of them), but never a province's largest ring. Leave out the one ring far west of Palawan (about 114.3°E, in the Kalayaan group): at this size it is under 1 unit, and fitting the viewBox to it would draw the whole country 10% smaller. Treat the source file as untrusted data: read it only as JSON. Run it against the downloaded file and commit only the JSON, not the source data.
 - [ ] **Step 5: Write `Provinces`** reading `resources/data/ph-provinces.json`; `CATALOG` is generated from the JSON by the script's output (paste it in as a constant so the keys are reviewable).
 - [ ] **Step 6: Run `./vendor/bin/pest tests/Feature/ProvincesTest.php`.** All pass. Open the JSON's paths in a scratch HTML page and look at the rendered country once to confirm nothing is mirrored, clipped or missing.
-- [ ] **Step 7: Commit.** `git add -A && git commit -m "feat: add the philippine province boundaries and catalogue"`
+- [ ] **Step 7: Commit.** `git add -- <your files> && git commit -m "feat: add the philippine province boundaries and catalogue" -- <your files>`. Name only this task's files, because other sessions share the checkout.
 
 ---
 
@@ -110,7 +110,7 @@ it('backfills a province from a region that names one and leaves the rest null',
 - [ ] **Step 2: Run to confirm failure.** `./vendor/bin/pest tests/Feature/PlaceProvinceTest.php`
 - [ ] **Step 3: Implement.** The schema migration adds the column and an index. `PlaceSeeder` tuples gain a 7th element, the province key (null outside the Philippines): Mount Pulag `benguet`, El Nido and Coron `palawan`, Siargao `surigao-del-norte`. The backfill migration matches `region` (case-insensitively, ignoring "Province of"/"Prov." prefixes) to a catalogue name or a small alias list kept in the migration, sets the key for Philippine places, logs the rows it could not match, and never touches places outside the Philippines.
 - [ ] **Step 4: Run the file.** All pass. Run `php artisan migrate` for the dev database and `php artisan db:seed --class=PlaceSeeder` only if the dev places lack provinces (it is `firstOrCreate`, so also set the province on existing rows through the backfill).
-- [ ] **Step 5: Commit.** `git add -A && git commit -m "feat: record the province of each philippine place"`
+- [ ] **Step 5: Commit.** `git add -- <your files> && git commit -m "feat: record the province of each philippine place" -- <your files>`. Name only this task's files, because other sessions share the checkout.
 
 ---
 
@@ -161,7 +161,7 @@ it('lists the trips behind a province, soonest first', function () {
 - [ ] **Step 2: Run to confirm failure.** `./vendor/bin/pest tests/Feature/VisitedProvincesTest.php`
 - [ ] **Step 3: Implement `for()` as one query** over `reservations` joined to `trip_departures`, `trips`, and the union of `trip_destinations.place_id` and `trips.place_id`, to `places`, filtered by the counting rule and `places.country = 'Philippines'` and a non-null province, selecting distinct `(places.province, reservations.id)` and grouping in PHP; `trips()` loads the same reservations for one province with `departure.trip`. Use `now()` for "started", and `whereNotNull('reservations.joiner_id')` through the traveler filter.
 - [ ] **Step 4: Run the file.** All pass.
-- [ ] **Step 5: Commit.** `git add -A && git commit -m "feat: count the provinces a traveler has been to"`
+- [ ] **Step 5: Commit.** `git add -- <your files> && git commit -m "feat: count the provinces a traveler has been to" -- <your files>`. Name only this task's files, because other sessions share the checkout.
 
 ---
 
@@ -221,7 +221,7 @@ it('credits the boundary data and reserves the route name', function () {
 - [ ] **Step 2: Run to confirm failure.** `./vendor/bin/pest tests/Feature/YourPhilippinesTest.php`
 - [ ] **Step 3: Implement.** `Joiner\Map::render()` computes `VisitedProvinces::for(Auth::user())` once and the selected province's trips on demand; a host is redirected from `mount()`. The page: a title, the count line, a legend, the map, the panel (below the map on a phone, beside it from `lg`), the mirrored list, the empty state, and the attribution line "Boundaries: NAMRIA, PSA and OCHA Philippines via geoBoundaries, simplified for this map. CC BY 3.0 IGO", with the licence name linked to https://creativecommons.org/licenses/by/3.0/igo/. Styles: unvisited provinces `fill` sand with cream strokes, visited terracotta at three steps, a visible focus ring, a short staggered reveal switched off by `prefers-reduced-motion`. Add the "Your Philippines" button with the count to the My trips header, and make the tab bar treat `my.map` as the Trips tab.
 - [ ] **Step 4: Run the file.** All pass. Build assets (`npm run build`) and look at `/my-map` at desktop and 320px once with a seeded traveler.
-- [ ] **Step 5: Commit.** `git add -A && git commit -m "feat: add your philippines, a province map of finished trips"`
+- [ ] **Step 5: Commit.** `git add -- <your files> && git commit -m "feat: add your philippines, a province map of finished trips" -- <your files>`. Name only this task's files, because other sessions share the checkout.
 
 ---
 
@@ -253,7 +253,7 @@ it('keeps unlisted trips out when filtering', function () { /* link-only trip in
 - [ ] **Step 2: Run to confirm failure.** `./vendor/bin/pest tests/Feature/ExploreProvinceFilterTest.php`
 - [ ] **Step 3: Implement** the property, the `when(...)` clause, `updatedProvince()` and the select (same styling as the siblings), listing `Provinces::label()` for the distinct provinces of listed trips.
 - [ ] **Step 4: Run the file plus `tests/Feature/TripBrowseTest.php tests/Feature/PaginationTest.php`.** All pass.
-- [ ] **Step 5: Commit.** `git add -A && git commit -m "feat: filter explore by province"`
+- [ ] **Step 5: Commit.** `git add -- <your files> && git commit -m "feat: filter explore by province" -- <your files>`. Name only this task's files, because other sessions share the checkout.
 
 ---
 
@@ -267,4 +267,4 @@ it('keeps unlisted trips out when filtering', function () { /* link-only trip in
 - [ ] **Step 2: Write the Dusk test** `YourPhilippinesFlowTest::test_a_traveler_fills_in_and_explores_the_map`: log in as the seeded joiner, open `/my-map`, assert the count line, tap a visited province (`@province-palawan`) and see its trip in the panel, tap an unvisited one and click through to Explore filtered to it, then repeat the first assertions at a 320px-wide window.
 - [ ] **Step 3: Add `/my-map` to the contrast audit** for a traveler with a selected province so the panel and the list are audited.
 - [ ] **Step 4: Final run.** Pest: `ProvincesTest PlaceProvinceTest VisitedProvincesTest YourPhilippinesTest ExploreProvinceFilterTest FakeDataSeederTest TripBrowseTest HomePageTest`. Dusk, one run as in `docs/DUSK.md`: `--filter 'YourPhilippinesFlowTest|ContrastAuditTest|MobileNavTest'`. Afterwards look at `/my-map` on terra.test at desktop and 320px.
-- [ ] **Step 5: Commit and push.** `git add -A && git commit -m "chore: cover your philippines end to end" && git push origin master`
+- [ ] **Step 5: Commit and push.** `git add -- <your files> && git commit -m "chore: cover your philippines end to end" -- <your files>`, then check that `git log origin/master..HEAD` holds only commits you expect and run `git push origin master`. Name only this task's files, because other sessions share the checkout.
