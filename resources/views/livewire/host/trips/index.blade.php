@@ -76,35 +76,40 @@
                         On a phone the select takes the whole row and Apply wraps under it. The closed select is the
                         only place the host can read which window they are about to apply, and "Followers first for
                         1 week" needs about 168px of text room, which Apply beside it leaves only to a 390px screen.
+
+                        An offering with no schedule still up has no menu: nobody can see a taken-down trip, however
+                        it is listed.
                     --}}
-                    <div x-data="{ choice: '' }" class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                        <div class="relative min-w-0 w-full sm:w-auto sm:flex-none">
-                            <select x-model="choice" x-ref="menu"
-                                    dusk="visibility-{{ $groupKey }}"
-                                    aria-label="Who can see it, for {{ $reach[$groupKey] }}"
-                                    class="appearance-none w-full rounded-full border border-ink/15 bg-surface pl-4 pr-10 min-h-[44px] text-sm font-semibold
-                                           focus:border-moss focus:ring-2 focus:ring-moss/25 transition-colors cursor-pointer">
-                                <option value="" selected disabled>Who can see it</option>
-                                <option value="{{ \App\Support\Visibility::PUBLIC }}">{{ \App\Support\Visibility::CATALOG[\App\Support\Visibility::PUBLIC] }}</option>
-                                @foreach(\App\Support\Visibility::WINDOWS as $window => [, $windowLabel])
-                                    <option value="{{ \App\Support\Visibility::FOLLOWERS }}:{{ $window }}">{{ \App\Support\Visibility::CATALOG[\App\Support\Visibility::FOLLOWERS] }} for {{ $windowLabel }}</option>
-                                @endforeach
-                                <option value="{{ \App\Support\Visibility::LINK }}">{{ \App\Support\Visibility::CATALOG[\App\Support\Visibility::LINK] }}</option>
-                            </select>
-                            <svg viewBox="0 0 24 24" class="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/65 pointer-events-none"
-                                 fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M6 9l6 6 6-6"/>
-                            </svg>
+                    @if($reach[$groupKey])
+                        <div x-data="{ choice: '' }" class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                            <div class="relative min-w-0 w-full sm:w-auto sm:flex-none">
+                                <select x-model="choice" x-ref="menu"
+                                        dusk="visibility-{{ $groupKey }}"
+                                        aria-label="Who can see it, for {{ $reach[$groupKey] }}"
+                                        class="appearance-none w-full rounded-full border border-ink/15 bg-surface pl-4 pr-10 min-h-[44px] text-sm font-semibold
+                                               focus:border-moss focus:ring-2 focus:ring-moss/25 transition-colors cursor-pointer">
+                                    <option value="" selected disabled>Who can see it</option>
+                                    <option value="{{ \App\Support\Visibility::PUBLIC }}">{{ \App\Support\Visibility::CATALOG[\App\Support\Visibility::PUBLIC] }}</option>
+                                    @foreach(\App\Support\Visibility::WINDOWS as $window => [, $windowLabel])
+                                        <option value="{{ \App\Support\Visibility::FOLLOWERS }}:{{ $window }}">{{ \App\Support\Visibility::CATALOG[\App\Support\Visibility::FOLLOWERS] }} for {{ $windowLabel }}</option>
+                                    @endforeach
+                                    <option value="{{ \App\Support\Visibility::LINK }}">{{ \App\Support\Visibility::CATALOG[\App\Support\Visibility::LINK] }}</option>
+                                </select>
+                                <svg viewBox="0 0 24 24" class="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/65 pointer-events-none"
+                                     fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M6 9l6 6 6-6"/>
+                                </svg>
+                            </div>
+                            <button type="button" dusk="visibility-apply-{{ $groupKey }}"
+                                    aria-label="Apply to {{ $reach[$groupKey] }}"
+                                    :disabled="choice === ''"
+                                    @click="$wire.setVisibility('{{ $groupKey }}', choice); choice = ''; $refs.menu.focus()"
+                                    class="shrink-0 rounded-full bg-pine text-cream px-4 min-h-[44px] text-sm font-semibold
+                                           hover:bg-pine/90 disabled:opacity-40 disabled:hover:bg-pine disabled:cursor-not-allowed transition-colors">
+                                Apply
+                            </button>
                         </div>
-                        <button type="button" dusk="visibility-apply-{{ $groupKey }}"
-                                aria-label="Apply to {{ $reach[$groupKey] }}"
-                                :disabled="choice === ''"
-                                @click="$wire.setVisibility('{{ $groupKey }}', choice); choice = ''; $refs.menu.focus()"
-                                class="shrink-0 rounded-full bg-pine text-cream px-4 min-h-[44px] text-sm font-semibold
-                                       hover:bg-pine/90 disabled:opacity-40 disabled:hover:bg-pine disabled:cursor-not-allowed transition-colors">
-                            Apply
-                        </button>
-                    </div>
+                    @endif
                 </div>
             </header>
 

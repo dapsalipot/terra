@@ -24,7 +24,9 @@ class Index extends Component
      * `$choice` is `public`, `link`, or `followers:` plus a key of Visibility::WINDOWS. The trips are looked up
      * among the signed-in host's own, so another host's key matches nothing, and a choice the menu does not
      * offer changes nothing. One UPDATE writes one opening date, so the schedules cannot disagree on it.
-     * Only a change that happened is announced, and the announcement names every schedule it wrote, whatever tab is showing.
+     * Only a change that happened is announced, and the announcement counts every schedule still up, whatever tab is
+     * showing. A taken-down one is written with the rest, so it would come back listed like its offering, but nobody can
+     * see it, so it is not counted. With none still up there is no menu, and a call from an older page changes nothing.
      */
     public function setVisibility(string $group, string $choice): void
     {
@@ -46,9 +48,11 @@ class Index extends Component
                 fn ($q) => $q->whereKey((int) substr($group, 5)),
                 fn ($q) => $q->where('trip_group_id', $group),
             )
-            ->get(['id', 'title']);
+            ->get(['id', 'title', 'status']);
 
-        if ($trips->isEmpty()) {
+        $up = $trips->reject->isTakenDown();
+
+        if ($up->isEmpty()) {
             return;
         }
 
@@ -60,16 +64,16 @@ class Index extends Component
         Trip::whereKey($trips->modelKeys())->update($listing);
 
         // An unsaved copy that carries the new listing, so the chip's own wording says what was heard, as the row will show it.
-        $trip = $trips->first()->forceFill($listing);
+        $trip = $up->first()->forceFill($listing);
         $now = Visibility::chip($trip) ?? Visibility::CATALOG[Visibility::PUBLIC];
-        $this->announcement = 'Who can see '.self::reach($trip->title, $trips->count()).": {$now}.";
+        $this->announcement = 'Who can see '.self::reach($trip->title, $up->count()).": {$now}.";
     }
 
     /**
      * What a choice made on an offering's control reaches, in the control's own words.
      *
-     * Every schedule of the offering, which is more than the tab in view may show: the Past tab lists the dates that
-     * have run, and setVisibility() writes the dates still to come along with them.
+     * Every schedule of the offering still up, which is more than the tab in view may show: the Past tab lists the dates
+     * that have run, and setVisibility() writes the dates still to come along with them.
      */
     private static function reach(string $title, int $schedules): string
     {
@@ -104,15 +108,16 @@ class Index extends Component
 
         $groupKey = fn ($t) => $t->trip_group_id ?: 'solo-'.$t->id;
         $groups = $trips->groupBy($groupKey);
-        $totals = $all->countBy($groupKey);
+        $up = $all->reject->isTakenDown()->countBy($groupKey);
 
         return view('livewire.host.trips.index', [
             // Trips published together are one offering with several schedules, so they
             // group under a single heading rather than repeating identically down the page.
             'groups' => $groups,
-            // What each offering's menu and Apply button say they reach: all of its schedules, counted before the tab
-            // hid any, because that is what setVisibility() writes. The header's own count stays the tab's.
-            'reach' => $groups->map(fn ($group, $key) => self::reach($group->first()->title, $totals[$key])),
+            // What each offering's menu and Apply button say they reach: all of its schedules still up, counted before
+            // the tab hid any, because setVisibility() reaches them all. The header's own count stays the tab's.
+            // Null where none is up, and that offering draws no menu.
+            'reach' => $groups->map(fn ($group, $key) => $up->has($key) ? self::reach($group->first()->title, $up[$key]) : null),
             'counts' => [
                 'upcoming' => Trip::where('host_id', Auth::id())->whereHas('departures', fn ($q) => $q->where('starts_at', '>', now()))->count(),
                 'past' => Trip::where('host_id', Auth::id())->whereHas('departures', fn ($q) => $q->where('starts_at', '<=', now()))->count(),

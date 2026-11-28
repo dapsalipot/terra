@@ -4,6 +4,7 @@ use App\Livewire\Host\Trips\Index as HostTripsIndex;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
+use App\Services\ModerationService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Blade;
@@ -373,4 +374,52 @@ it('offers the menu on the My trips page itself', function () {
     myTripsOffering($host);
 
     $this->actingAs($host)->get('/host/trips')->assertOk()->assertSee('Who can see it');
+});
+
+/*
+ * ── Taken-down schedules ─────────────────────────────────────────────────────────────────
+ * Nobody can find a taken-down trip whatever its listing says, so the menu neither offers nor claims anything
+ * about one.
+ */
+
+it('offers no menu on an offering with no schedule still up', function () {
+    $host = newWizardHost();
+    $offering = myTripsOffering($host);
+    $group = $offering->first()->trip_group_id;
+    $page = fn () => Livewire::actingAs($host)->test(HostTripsIndex::class);
+
+    $page()->assertSeeHtml('dusk="visibility-'.$group.'"');
+
+    $offering->each(fn (Trip $trip) => app(ModerationService::class)->unpublish($trip));
+
+    $page()->assertDontSeeHtml('dusk="visibility-'.$group.'"')
+        ->assertDontSeeHtml('dusk="visibility-apply-'.$group.'"')
+        ->assertDontSee('Who can see it');
+});
+
+it('changes and announces nothing for an offering with no schedule still up', function () {
+    $host = newWizardHost();
+    $group = ($offering = myTripsOffering($host))->first()->trip_group_id;
+    // opened before the takedown, so this page still has the menu and its Apply still arrives
+    $page = Livewire::actingAs($host)->test(HostTripsIndex::class);
+
+    $offering->each(fn (Trip $trip) => app(ModerationService::class)->unpublish($trip));
+
+    $page->call('setVisibility', $group, 'link')->assertSetStrict('announcement', '');
+    expect(myTripsListing($group))->toBe([['public'], [null]]);
+});
+
+it('counts only the schedules still up in what the menu says it reaches', function () {
+    $host = newWizardHost();
+    $down = myTripsOffering($host, 3, ['title' => 'Mount Pulag Traverse'])->first();
+    app(ModerationService::class)->unpublish($down);
+
+    Livewire::actingAs($host)->test(HostTripsIndex::class)
+        ->assertSeeHtml('aria-label="Who can see it, for all 2 schedules of Mount Pulag Traverse"')
+        ->assertSeeHtml('aria-label="Apply to all 2 schedules of Mount Pulag Traverse"')
+        ->call('setVisibility', $down->trip_group_id, 'link')
+        ->assertSet('announcement', 'Who can see all 2 schedules of Mount Pulag Traverse: Link only.');
+
+    // the taken-down one takes the choice too, unannounced, so it would come back listed like the rest
+    expect(myTripsListing($down->trip_group_id)[0])->toBe(['link']);
 });
