@@ -97,10 +97,11 @@
 
                             {{-- PHONE: the whole cell is a target. 48px of column will not carry
                                  a title, so it carries dots and the day's trips list below. --}}
+                            @php($downCount = $day['departures']->filter(fn ($d) => $d->trip->isTakenDown())->count())
                             <button type="button" wire:click="selectDate('{{ $key }}')"
                                     dusk="day-{{ $key }}"
                                     aria-pressed="{{ $isSelected ? 'true' : 'false' }}"
-                                    aria-label="{{ $day['date']->format('j F') }}{{ $day['departures']->count() ? ', '.$day['departures']->count().' trips' : ', no trips' }}"
+                                    aria-label="{{ $day['date']->format('j F') }}{{ $day['departures']->count() ? ', '.$day['departures']->count().' trips' : ', no trips' }}{{ $downCount ? ', '.$downCount.' taken down' : '' }}"
                                     class="sm:hidden w-full min-h-[3.25rem] flex flex-col items-center justify-center gap-1 transition-colors
                                            {{ $isSelected ? 'bg-moss/20' : '' }}">
                                 <span class="grid place-items-center w-7 h-7 rounded-full text-xs font-semibold tabular-nums
@@ -109,7 +110,7 @@
                                 </span>
                                 <span class="flex items-center justify-center gap-0.5 h-1.5">
                                     @foreach($day['departures']->take(3) as $dep)
-                                        <span class="w-1.5 h-1.5 rounded-full {{ $dep->spotsLeft() === 0 ? 'bg-terra' : 'bg-moss' }}"></span>
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $dep->trip->isTakenDown() ? 'bg-ink/40' : ($dep->spotsLeft() === 0 ? 'bg-terra' : 'bg-moss') }}"></span>
                                     @endforeach
                                     @if($day['departures']->count() > 3)
                                         <span class="text-[8px] font-bold text-ink/65 leading-none">+{{ $day['departures']->count() - 3 }}</span>
@@ -137,14 +138,18 @@
                                          separate departures — the reason this used to only mark the start. --}}
                                     @php($span = $dep->spanDays())
                                     @php($dayNo = $span > 1 ? $dep->dayNumberOn($day['date']) : 0)
+                                    @php($down = $dep->trip->isTakenDown())
                                     <a href="{{ route('host.roster', $dep) }}" wire:navigate dusk="cal-departure-{{ $dep->id }}-{{ $day['date']->toDateString() }}"
-                                       title="{{ $dep->trip->title }}{{ $dayNo ? ' — day '.$dayNo.' of '.$span : '' }} — {{ $dep->heldCount() }} of {{ $dep->capacity }} held"
-                                       class="block rounded-lg px-2.5 py-2 transition-colors {{ $full ? 'glass-terra' : 'glass-moss' }}
+                                       title="{{ $dep->trip->title }}{{ $dayNo ? ' — day '.$dayNo.' of '.$span : '' }} — {{ $dep->heldCount() }} of {{ $dep->capacity }} held{{ $down ? ' — taken down' : '' }}"
+                                       class="block rounded-lg px-2.5 py-2 transition-colors {{ $down ? 'bg-ink/[.06]' : ($full ? 'glass-terra' : 'glass-moss') }}
                                               {{ $dayNo > 1 ? 'rounded-l-none border-l-2 border-dashed border-pine/30' : '' }}">
-                                        <span class="block text-[11px] font-bold leading-tight truncate {{ $full ? 'text-ink' : 'text-pine' }}">
+                                        <span class="block text-[11px] font-bold leading-tight truncate {{ $down ? 'text-ink/65' : ($full ? 'text-ink' : 'text-pine') }}">
                                             {{ $dep->trip->title }}
                                         </span>
-                                        <span class="block text-[10px] font-semibold tabular-nums {{ $full ? 'text-ink/70' : 'text-pine' }}">
+                                        @if($down)
+                                            <span class="block text-[10px] font-bold text-terra-deep">Taken down</span>
+                                        @endif
+                                        <span class="block text-[10px] font-semibold tabular-nums {{ $down ? 'text-ink/65' : ($full ? 'text-ink/70' : 'text-pine') }}">
                                             @if($dayNo)
                                                 Day {{ $dayNo }}/{{ $span }} ·
                                             @endif
@@ -163,9 +168,10 @@
             <div class="sm:hidden border-t border-ink/8">
                 @forelse($selectedDepartures as $dep)
                     @php($full = $dep->spotsLeft() === 0)
+                    @php($down = $dep->trip->isTakenDown())
                     <a href="{{ route('host.roster', $dep) }}" wire:navigate dusk="day-trip-{{ $dep->id }}"
                        class="flex items-center gap-3 px-4 py-3 border-b border-ink/8 last:border-b-0">
-                        <span class="w-1 self-stretch rounded-full {{ $full ? 'bg-terra' : 'bg-moss' }}"></span>
+                        <span class="w-1 self-stretch rounded-full {{ $down ? 'bg-ink/40' : ($full ? 'bg-terra' : 'bg-moss') }}"></span>
                         <span class="min-w-0 flex-1">
                             <span class="block font-semibold truncate">{{ $dep->trip->title }}</span>
                             <span class="block text-sm text-ink/65 tabular-nums">
@@ -174,6 +180,9 @@
                                 {{ $dep->starts_at->format('D j M') }}@if($dep->isMultiDay()) – {{ $dep->ends_at->format('D j M') }}@endif
                                 · {{ $dep->heldCount() }}/{{ $dep->capacity }}{{ $full ? ' · full' : '' }}
                             </span>
+                            @if($down)
+                                <x-badge tone="terra" class="mt-1">Taken down</x-badge>
+                            @endif
                         </span>
                         <svg viewBox="0 0 24 24" class="w-4 h-4 text-ink/40 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>
                     </a>
@@ -195,6 +204,7 @@
         <div class="{{ $isList ? '' : 'hidden' }} divide-y divide-ink/8">
             @forelse($monthDepartures as $dep)
                 @php($full = $dep->spotsLeft() === 0)
+                @php($down = $dep->trip->isTakenDown())
                 <a href="{{ route('host.roster', $dep) }}" wire:navigate dusk="list-departure-{{ $dep->id }}"
                    class="flex flex-wrap items-center gap-4 px-5 py-4 hover:bg-ink/[.02] transition-colors">
                     <div class="text-center shrink-0 w-12">
@@ -214,15 +224,20 @@
                     {{-- The list has room the grid cell does not, so it says more. --}}
                     <div class="hidden sm:flex items-center gap-3 w-48 shrink-0">
                         <div class="flex-1 h-1.5 rounded-full bg-ink/10 overflow-hidden">
-                            <div class="h-full {{ $full ? 'bg-terra' : 'bg-moss' }}" style="width: {{ $dep->capacity ? min(100, (int) round($dep->heldCount() / $dep->capacity * 100)) : 0 }}%"></div>
+                            <div class="h-full {{ $down ? 'bg-ink/40' : ($full ? 'bg-terra' : 'bg-moss') }}" style="width: {{ $dep->capacity ? min(100, (int) round($dep->heldCount() / $dep->capacity * 100)) : 0 }}%"></div>
                         </div>
                         <span class="text-sm font-bold tabular-nums shrink-0">{{ $dep->heldCount() }}/{{ $dep->capacity }}</span>
                     </div>
                     <span class="sm:hidden text-sm text-ink/65 tabular-nums">{{ $dep->heldCount() }}/{{ $dep->capacity }} held</span>
 
-                    <span class="shrink-0 rounded-full px-3 py-1 text-xs font-bold {{ $full ? 'bg-terra/15 text-ink' : 'bg-moss/15 text-pine' }}">
-                        {{ $full ? 'Full' : $dep->spotsLeft().' left' }}
-                    </span>
+                    {{-- Seats left would read as open for booking, and a taken-down trip takes none. --}}
+                    @if($down)
+                        <x-badge tone="terra" class="shrink-0">Taken down</x-badge>
+                    @else
+                        <span class="shrink-0 rounded-full px-3 py-1 text-xs font-bold {{ $full ? 'bg-terra/15 text-ink' : 'bg-moss/15 text-pine' }}">
+                            {{ $full ? 'Full' : $dep->spotsLeft().' left' }}
+                        </span>
+                    @endif
 
                     <svg viewBox="0 0 24 24" class="w-4 h-4 text-ink/40 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>
                 </a>

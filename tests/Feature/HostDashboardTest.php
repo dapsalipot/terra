@@ -8,6 +8,7 @@ use App\Models\Place;
 use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\User;
+use App\Services\ModerationService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -366,4 +367,33 @@ it('shows the right month even when today is the 31st', function () {
     Livewire::actingAs($host)->test(Dashboard::class)
         ->set('month', '2026-02')
         ->assertSee('February 2026');
+});
+
+/** One calendar entry's markup, from the link that carries `$dusk` to its closing tag. */
+function calendarEntry(string $html, string $dusk): string
+{
+    preg_match('#<a [^>]*dusk="'.preg_quote($dusk, '#').'".*?</a>#s', $html, $link);
+
+    return $link[0] ?? '';
+}
+
+it('marks a taken-down trip wherever the calendar draws it', function () {
+    $host = dashHost();
+    $day = now()->addDays(3);
+    $down = schedule($host, $day->toDateString(), [], 'Gone Dark');
+    $live = schedule($host, $day->toDateString(), [], 'Still Up');
+    app(ModerationService::class)->unpublish($down);
+
+    $html = Livewire::actingAs($host)->test(Dashboard::class)->html();
+
+    // the month grid, the phone's list under it, and the event list
+    foreach (['cal-departure-%d-'.$day->toDateString(), 'day-trip-%d', 'list-departure-%d'] as $entry) {
+        expect(calendarEntry($html, sprintf($entry, $down->departure->id)))
+            ->toContain('Gone Dark')->toContain('Taken down')->not->toContain(' left');
+        expect(calendarEntry($html, sprintf($entry, $live->departure->id)))
+            ->toContain('Still Up')->not->toContain('Taken down');
+    }
+
+    // a phone's grid has only dots, so the day's own label has to say it
+    expect($html)->toContain('aria-label="'.$day->format('j F').', 2 trips, 1 taken down"');
 });
