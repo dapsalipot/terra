@@ -4,34 +4,34 @@
         <p class="text-ink/70 mt-2">Group departures led by hosts who know the route. Filter to your pace and pick a date.</p>
     </div>
 
-    <div class="sticky top-[68px] z-10 -mx-6 px-6 py-4 mt-6 bg-canvas/85 backdrop-blur border-b border-ink/5">
+    {{-- Stays under the nav only on a screen at least 700px tall. On a shorter one, a phone held sideways included,
+         it would leave too little room for the results, so it scrolls away with the page. --}}
+    <div class="[@media(min-height:700px)]:sticky top-[68px] z-10 -mx-6 px-6 py-4 mt-6 bg-canvas/85 backdrop-blur border-b border-ink/5">
         <div class="flex flex-wrap gap-3 items-center">
             <div class="relative flex-1 min-w-[220px]">
                 <svg viewBox="0 0 24 24" class="w-5 h-5 text-ink/45 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.6"/><path d="M15.8 15.8l4.7 4.7"/></svg>
                 <input wire:model.live.debounce.300ms="search" placeholder="Search destinations"
                        class="w-full rounded-full border border-ink/12 bg-surface pl-11 pr-5 py-3 focus:border-moss focus:ring-moss">
             </div>
-            {{-- On a phone the selects share one row that scrolls sideways, so another filter never makes this sticky bar
-                 taller. Province leads, so arriving from the map shows which one is picked. A focused select is brought
-                 wholly into view, as the browser leaves a part-visible one where it is. From sm up the row dissolves
-                 and the selects wrap beside the search. --}}
-            <div x-data x-on:focusin="$event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })"
-                 class="no-scrollbar -mx-6 -my-1 flex grow basis-full gap-3 overflow-x-auto scroll-px-6 px-6 py-1 sm:contents">
-                <select wire:model.live="province" aria-label="Filter by province" class="shrink-0 rounded-full border border-ink/12 bg-surface pl-4 pr-10 py-3 text-sm focus:border-moss focus:ring-moss">
+            {{-- On a phone the selects sit two to a row, so all four are on show, with less padding so each one's
+                 "all" label still fits at 320px. Province leads, so arriving from the map shows which one is picked.
+                 From sm up the grid dissolves and they wrap beside the search. --}}
+            <div class="grid w-full grid-cols-2 gap-2 sm:contents">
+                <select wire:model.live="province" aria-label="Filter by province" class="w-full sm:w-auto rounded-full border border-ink/12 bg-surface pl-3 pr-8 sm:pl-4 sm:pr-10 py-3 text-sm focus:border-moss focus:ring-moss">
                     <option value="">All provinces</option>
                     {{-- Keyed because this list changes: a picked province with no trips leaves it once another is picked,
                          and without keys the browser then showed the one after the choice as picked. --}}
                     @foreach($provinces as $key => $name)<option wire:key="province-{{ $key }}" value="{{ $key }}">{{ $name }}</option>@endforeach
                 </select>
-                <select wire:model.live="category" aria-label="Filter by trip type" class="shrink-0 rounded-full border border-ink/12 bg-surface pl-4 pr-10 py-3 text-sm capitalize focus:border-moss focus:ring-moss">
+                <select wire:model.live="category" aria-label="Filter by trip type" class="w-full sm:w-auto rounded-full border border-ink/12 bg-surface pl-3 pr-8 sm:pl-4 sm:pr-10 py-3 text-sm capitalize focus:border-moss focus:ring-moss">
                     <option value="">All trip types</option>
                     @foreach($categories as $cat)<option value="{{ $cat }}" class="capitalize">{{ ucfirst($cat) }}</option>@endforeach
                 </select>
-                <select wire:model.live="country" aria-label="Filter by country" class="shrink-0 rounded-full border border-ink/12 bg-surface pl-4 pr-10 py-3 text-sm focus:border-moss focus:ring-moss">
+                <select wire:model.live="country" aria-label="Filter by country" class="w-full sm:w-auto rounded-full border border-ink/12 bg-surface pl-3 pr-8 sm:pl-4 sm:pr-10 py-3 text-sm focus:border-moss focus:ring-moss">
                     <option value="">All countries</option>
                     @foreach($countries as $c)<option value="{{ $c }}">{{ $c }}</option>@endforeach
                 </select>
-                <select wire:model.live="difficulty" aria-label="Filter by difficulty" class="shrink-0 rounded-full border border-ink/12 bg-surface pl-4 pr-10 py-3 text-sm focus:border-moss focus:ring-moss">
+                <select wire:model.live="difficulty" aria-label="Filter by difficulty" class="w-full sm:w-auto rounded-full border border-ink/12 bg-surface pl-3 pr-8 sm:pl-4 sm:pr-10 py-3 text-sm focus:border-moss focus:ring-moss">
                     <option value="">Any difficulty</option>
                     <option value="easy">Easy</option>
                     <option value="challenging">Challenging</option>
@@ -54,8 +54,9 @@
             {{-- Each card lifts in a beat after the one before, so a new result set arrives rather than snaps in. --}}
             <div class="stagger-in" style="--i:{{ min($loop->index, 8) }}"><x-trip-card :$trip /></div>
         @empty
-            {{-- Less air on a phone, so the message and the way back show under the filter bar without scrolling. --}}
-            <div class="col-span-full text-center py-6 sm:py-16">
+            {{-- Little air above on a phone, so the message shows under the filter bar without scrolling, even on a
+                 320x640 screen with a province name that takes two lines. --}}
+            <div class="col-span-full text-center pt-2 pb-6 sm:py-16">
                 <p class="tracking-tight text-xl text-ink/70">No trips match{{ $provinceName ? ' in '.$provinceName : '' }} yet.</p>
                 @if($provinceName)
                     <a href="{{ route('trips.index') }}" wire:navigate
