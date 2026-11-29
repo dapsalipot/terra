@@ -15,6 +15,7 @@ use App\Support\Visibility;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
@@ -109,6 +110,9 @@ class FakeDataSeeder extends Seeder
             $this->listingChoices($first);
         }
 
+        // So the map has something to show.
+        $this->demoTraveler();
+
         $this->command?->info(sprintf(
             'Seeded %d hosts, %d joiners, %d trips, %d departures, %d bookings.',
             $this->hosts, $this->joiners, Trip::count(), TripDeparture::count(), Reservation::count()
@@ -129,6 +133,57 @@ class FakeDataSeeder extends Seeder
             ['email' => 'admin@terra.test'],
             ['name' => 'Tarana Admin', 'role' => 'admin', 'email_verified_at' => now()]
         );
+    }
+
+    /**
+     * traveler@terra.test, who has been to Palawan and Benguet, so Your Philippines has something to show.
+     *
+     * Two finished trips, each of its own: two past dates of one trip count once. run() calls this, and it also
+     * runs alone on a database that has places and a host with a profile:
+     * app(\Database\Seeders\FakeDataSeeder::class)->demoTraveler();
+     * Once the traveler exists it adds nothing.
+     */
+    public function demoTraveler(): User
+    {
+        Mail::fake(); // run() has done this, but a call on its own has not
+
+        if ($traveler = User::firstWhere('email', 'traveler@terra.test')) {
+            return $traveler;
+        }
+
+        // All or nothing, since a traveler left with half a history would be left that way.
+        return DB::transaction(function () {
+            $service = app(ReservationService::class);
+            $host = User::where('role', 'host')->whereHas('hostProfile')->orderBy('id')->firstOrFail();
+            $traveler = User::factory()->create([
+                'name' => 'Demo Traveler',
+                'email' => 'traveler@terra.test',
+                'role' => 'joiner',
+                'phone' => '09'.fake()->numerify('#########'),
+                'birthday' => fake()->dateTimeBetween('-45 years', '-18 years'),
+            ]);
+
+            foreach (['palawan', 'benguet'] as $province) {
+                $place = Place::where('country', 'Philippines')->where('province', $province)->orderBy('id')->firstOrFail();
+                $trip = $this->trip($host, $place);
+
+                // A trip's first departure is a past one.
+                $reservation = $service->reserve($this->departure($trip, 0), ['joiner_id' => $traveler->id, 'party_size' => 1]);
+                $reservation->update([
+                    'contact_first_name' => 'Demo', 'contact_last_name' => 'Traveler',
+                    'contact_email' => $traveler->email, 'contact_phone' => $traveler->phone,
+                ]);
+                ReservationParticipant::factory()->for($reservation)->create([
+                    'is_booker' => true, 'first_name' => 'Demo', 'last_name' => 'Traveler',
+                    'birthday' => $traveler->birthday, 'email' => $traveler->email, 'phone' => $traveler->phone,
+                ]);
+
+                $service->confirm($reservation->fresh(), $host);
+                $service->markFullyPaid($reservation->fresh(), $host);
+            }
+
+            return $traveler;
+        });
     }
 
     private function host(int $i): User

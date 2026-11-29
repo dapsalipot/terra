@@ -3,8 +3,8 @@
 namespace Tests\Browser;
 
 use App\Models\HostProfile;
-use App\Models\Place;
 use App\Models\PaymentSubmission;
+use App\Models\Place;
 use App\Models\Reservation;
 use App\Models\ReservationParticipant;
 use App\Models\Trip;
@@ -221,6 +221,56 @@ JS;
                 'pass page' => '/r/'.$w['paid']->public_token.'/pass',
                 'chat' => '/chat/'.$w['open']->id,
             ]));
+        });
+    }
+
+    /**
+     * Your Philippines with a province picked.
+     *
+     * The panel says nothing until a province is picked, so no audit above reads it. Both of its states are read, a
+     * visited province's trips and the button for one not visited, each with the list under them. As with the share
+     * panel, each pass has a canary: spoil a label in the panel and one in the list, and the audit has to see both.
+     */
+    public function test_your_philippines_reads_clearly(): void
+    {
+        $w = $this->world();
+        // A finished trip to Palawan, so that there is a visited province, with a trip to list.
+        $trip = Trip::factory()->published()->create([
+            'host_id' => $w['host']->id, 'title' => 'El Nido Island Escape', 'place_id' => Place::factory()->inProvince('palawan'),
+        ]);
+        $left = now()->subWeek();
+        Reservation::factory()->confirmed()->create([
+            'trip_departure_id' => TripDeparture::factory()->for($trip)->create(['starts_at' => $left])->id,
+            'joiner_id' => $w['joiner']->id,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($w, $left) {
+            $browser->loginAs($w['joiner']);
+            $failures = [];
+
+            foreach (self::WIDTHS as [$width, $height]) {
+                $browser->resize($width, $height)->visit('/my-map')->waitFor('@province-palawan');
+
+                // Picked from the list, which is easy to tap at every width. The visited one comes last, for the canary.
+                foreach (['batanes' => 'See trips in Batanes', 'palawan' => 'El Nido Island Escape'] as $key => $shown) {
+                    // Mid-screen, clear of the nav and of the phone's tab bar.
+                    $browser->script('document.querySelector(\'[data-list-province="'.$key.'"]\').scrollIntoView({ block: "center" })');
+                    $browser->click('[data-list-province="'.$key.'"] button')->waitForTextIn('@map-panel', $shown)->pause(700);
+
+                    foreach ($browser->script(self::PROBE)[0] as $f) {
+                        $failures[] = sprintf('my map, %s @%d  %.2f:1 (needs %s)  "%s"  [%s]', $key, $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                    }
+                }
+
+                $browser->script("document.querySelectorAll('[dusk=map-panel] a span span:last-child, [data-list-province=palawan] .map-row-count')
+                    .forEach((label) => label.style.color = 'rgba(31, 28, 21, .2)')");
+                $seen = array_column($browser->script(self::PROBE)[0], 'text');
+                $this->assertContains($left->format('D j M Y'), $seen, "The audit did not see the trip's date in the panel at {$width}px.");
+                $this->assertContains('1 trip', $seen, "The audit did not see the list of provinces at {$width}px.");
+            }
+
+            $browser->resize(1920, 1080);
+            $this->assertClean($failures);
         });
     }
 

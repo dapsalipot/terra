@@ -1,12 +1,17 @@
 <?php
 
+use App\Mail\BookingMail;
+use App\Models\HostProfile;
 use App\Models\Reservation;
 use App\Models\ReservationParticipant;
 use App\Models\Trip;
+use App\Models\TripDeparture;
 use App\Models\User;
 use App\Support\Visibility;
+use App\Support\VisitedProvinces;
 use Database\Seeders\FakeDataSeeder;
 use Database\Seeders\PlaceSeeder;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * A seeder is code that only ever runs by hand, which is exactly the code that rots quietly.
@@ -28,7 +33,8 @@ it('creates hosts, joiners and an admin that can each reach their own area', fun
     seedSmallWorld();
 
     expect(User::where('role', 'host')->count())->toBe(3)
-        ->and(User::where('role', 'joiner')->count())->toBe(12)
+        // The twelve, and the demo traveler.
+        ->and(User::where('role', 'joiner')->count())->toBe(13)
         ->and(User::where('role', 'admin')->count())->toBe(1);
 
     // Every host is reachable at a handle: a host without one is invisible in the directory,
@@ -98,7 +104,8 @@ it('gives every seat a traveller', function () {
 it('produces trips a person would actually want to click', function () {
     seedSmallWorld();
 
-    expect(Trip::where('status', 'published')->count())->toBe(6)
+    // Two for each of the three hosts, and the demo traveler's two.
+    expect(Trip::where('status', 'published')->count())->toBe(8)
         ->and(Trip::whereNull('place_id')->count())->toBe(0);
 
     // Each trip gets one past departure so ratings and the wall are not empty everywhere.
@@ -117,6 +124,41 @@ it('marks two of the first host\'s trips for the listing choices, and no one els
         ->and($trips[1]->visibility)->toBe(Visibility::FOLLOWERS)
         ->and($trips[1]->public_at->between(now()->addDays(3)->subMinute(), now()->addDays(3)->addMinute()))->toBeTrue()
         ->and(Trip::where('visibility', '!=', Visibility::PUBLIC)->count())->toBe(2);
+});
+
+it('gives the demo traveler finished, confirmed trips in two provinces, Palawan one of them', function () {
+    seedSmallWorld();
+
+    $traveler = User::where('email', 'traveler@terra.test')->sole();
+    $bookings = Reservation::where('joiner_id', $traveler->id)->with('departure', 'participants')->get();
+
+    // By the map's own count, which is what the demo is for.
+    expect(VisitedProvinces::for($traveler))->toEqual(['palawan' => 1, 'benguet' => 1])
+        // A trip of its own for each past run: two past dates of one trip would count once.
+        ->and($bookings->pluck('departure.trip_id')->unique())->toHaveCount(2);
+
+    $bookings->each(fn (Reservation $r) => expect($r->status)->toBe('confirmed')
+        ->and($r->departure->starts_at->isPast())->toBeTrue()
+        ->and($r->isFullyPaid())->toBeTrue()
+        ->and($r->participants->sole()->pass_code)->not->toBeNull());
+});
+
+it('makes the demo traveler on its own, as on the dev site, and adds nothing the second time', function () {
+    // A database that already has a host and the places, and nothing else the seeder made.
+    (new PlaceSeeder)->run();
+    HostProfile::factory()->for(User::factory()->create(['role' => 'host']))->create();
+
+    $traveler = (new FakeDataSeeder)->demoTraveler();
+
+    // Mail is faked even when the method runs alone: these asserts only exist on the fake.
+    Mail::assertSent(BookingMail::class, 2);
+
+    $counts = fn () => [User::count(), Trip::count(), TripDeparture::count(), Reservation::count(), ReservationParticipant::count()];
+    $first = $counts();
+
+    expect((new FakeDataSeeder)->demoTraveler()->is($traveler))->toBeTrue()
+        ->and($counts())->toBe($first)
+        ->and($first)->toBe([2, 2, 2, 2, 2]);
 });
 
 it('checks in only people who were actually on a trip that already ran', function () {
@@ -139,7 +181,8 @@ it('adds to the world on a second run instead of colliding with the first', func
      * count where the first left off.
      */
     expect(User::where('role', 'host')->count())->toBe(6)
-        ->and(User::where('role', 'joiner')->count())->toBe(24);
+        // The demo traveler is made once.
+        ->and(User::where('role', 'joiner')->count())->toBe(25);
 
     // The moderator is the exception: there is one of them, however many times this runs.
     expect(User::where('email', 'admin@terra.test')->count())->toBe(1);
