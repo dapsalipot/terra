@@ -26,3 +26,20 @@ it('filters trips by country', function () {
         ->assertSee('Fuji Sunrise')
         ->assertDontSee('Rinjani Traverse');
 });
+
+// A list is not a filter value, however the address writes it: Livewire decodes the JSON forms into lists too.
+it('ignores a list where a filter value belongs', function (string $filter, string $value) {
+    Trip::factory()->published()->create(['title' => 'Fuji Sunrise']);
+    Trip::factory()->published()->create(['title' => 'Rinjani Traverse']);
+
+    $this->get('/trips?'.$filter.$value)
+        ->assertOk()
+        ->assertSee('Fuji Sunrise')
+        ->assertSee('Rinjani Traverse');
+})->with(['search', 'country', 'difficulty', 'category', 'province'])->with([
+    'a list' => '[]=zzz',
+    'a list with a named key' => '[a]=zzz',
+    'a list of lists' => '[][]=zzz',
+    'a list written as JSON' => '='.urlencode('["zzz"]'),
+    'an object written as JSON' => '='.urlencode('{"a":"zzz"}'),
+]);

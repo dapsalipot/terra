@@ -36,6 +36,15 @@ function exploreOptions(string $html): array
     return $options;
 }
 
+/** Gives `$trip` a second stop after its own place, at a new place in `$province`. */
+function exploreAddStop(Trip $trip, string $province): void
+{
+    $trip->syncDestinations([
+        ['place_id' => $trip->place_id],
+        ['place_id' => Place::factory()->inProvince($province)->create()->id],
+    ]);
+}
+
 /** Where the empty state's way back goes; null when it is not on the page. */
 function exploreWayBack(string $html): ?string
 {
@@ -89,6 +98,8 @@ it('only offers provinces that have a listed trip, in the order the map lists th
     Trip::factory()->published()->linkOnly()->create(['place_id' => Place::factory()->inProvince('bohol')]);
     Place::factory()->inProvince('iloilo')->create(); // a place no trip goes to
     Trip::factory()->published()->create(); // a place with no province, like any abroad
+    // Abroad, whatever its province column says: the map does not count it either.
+    Trip::factory()->published()->create(['place_id' => Place::factory()->create(['country' => 'Japan', 'province' => 'leyte'])]);
 
     $page = Livewire::test(Index::class);
 
@@ -114,6 +125,40 @@ it('keeps unlisted trips out when filtering', function () {
     expect(exploreOptions($member->html()))->toHaveKey('ifugao');
     $member->set('province', 'ifugao')
         ->assertViewHas('trips', fn ($p) => $p->pluck('id')->all() === [$early->id]);
+});
+
+it('finds a trip by a later stop as well as by its own place, and offers that province', function () {
+    $run = exploreTrip('benguet', 'Two Province Run');
+    exploreAddStop($run, 'batanes');
+    exploreTrip('palawan');
+
+    // Offered before anyone picks it, with only a second stop there.
+    expect(exploreOptions(Livewire::test(Index::class)->html()))
+        ->toBe(['' => 'All provinces', 'batanes' => 'Batanes', 'benguet' => 'Benguet', 'palawan' => 'Palawan']);
+
+    foreach (['batanes', 'benguet'] as $province) {
+        Livewire::test(Index::class, ['province' => $province])
+            ->assertViewHas('trips', fn ($p) => $p->pluck('id')->all() === [$run->id]);
+    }
+});
+
+it('keeps unlisted trips out when a later stop is what puts them in a province', function () {
+    $link = Trip::factory()->published()->linkOnly()->create(['place_id' => Place::factory()->inProvince('benguet')]);
+    exploreAddStop($link, 'batanes');
+    $early = Trip::factory()->published()->followersFirst()->create(['place_id' => Place::factory()->inProvince('benguet')]);
+    exploreAddStop($early, 'ifugao');
+    $follower = User::factory()->create();
+    $follower->follow($early->host);
+
+    expect(exploreOptions(Livewire::test(Index::class)->html()))->toBe(['' => 'All provinces']);
+    foreach (['batanes', 'ifugao'] as $province) {
+        Livewire::test(Index::class, ['province' => $province])->assertViewHas('trips', fn ($p) => $p->total() === 0);
+    }
+
+    // The follower is listed the early trip, by either of its provinces, and still not the link-only one.
+    $member = Livewire::actingAs($follower)->test(Index::class);
+    expect(exploreOptions($member->html()))->toBe(['' => 'All provinces', 'benguet' => 'Benguet', 'ifugao' => 'Ifugao']);
+    $member->set('province', 'ifugao')->assertViewHas('trips', fn ($p) => $p->pluck('id')->all() === [$early->id]);
 });
 
 it('keeps a picked province with nothing listed in the select, and says so with a way back', function () {

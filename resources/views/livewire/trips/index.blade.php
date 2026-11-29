@@ -11,26 +11,33 @@
                 <input wire:model.live.debounce.300ms="search" placeholder="Search destinations"
                        class="w-full rounded-full border border-ink/12 bg-surface pl-11 pr-5 py-3 focus:border-moss focus:ring-moss">
             </div>
-            <select wire:model.live="category" aria-label="Filter by trip type" class="rounded-full border border-ink/12 bg-surface px-4 py-3 text-sm capitalize focus:border-moss focus:ring-moss">
-                <option value="">All trip types</option>
-                @foreach($categories as $cat)<option value="{{ $cat }}" class="capitalize">{{ ucfirst($cat) }}</option>@endforeach
-            </select>
-            <select wire:model.live="country" aria-label="Filter by country" class="rounded-full border border-ink/12 bg-surface px-4 py-3 text-sm focus:border-moss focus:ring-moss">
-                <option value="">All countries</option>
-                @foreach($countries as $c)<option value="{{ $c }}">{{ $c }}</option>@endforeach
-            </select>
-            <select wire:model.live="province" aria-label="Filter by province" class="rounded-full border border-ink/12 bg-surface px-4 py-3 text-sm focus:border-moss focus:ring-moss">
-                <option value="">All provinces</option>
-                {{-- Keyed because this list changes: a picked province with no trips leaves it once another is picked,
-                     and without keys the browser then showed the one after the choice as picked. --}}
-                @foreach($provinces as $key => $name)<option wire:key="province-{{ $key }}" value="{{ $key }}">{{ $name }}</option>@endforeach
-            </select>
-            <select wire:model.live="difficulty" aria-label="Filter by difficulty" class="rounded-full border border-ink/12 bg-surface px-4 py-3 text-sm focus:border-moss focus:ring-moss">
-                <option value="">Any difficulty</option>
-                <option value="easy">Easy</option>
-                <option value="challenging">Challenging</option>
-                <option value="hard">Hard</option>
-            </select>
+            {{-- On a phone the selects share one row that scrolls sideways, so another filter never makes this sticky bar
+                 taller. Province leads, so arriving from the map shows which one is picked. A focused select is brought
+                 wholly into view, as the browser leaves a part-visible one where it is. From sm up the row dissolves
+                 and the selects wrap beside the search. --}}
+            <div x-data x-on:focusin="$event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })"
+                 class="no-scrollbar -mx-6 -my-1 flex grow basis-full gap-3 overflow-x-auto scroll-px-6 px-6 py-1 sm:contents">
+                <select wire:model.live="province" aria-label="Filter by province" class="shrink-0 rounded-full border border-ink/12 bg-surface pl-4 pr-10 py-3 text-sm focus:border-moss focus:ring-moss">
+                    <option value="">All provinces</option>
+                    {{-- Keyed because this list changes: a picked province with no trips leaves it once another is picked,
+                         and without keys the browser then showed the one after the choice as picked. --}}
+                    @foreach($provinces as $key => $name)<option wire:key="province-{{ $key }}" value="{{ $key }}">{{ $name }}</option>@endforeach
+                </select>
+                <select wire:model.live="category" aria-label="Filter by trip type" class="shrink-0 rounded-full border border-ink/12 bg-surface pl-4 pr-10 py-3 text-sm capitalize focus:border-moss focus:ring-moss">
+                    <option value="">All trip types</option>
+                    @foreach($categories as $cat)<option value="{{ $cat }}" class="capitalize">{{ ucfirst($cat) }}</option>@endforeach
+                </select>
+                <select wire:model.live="country" aria-label="Filter by country" class="shrink-0 rounded-full border border-ink/12 bg-surface pl-4 pr-10 py-3 text-sm focus:border-moss focus:ring-moss">
+                    <option value="">All countries</option>
+                    @foreach($countries as $c)<option value="{{ $c }}">{{ $c }}</option>@endforeach
+                </select>
+                <select wire:model.live="difficulty" aria-label="Filter by difficulty" class="shrink-0 rounded-full border border-ink/12 bg-surface pl-4 pr-10 py-3 text-sm focus:border-moss focus:ring-moss">
+                    <option value="">Any difficulty</option>
+                    <option value="easy">Easy</option>
+                    <option value="challenging">Challenging</option>
+                    <option value="hard">Hard</option>
+                </select>
+            </div>
         </div>
     </div>
 
@@ -47,7 +54,8 @@
             {{-- Each card lifts in a beat after the one before, so a new result set arrives rather than snaps in. --}}
             <div class="stagger-in" style="--i:{{ min($loop->index, 8) }}"><x-trip-card :$trip /></div>
         @empty
-            <div class="col-span-full text-center py-16">
+            {{-- Less air on a phone, so the message and the way back show under the filter bar without scrolling. --}}
+            <div class="col-span-full text-center py-6 sm:py-16">
                 <p class="tracking-tight text-xl text-ink/70">No trips match{{ $provinceName ? ' in '.$provinceName : '' }} yet.</p>
                 @if($provinceName)
                     <a href="{{ route('trips.index') }}" wire:navigate

@@ -2,13 +2,14 @@
 
 namespace App\Livewire\Trips;
 
+use App\Livewire\Attributes\TextUrl;
 use App\Models\Place;
 use App\Models\Trip;
 use App\Support\Provinces;
+use App\Support\VisitedProvinces;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -16,20 +17,20 @@ class Index extends Component
 {
     use WithPagination;
 
-    #[Url]
+    #[TextUrl]
     public string $search = '';
 
-    #[Url]
+    #[TextUrl]
     public string $country = '';
 
-    #[Url]
+    #[TextUrl]
     public string $difficulty = '';
 
-    #[Url]
+    #[TextUrl]
     public string $category = '';
 
     /** A key from Provinces. The Your Philippines map links here with one. */
-    #[Url]
+    #[TextUrl]
     public string $province = '';
 
     public function updatedSearch(): void
@@ -68,7 +69,9 @@ class Index extends Component
                 ->where('title', 'like', "%{$this->search}%")
                 ->orWhereHas('place', fn ($p) => $p->where('name', 'like', "%{$this->search}%"))))
             ->when($this->country, fn ($q) => $q->whereHas('place', fn ($p) => $p->where('country', $this->country)))
-            ->when($provinceName, fn ($q) => $q->whereHas('place', fn ($p) => $p->where('province', $this->province)))
+            // A trip is in a province when any of its places is, its own or a stop's, as on the map.
+            ->when($provinceName, fn ($q) => $q->whereIn('trips.id',
+                VisitedProvinces::tripProvinces()->where('province', $this->province)->select('trip_id')))
             ->when($this->difficulty, fn ($q) => $q->whereHas('place', fn ($p) => $p->where('difficulty', $this->difficulty)))
             ->when($this->category, fn ($q) => $q->whereHas('place', fn ($p) => $p->where('category', $this->category)))
             ->with('departures')
@@ -105,9 +108,8 @@ class Index extends Component
 
         // The provinces with a trip this viewer can find, in the catalogue's order. The picked one stays even
         // with none: the map links to provinces like that, and the select still has to say which one it is.
-        $listed = Place::query()
-            ->whereNotNull('province')
-            ->whereHas('trips', fn ($t) => $t->listedFor(Auth::user()))
+        $listed = VisitedProvinces::tripProvinces()
+            ->whereIn('trip_id', Trip::listedFor(Auth::user())->select('trips.id'))
             ->distinct()
             ->pluck('province');
         $provinces = array_intersect_key(Provinces::CATALOG, array_flip([...$listed, $this->province]));

@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -24,7 +25,7 @@ class VisitedProvinces
         return self::counted($user)
             ->toBase()
             ->distinct()
-            ->get(['places.province', 'trip_departures.trip_id'])
+            ->get(['trip_provinces.province', 'trip_departures.trip_id'])
             ->countBy('province')
             ->all();
     }
@@ -37,7 +38,7 @@ class VisitedProvinces
     public static function trips(User $user, string $province): Collection
     {
         return self::counted($user)
-            ->where('places.province', $province)
+            ->where('trip_provinces.province', $province)
             ->orderBy('trip_departures.starts_at')
             ->orderBy('reservations.id')
             ->with('departure.trip')
@@ -47,25 +48,38 @@ class VisitedProvinces
             ->values();
     }
 
-    /** The traveler's counted bookings, a row for each place of the trip that is in a Philippine province. */
-    private static function counted(User $user): Builder
+    /**
+     * The Philippine provinces that trips have places in: `trip_id` and `province`, a row for each such place.
+     * A trip's places are its stops and its own place, which is all that a trip without stops has. The map
+     * counts these, and Explore's province filter matches and offers the same ones.
+     */
+    public static function tripProvinces(): QueryBuilder
     {
-        // A trip's places are its stops and its own place, which is all that a trip without stops has.
-        // ponytail: gathers every trip's places on each call. Narrow both halves to the traveler's trips if it gets slow.
+        // ponytail: gathers every trip's places on each call. Narrow both halves to the trips asked about if it gets slow.
         $tripPlaces = DB::table('trip_destinations')->select('trip_id', 'place_id')
             ->union(DB::table('trips')->select('id as trip_id', 'place_id'));
 
+        return DB::query()->fromSub(
+            DB::query()->fromSub($tripPlaces, 'trip_places')
+                ->join('places', 'places.id', '=', 'trip_places.place_id')
+                ->where('places.country', 'Philippines')
+                ->whereNotNull('places.province')
+                ->select('trip_places.trip_id', 'places.province'),
+            'trip_provinces',
+        );
+    }
+
+    /** The traveler's counted bookings, a row for each place of the trip that is in a Philippine province. */
+    private static function counted(User $user): Builder
+    {
         return Reservation::query()
             ->join('trip_departures', 'trip_departures.id', '=', 'reservations.trip_departure_id')
-            ->joinSub($tripPlaces, 'trip_places', 'trip_places.trip_id', '=', 'trip_departures.trip_id')
-            ->join('places', 'places.id', '=', 'trip_places.place_id')
+            ->joinSub(self::tripProvinces(), 'trip_provinces', 'trip_provinces.trip_id', '=', 'trip_departures.trip_id')
             ->where('reservations.joiner_id', $user->id)
             // With a null id the line above means "has no joiner", which is every guest booking.
             ->whereNotNull('reservations.joiner_id')
             ->where('reservations.status', 'confirmed')
             ->where('trip_departures.starts_at', '<', now())
-            ->where('trip_departures.status', '!=', 'cancelled')
-            ->where('places.country', 'Philippines')
-            ->whereNotNull('places.province');
+            ->where('trip_departures.status', '!=', 'cancelled');
     }
 }
