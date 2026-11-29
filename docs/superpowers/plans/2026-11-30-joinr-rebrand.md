@@ -6,7 +6,7 @@
 Always `joinr.ph`, all lowercase, wherever "Tarana" appeared as the product's name: page titles (`joinr.ph · Hosts`), headings, copy, buttons, emails and subjects, flash messages, admin screens, calendar and share text, `og:site_name`, the check-in pass label, the takedown notice ("Taken down by joinr.ph.").
 
 ## Logo
-- Keep the summit-sign mark and the Fredoka word. The word is "joinr" in the current text colour followed immediately (no space) by ".ph" in terracotta: `text-terra` on light backgrounds, and a new Tailwind token `terra-light` `#EE9A7A` on the pine (dark) tone, which reads about 5.6:1 on pine. Screen readers and copy-paste must get "joinr.ph".
+- Keep the summit-sign mark and the Fredoka word. The word is "joinr" in the current text colour followed immediately (no space) by ".ph" in the brand terracotta `text-terra` (#BC4B26) on both light and pine backgrounds (the user's choice, 2026-11-30). Terracotta on pine is about 2.4:1; WCAG 1.4.3 exempts logotypes, so the contrast audit exempts only the wordmark's own text. Screen readers and copy-paste must get "joinr.ph".
 - The email header shows the same two-colour word with inline styles.
 - The default share image `public/images/og-card.png` (1200x630) carries the word: redraw it to match its current design with the new two-colour word.
 - The favicon, app icon and email icon have no text: leave them.
