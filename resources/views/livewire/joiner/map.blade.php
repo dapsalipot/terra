@@ -22,11 +22,15 @@
             });
         },
         async close() {
-            if (! this.$wire.selected) return;
+            const key = this.$wire.selected;
+            if (! key) return;
             // The panel's own buttons and links are about to go, so a focus that is on one goes back to what opened it.
             const inside = this.$refs.panel.contains(document.activeElement);
+            // A page that Back brings back has no opener to remember, so then it is the province's own path. Looked up
+            // before the panel goes: $root is found from the Close button, which goes with it.
+            const back = this.opener ?? this.$root.querySelector(`[data-province='${key}']`);
             await this.$wire.select(null);
-            if (inside) setTimeout(() => this.opener?.focus());
+            if (inside) setTimeout(() => back?.focus());
         },
      }"
      x-on:province-picked="open($event.detail, $event.target)"

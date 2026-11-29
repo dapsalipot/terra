@@ -81,7 +81,10 @@ class YourPhilippinesFlowTest extends DuskTestCase
                 ->waitFor('@map-close')
                 ->assertSeeIn('@map-panel', $palawanTrip);
             $this->assertMapIsDrawn($browser);
+
+            // The page was drawn again, so nothing remembers what opened the panel: its province takes the focus.
             $browser->click('@map-close')->waitUntilMissing('@map-close');
+            $this->assertFocusReturnsTo($browser, 'path[data-province="palawan"]');
 
             // A province not visited yet leads to Explore filtered to it, without a page load. (Abra and not Batanes:
             // a click lands in the middle of the province's box, which for Batanes is sea.)
