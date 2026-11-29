@@ -19,6 +19,12 @@
                 <option value="">All countries</option>
                 @foreach($countries as $c)<option value="{{ $c }}">{{ $c }}</option>@endforeach
             </select>
+            <select wire:model.live="province" aria-label="Filter by province" class="rounded-full border border-ink/12 bg-surface px-4 py-3 text-sm focus:border-moss focus:ring-moss">
+                <option value="">All provinces</option>
+                {{-- Keyed because this list changes: a picked province with no trips leaves it once another is picked,
+                     and without keys the browser then showed the one after the choice as picked. --}}
+                @foreach($provinces as $key => $name)<option wire:key="province-{{ $key }}" value="{{ $key }}">{{ $name }}</option>@endforeach
+            </select>
             <select wire:model.live="difficulty" aria-label="Filter by difficulty" class="rounded-full border border-ink/12 bg-surface px-4 py-3 text-sm focus:border-moss focus:ring-moss">
                 <option value="">Any difficulty</option>
                 <option value="easy">Easy</option>
@@ -29,21 +35,26 @@
     </div>
 
     <p class="text-sm text-ink/65 mt-6 mb-4">
-        <span wire:loading.remove wire:target="search,category,country,difficulty">{{ $trips->total() }} {{ Str::plural('trip', $trips->total()) }}</span>
-        <span wire:loading wire:target="search,category,country,difficulty" class="inline-flex items-center gap-2 text-ink/65">
+        <span wire:loading.remove wire:target="search,category,country,province,difficulty">{{ $trips->total() }} {{ Str::plural('trip', $trips->total()) }}</span>
+        <span wire:loading wire:target="search,category,country,province,difficulty" class="inline-flex items-center gap-2 text-ink/65">
             <svg viewBox="0 0 24 24" class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round"/></svg>
             Updating results…
         </span>
     </p>
 
-    <div class="grid sm:grid-cols-2 gap-8 transition-opacity" wire:loading.class="opacity-40" wire:target="search,category,country,difficulty">
+    <div class="grid sm:grid-cols-2 gap-8 transition-opacity" wire:loading.class="opacity-40" wire:target="search,category,country,province,difficulty">
         @forelse($trips as $trip)
             {{-- Each card lifts in a beat after the one before, so a new result set arrives rather than snaps in. --}}
             <div class="stagger-in" style="--i:{{ min($loop->index, 8) }}"><x-trip-card :$trip /></div>
         @empty
             <div class="col-span-full text-center py-16">
-                <p class="tracking-tight text-xl text-ink/70">No trips match yet.</p>
-                <p class="text-ink/65 mt-1">Try widening your filters.</p>
+                <p class="tracking-tight text-xl text-ink/70">No trips match{{ $provinceName ? ' in '.$provinceName : '' }} yet.</p>
+                @if($provinceName)
+                    <a href="{{ route('trips.index') }}" wire:navigate
+                       class="mt-5 inline-flex items-center rounded-full bg-pine text-cream px-6 min-h-[48px] font-semibold hover:bg-pine/90 transition-colors shadow-sm">See all trips</a>
+                @else
+                    <p class="text-ink/65 mt-1">Try widening your filters.</p>
+                @endif
             </div>
         @endforelse
 
