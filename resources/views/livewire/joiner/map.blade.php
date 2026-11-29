@@ -1,0 +1,129 @@
+@php($total = count(\App\Support\Provinces::keys()))
+
+{{--
+    The panel's script. open() is asked for by the map (province-picked) and by the list. The panel is below the
+    map on a phone, and from the keyboard the rest of the map stands between, so once it is drawn it is brought
+    into view and its title takes the focus. close() hands the focus back.
+
+    Livewire draws the answer a few microtasks after the promise resolves, so a timer is late enough. Not an
+    animation frame: those stop while a tab is hidden.
+--}}
+<div class="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8"
+     x-data="{
+        opener: null,
+        async open(key, opener) {
+            this.opener = opener;
+            await this.$wire.select(key);
+            setTimeout(() => {
+                const panel = this.$refs.panel;
+                panel.scrollTop = 0;
+                panel.querySelector('[data-panel-title]')?.focus({ preventScroll: true });
+                panel.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            });
+        },
+        async close() {
+            if (! this.$wire.selected) return;
+            // The panel's own buttons and links are about to go, so a focus that is on one goes back to what opened it.
+            const inside = this.$refs.panel.contains(document.activeElement);
+            await this.$wire.select(null);
+            if (inside) setTimeout(() => this.opener?.focus());
+        },
+     }"
+     x-on:province-picked="open($event.detail, $event.target)"
+     x-on:keydown.escape.window="close()">
+
+    <header class="mb-6">
+        <h1 class="mb-1 text-3xl font-semibold tracking-tight">Your Philippines</h1>
+        <p class="text-ink/65"><span class="font-semibold text-ink">{{ count($counts) }}</span> of {{ $total }} provinces</p>
+    </header>
+
+    @unless($counts)
+        <div dusk="map-empty" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-ink/15 px-5 py-4">
+            <p class="font-semibold">Book your first trip to start filling it in</p>
+            <a href="{{ route('trips.index') }}" wire:navigate dusk="map-explore"
+               class="inline-flex min-h-[48px] items-center rounded-full bg-pine px-6 font-semibold text-cream transition-colors hover:bg-pine/90">Explore trips</a>
+        </div>
+    @endunless
+
+    <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
+        <div class="min-w-0">
+            <ul aria-label="What the colours mean" class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/70">
+                @foreach(['' => 'Not visited', 'level-1' => '1 trip', 'level-2' => '2 to 3 trips', 'level-3' => '4 or more trips'] as $level => $label)
+                    <li class="flex items-center gap-1.5"><span class="map-swatch {{ $level }}" aria-hidden="true"></span>{{ $label }}</li>
+                @endforeach
+            </ul>
+
+            {{-- 82 provinces are 82 tab stops, so the keyboard is given a way past them. --}}
+            <a href="#province-list"
+               class="sr-only focus:not-sr-only focus:mb-3 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-full focus:bg-pine focus:px-5 focus:text-sm focus:font-semibold focus:text-cream">Skip to the list of provinces</a>
+
+            {{-- The sea is pine, so that the sand of the land not visited yet reads clearly against it. --}}
+            <div class="rounded-3xl bg-pine p-2 sm:p-4">
+                {{-- A child, so that picking a province does not send the outlines again. --}}
+                <livewire:joiner.map-canvas :counts="$counts" :selected="$selected" key="map-canvas" />
+            </div>
+
+            <p class="mt-2 text-xs text-ink/65">Boundaries: NAMRIA, PSA and OCHA Philippines via geoBoundaries, simplified for this map. <a href="https://creativecommons.org/licenses/by/3.0/igo/" rel="license" class="whitespace-nowrap underline underline-offset-2 hover:text-ink">CC BY 3.0 IGO</a></p>
+        </div>
+
+        <section x-ref="panel" aria-label="Selected province" dusk="map-panel"
+                 class="mt-4 scroll-mb-24 scroll-mt-24 rounded-2xl border border-ink/10 bg-surface p-5 lg:sticky lg:top-[calc(var(--nav-h)+1.5rem)] lg:mt-0 lg:max-h-[calc(100vh-var(--nav-h)-3rem)] lg:overflow-y-auto">
+            @if($selected)
+                @php($name = \App\Support\Provinces::label($selected))
+                @php($count = $counts[$selected] ?? 0)
+                <div wire:key="panel-{{ $selected }}">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <h2 data-panel-title tabindex="-1" class="text-xl font-semibold tracking-tight">{{ $name }}</h2>
+                            <p class="text-sm text-ink/65">{{ $count ? $count.' '.\Illuminate\Support\Str::plural('trip', $count) : 'Not visited yet' }}</p>
+                        </div>
+                        <button type="button" x-on:click="close()" aria-label="Close" dusk="map-close"
+                                class="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink/65 transition-colors hover:bg-ink/5 hover:text-ink">
+                            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                        </button>
+                    </div>
+
+                    @if($count)
+                        <ul class="mt-3 divide-y divide-ink/10">
+                            @foreach($trips as $reservation)
+                                <li wire:key="trip-{{ $reservation->id }}">
+                                    <a href="{{ route('reservations.show', ['token' => $reservation->public_token]) }}" wire:navigate
+                                       class="group flex min-h-[56px] items-center gap-3 py-2.5">
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block break-words font-semibold underline-offset-4 group-hover:underline">{{ $reservation->departure->trip->title }}</span>
+                                            <span class="block text-sm text-ink/65">{{ $reservation->departure->starts_at->format('D j M Y') }}</span>
+                                        </span>
+                                        <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-ink/40 group-hover:text-ink" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <a href="{{ route('trips.index', ['province' => $selected]) }}" wire:navigate dusk="map-see-trips"
+                           class="mt-4 inline-flex min-h-[48px] items-center rounded-full bg-pine px-6 font-semibold text-cream transition-colors hover:bg-pine/90">See trips in {{ $name }}</a>
+                    @endif
+                </div>
+            @else
+                <p class="text-sm text-ink/65">Pick a province on the map or in the list below to see your trips there, or to find one to go on.</p>
+            @endif
+        </section>
+    </div>
+
+    <section id="province-list" tabindex="-1" aria-labelledby="province-list-title" class="mt-10 scroll-mt-24">
+        <h2 id="province-list-title" class="text-xl font-semibold tracking-tight">All provinces</h2>
+        <ul class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            @foreach($provinces as $key => $name)
+                @php($count = $counts[$key] ?? 0)
+                <li wire:key="list-{{ $key }}" data-list-province="{{ $key }}" class="min-w-0">
+                    <button type="button" class="map-row" x-on:click="open('{{ $key }}', $el)" @if($selected === $key) aria-current="true" @endif>
+                        <span class="map-swatch level-{{ \App\Livewire\Joiner\Map::level($count) }}" aria-hidden="true"></span>
+                        <span class="min-w-0">
+                            <span class="map-row-name">{{ $name }}</span>
+                            <span class="map-row-count">{{ $count ? $count.' '.\Illuminate\Support\Str::plural('trip', $count) : 'Not visited' }}</span>
+                        </span>
+                    </button>
+                </li>
+            @endforeach
+        </ul>
+    </section>
+</div>

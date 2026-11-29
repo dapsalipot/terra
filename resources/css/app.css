@@ -418,3 +418,63 @@ body {
     mask: radial-gradient(circle, #000 1.1px, transparent 1.6px) 0 0 / 20px 20px;
 }
 .backdrop-none::before { display: none; }
+
+/* ── Your Philippines (components/province-map.blade.php) ─────────────────────
+   Sand for a province not visited and three steps of terracotta for 1 trip, 2 to 3, and 4 or more, with cream
+   outlines, on a pine sea. The counts are also in words, on each button and in the list. */
+:root { --map-empty: #F1EBDD; --map-line: #F7F4EC; --map-1: #E49A7A; --map-2: #BC4B26; --map-3: #7E2D13; }
+
+.province-map .province {
+    fill: var(--map-empty); stroke: var(--map-line); stroke-width: .75px; vector-effect: non-scaling-stroke;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.province-map .province.level-1 { fill: var(--map-1); }
+.province-map .province.level-2 { fill: var(--map-2); }
+.province-map .province.level-3 { fill: var(--map-3); }
+@media (hover: hover) { .province-map .province:hover { fill-opacity: .8; } }
+
+/* A path's own outline would be a box round all of its islands, so the focus is drawn along its coasts: here,
+   and again on top of the neighbours by the ring below. */
+.province-map .province:focus { outline: none; }
+.province-map .province:focus-visible { stroke: #1F1C15; stroke-width: 3px; }
+
+/* The rings for the picked and the focused province. Each is that province drawn again on top, filled as it is and
+   stroked before it is filled, so only the outer half of a stroke shows: round the coasts, never over the fill.
+   Two strokes, so that one shows on sand, on every terracotta and on the sea. The focus ring is the heavier,
+   with the colours the other way round. */
+.map-ring { pointer-events: none; }
+.map-ring path { paint-order: stroke; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.map-ring-selected path:first-child { stroke: var(--map-line); stroke-width: 6px; }
+.map-ring-selected path:last-child { stroke: #1F1C15; stroke-width: 3px; }
+.map-ring-focus path:first-child { stroke: #1F1C15; stroke-width: 10px; }
+.map-ring-focus path:last-child { stroke: var(--map-line); stroke-width: 5px; }
+
+/* Pag-asa's inset. Its text is in map units, which are about half a pixel on a phone, hence the larger size there. */
+.map-inset { cursor: pointer; }
+.map-inset rect { fill: transparent; stroke: rgba(247, 244, 236, .5); stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.map-inset text { fill: rgba(247, 244, 236, .9); font-size: 22px; font-weight: 500; }
+@media (min-width: 640px) and (min-height: 600px) { .map-inset text { font-size: 17px; } }
+
+.map-swatch { width: .875rem; height: .875rem; flex: none; border-radius: 4px; background: var(--map-empty); box-shadow: inset 0 0 0 1px rgba(31, 28, 21, .2); }
+.map-swatch.level-1 { background: var(--map-1); }
+.map-swatch.level-2 { background: var(--map-2); }
+.map-swatch.level-3 { background: var(--map-3); }
+
+/* As the page opens, the visited provinces fill in one after another, the thirteenth and later ones together. */
+.province-map .province.is-visited { animation: map-fill .45s ease-out backwards; animation-delay: calc(min(var(--i, 0), 12) * 60ms + 150ms); }
+@keyframes map-fill { from { fill: var(--map-empty); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .province-map .province.is-visited { animation: none; }
+}
+
+@layer components {
+    /* A row of the province list. All 82 are sent again with every pick, so their looks are here and not on each. */
+    .map-row {
+        @apply flex h-full min-h-[56px] w-full items-center gap-2.5 rounded-xl border border-ink/10 bg-surface
+               px-3 py-2 text-left transition-colors hover:border-ink/35;
+    }
+    .map-row[aria-current='true'] { @apply border-pine ring-1 ring-pine; }
+    .map-row-name { @apply block break-words text-sm font-semibold leading-snug; }
+    .map-row-count { @apply block text-xs text-ink/65; }
+}

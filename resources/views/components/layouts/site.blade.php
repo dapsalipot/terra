@@ -108,7 +108,7 @@
                 : [
                     $me->isHost()
                         ? ['label' => 'Dashboard', 'href' => route('host.dashboard'), 'icon' => 'grid', 'active' => false, 'dusk' => 'tab-dashboard']
-                        : ['label' => 'Trips', 'href' => route('my.trips'), 'icon' => 'map', 'active' => request()->routeIs('my.trips', 'reservations.*', 'chat.*'), 'dusk' => 'tab-trips'],
+                        : ['label' => 'Trips', 'href' => route('my.trips'), 'icon' => 'map', 'active' => request()->routeIs('my.trips', 'my.map', 'reservations.*', 'chat.*'), 'dusk' => 'tab-trips'],
                     ['label' => 'Account', 'href' => route('profile'), 'icon' => 'user', 'active' => request()->routeIs('profile'), 'dusk' => 'tab-account'],
                 ],
         ))

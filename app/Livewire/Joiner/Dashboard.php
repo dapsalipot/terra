@@ -13,6 +13,7 @@ use App\Services\ReservationService;
 use App\Support\DaySpan;
 use App\Support\PlaceCategories;
 use App\Support\TrailStats;
+use App\Support\VisitedProvinces;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -703,6 +704,9 @@ class Dashboard extends Component
         $pastTotals = TrailStats::summarise($past);
 
         return view('livewire.joiner.dashboard', [
+            // For the Your Philippines button. Only a confirmed trip that has gone can fill a province, so a
+            // joiner without one is not worth the query.
+            'provinceCount' => $past->contains('status', 'confirmed') ? count(VisitedProvinces::for($user)) : 0,
             'attention' => $attention,
             'needsAction' => $needsAction,
             'upcoming' => $upcoming,

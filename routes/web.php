@@ -25,6 +25,10 @@ Route::get('dashboard', function () {
 Route::get('/my-trips', \App\Livewire\Joiner\Dashboard::class)
     ->middleware('auth')->name('my.trips');
 
+// Your Philippines: the provinces a joiner's own trips have filled in. A host is sent to their console.
+Route::get('/my-map', \App\Livewire\Joiner\Map::class)
+    ->middleware('auth')->name('my.map');
+
 Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');

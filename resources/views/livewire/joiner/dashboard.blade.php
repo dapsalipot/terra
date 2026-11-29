@@ -44,13 +44,20 @@
 <div class="w-full px-5 sm:px-8 2xl:px-12 py-8">
     {{-- ═══ HEADER ═══ --}}
     {{-- The view switcher used to live up here, a full column away from the thing it switched.
-         It now sits on the calendar it controls, which leaves the header as a title and nothing
-         else — and stops the controls squeezing the heading to two lines on a phone. --}}
-    <div class="mb-6">
+         It now sits on the calendar it controls, which leaves the header as a title and one way on, to
+         the map of where those trips have been. On a phone that button wraps under the title rather than
+         squeezing the heading to two lines. --}}
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="tracking-tight font-semibold text-3xl mb-1">Your trips</h1>
             <p class="text-ink/65">Everything you have booked, and anything still waiting on you.</p>
         </div>
+        <a href="{{ route('my.map') }}" wire:navigate dusk="my-map"
+           class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-ink/15 bg-surface pl-4 pr-2 text-sm font-semibold transition-colors hover:border-ink/35">
+            <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-terra" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4.5 7v12L9 17l6 2 4.5-2V5L15 7z"/><path d="M9 5v12M15 7v12"/></svg>
+            Your Philippines
+            <span class="rounded-full bg-sand px-2.5 py-1 text-xs text-ink/70">{{ $provinceCount }} of {{ count(\App\Support\Provinces::keys()) }}<span class="sr-only"> provinces</span></span>
+        </a>
     </div>
 
     {{--

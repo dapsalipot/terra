@@ -21,7 +21,7 @@ class Handles
         'about', 'admin', 'api', 'assets', 'blog', 'broadcasting', 'build', 'contact',
         'css', 'dashboard', 'docs', 'explore', 'faq', 'forgot-password', 'help', 'home',
         'host', 'hosts', 'images', 'img', 'js', 'legal', 'live', 'livewire', 'login',
-        'logout', 'me', 'new', 'password', 'peeps', 'photos', 'press', 'pricing',
+        'logout', 'me', 'my-map', 'new', 'password', 'peeps', 'photos', 'press', 'pricing',
         'privacy', 'profile', 'register', 'reset-password', 'reservations', 'root',
         'search', 'settings', 'signup', 'storage', 'support', 'system', 't', 'terms',
         'terra', 'tarana', 'trip', 'trips', 'up', 'user', 'users', 'verify-email',
