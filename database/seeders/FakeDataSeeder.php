@@ -131,7 +131,7 @@ class FakeDataSeeder extends Seeder
     {
         return User::firstOrCreate(
             ['email' => 'admin@terra.test'],
-            ['name' => 'Tarana Admin', 'role' => 'admin', 'email_verified_at' => now()]
+            ['name' => 'joinr.ph Admin', 'role' => 'admin', 'email_verified_at' => now()]
         );
     }
 

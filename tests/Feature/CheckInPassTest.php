@@ -125,15 +125,21 @@ it('shows the joiner a pass they can open and download', function () {
     Livewire::test(Show::class, ['token' => $reservation->public_token])
         ->assertSeeHtml('dusk="open-pass"');
 
+    $code = $participant->fresh()->pass_code;
+
     Livewire::test(Pass::class, ['token' => $reservation->public_token])
         ->assertSee('Ada Reyes')
-        ->assertSee($participant->fresh()->pass_code)
+        ->assertSee($code)
+        // the name keeps its lowercase inside a label that is set in capitals
+        ->assertSeeHtml('<span class="normal-case">joinr.ph</span> check-in pass')
+        ->assertSeeHtml('download="joinr-pass-'.$code.'.png"')
         ->assertSeeHtml('dusk="download-pass-'.$participant->id.'"');
 
     // and the QR itself renders as a PNG for whoever holds the token
     $this->get(route('passes.qr', ['participant' => $participant, 'token' => $reservation->public_token]))
         ->assertOk()
-        ->assertHeader('Content-Type', 'image/png');
+        ->assertHeader('Content-Type', 'image/png')
+        ->assertHeader('Content-Disposition', 'inline; filename="joinr-pass-'.$code.'.png"');
 });
 
 it('keeps the pass page and its QR away from strangers', function () {

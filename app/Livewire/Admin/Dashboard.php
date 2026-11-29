@@ -116,6 +116,6 @@ class Dashboard extends Component
                 ->with('joiner')
                 ->latest()
                 ->paginate(25),
-        ])->layout('components.layouts.site', ['title' => 'Tarana · Admin', 'tabbar' => false]);
+        ])->layout('components.layouts.site', ['title' => 'joinr.ph · Admin', 'tabbar' => false]);
     }
 }

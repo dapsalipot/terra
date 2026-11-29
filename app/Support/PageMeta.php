@@ -32,7 +32,7 @@ class PageMeta
     public static function default(bool $noindex = false): array
     {
         return [
-            'title' => 'Tarana',
+            'title' => 'joinr.ph',
             'description' => 'Group trips led by local hosts. Hikes, islands and everywhere in between.',
             'image' => asset(self::CARD),
             'url' => url()->full(),
@@ -85,7 +85,7 @@ class PageMeta
         $profile = $host->hostProfile;
 
         return [
-            'title' => "{$host->name} on Tarana",
+            'title' => "{$host->name} on joinr.ph",
             'description' => trim((string) $profile?->tagline) ?: "Group trips led by {$host->name}",
             'image' => self::absolute($profile?->cover_url ?? self::nextTripCover($host)),
             'url' => route('hosts.handle', $host),

@@ -18,6 +18,7 @@ it('gives a guest tabs that end in a way to log in', function () {
     $this->get('/')
         ->assertOk()
         ->assertSee('data-tabbar="site"', false)
+        ->assertSee("const key = 'joinr.tab.site'", false)
         ->assertSee('dusk="tab-login"', false)
         ->assertDontSee('dusk="tab-trips"', false);
 });

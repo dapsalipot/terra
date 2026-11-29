@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The provinces a traveler has been to, for the Your Philippines map. Only their Tarana bookings say so.
+ * The provinces a traveler has been to, for the Your Philippines map. Only their joinr.ph bookings say so.
  *
  * A booking counts when it is the traveler's own and confirmed, on a departure that has started and was
  * not cancelled. What the trip is now (published, taken down, a draft) changes nothing: the booking

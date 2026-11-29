@@ -9,7 +9,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * Your Philippines: the provinces a traveler's own Tarana trips have taken them to.
+ * Your Philippines: the provinces a traveler's own joinr.ph trips have taken them to.
  *
  * The map itself is drawn by the nested MapCanvas. Livewire does not render a child again when its parent
  * updates, so picking a province sends the page and its panel, not the outlines a second time.
@@ -59,6 +59,6 @@ class Map extends Component
                 : collect(),
             // For the list: the visited ones first, each group in the catalogue's alphabetical order.
             'provinces' => collect(Provinces::CATALOG)->sortBy(fn (string $name, string $key) => isset($counts[$key]) ? 0 : 1),
-        ])->layout('components.layouts.site', ['title' => 'Tarana · Your Philippines']);
+        ])->layout('components.layouts.site', ['title' => 'joinr.ph · Your Philippines']);
     }
 }

@@ -1,5 +1,5 @@
 {{--
-    What a page's <head> needs to be recognisably Tarana: the wordmark's font, preloaded so the logo does
+    What a page's <head> needs to be recognisably joinr.ph: the wordmark's font, preloaded so the logo does
     not swap in late, and the icon set. The SVG is what current browsers use, the ICO covers the rest, and
     the PNG is the iOS home-screen icon (iOS applies its own rounded mask, so that one is a full square).
 --}}

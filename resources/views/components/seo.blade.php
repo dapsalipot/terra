@@ -13,7 +13,7 @@
 @if($m['noindex'])
     <meta name="robots" content="noindex">
 @endif
-<meta property="og:site_name" content="Tarana">
+<meta property="og:site_name" content="joinr.ph">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{ $m['title'] }}">
 <meta property="og:description" content="{{ $m['description'] }}">

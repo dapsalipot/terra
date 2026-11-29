@@ -8,6 +8,7 @@ test('login screen can be rendered', function () {
 
     $response
         ->assertOk()
+        ->assertSeeText('Sama ka?')
         ->assertSeeVolt('pages.auth.login');
 });
 

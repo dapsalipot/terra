@@ -1230,7 +1230,7 @@ class Create extends Component
                 Trip::where('host_id', Auth::id())->where('status', '!=', 'archived')->with('departures')->latest()->take(24)->get()
             )->take(4),
             'takenDown' => $this->isEditing && Trip::find($this->editingId)?->isTakenDown(),
-        ])->layout('components.layouts.host', ['title' => 'Tarana · New trip']);
+        ])->layout('components.layouts.host', ['title' => 'joinr.ph · New trip']);
     }
 
     /**

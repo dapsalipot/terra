@@ -33,21 +33,21 @@ function shareTrip(User $host): Trip
 }
 
 it('renders the link, a Facebook share, the phone share hook and a QR only when given one', function () {
-    $html = Blade::render('<x-share-panel url="https://tarana.test/t/x" title="X" qr="https://tarana.test/qr" />');
-    expect($html)->toContain('value="https://tarana.test/t/x"')
-        ->toContain('https://www.facebook.com/sharer/sharer.php?u='.urlencode('https://tarana.test/t/x'))
-        ->toContain('navigator.share')->toContain('https://tarana.test/qr')
+    $html = Blade::render('<x-share-panel url="https://joinr.test/t/x" title="X" qr="https://joinr.test/qr" />');
+    expect($html)->toContain('value="https://joinr.test/t/x"')
+        ->toContain('https://www.facebook.com/sharer/sharer.php?u='.urlencode('https://joinr.test/t/x'))
+        ->toContain('navigator.share')->toContain('https://joinr.test/qr')
         ->toContain('wire:key="share-');
-    expect(Blade::render('<x-share-panel url="https://tarana.test/t/x" title="X" />'))->not->toContain('download');
+    expect(Blade::render('<x-share-panel url="https://joinr.test/t/x" title="X" />'))->not->toContain('download');
 });
 
 it('closes itself when keyboard focus moves outside it, so it never sits over the tab stops after it', function () {
-    expect(Blade::render('<x-share-panel url="https://tarana.test/t/x" title="X" />'))
+    expect(Blade::render('<x-share-panel url="https://joinr.test/t/x" title="X" />'))
         ->toContain('@focusin.window="if (open && ! $el.contains($event.target)) open = false"');
 });
 
 it('says so when the share sheet fails, and stays quiet when it is only closed', function () {
-    expect(Blade::render('<x-share-panel url="https://tarana.test/t/x" title="X" />'))
+    expect(Blade::render('<x-share-panel url="https://joinr.test/t/x" title="X" />'))
         ->toContain("e.name !== 'AbortError'")
         ->toContain('Could not open sharing. Copy the link instead.');
 });
@@ -55,7 +55,7 @@ it('says so when the share sheet fails, and stays quiet when it is only closed',
 it('keeps a quote or a tag in a title or a link inside its attribute and its script', function () {
     $html = Blade::render(
         '<x-share-panel :url="$url" :title="$title" :qr="$url" />',
-        ['url' => 'https://tarana.test/t/x?a=1&b="2"', 'title' => 'Pulag "Sea of Clouds" & <b>Beyond</b> \'25'],
+        ['url' => 'https://joinr.test/t/x?a=1&b="2"', 'title' => 'Pulag "Sea of Clouds" & <b>Beyond</b> \'25'],
     );
 
     // Nothing the host typed arrives as markup, and none of it can end the quote the Alpine state sits in.
@@ -63,14 +63,14 @@ it('keeps a quote or a tag in a title or a link inside its attribute and its scr
         ->not->toContain('b="2"')
         ->not->toContain('Clouds" &')
         ->toContain('Pulag &quot;Sea of Clouds&quot; &amp; &lt;b&gt;Beyond&lt;/b&gt;')
-        ->toContain('u='.urlencode('https://tarana.test/t/x?a=1&b="2"'));
+        ->toContain('u='.urlencode('https://joinr.test/t/x?a=1&b="2"'));
 
     // The Alpine state is the one place a browser turns entities back into the characters it then runs as script: an
     // &#039; there is a bare ' and ends the string. @js writes each quote, ampersand and bracket as a \uXXXX escape instead.
     preg_match('/x-data="([^"]*)"/', $html, $state);
     expect($state[1])
         ->toContain('title: \'Pulag \u0022Sea of Clouds\u0022 \u0026 \u003Cb\u003EBeyond\u003C\/b\u003E \u002725\'')
-        ->toContain('url: \'https:\/\/tarana.test\/t\/x?a=1\u0026b=\u00222\u0022\'')
+        ->toContain('url: \'https:\/\/joinr.test\/t\/x?a=1\u0026b=\u00222\u0022\'')
         ->not->toContain('title: \'Pulag &quot;')
         ->not->toMatch('/&(?:quot|#0?39|amp|lt|gt);/');
 });
@@ -157,7 +157,7 @@ it('serves the host page QR as a PNG to signed-in hosts only', function () {
     $this->actingAs(User::factory()->create(['role' => 'joiner']))->get(route('host.profile.qr'))->assertForbidden();
 
     $response = $this->actingAs($host)->get(route('host.profile.qr'))->assertOk()->assertHeader('Content-Type', 'image/png');
-    expect($response->headers->get('Content-Disposition'))->toBe('inline; filename="tarana-trailco-qr.png"')
+    expect($response->headers->get('Content-Disposition'))->toBe('inline; filename="joinr-trailco-qr.png"')
         // the same picture as any QR of that address: the page it points at is the host's own
         ->and($response->getContent())->toBe(Qr::png(route('hosts.handle', $host))->getString());
 });
@@ -166,12 +166,12 @@ it('still serves a trip QR as it always has, now drawn by the shared builder', f
     $trip = shareTrip(shareHost());
 
     $response = $this->actingAs($trip->host)->get(route('host.trips.qr', $trip))->assertOk()->assertHeader('Content-Type', 'image/png');
-    expect($response->headers->get('Content-Disposition'))->toBe('inline; filename="tarana-'.$trip->slug.'-qr.png"')
+    expect($response->headers->get('Content-Disposition'))->toBe('inline; filename="joinr-'.$trip->slug.'-qr.png"')
         ->and($response->getContent())->toBe(Qr::png(route('trips.show', $trip))->getString());
 });
 
 it('draws every QR the same way: pine on white, a 600px code in a 24px margin', function () {
-    $image = imagecreatefromstring(Qr::png('https://tarana.test/t/x')->getString());
+    $image = imagecreatefromstring(Qr::png('https://joinr.test/t/x')->getString());
     expect([imagesx($image), imagesy($image)])->toBe([648, 648]);
 
     // The writer keeps a two-colour palette, so the colours come back a shade off (pine as 44,58,36). Close is the claim.

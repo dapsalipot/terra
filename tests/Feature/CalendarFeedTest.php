@@ -29,10 +29,11 @@ function calBooking(array $attrs = [], array $tripAttrs = []): Reservation
 it('builds a calendar a client can actually parse', function () {
     $r = calBooking();
 
-    $ics = Ics::single($r->fresh(), 'Tarana');
+    $ics = Ics::single($r->fresh(), 'joinr.ph');
 
     expect($ics)->toContain('BEGIN:VCALENDAR')
         ->and($ics)->toContain('VERSION:2.0')
+        ->and($ics)->toContain('PRODID:-//joinr.ph//Trips//EN')
         ->and($ics)->toContain('BEGIN:VEVENT')
         ->and($ics)->toContain('END:VEVENT')
         ->and($ics)->toContain('END:VCALENDAR')
@@ -44,14 +45,14 @@ it('builds a calendar a client can actually parse', function () {
 it('keeps one stable id per booking so a re-poll updates instead of duplicating', function () {
     $r = calBooking();
 
-    expect(Ics::single($r->fresh(), 'Tarana'))->toContain('UID:booking-'.$r->public_token.'@terra');
+    expect(Ics::single($r->fresh(), 'joinr.ph'))->toContain('UID:booking-'.$r->public_token.'@terra');
 });
 
 it('leaves a cancelled booking in the feed, marked cancelled', function () {
     // Dropping it just leaves the old event sitting in somebody's calendar forever.
     $r = calBooking(['status' => 'cancelled', 'cancelled_at' => now()]);
 
-    $ics = Ics::single($r->fresh(), 'Tarana');
+    $ics = Ics::single($r->fresh(), 'joinr.ph');
 
     expect($ics)->toContain('STATUS:CANCELLED')
         ->and($ics)->toContain('UID:booking-'.$r->public_token.'@terra');
@@ -60,7 +61,7 @@ it('leaves a cancelled booking in the feed, marked cancelled', function () {
 it('escapes the characters that would otherwise break a line', function () {
     $r = calBooking([], ['title' => 'Pulag; Ambangeg, Day-hike \ Traverse']);
 
-    $ics = Ics::single($r->fresh(), 'Tarana');
+    $ics = Ics::single($r->fresh(), 'joinr.ph');
 
     // Unescaped, the semicolon and comma would end the property value early and the rest of the
     // title would be read as parameters.
@@ -70,7 +71,7 @@ it('escapes the characters that would otherwise break a line', function () {
 it('folds a long line rather than emitting it whole', function () {
     $r = calBooking([], ['title' => str_repeat('Mount Pulag Sunrise Traverse ', 8)]);
 
-    $ics = Ics::single($r->fresh(), 'Tarana');
+    $ics = Ics::single($r->fresh(), 'joinr.ph');
 
     foreach (explode("\r\n", $ics) as $line) {
         // RFC 5545 counts octets, and a client is entitled to reject anything longer.
@@ -89,10 +90,20 @@ it('serves a joiner every trip they hold, by token alone', function () {
     $response = $this->get(route('calendar.feed', ['token' => $user->calendarToken()]));
 
     $response->assertOk()
-        ->assertHeader('Content-Type', 'text/calendar; charset=utf-8');
+        ->assertHeader('Content-Type', 'text/calendar; charset=utf-8')
+        ->assertHeader('Content-Disposition', 'attachment; filename="joinr-trips.ics"');
 
     expect($response->getContent())->toContain('Mount Pulag Traverse')
+        ->and($response->getContent())->toContain('X-WR-CALNAME:joinr.ph trips')
         ->and($response->getContent())->toContain('UID:booking-'.$r->public_token.'@terra');
+});
+
+it('saves a single trip under a file named for the product and the trip', function () {
+    $r = calBooking();
+
+    $this->get(route('calendar.booking', ['token' => $r->public_token]))
+        ->assertOk()
+        ->assertHeader('Content-Disposition', 'attachment; filename="joinr-'.$r->departure->trip->slug.'.ics"');
 });
 
 it('gives nothing to a token that is not a real one', function () {

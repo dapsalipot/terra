@@ -22,12 +22,12 @@ it('tells the host that a trip was taken down', function (string $page) {
     $trip = publishViaWizard()->sole();
     $this->actingAs($trip->host);
 
-    $this->get(hostPageFor($page, $trip))->assertOk()->assertDontSee('Taken down by Tarana');
+    $this->get(hostPageFor($page, $trip))->assertOk()->assertDontSee('Taken down by joinr.ph');
 
     app(ModerationService::class)->unpublish($trip);
 
     $this->get(hostPageFor($page, $trip))->assertOk()
-        ->assertSee('Taken down by Tarana')
+        ->assertSee('Taken down by joinr.ph')
         ->assertSee('editing it will not bring it back');
 })->with(['My trips', 'the edit form', 'the roster']);
 

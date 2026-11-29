@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Mail;
 /** Boot the app's own provider again as a given environment would: it reads APP_ENV and APP_URL at boot. */
 function bootLinksAs(string $environment): void
 {
-    config(['app.url' => 'https://tarana.example']);
+    config(['app.url' => 'https://joinr.example']);
     app()['env'] = $environment;
     (new AppServiceProvider(app()))->boot();
 }
@@ -27,7 +27,7 @@ it('names its own address in the sign-in email, whatever Host the request claims
         ->assertRedirect();
 
     Mail::assertSent(MagicLinkMail::class, 1);
-    expect(Mail::sent(MagicLinkMail::class)->first()->url)->toStartWith('https://tarana.example/magic/');
+    expect(Mail::sent(MagicLinkMail::class)->first()->url)->toStartWith('https://joinr.example/magic/');
 })->with(['production', 'staging']);
 
 it('names its own address in the password reset email too', function () {
@@ -37,7 +37,7 @@ it('names its own address in the password reset email too', function () {
     app('url')->setRequest(Request::create('http://attacker.example/forgot-password', 'POST'));
 
     expect((new ResetPassword('the-token'))->toMail($user)->actionUrl)
-        ->toStartWith('https://tarana.example/reset-password/the-token');
+        ->toStartWith('https://joinr.example/reset-password/the-token');
 });
 
 it('follows whatever address is serving the app on a developer machine and under test', function (string $environment) {

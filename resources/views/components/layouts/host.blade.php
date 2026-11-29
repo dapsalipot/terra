@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#2C3826">
     <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
     <x-brand-head />
-    <title>{{ $title ?? 'Tarana · Host' }}</title>
+    <title>{{ $title ?? 'joinr.ph · Host' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>

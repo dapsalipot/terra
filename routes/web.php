@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 
-// Public marketplace (Tarana 01)
+// Public marketplace (joinr.ph 01)
 Route::get('/', \App\Livewire\Home::class)->name('home');
 Route::get('/trips', \App\Livewire\Trips\Index::class)->name('trips.index');
 Route::get('/t/{trip:slug}', \App\Livewire\Trips\Show::class)->name('trips.show');

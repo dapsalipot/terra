@@ -60,7 +60,7 @@ it('previews a trip with its title, host, price and an absolute image', function
         ->assertSee('<meta property="og:url" content="'.route('trips.show', $trip).'">', false)
         ->assertSee('<link rel="canonical" href="'.route('trips.show', $trip).'">', false)
         ->assertSee('<meta property="og:image" content="'.$trip->cover_url.'">', false)
-        ->assertSee('<meta property="og:site_name" content="Tarana">', false)
+        ->assertSee('<meta property="og:site_name" content="joinr.ph">', false)
         ->assertSee('<meta property="og:type" content="website">', false)
         ->assertSee('<meta name="twitter:card" content="summary_large_image">', false)
         ->assertSee('<title>Pulag Traverse · Ridgeline</title>', false)
@@ -202,7 +202,7 @@ it('keeps a join page that was open to search open, and leaves its preview as th
     $this->get($join)
         ->assertOk()
         ->assertSee('<link rel="canonical" href="'.$join.'">', false)
-        ->assertSee('<meta property="og:title" content="Tarana">', false)
+        ->assertSee('<meta property="og:title" content="joinr.ph">', false)
         ->assertSee('<meta property="og:image" content="'.asset('images/og-card.png').'">', false);
 });
 
@@ -223,15 +223,15 @@ it('previews a host page and falls back to the default card', function () {
     $bare = metaHost('trailco', 'Trail Co');
 
     $this->get(route('hosts.handle', $host))
-        ->assertSee('<meta property="og:title" content="Ridgeline on Tarana">', false)
+        ->assertSee('<meta property="og:title" content="Ridgeline on joinr.ph">', false)
         ->assertSee('<meta property="og:description" content="Slow hikes, big views">', false)
         ->assertSee('<meta property="og:url" content="'.route('hosts.handle', $host).'">', false)
         ->assertSee('<link rel="canonical" href="'.route('hosts.handle', $host).'">', false)
-        ->assertSee('<title>Ridgeline on Tarana</title>', false)
+        ->assertSee('<title>Ridgeline on joinr.ph</title>', false)
         ->assertDontSee('noindex', false);
 
     expect(PageMeta::host($bare))->toBe([
-        'title' => 'Trail Co on Tarana',
+        'title' => 'Trail Co on joinr.ph',
         'description' => 'Group trips led by Trail Co',
         'image' => asset('images/og-card.png'),
         'url' => route('hosts.handle', $bare),
@@ -276,10 +276,10 @@ it("uses a host's own cover first, then the cover of the next trip anyone can fi
 
 it('gives every other page the default card', function () {
     $this->get('/')
-        ->assertSee('<meta property="og:title" content="Tarana">', false)
+        ->assertSee('<meta property="og:title" content="joinr.ph">', false)
         ->assertSee('<meta property="og:image" content="'.asset('images/og-card.png').'">', false)
         ->assertSee('<meta name="twitter:card" content="summary_large_image">', false)
-        ->assertSee('<title>Tarana</title>', false)
+        ->assertSee('<title>joinr.ph</title>', false)
         ->assertDontSee('noindex', false);
 
     // A page answers to the address it was asked for, filters and page number included: a shared search keeps

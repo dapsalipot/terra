@@ -11,7 +11,7 @@
     A button that opens a small panel with the address to copy, the phone's own share sheet where the browser has
     one, a Facebook share and, when it is given a `qr`, that code to download. Escape, a click anywhere else and
     keyboard focus moving on to anything outside it all close it, so it never sits over the tab stops after it.
-    Nothing is sent through Tarana: Facebook opens in the host's own tab and the share sheet is their phone's.
+    Nothing is sent through joinr.ph: Facebook opens in the host's own tab and the share sheet is their phone's.
 
     The panel exists only while it is open (x-if, not x-show). My trips draws one per schedule, and x-anchor keeps a
     panel's position current as the page scrolls and resizes, which is not worth doing for those nobody is looking at.

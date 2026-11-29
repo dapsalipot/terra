@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#FBF9F4">
     <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
     <x-brand-head />
-    <title>{{ $title ?? 'Tarana' }}</title>
+    <title>{{ $title ?? 'joinr.ph' }}</title>
     <x-seo :meta="$meta ?? null" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -46,7 +46,7 @@
             <div>
                 <a href="{{ route('home') }}"><x-wordmark /></a>
                 <p class="mt-3 max-w-xs text-ink/65">Group trips led by local hosts. Hikes, islands and everywhere in between.</p>
-                <p class="mt-2 max-w-xs text-ink/65">Tarana comes from &ldquo;Tara na&rdquo;, Filipino for &ldquo;let&rsquo;s go&rdquo;.</p>
+                <p class="mt-2 max-w-xs text-ink/65">In the Philippines, a joiner is someone who joins a group trip. joinr.ph is where joiners find their next one.</p>
             </div>
 
             <nav aria-label="Explore">
@@ -91,7 +91,7 @@
         </div>
 
         <div class="border-t border-ink/10">
-            <p class="mx-auto max-w-7xl px-6 py-5 text-sm text-ink/65">&copy; {{ date('Y') }} Tarana</p>
+            <p class="mx-auto max-w-7xl px-6 py-5 text-sm text-ink/65">&copy; {{ date('Y') }} joinr.ph</p>
         </div>
     </footer>
 

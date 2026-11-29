@@ -109,7 +109,7 @@ it('shows a traveler their filled provinces and the count', function () {
     mapTrip($traveler, 'palawan');
 
     $this->actingAs($traveler)->get(route('my.map'))->assertOk()
-        ->assertSee('<title>Tarana · Your Philippines</title>', false)
+        ->assertSee('<title>joinr.ph · Your Philippines</title>', false)
         ->assertSeeText('2 of '.count(Provinces::keys()).' provinces')
         ->assertSeeTextInOrder(['Not visited', '1 trip', '2 to 3 trips', '4 or more trips'])
         ->assertSee('data-province="palawan"', false)->assertSee('is-visited', false)

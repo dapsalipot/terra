@@ -21,7 +21,7 @@ class HostPageQrController extends Controller
 
         return response($png->getString(), 200, [
             'Content-Type' => $png->getMimeType(),
-            'Content-Disposition' => 'inline; filename="tarana-'.$host->handle.'-qr.png"',
+            'Content-Disposition' => 'inline; filename="joinr-'.$host->handle.'-qr.png"',
         ]);
     }
 }

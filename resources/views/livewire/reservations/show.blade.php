@@ -186,7 +186,7 @@
                     @if($reservation->refunded_at)
                         Marked sent on {{ $reservation->refunded_at->format('j M Y') }}. It should be with you already.
                     @else
-                        Tarana never held your money, so {{ $host->name }} sends this back directly. Contact them if it has not arrived.
+                        joinr.ph never held your money, so {{ $host->name }} sends this back directly. Contact them if it has not arrived.
                     @endif
                 </p>
             </div>

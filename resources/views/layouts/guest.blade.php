@@ -7,7 +7,7 @@
     <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
     <x-brand-head />
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <title>{{ config('app.name', 'Tarana') }}</title>
+        <title>{{ config('app.name', 'joinr.ph') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-full font-sans antialiased text-ink">
@@ -26,7 +26,7 @@
                         <x-wordmark tone="dark" size="lg" />
                     </a>
                     <div class="mt-auto">
-                        <h1 class="tracking-tight font-semibold text-4xl text-cream leading-tight">Tara na.</h1>
+                        <h1 class="tracking-tight font-semibold text-4xl text-cream leading-tight">Sama ka?</h1>
                         <p class="text-cream/60 mt-3 max-w-sm">Group trips — hikes, islands, and everywhere between — hosted by people who know the way.</p>
                     </div>
                 </div>

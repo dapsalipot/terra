@@ -11,7 +11,7 @@ class PlaceSeeder extends Seeder
     {
         // [name, country, region, elevation_m|null, difficulty, category, province key|null (Philippines only)]
         $rows = [
-            // Mostly hikes — the heart of Tarana
+            // Mostly hikes — the heart of joinr.ph
             ['Mount Rinjani', 'Indonesia', 'Lombok', 3726, 'hard', 'hike', null],
             ['Mount Batur', 'Indonesia', 'Bali', 1717, 'easy', 'hike', null],
             ['Mount Fuji', 'Japan', 'Shizuoka', 3776, 'challenging', 'hike', null],

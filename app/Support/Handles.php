@@ -13,14 +13,17 @@ class Handles
     /**
      * Anything the app routes at the root, plus words we may want later.
      *
+     * `joinr` and `joinrph` are the product's own name: without its ending, and without the dot that a handle
+     * cannot carry.
+     *
      * `peeps` stays reserved even though it is no longer the name — that is precisely why it
      * has to stay. An unreserved former brand is a handle a stranger can claim and then use to
-     * look official at /peeps.
+     * look official at /peeps. Every other former name stays for the same reason.
      */
     public const RESERVED = [
         'about', 'admin', 'api', 'assets', 'blog', 'broadcasting', 'build', 'contact',
         'css', 'dashboard', 'docs', 'explore', 'faq', 'forgot-password', 'help', 'home',
-        'host', 'hosts', 'images', 'img', 'js', 'legal', 'live', 'livewire', 'login',
+        'host', 'hosts', 'images', 'img', 'joinr', 'joinrph', 'js', 'legal', 'live', 'livewire', 'login',
         'logout', 'me', 'my-map', 'new', 'password', 'peeps', 'photos', 'press', 'pricing',
         'privacy', 'profile', 'register', 'reset-password', 'reservations', 'root',
         'search', 'settings', 'signup', 'storage', 'support', 'system', 't', 'terms',
