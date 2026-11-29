@@ -1,7 +1,10 @@
 <?php
 
+use App\Mail\MagicLinkMail;
 use App\Models\HostProfile;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Blade;
 
 it('draws the logo as the summit sign mark and the word', function () {
@@ -11,15 +14,18 @@ it('draws the logo as the summit sign mark and the word', function () {
         ->toContain('class="wordmark')
         ->toContain('fill="#BC4B26"')   // the board, which is terracotta on every surface
         ->toContain('font-brand')
-        ->toContain('lowercase')        // written "Tarana", shown lowercase
+        ->toContain('lowercase')        // the name stays lowercase, even inside a label set in capitals
         ->toContain('text-pine')
-        ->and(strip_tags($html))->toContain('Tarana');
+        ->toContain('joinr<span class="text-terra">.ph</span>')   // the .ph in terracotta, with no space before it
+        // what a screen reader, a copy and a search engine get is the name and nothing else
+        ->and(trim(strip_tags($html)))->toBe('joinr.ph');
 });
 
 it('has a dark tone and a larger size for the pine surfaces', function () {
     expect(Blade::render('<x-wordmark tone="dark" size="lg" />'))
         ->toContain('text-cream')
         ->toContain('text-[28px]')
+        ->toContain('joinr<span class="text-terra">.ph</span>')   // the same terracotta on pine
         ->not->toContain('text-pine');
 });
 
@@ -43,8 +49,22 @@ it('ships the icon set and links it from every layout', function () {
     }
 });
 
-it('puts the icon in the header of every email', function () {
+/** The word as an email draws it: no space before the ".ph", which is terracotta by an inline style. */
+const EMAIL_WORD = '/joinr<span style="[^"]*color:\s*#BC4B26[^"]*">\.ph<\/span>/i';
+
+it('puts the icon and the two-colour word in the header of every email', function () {
     expect(Blade::render('<x-mail.layout>hello</x-mail.layout>'))
         ->toContain(url('/apple-touch-icon.png'))
-        ->toContain('Tarana');
+        ->toMatch(EMAIL_WORD);
 });
+
+it('puts the same header on the sign-in link and on the emails the framework writes', function (string $email) {
+    expect($email)
+        ->toContain(url('/apple-touch-icon.png'))
+        ->toMatch(EMAIL_WORD)
+        ->not->toContain('laravel.com');
+})->with([
+    'sign-in link' => [fn () => (new MagicLinkMail(url('/magic/token'), 'Ada'))->render()],
+    'password reset' => [fn () => (string) (new ResetPassword('token'))->toMail(User::factory()->make())->render()],
+    'address check' => [fn () => (string) (new VerifyEmail)->toMail(User::factory()->create())->render()],
+]);

@@ -126,6 +126,9 @@ const out = [];
 document.querySelectorAll('body *').forEach(el => {
   if (!Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())) return;
   if (el.closest('[disabled],[aria-disabled=true],[aria-hidden=true],script,style,noscript,[x-cloak]')) return;
+  // WCAG 1.4.3 sets no contrast floor for a logotype, and the logo's ".ph" is terracotta even on pine (about
+  // 2.4:1). The wordmark's own text and nothing else: test_only_the_logo_is_let_off holds it to that.
+  if (el.closest('.wordmark')) return;
 
   const rect = el.getBoundingClientRect();
   if (rect.width < 2 || rect.height < 2 || el.getClientRects().length === 0) return;
@@ -182,6 +185,29 @@ JS;
     private function assertClean(array $failures): void
     {
         $this->assertSame([], $failures, "Text below WCAG AA contrast:\n".implode("\n", $failures));
+    }
+
+    /** The audit lets one thing through, the logo (see the probe). This keeps that exemption the size of the logo. */
+    public function test_only_the_logo_is_let_off(): void
+    {
+        $this->browse(function (Browser $browser) {
+            // The sign-in screen at desktop width draws the logo on the pine panel, which is its worst case.
+            $browser->resize(1440, 900)->visit('/login')->pause(700);
+            $flagged = fn () => array_column($browser->script(self::PROBE)[0], 'text');
+
+            $this->assertNotContains('.ph', $flagged(), 'The logo is exempt as a logotype.');
+
+            // The same terracotta on the same pine, right beside the logo but outside it, is still caught.
+            $browser->script("document.querySelector('.bg-pine .wordmark').parentElement
+                .insertAdjacentHTML('afterend', '<span class=\"text-terra\">Beside the logo</span>')");
+            $this->assertContains('Beside the logo', $flagged(), 'The audit missed low-contrast text beside the logo.');
+
+            // And it is the wordmark class alone that lets the logo through: without it the audit flags the ".ph".
+            $browser->script("document.querySelectorAll('.wordmark').forEach((logo) => logo.classList.remove('wordmark'))");
+            $this->assertContains('.ph', $flagged(), 'The audit did not see the logo at all, so the exemption proves nothing.');
+
+            $browser->resize(1920, 1080);
+        });
     }
 
     public function test_the_public_pages_read_clearly(): void

@@ -171,18 +171,19 @@ it('lets a host remove a booking and tells the joiner', function () {
     Mail::assertSent(BookingMail::class, fn ($m) => $m->kind === 'cancelled');
 });
 
-it('renders every booking email through the Tarana shell', function () {
+it('renders every booking email through the joinr.ph shell', function () {
     /*
      * `<x-mail::layout>` is Laravel's own markdown-mail component, not ours — so every one of
      * these templates was silently rendering the framework's default wrapper instead of the
-     * Tarana one, and nothing said so until a test called render().
+     * joinr.ph one, and nothing said so until a test called render().
      */
     $r = notifiableBooking();
 
     foreach (['confirmed', 'rejected', 'expiring', 'departure_cancelled', 'cancelled'] as $kind) {
         $html = (new BookingMail($r, $kind, 'A reason'))->render();
 
-        expect($html)->toContain('Tarana')
+        expect($html)->toContain('joinr.ph')
+            ->and($html)->toContain('>.ph</span>')   // the shell's own two-colour header word
             ->and($html)->toContain('you pay your host directly');
     }
 });
