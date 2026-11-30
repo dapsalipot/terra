@@ -70,16 +70,20 @@ class YourPhilippinesFlowTest extends DuskTestCase
             $browser->assertScript('document.querySelector(".province-map") === window.firstMap')
                 ->assertScript('[...document.querySelectorAll(".province-map [aria-current]")].map((p) => p.dataset.province).join()', 'palawan');
 
-            // The panel's link leads to the booking, and Back returns to the map as it was left. This is the browser's
-            // Back: the booking page's own "Back" link (older than the map) goes to the trip page instead when the booking
-            // was reached by wire:navigate, as it is from here and from My trips.
+            // The panel's link leads to the booking, and the booking page's own "Back" returns to the map as it was left.
+            // The booking is reached by wire:navigate here, and Back used to end on the trip page: it stepped back through
+            // the history and followed its own link too. The map can show for a moment before a followed link replaces
+            // it, so this also asks wire:navigate whether it followed any link after the press.
             $browser->click('@map-panel a')
                 ->waitForLocation('/r/'.$palawan->public_token)
-                ->waitForText("You're all set")
-                ->back()
+                ->waitForText("You're all set");
+            $browser->script('window.followed = []; document.addEventListener("alpine:navigate", (e) => e.detail.history || window.followed.push(e.detail.url.pathname))');
+            $browser->click('@back')
                 ->waitForLocation('/my-map')
                 ->waitFor('@map-close')
-                ->assertSeeIn('@map-panel', $palawanTrip);
+                ->assertSeeIn('@map-panel', $palawanTrip)
+                ->assertScript('window.followed.join()', '')
+                ->assertPathIs('/my-map');
             $this->assertMapIsDrawn($browser);
 
             // The page was drawn again, so nothing remembers what opened the panel: its province takes the focus.

@@ -41,12 +41,12 @@ it('sends the booking page’s Back home, not to a taken-down trip', function ()
     $page = route('reservations.show', ['token' => $booking->public_token]);
 
     // Back uses the browser's history when there is one. The href is where it goes when there is none.
-    $this->get($page)->assertOk()->assertSee('href="'.route('trips.show', $trip).'" wire:navigate dusk="back"', false);
+    $this->get($page)->assertOk()->assertSee('href="'.route('trips.show', $trip).'" dusk="back"', false);
 
     app(ModerationService::class)->unpublish($trip);
 
     $this->get($page)->assertOk()
-        ->assertSee('href="'.route('home').'" wire:navigate dusk="back"', false)
+        ->assertSee('href="'.route('home').'" dusk="back"', false)
         ->assertDontSee('/t/'.$trip->slug, false);
 });
 

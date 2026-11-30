@@ -290,3 +290,13 @@ it('turns the sent-receipt banner into its own sheet with what was submitted', f
         ->assertSee('GCash')
         ->assertSee('Reference');
 });
+
+it('keeps wire:navigate off the Back link, which steps through the history itself', function () {
+    // Both act on one press, so after a wire:navigate arrival the link was followed too and Back ended on the trip page.
+    $html = Livewire::test(Show::class, ['token' => showPageBooking()->public_token])->html();
+    $link = Str::of($html)->before('← Back</a>')->afterLast('<a ')->toString();
+
+    expect($link)->toContain('dusk="back"')
+        ->toContain('window.history.back()')
+        ->not->toContain('wire:navigate');
+});
