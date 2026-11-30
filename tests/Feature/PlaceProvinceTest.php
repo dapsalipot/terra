@@ -43,7 +43,7 @@ it('backfills a province from a region that names one and leaves the rest null',
         ->and($lombok->fresh()->province)->toBeNull();
 });
 
-it('reads a region as a catalogue name or an alias, whatever its case or prefix', function () {
+it('reads a region as a catalogue name or an alias, whatever its case, prefix or spacing', function () {
     // region as saved => the key it should get
     $expected = [
         'PALAWAN' => 'palawan',
@@ -64,6 +64,10 @@ it('reads a region as a catalogue name or an alias, whatever its case or prefix'
         'Maguindanao del Sur' => 'maguindanao',
         'Cotabato City' => 'maguindanao',
         'City of Isabela' => 'basilan',
+        // Stray spaces as pasted text can carry them: doubled, non-breaking inside, non-breaking at the end.
+        'Davao  del Sur' => 'davao-del-sur',
+        "Davao\u{00A0}del Norte" => 'davao-del-norte',
+        "Occidental Mindoro\u{00A0}" => 'occidental-mindoro',
     ];
     $places = collect($expected)->map(
         fn (string $key, string $region) => Place::factory()->create(['country' => 'Philippines', 'region' => $region])

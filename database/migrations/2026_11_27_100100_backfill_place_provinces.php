@@ -4,6 +4,7 @@ use App\Support\Provinces;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * Gives a province to the places saved before the column existed. PlaceSeeder cannot: it never updates a row.
@@ -44,7 +45,8 @@ return new class extends Migration
         $unmatched = [];
 
         foreach ($missing()->orderBy('id')->get(['id', 'name', 'region']) as $place) {
-            $region = preg_replace('/^(province of|prov\.)\s*/', '', strtolower(trim($place->region ?? '')));
+            // squish(), not trim(): it also closes up doubled and non-breaking spaces, inside the name too.
+            $region = preg_replace('/^(province of|prov\.)\s*/', '', mb_strtolower(Str::squish($place->region ?? '')));
 
             if (isset($keys[$region])) {
                 DB::table('places')->where('id', $place->id)->update(['province' => $keys[$region]]);
