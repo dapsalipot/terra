@@ -82,8 +82,8 @@ it('ignores an unknown province and shows everything', function () {
 it('keeps the plain empty state for an unknown province', function () {
     // Nothing is listed at all, so the empty state is on show, and it must not name a place.
     $page = Livewire::withQueryParams(['province' => 'atlantis'])->test(Index::class)
-        ->assertSee('No trips match yet.')
-        ->assertSee('Try widening your filters.');
+        ->assertSee('Be the first to host a trip here')
+        ->assertDontSee('No trips match');
 
     expect(exploreWayBack($page->html()))->toBeNull();
 });
@@ -168,7 +168,8 @@ it('keeps a picked province with nothing listed in the select, and says so with 
 
     $page = Livewire::withQueryParams(['province' => 'batanes'])->test(Index::class)
         ->assertViewHas('trips', fn ($p) => $p->total() === 0)
-        ->assertSee('No trips match in Batanes yet.');
+        ->assertSee('Be the first to host in Batanes')
+        ->assertDontSee('No trips match');
 
     expect(exploreOptions($page->html()))->toBe(['' => 'All provinces', 'batanes' => 'Batanes', 'benguet' => 'Benguet'])
         ->and(exploreWayBack($page->html()))->toBe(route('trips.index'));

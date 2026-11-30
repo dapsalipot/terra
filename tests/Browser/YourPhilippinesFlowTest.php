@@ -98,7 +98,7 @@ class YourPhilippinesFlowTest extends DuskTestCase
             $browser->script('window.sameDocument = true');
             $browser->clickLink('See trips in Abra')
                 ->waitForLocation('/trips')
-                ->waitForText('No trips match in Abra yet.')
+                ->waitForText('Be the first to host in Abra')
                 ->assertQueryStringHas('province', 'abra')
                 ->assertSelected(self::PROVINCE_FILTER, 'abra')
                 ->assertDontSee($palawanTrip)
@@ -124,7 +124,7 @@ class YourPhilippinesFlowTest extends DuskTestCase
             $browser->click('[data-list-province="batanes"] button');
             $this->assertPanelHasFocus($browser, 'Batanes');
             $browser->click('@map-see-trips')
-                ->waitForText('No trips match in Batanes yet.')
+                ->waitForText('Be the first to host in Batanes')
                 ->assertSelected(self::PROVINCE_FILTER, 'batanes');
             $browser->script('window.sameDocument = true');
             $browser->clickLink('See all trips')

@@ -57,12 +57,30 @@
             {{-- Little air above on a phone, so the message shows under the filter bar without scrolling, even on a
                  320x640 screen with a province name that takes two lines. --}}
             <div class="col-span-full text-center pt-2 pb-6 sm:py-16">
+                @if($invite)
+                    @php($inviteViewer = auth()->user())
+                    <img src="{{ asset('apple-touch-icon.png') }}" alt="" width="56" height="56" class="mx-auto rounded-2xl">
+                    <p class="mt-4 text-balance text-2xl font-semibold tracking-tight">{{ $provinceName ? 'Be the first to host in '.$provinceName : 'Be the first to host a trip here' }}</p>
+                    <p class="mx-auto mt-2 max-w-sm text-ink/65">New trips show up here as hosts post them. Listing is free.</p>
+                    <div class="mt-6 flex flex-wrap justify-center gap-3">
+                        @if(! $inviteViewer || $inviteViewer->role === 'host')
+                            <a href="{{ $inviteViewer ? route('host.trips.create') : route('register', ['role' => 'host']) }}" class="inline-flex min-h-[48px] items-center rounded-full bg-terra px-6 font-semibold text-cream transition hover:bg-terra-deep">{{ $inviteViewer ? 'Post a trip' : 'Host a trip' }}</a>
+                        @endif
+                        @if(! $inviteViewer || $inviteViewer->role === 'joiner')
+                            <a href="{{ $inviteViewer ? route('my.map') : route('register') }}" class="inline-flex min-h-[48px] items-center rounded-full border border-ink/20 px-6 font-semibold transition hover:border-ink/40">{{ $inviteViewer ? 'Open your map' : 'Create your free account' }}</a>
+                        @endif
+                    </div>
+                    @unless($nothingListed)
+                        <a href="{{ route('trips.index') }}" wire:navigate class="mt-4 inline-flex min-h-[44px] items-center text-sm font-semibold underline underline-offset-4">See all trips</a>
+                    @endunless
+                @else
                 <p class="tracking-tight text-xl text-ink/70">No trips match{{ $provinceName ? ' in '.$provinceName : '' }} yet.</p>
                 @if($provinceName)
                     <a href="{{ route('trips.index') }}" wire:navigate
                        class="mt-5 inline-flex items-center rounded-full bg-pine text-cream px-6 min-h-[48px] font-semibold hover:bg-pine/90 transition-colors shadow-sm">See all trips</a>
                 @else
                     <p class="text-ink/65 mt-1">Try widening your filters.</p>
+                @endif
                 @endif
             </div>
         @endforelse

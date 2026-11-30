@@ -114,7 +114,13 @@ class Index extends Component
             ->pluck('province');
         $provinces = array_intersect_key(Provinces::CATALOG, array_flip([...$listed, $this->province]));
 
-        return view('livewire.trips.index', compact('trips', 'countries', 'categories', 'provinces', 'provinceName'))
+        // Invite people in, rather than report an empty list, when there is nothing to find to begin with: a site with
+        // no trips at all, or a province picked on its own (from the map or a destination card) with none yet.
+        $nothingListed = $trips->isEmpty() && ! Trip::listedFor(Auth::user())->exists();
+        $invite = $nothingListed || ($trips->isEmpty() && $provinceName
+            && $this->search === '' && $this->category === '' && $this->country === '' && $this->difficulty === '');
+
+        return view('livewire.trips.index', compact('trips', 'countries', 'categories', 'provinces', 'provinceName', 'nothingListed', 'invite'))
             ->layout('components.layouts.site');
     }
 }
