@@ -1,7 +1,7 @@
 # Sign-up tour on phones: four rows — Design
 
 **Date:** 2026-11-30
-**Status:** Awaiting approval
+**Status:** Approved
 **Scope:** Replaces the "Phones" part of [the sign-up tour design](2026-11-30-signup-tour-design.md). Wide screens do not change.
 
 ## Intent

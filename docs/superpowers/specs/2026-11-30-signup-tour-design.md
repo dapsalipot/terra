@@ -68,6 +68,8 @@ The left panel keeps the mountain photo, darkened, and "Join ka na". Under it ar
 
 ### Phones
 
+*Replaced by [four rows](2026-11-30-signup-tour-phone-rows-design.md).*
+
 Under the Joiner and Host cards, the same four steps swipe sideways one card at a time, each with a smaller drawn screen and its feature list. Dots show the position. The form follows.
 
 ### Behaviour
