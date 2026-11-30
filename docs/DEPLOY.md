@@ -4,7 +4,7 @@ Laravel 12 + Livewire 3, MySQL, server-rendered. No websocket server required fo
 
 ## Production checklist
 - PHP 8.2+, `composer install --no-dev --optimize-autoloader`
-- `.env`: `APP_NAME=joinr.ph`, `APP_ENV=production`, `APP_DEBUG=false`, real `APP_KEY`, `APP_URL` (the public https address, see below), MySQL creds
+- `.env`: `APP_NAME=joinr.ph`, `APP_ENV=production`, `APP_DEBUG=false`, real `APP_KEY`, `APP_URL` (the public https address, see below), MySQL creds. On a server that ran as `Tarana`, read the last point under Queue & schedule before you change `APP_NAME`
 - `php artisan migrate --force`
 - `php artisan storage:link` (serves public trip covers)
 - Assets: `npm ci && npm run build`
@@ -35,6 +35,14 @@ Links that leave the site are absolute addresses this app builds: the `og:url` a
 - Queue: `QUEUE_CONNECTION=redis`; run `php artisan queue:work` (supervisor).
 - Scheduler cron (one line): `* * * * * cd /path && php artisan schedule:run >> /dev/null 2>&1`
   - runs `reservations:expire` hourly and `departures:complete` daily (auto-recaps).
+- A server that ran with `APP_NAME=Tarana`: three default names are built from `APP_NAME`, so the new value renames them.
+  - Session cookie (`config/session.php`), `tarana-session` to `joinrph-session`: everyone without a remember-me cookie is signed out once. Remember-me cookies keep their name. Emailed sign-in links and social sign-in set one; password sign-in does only with "Remember me" ticked.
+  - Cache prefix (`config/cache.php`), `tarana-cache-` to `joinrph-cache-`: the cache starts empty, so rate-limit counts start again, and someone emailed about a chat in the last hour can be emailed again.
+  - Redis prefix (`config/database.php`), `tarana-database-` to `joinrph-database-`: jobs still queued under the old prefix would never run. The app's own emails are not among them: they are sent straight away, not queued.
+
+  Before you change `APP_NAME`, do one of these:
+  - Drain the queue under the old name: `php artisan queue:work --stop-when-empty`. It stops when no job is ready, so a job delayed to a later time stays behind. The cookie and the cache are still renamed.
+  - Or keep all three old names: set `REDIS_PREFIX=tarana-database-`, `CACHE_PREFIX=tarana-cache-` and `SESSION_COOKIE=tarana-session` in `.env`. Pinning the cookie also keeps people signed in.
 
 ## Later
 - Realtime chat: add Laravel Reverb + Echo; the `messages` model and `ChatGate` are unchanged, only the transport swaps from `wire:poll`.
