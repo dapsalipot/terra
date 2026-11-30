@@ -1,7 +1,7 @@
 # Sign-up feature tour — Design
 
 **Date:** 2026-11-30
-**Status:** Awaiting approval
+**Status:** Approved
 **Scope:** The registration page. When someone picks Joiner or Host, it shows that side's features as small drawn screens of the app.
 
 ## Intent
