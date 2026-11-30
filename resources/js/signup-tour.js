@@ -1,7 +1,7 @@
 /**
  * The sign-up page's tour in the photo column. Its steps are tabs: a click or an arrow key shows one. On wide screens it
- * also moves on by itself every six seconds until someone picks a step. It waits while the pointer or the keyboard is on
- * it, and never moves for someone whose device asks for less motion.
+ * also moves on by itself every six seconds until someone picks a step or presses Pause; Play starts it again. It waits
+ * while the pointer or the keyboard is on it, and never moves for someone whose device asks for less motion.
  */
 export const signupTour = (count) => {
     // Kept out of the component's data: Alpine has nothing to watch in them.
@@ -13,12 +13,18 @@ export const signupTour = (count) => {
     return {
         step: 0,
         count,
-        picked: false,
+        /** Set by picking a step or pressing Pause. Only Play clears it: the tour never starts again by itself. */
+        stopped: false,
         hovered: false,
         focused: false,
+        /** The device asks for less motion, so the tour never moves and there is nothing to pause. */
+        still: calm.matches,
 
         init() {
-            recheck = () => this.schedule();
+            recheck = () => {
+                this.still = calm.matches;
+                this.schedule();
+            };
             wide.addEventListener('change', recheck);
             calm.addEventListener('change', recheck);
             this.schedule();
@@ -33,7 +39,7 @@ export const signupTour = (count) => {
 
         /** Shows the step someone chose, going round from either end. From then on the tour stays where they put it. */
         pick(index) {
-            this.picked = true;
+            this.stopped = true;
             this.step = (index + this.count) % this.count;
             this.schedule();
         },
@@ -43,6 +49,19 @@ export const signupTour = (count) => {
             this.pick(index);
             // The tabs are always on the page, so there is nothing to wait for before moving the focus.
             this.$root.querySelectorAll('[role=tab]')[this.step].focus();
+        },
+
+        /** The Pause button, which turns into Play. */
+        toggle() {
+            this.stopped = ! this.stopped;
+
+            // Play means start now, even though the pointer and the focus are on the button.
+            if (! this.stopped) {
+                this.hovered = false;
+                this.focused = false;
+            }
+
+            this.schedule();
         },
 
         /** The pointer ('hovered') or the focus ('focused') arriving or leaving. */
@@ -55,7 +74,7 @@ export const signupTour = (count) => {
         schedule() {
             clearTimeout(timer);
 
-            if (this.picked || this.hovered || this.focused || ! wide.matches || calm.matches) {
+            if (this.stopped || this.hovered || this.focused || ! wide.matches || calm.matches) {
                 return;
             }
 

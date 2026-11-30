@@ -244,6 +244,25 @@ class SignupTourFlowTest extends DuskTestCase
         });
     }
 
+    public function test_a_pause_button_stops_the_tour_and_play_starts_it_again(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->wide($browser)
+                ->assertAttribute('@tour-pause', 'aria-label', 'Pause the tour')
+                ->click('@tour-pause')->mouseover('h1')
+                ->assertAttribute('@tour-pause', 'aria-label', 'Play the tour');
+            // let go of the focus too, so that only the pause is holding it
+            $browser->script('document.activeElement.blur()');
+            $browser->pause(7000)->assertAttribute('@tour-tab-find', 'aria-selected', 'true')
+                // Play starts it again, with the pointer and the focus still on the button
+                ->click('@tour-pause')->assertAttribute('@tour-pause', 'aria-label', 'Pause the tour')
+                ->waitFor('[dusk=tour-tab-book][aria-selected=true]', 8)
+                // picking a step stops it too, and the button says so
+                ->click('@tour-tab-day')->assertAttribute('@tour-pause', 'aria-label', 'Play the tour')
+                ->resize(1920, 1080);
+        });
+    }
+
     public function test_it_never_moves_for_someone_who_asks_for_less_motion(): void
     {
         $this->browse(function (Browser $browser) {
@@ -253,6 +272,8 @@ class SignupTourFlowTest extends DuskTestCase
             try {
                 $this->wide($browser)
                     ->assertScript("matchMedia('(prefers-reduced-motion: reduce)').matches", true)
+                    // nothing moves, so there is nothing to pause
+                    ->assertMissing('@tour-pause')
                     ->pause(7000)->assertAttribute('@tour-tab-find', 'aria-selected', 'true');
                 $this->pickStep($browser, 'book');
             } finally {

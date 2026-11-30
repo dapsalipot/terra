@@ -74,6 +74,7 @@ Under the Joiner and Host cards, the same four steps swipe sideways one card at 
 
 - The tour changes with the choice and starts at step 1. A "sign up as host" link opens on the host tour.
 - On wide screens it moves to the next step every 6 seconds. It stops for good once someone picks a step, and pauses while the pointer or keyboard focus is on it. It never moves by itself on phones, where it would fight the swipe, or for someone who asks for less motion.
+- Added after review: a Pause button after the step buttons, so that anyone, screen reader users included, can find a way to stop it. It turns into Play, which starts the tour again; picking a step also stops it. Someone who asks for less motion sees no button, as nothing moves.
 - Each drawn screen carries a small "Example" label, as the home page's example map does. Its names and prices are made up and generic.
 - Premium parts carry a "Premium" tag that says what is free.
 
