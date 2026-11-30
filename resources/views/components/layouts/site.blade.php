@@ -15,7 +15,9 @@
 <body class="min-h-full font-sans antialiased bg-canvas text-ink {{ $showTabbar ? 'has-tabbar' : '' }}">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:top-3 focus:left-3 focus:rounded-full focus:bg-pine focus:text-cream focus:px-4 focus:py-2 focus:text-sm focus:font-semibold">Skip to content</a>
 
-    <nav class="site-nav sticky top-0 z-30 flex h-[68px] items-center gap-3 border-b border-ink/5 bg-canvas/90 px-6 text-ink backdrop-blur md:gap-7 md:px-10">
+    {{-- Over a full-screen photo (the new-site home page) the bar is clear with cream text, and turns solid on scroll. --}}
+    <nav class="site-nav sticky top-0 z-30 flex h-[68px] items-center gap-3 border-b border-ink/5 bg-canvas/90 px-6 text-ink backdrop-blur md:gap-7 md:px-10 {{ ($overlayNav ?? false) ? 'is-overlay is-over' : '' }}"
+         @if($overlayNav ?? false) x-data="{ over: true }" x-init="over = window.scrollY < 40" x-on:scroll.window.passive="over = window.scrollY < 40" :class="{ 'is-over': over }" @endif>
         <a href="{{ route('home') }}"><x-wordmark /></a>
         <div class="hidden md:flex gap-6 ml-3 text-sm font-semibold">
             <a href="{{ route('trips.index') }}" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('trips.*')]) @if(request()->routeIs('trips.*')) aria-current="page" @endif>Explore</a>

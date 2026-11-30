@@ -478,3 +478,11 @@ body {
     .map-row-name { @apply block break-words text-sm font-semibold leading-snug; }
     .map-row-count { @apply block text-xs text-ink/65; }
 }
+
+/* ── The top bar over a full-screen photo (components/layouts/site.blade.php) ──
+   Fixed so the photo runs up under it; clear with cream text while at the top, its usual solid self once scrolled. */
+.site-nav.is-overlay { position: fixed; left: 0; right: 0; transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
+.site-nav.is-over { background: transparent; border-color: transparent; color: #F7F4EC; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.site-nav.is-over .wordmark { color: #F7F4EC; }
+.site-nav.is-over .nav-cta { background: #F7F4EC; color: #2C3826; }
+@media (prefers-reduced-motion: reduce) { .site-nav.is-overlay { transition: none; } }

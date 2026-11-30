@@ -37,17 +37,82 @@ it('runs the trail pattern behind the whole page', function () {
 });
 
 it('is called joinr.ph and says what a joiner is', function () {
-    $this->get('/')->assertOk()
+    $page = $this->get('/')->assertOk()
         ->assertSee('<title>joinr.ph</title>', false)
         ->assertSeeText('In the Philippines, a joiner is someone who joins a group trip. joinr.ph is where joiners find their next one.')
-        ->assertSee('&copy; '.date('Y').' joinr.ph', false)
-        ->assertDontSeeText('Terra');
+        ->assertSee('&copy; '.date('Y').' joinr.ph', false);
+
+    // The old name as a word of its own: the search's "Terrain" is not it.
+    expect(strip_tags($page->getContent()))->not->toMatch('/\bTerra\b/');
 });
 
 it('searches the catalogue rather than a page of its own', function () {
+    homeTrips(homeHost(), 'hike', 1);
+
     $this->get('/')->assertOk()
         ->assertSee('action="'.route('trips.index').'"', false)
         ->assertSee('name="search"', false);
+});
+
+it('looks like a marketplace while nothing is listed, without counting what is not there', function () {
+    $this->get('/')->assertOk()
+        ->assertSeeText('Find your next group trip')
+        ->assertSee('role="search"', false)
+        ->assertSee('category=surf', false)
+        ->assertSeeText('Where to next?')
+        ->assertSee(route('trips.index', ['province' => 'palawan']), false)
+        ->assertSeeText('82 provinces. How many will you fill?')
+        ->assertSeeText('Host your Trips on joinr.ph')
+        ->assertSeeText('Be one of the first hosts joiners see.')
+        ->assertDontSeeText('open trips')
+        ->assertDontSeeText('No trips')
+        ->assertSee('https://creativecommons.org/licenses/by/3.0/igo/', false);
+});
+
+it('opens a new site on a full screen of photo with the bar clear over it', function () {
+    $this->get('/')->assertOk()
+        ->assertSee('dusk="home-hero"', false)
+        ->assertSee('is-overlay is-over', false)
+        ->assertSee('href="#where-to-next"', false);
+
+    homeTrips(homeHost(), 'hike', 4);
+
+    $this->get('/')->assertOk()
+        ->assertDontSee('dusk="home-hero"', false)
+        ->assertDontSee('is-overlay', false);
+});
+
+it('keeps real trips above the launch sections while there are only a few', function () {
+    homeTrips(homeHost(), 'hike', 3);
+
+    $this->get('/')->assertOk()
+        ->assertSeeInOrder(['dusk="departing-soon"', 'dusk="destinations"', 'dusk="home-map"'], false)
+        ->assertDontSeeText('open trips');
+});
+
+it('drops the launch sections and counts again once four trips are listed', function () {
+    homeTrips(homeHost(), 'hike', 4);
+
+    $this->get('/')->assertOk()
+        ->assertDontSeeText('Where to next?')
+        ->assertDontSee('dusk="home-map"', false)
+        ->assertSeeText('open trips');
+});
+
+it('shows a joiner their own map rather than an example', function () {
+    $this->actingAs(User::factory()->create(['role' => 'joiner']))->get('/')->assertOk()
+        ->assertSeeText('Your map is waiting.')
+        ->assertSee('aria-label="Your map: 0 of 82 provinces filled"', false)
+        ->assertSee(route('my.map'), false)
+        ->assertDontSeeText('Example map.');
+});
+
+it('ignores the design preview anywhere but a local machine', function () {
+    homeTrips(homeHost(), 'hike', 4);
+
+    $this->get('/?preview=launch')->assertOk()
+        ->assertDontSeeText('Where to next?')
+        ->assertDontSee('aria-label="Design preview"', false);
 });
 
 it('lists each kind of trip that exists as a way into the catalogue', function () {
@@ -97,13 +162,25 @@ it('tells organisers they can host for free, shows how, and sends them to host r
         ->assertSee(route('register', ['role' => 'host']), false);
 });
 
-it('keeps the hosting pitch away from people who already chose a side', function (string $role) {
-    $this->actingAs(User::factory()->create(['role' => $role, 'handle' => $role === 'host' ? 'ridgeline' : null]))
+it('keeps the hosting pitch away from a joiner, who chose a side', function () {
+    $this->actingAs(User::factory()->create(['role' => 'joiner']))
         ->get('/')
         ->assertOk()
         ->assertDontSeeText('Host your Trips on joinr.ph')
+        ->assertDontSeeText('Create your next trip')
         ->assertDontSee('id="host"', false);
-})->with(['joiner', 'host']);
+});
+
+it('offers a host their next trip instead of the sign-up pitch', function () {
+    $this->actingAs(User::factory()->create(['role' => 'host', 'handle' => 'ridgeline']))
+        ->get('/')
+        ->assertOk()
+        ->assertSeeText('Create your next trip')
+        ->assertSee(route('host.trips.create'), false)
+        ->assertDontSeeText('Host your Trips on joinr.ph')
+        ->assertDontSeeText('Create your host account')
+        ->assertDontSee('id="host"', false);
+});
 
 it('has no em-dashes anywhere in the page copy', function () {
     // The page is meant to read as plain sentences; a dash standing in for a comma is the habit to keep out.
