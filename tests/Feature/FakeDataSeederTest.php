@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Reservations\Register;
 use App\Mail\BookingMail;
 use App\Models\HostProfile;
 use App\Models\Reservation;
@@ -9,9 +10,11 @@ use App\Models\TripDeparture;
 use App\Models\User;
 use App\Support\Visibility;
 use App\Support\VisitedProvinces;
+use Database\Seeders\DemoSeeder;
 use Database\Seeders\FakeDataSeeder;
 use Database\Seeders\PlaceSeeder;
 use Illuminate\Support\Facades\Mail;
+use Livewire\Livewire;
 
 /**
  * A seeder is code that only ever runs by hand, which is exactly the code that rots quietly.
@@ -104,21 +107,45 @@ it('gives every seat a traveller', function () {
 it('produces trips a person would actually want to click', function () {
     seedSmallWorld();
 
-    // Two for each of the three hosts, and the demo traveler's two.
-    expect(Trip::where('status', 'published')->count())->toBe(8)
+    // Two offerings of three dates for each of the three hosts, a trip to a date, and the demo traveler's two.
+    expect(Trip::where('status', 'published')->count())->toBe(20)
         ->and(Trip::whereNull('place_id')->count())->toBe(0);
 
-    // Each trip gets one past departure so ratings and the wall are not empty everywhere.
-    Trip::all()->each(
-        fn (Trip $t) => expect($t->departures()->where('starts_at', '<', now())->count())->toBeGreaterThan(0)
-    );
+    // Dates of one offering share a group, with one already run so history and rosters are not empty.
+    $offerings = Trip::whereNotNull('trip_group_id')->with('departures')->get()->groupBy('trip_group_id');
+
+    expect($offerings)->toHaveCount(6);
+    $offerings->each(fn ($dates) => expect($dates)->toHaveCount(3)
+        ->and($dates->filter(fn (Trip $t) => $t->departures->first()->starts_at->isPast()))->toHaveCount(1));
+});
+
+// The app books a trip's one date. Given two, the booking page opens on the first, which here had already run.
+it('gives every trip one date, and a booking form to each that has not left', function () {
+    seedSmallWorld();
+
+    expect(Trip::withCount('departures')->pluck('departures_count')->unique()->all())->toBe([1]);
+
+    $upcoming = Trip::whereHas('departures', fn ($q) => $q->where('starts_at', '>', now()))->get();
+
+    expect($upcoming)->toHaveCount(12);
+    $upcoming->each(fn (Trip $t) => Livewire::test(Register::class, ['trip' => $t])->assertSet('closed', false));
+});
+
+it('gives every demo trip one date too', function () {
+    (new PlaceSeeder)->run();
+    (new DemoSeeder)->run();
+
+    expect(Trip::withCount('departures')->pluck('departures_count')->unique()->all())->toBe([1])
+        ->and(Trip::whereHas('departures', fn ($q) => $q->where('starts_at', '>', now()))->exists())->toBeTrue();
 });
 
 it('marks two of the first host\'s trips for the listing choices, and no one else\'s', function () {
     seedSmallWorld();
 
     // Without these a demo has no "Link only" or "Followers first" chip to look at, and nothing unlisted to click through to.
-    $trips = User::where('role', 'host')->orderBy('id')->first()->trips()->orderBy('id')->get();
+    // Upcoming trips, so what is reached by its link can still be booked.
+    $trips = User::where('role', 'host')->orderBy('id')->first()->trips()
+        ->whereHas('departures', fn ($q) => $q->where('starts_at', '>', now()))->orderBy('id')->get();
 
     expect($trips[0]->visibility)->toBe(Visibility::LINK)
         ->and($trips[1]->visibility)->toBe(Visibility::FOLLOWERS)

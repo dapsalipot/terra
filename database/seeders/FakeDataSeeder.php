@@ -61,7 +61,7 @@ class FakeDataSeeder extends Seeder
     /** @var array{int, int} */
     public array $tripsPerHost = [2, 4];
 
-    /** @var array{int, int} */
+    /** @var array{int, int} How many dates each offering runs on; each date becomes a trip of its own. */
     public array $departuresPerTrip = [2, 4];
 
     public function run(): void
@@ -94,11 +94,14 @@ class FakeDataSeeder extends Seeder
             $tripCount = fake()->numberBetween(...$this->tripsPerHost);
 
             for ($t = 0; $t < $tripCount; $t++) {
-                $trip = $this->trip($host, $places->random());
+                $offering = $this->trip($host, $places->random());
+                $offering->update(['trip_group_id' => (string) Str::uuid()]);
 
                 $departureCount = fake()->numberBetween(...$this->departuresPerTrip);
 
+                // One trip to a date, as publishing does: the app books a trip's only departure.
                 for ($d = 0; $d < $departureCount; $d++) {
+                    $trip = $d === 0 ? $offering : tap($offering->replicate(['slug']))->save();
                     $departure = $this->departure($trip, $d);
                     $this->fillDeparture($departure, $host, $joiners);
                 }
@@ -287,7 +290,9 @@ class FakeDataSeeder extends Seeder
      */
     private function listingChoices(User $host): void
     {
-        $trips = $host->trips()->orderBy('id')->take(2)->get();
+        // Upcoming ones, so a trip reached by its link can still be booked.
+        $trips = $host->trips()->whereHas('departures', fn ($q) => $q->where('starts_at', '>', now()))
+            ->orderBy('id')->take(2)->get();
 
         $trips->get(0)?->update(['visibility' => Visibility::LINK]);
         $trips->get(1)?->update(['visibility' => Visibility::FOLLOWERS, 'public_at' => Visibility::opensAt('3d')]);
@@ -296,8 +301,8 @@ class FakeDataSeeder extends Seeder
     /**
      * A spread of dates, so the calendars and "departing soon" have something at every distance.
      *
-     * The first departure of each trip is deliberately in the past — without one, no trip has
-     * reviews and every host rating is null.
+     * The first date of each offering is deliberately in the past, so there is history: finished
+     * bookings, rosters and check-ins.
      */
     private function departure(Trip $trip, int $index): TripDeparture
     {

@@ -10,6 +10,7 @@ use App\Models\TripDeparture;
 use App\Models\User;
 use App\Services\ReviewService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DemoSeeder extends Seeder
 {
@@ -48,10 +49,15 @@ class DemoSeeder extends Seeder
                         'host_id' => $host->id,
                         'place_id' => $place->id,
                         'title' => $place->name.' '.$suffix,
+                        'trip_group_id' => (string) Str::uuid(),
                     ]);
-                    TripDeparture::factory()->count(fake()->numberBetween(2, 3))->for($trip)->create();
 
-                    // one completed departure with reviews, so ratings + the community wall populate
+                    // One trip to a date: the upcoming ones are copies sharing the group.
+                    foreach (range(1, fake()->numberBetween(2, 3)) as $date) {
+                        TripDeparture::factory()->for(tap($trip->replicate(['slug']))->save())->create();
+                    }
+
+                    // the finished date, with reviews, so ratings + the community wall populate
                     $done = TripDeparture::factory()->completed()->for($trip)->create();
                     $lines = [
                         'Never travelled with strangers before. Left with a group chat that is still going.',
