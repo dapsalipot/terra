@@ -9,6 +9,7 @@ use App\Models\TripDraft;
 use App\Services\ReservationService;
 use App\Services\WaitlistService;
 use App\Support\HikeGrades;
+use App\Support\HostPlaceLimit;
 use App\Support\PackingItems;
 use App\Support\PaymentTerms;
 use App\Support\TrailFeatures;
@@ -698,6 +699,15 @@ class Create extends Component
         $this->validateLogistics();
         $this->validateListing();
 
+        // Free hosts post to 3 places at a time. New trips, copies, several dates at once and edits all pass here.
+        if (($limit = $this->placeLimit) && $limit['over']) {
+            $this->addError('placeLimit', 'Free includes trips to '.HostPlaceLimit::FREE." places at a time. This would make {$limit['wouldBe']}. Take a stop off, or go Premium.");
+            // so the same publish works once Premium is on
+            $this->saveDraft();
+
+            return null;
+        }
+
         $inclusions = array_values(array_filter($this->inclusions, fn ($c) => filled($c['label'] ?? null)));
         $meetups = array_values(array_filter($this->meetups, fn ($m) => filled($m['label'] ?? null)));
         $dropoffs = array_values(array_filter($this->dropoffs, fn ($d) => filled($d['label'] ?? null)));
@@ -1076,6 +1086,48 @@ class Create extends Component
         $this->destinations = $kept->values()->all();
 
         return true;
+    }
+
+    /**
+     * What the free plan says about this form, for the notice in the wizard: places used now, places once this trip is
+     * published, and whether that would go past the limit. Null when the limit does not apply.
+     *
+     * @return array{used:int, wouldBe:int, over:bool}|null
+     */
+    public function getPlaceLimitProperty(): ?array
+    {
+        if (! $this->limitApplies()) {
+            return null;
+        }
+
+        $host = Auth::user();
+        $editing = $this->isEditing ? Trip::where('host_id', $host->id)->find($this->editingId) : null;
+        $places = collect($this->destinations)->pluck('place_id')->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+        $others = HostPlaceLimit::inUse($host, $editing?->id);
+
+        return [
+            'used' => count($editing ? HostPlaceLimit::inUse($host) : $others),
+            'wouldBe' => count(array_unique([...$others, ...$places])),
+            'over' => ! HostPlaceLimit::allows($host, $places, $editing),
+        ];
+    }
+
+    /** The limit applies to a trip still to come: an edit of one that has left is never checked. Premium has none. */
+    private function limitApplies(): bool
+    {
+        if (Auth::user()->isPremium()) {
+            return false;
+        }
+
+        if ($this->isEditing) {
+            return Trip::whereKey($this->editingId)->notDeparted()->exists();
+        }
+
+        return collect($this->departures)->contains(function (array $date) {
+            $start = $date['starts_at'] ?? '';
+
+            return blank($start) || strtotime($start) === false || Carbon::parse($start)->isFuture();
+        });
     }
 
     /** Says why a stop went, on the step where the host can put it right. */

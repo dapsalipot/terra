@@ -298,6 +298,8 @@
 
             <livewire:host.trips.add-place key="add-place" />
 
+            @include('livewire.host.trips.partials.place-limit')
+
             @if(count($destinations))
                 <p class="text-sm text-ink/65 mt-3">
                     {{ $this->lengthSummary() }} across {{ count($destinations) }}
@@ -1011,6 +1013,9 @@
                     </div>
                 </section>
             </div>
+
+            @include('livewire.host.trips.partials.place-limit')
+            @error('placeLimit')<p class="text-terra text-sm mt-3" role="alert">{{ $message }}</p>@enderror
 
             @error('copiedFromId')<p class="text-terra text-sm mt-5" role="alert">{{ $message }}</p>@enderror
 

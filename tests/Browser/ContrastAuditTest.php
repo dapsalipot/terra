@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\ReservationParticipant;
 use App\Models\Trip;
 use App\Models\TripDeparture;
+use App\Models\TripDraft;
 use App\Models\User;
 use App\Services\ReservationService;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -309,6 +310,16 @@ JS;
     {
         $w = $this->world();
         $this->unlistedTrips($w['host']);
+        // Past the free limit, with a saved draft adding one more, so the wizard and My trips show the limit notices.
+        foreach (['Mount Ulap', 'Mount Ugo', 'Mount Purgatory'] as $name) {
+            $trip = Trip::factory()->published()->create([
+                'host_id' => $w['host']->id, 'place_id' => Place::factory()->inProvince('benguet')->create(['name' => $name])->id,
+            ]);
+            TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addDays(20), 'ends_at' => now()->addDays(20)]);
+        }
+        TripDraft::create(['host_id' => $w['host']->id, 'step' => 1, 'payload' => [
+            'destinations' => [['place_id' => Place::factory()->inProvince('ifugao')->create(['name' => 'Mount Amuyao'])->id, 'days' => ['']]],
+        ]]);
         $roster = '/host/departures/'.$w['open']->id.'/roster';
 
         $this->browse(function (Browser $browser) use ($w, $roster) {
@@ -335,7 +346,9 @@ JS;
                 $browser->resize($width, $height)->visit('/host/trips/create')
                     ->waitFor('@destination-search')->type('@destination-search', 'mountain')
                     ->waitFor('@add-place-open')->click('@add-place-open')
-                    ->waitFor('@add-place-form')->waitForText('Already on joinr.ph?')->pause(500);
+                    ->waitFor('@add-place-form')->waitForText('Already on joinr.ph?')
+                    // the saved draft goes past the free limit, so its warning is on the page being read
+                    ->assertSeeIn('@place-limit', 'This would take you to')->pause(500);
 
                 foreach ($browser->script(self::PROBE)[0] as $f) {
                     $failures[] = sprintf('add a place @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);

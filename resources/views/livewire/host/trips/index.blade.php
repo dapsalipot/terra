@@ -16,6 +16,17 @@
         </a>
     </div>
 
+    @if($placesInUse !== null)
+        @php($free = \App\Support\HostPlaceLimit::FREE)
+        <div dusk="place-count" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink/12 bg-surface px-5 py-4">
+            <div>
+                <p class="font-semibold">{{ $placesInUse > $free ? "{$placesInUse} places in use. Free includes {$free}." : "{$placesInUse} of {$free} places in use" }}</p>
+                <p class="text-sm text-ink/65">Premium lets you post trips to any number of places.</p>
+            </div>
+            <livewire:premium.go-button />
+        </div>
+    @endif
+
     <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Filter trips">
         @foreach(['upcoming' => 'Upcoming', 'past' => 'Past', 'all' => 'All'] as $key => $label)
             <button type="button" wire:click="$set('filter', '{{ $key }}')" aria-pressed="{{ $filter === $key ? 'true' : 'false' }}"

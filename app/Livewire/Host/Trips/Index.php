@@ -4,6 +4,7 @@ namespace App\Livewire\Host\Trips;
 
 use App\Models\Reservation;
 use App\Models\Trip;
+use App\Support\HostPlaceLimit;
 use App\Support\Visibility;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
@@ -111,6 +112,8 @@ class Index extends Component
         $up = $all->reject->isTakenDown()->countBy($groupKey);
 
         return view('livewire.host.trips.index', [
+            // A free host's places in use against the limit; null with Premium, which has none.
+            'placesInUse' => Auth::user()->isPremium() ? null : count(HostPlaceLimit::inUse(Auth::user())),
             // Trips published together are one offering with several schedules, so they
             // group under a single heading rather than repeating identically down the page.
             'groups' => $groups,
