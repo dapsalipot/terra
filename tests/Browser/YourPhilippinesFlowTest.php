@@ -3,7 +3,10 @@
 namespace Tests\Browser;
 
 use App\Models\HostProfile;
+use App\Models\Place;
 use App\Models\Reservation;
+use App\Models\Trip;
+use App\Models\TripDeparture;
 use App\Models\User;
 use Database\Seeders\FakeDataSeeder;
 use Database\Seeders\PlaceSeeder;
@@ -25,12 +28,26 @@ class YourPhilippinesFlowTest extends DuskTestCase
 
     private const PROVINCE_FILTER = 'select[aria-label="Filter by province"]';
 
+    private const NEXT_PALAWAN = 'Next Palawan Hop';
+
+    private const NEXT_BENGUET = 'Next Benguet Climb';
+
     public function test_a_traveler_fills_in_and_explores_the_map(): void
     {
         // The dev site's demo traveler, made by the seeder's own method: finished trips in Palawan and Benguet.
         (new PlaceSeeder)->run();
-        HostProfile::factory()->for(User::factory()->create(['role' => 'host', 'handle' => 'ridgeline']))->create();
+        $host = User::factory()->create(['role' => 'host', 'handle' => 'ridgeline']);
+        HostProfile::factory()->for($host)->create();
         $traveler = (new FakeDataSeeder)->demoTraveler();
+
+        // Explore offers only trips that can still be joined, so each visited province also gets one that has not left.
+        foreach (['palawan' => self::NEXT_PALAWAN, 'benguet' => self::NEXT_BENGUET] as $province => $title) {
+            $trip = Trip::factory()->published()->create([
+                'host_id' => $host->id, 'title' => $title,
+                'place_id' => Place::where('province', $province)->orderBy('id')->value('id'),
+            ]);
+            TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addWeek(), 'ends_at' => now()->addWeek()]);
+        }
 
         $bookings = Reservation::where('joiner_id', $traveler->id)->with('departure.trip.place')->get()
             ->keyBy('departure.trip.place.province');
@@ -108,8 +125,10 @@ class YourPhilippinesFlowTest extends DuskTestCase
             // From an empty province to another, the select shows the one chosen. Abra then leaves the options, and
             // without their keys the browser showed the province after the choice (here Palawan).
             $browser->select(self::PROVINCE_FILTER, 'benguet')
-                ->waitForText($benguetTrip)
-                ->assertDontSee($palawanTrip)
+                ->waitForText(self::NEXT_BENGUET)
+                // The trip the traveler has been on has left, so it is not offered again.
+                ->assertDontSee($benguetTrip)
+                ->assertDontSee(self::NEXT_PALAWAN)
                 ->assertSelected(self::PROVINCE_FILTER, 'benguet')
                 ->assertScript('document.querySelector(\''.self::PROVINCE_FILTER.'\').selectedOptions[0].textContent.trim()', 'Benguet');
 
@@ -129,8 +148,8 @@ class YourPhilippinesFlowTest extends DuskTestCase
             $browser->script('window.sameDocument = true');
             $browser->clickLink('See all trips')
                 ->waitUntil('location.search === ""')
-                ->waitForText($palawanTrip)
-                ->assertSee($benguetTrip)
+                ->waitForText(self::NEXT_PALAWAN)
+                ->assertSee(self::NEXT_BENGUET)
                 ->assertPathIs('/trips')
                 ->assertSelected(self::PROVINCE_FILTER, '')
                 ->assertScript('window.sameDocument === true');

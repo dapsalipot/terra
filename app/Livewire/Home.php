@@ -26,7 +26,7 @@ class Home extends Component
         // One tile per offering, not one per date, soonest first. The cap keeps the page's own query bounded as
         // the catalogue grows; the rows below show a handful each, and "show all" is the way to the rest.
         $all = Trip::collapseSchedules(
-            Trip::listedFor($viewer)->with(['place', 'host.hostProfile', 'departures'])->latest()->limit(120)->get()
+            Trip::listedFor($viewer)->notDeparted()->with(['place', 'host.hostProfile', 'departures'])->latest()->limit(120)->get()
         );
 
         $previewing = app()->isLocal() && $this->preview === 'launch';
@@ -50,7 +50,7 @@ class Home extends Component
             ->leftJoin('host_profiles', 'host_profiles.user_id', '=', 'users.id')
             ->where('users.role', 'host')
             ->whereNotNull('users.handle')
-            ->whereHas('trips', $listed)
+            ->whereHas('trips', fn ($q) => $q->listedFor($viewer)->notDeparted())
             ->with('hostProfile')
             ->withCount(['trips as published_trips' => $listed])
             ->orderByRaw('host_profiles.rating IS NULL, host_profiles.rating DESC')
@@ -62,11 +62,12 @@ class Home extends Component
         $stats = [
             'hosts' => User::where('role', 'host')->count(),
             // Listed to everyone, not to this viewer: the headline reads the same whoever is looking.
-            'trips' => Trip::listed()->count(),
+            'trips' => Trip::listed()->notDeparted()->count(),
         ];
 
         // Trip types that actually have trips this viewer can find, with counts, for the type strip.
         $tripTypes = Trip::listedFor($viewer)
+            ->notDeparted()
             ->join('places', 'places.id', '=', 'trips.place_id')
             ->selectRaw('places.category, count(*) as total')
             ->groupBy('places.category')

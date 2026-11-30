@@ -64,6 +64,7 @@ class Index extends Component
         $provinceName = Provinces::label($this->province);
 
         $trips = Trip::listedFor(Auth::user())
+            ->notDeparted()
             ->with(['place', 'host.hostProfile', 'inclusionItems'])
             ->when($this->search, fn ($q) => $q->where(fn ($w) => $w
                 ->where('title', 'like', "%{$this->search}%")
@@ -109,18 +110,24 @@ class Index extends Component
         // The provinces with a trip this viewer can find, in the catalogue's order. The picked one stays even
         // with none: the map links to provinces like that, and the select still has to say which one it is.
         $listed = VisitedProvinces::tripProvinces()
-            ->whereIn('trip_id', Trip::listedFor(Auth::user())->select('trips.id'))
+            ->whereIn('trip_id', Trip::listedFor(Auth::user())->notDeparted()->select('trips.id'))
             ->distinct()
             ->pluck('province');
         $provinces = array_intersect_key(Provinces::CATALOG, array_flip([...$listed, $this->province]));
 
         // Invite people in, rather than report an empty list, when there is nothing to find to begin with: a site with
         // no trips at all, or a province picked on its own (from the map or a destination card) with none yet.
-        $nothingListed = $trips->isEmpty() && ! Trip::listedFor(Auth::user())->exists();
+        $nothingListed = $trips->isEmpty() && ! Trip::listedFor(Auth::user())->notDeparted()->exists();
         $invite = $nothingListed || ($trips->isEmpty() && $provinceName
             && $this->search === '' && $this->category === '' && $this->country === '' && $this->difficulty === '');
 
-        return view('livewire.trips.index', compact('trips', 'countries', 'categories', 'provinces', 'provinceName', 'nothingListed', 'invite'))
+        // "Be the first" only where no trip was ever listed: past ones are left off above, but they did happen.
+        $hostedBefore = $invite && Trip::listedFor(Auth::user())
+            ->when($provinceName, fn ($q) => $q->whereIn('trips.id',
+                VisitedProvinces::tripProvinces()->where('province', $this->province)->select('trip_id')))
+            ->exists();
+
+        return view('livewire.trips.index', compact('trips', 'countries', 'categories', 'provinces', 'provinceName', 'nothingListed', 'invite', 'hostedBefore'))
             ->layout('components.layouts.site');
     }
 }

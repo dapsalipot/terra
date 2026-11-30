@@ -328,6 +328,17 @@ class Trip extends Model
     }
 
     /**
+     * Not left and not called off: what Home and Explore offer. A sold-out date stays, since it has a waitlist.
+     * A trip runs on one date, so this reads that date. A past trip keeps its page; only these lists drop it.
+     */
+    public function scopeNotDeparted($q)
+    {
+        return $q->whereDoesntHave('departures', fn ($d) => $d->where(fn ($gone) => $gone
+            ->where('starts_at', '<=', now())
+            ->orWhereIn('status', ['cancelled', 'completed'])));
+    }
+
+    /**
      * What listings do with this trip right now. A followers-first window that has passed reads as public
      * without the stored value being touched, so no scheduled job is needed to open it.
      */

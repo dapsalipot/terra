@@ -60,7 +60,8 @@
                 @if($invite)
                     @php($inviteViewer = auth()->user())
                     <img src="{{ asset('apple-touch-icon.png') }}" alt="" width="56" height="56" class="mx-auto rounded-2xl">
-                    <p class="mt-4 text-balance text-2xl font-semibold tracking-tight">{{ $provinceName ? 'Be the first to host in '.$provinceName : 'Be the first to host a trip here' }}</p>
+                    @php($where = $provinceName ? ' in '.$provinceName : ' here')
+                    <p class="mt-4 text-balance text-2xl font-semibold tracking-tight">{{ $hostedBefore ? 'Host the next trip'.$where : ($provinceName ? 'Be the first to host'.$where : 'Be the first to host a trip here') }}</p>
                     <p class="mx-auto mt-2 max-w-sm text-ink/65">New trips show up here as hosts post them. Listing is free.</p>
                     <div class="mt-6 flex flex-wrap justify-center gap-3">
                         @if(! $inviteViewer || $inviteViewer->role === 'host')
