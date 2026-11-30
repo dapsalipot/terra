@@ -296,6 +296,8 @@
                 @error('destinations')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
             </div>
 
+            <livewire:host.trips.add-place key="add-place" />
+
             @if(count($destinations))
                 <p class="text-sm text-ink/65 mt-3">
                     {{ $this->lengthSummary() }} across {{ count($destinations) }}

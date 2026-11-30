@@ -14,6 +14,17 @@ class Place extends Model
 
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return ['added_at' => 'datetime'];
+    }
+
+    /** The host who added this place; null for a built-in one, or once that account is deleted. */
+    public function addedBy()
+    {
+        return $this->belongsTo(User::class, 'added_by');
+    }
+
     public function getSlugOptions(): SlugOptions
     {
         return SlugOptions::create()->generateSlugsFrom('name')->saveSlugsTo('slug');

@@ -314,7 +314,7 @@ JS;
         $this->browse(function (Browser $browser) use ($w, $roster) {
             $browser->loginAs($w['host']);
 
-            $this->assertClean($this->audit($browser, [
+            $failures = $this->audit($browser, [
                 'host dashboard' => '/host',
                 'host trips' => '/host/trips',
                 'own page' => '/@'.$w['host']->handle,
@@ -328,7 +328,22 @@ JS;
                 'roster: manifest' => $roster.'?mode=manifest',
                 'roster: check-in' => $roster.'?mode=checkin',
                 'scanner' => '/host/departures/'.$w['open']->id.'/check-in',
-            ]));
+            ]);
+
+            // The add-place form opens only from the wizard's search, with look-alikes listed under the name.
+            foreach (self::WIDTHS as [$width, $height]) {
+                $browser->resize($width, $height)->visit('/host/trips/create')
+                    ->waitFor('@destination-search')->type('@destination-search', 'mountain')
+                    ->waitFor('@add-place-open')->click('@add-place-open')
+                    ->waitFor('@add-place-form')->waitForText('Already on joinr.ph?')->pause(500);
+
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('add a place @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
+            }
+
+            $browser->resize(1920, 1080);
+            $this->assertClean($failures);
         });
     }
 

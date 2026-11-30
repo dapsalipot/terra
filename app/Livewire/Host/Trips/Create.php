@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -172,6 +173,14 @@ class Create extends Component
         $this->destinations[] = ['place_id' => $placeId, 'days' => ['']];
 
         $this->prefillFromPlace(Place::find($placeId));
+    }
+
+    /** A place the host just added, or picked from the add form's look-alikes. */
+    #[On('place-added')]
+    public function onPlaceAdded(int $placeId): void
+    {
+        $this->addDestination($placeId);
+        $this->saveDraft();
     }
 
     /** Places on this trip that are hikes, in itinerary order. One trail card each. */
