@@ -81,6 +81,41 @@ it('opens on a full screen of photo with the bar clear over it, however many tri
         ->assertSee('id="below-hero"', false);
 })->with([0, 12]);
 
+// The hero alone: the nav, the hosting section and the footer carry the same links further down.
+function homeHero(string $html): string
+{
+    return Str::betweenFirst($html, 'dusk="home-hero"', '</section>');
+}
+
+it('puts creating an account and hosting a trip on the first screen for a guest', function () {
+    expect(homeHero($this->get('/')->assertOk()->getContent()))
+        ->toContain('href="'.route('register').'"')
+        ->toContain('Create an account')
+        ->toContain('href="'.route('register', ['role' => 'host']).'"')
+        ->toContain('Host your Trips')
+        ->toContain('joinr.ph takes no cut');
+});
+
+it('offers a host their next trip on the hero, not an account they already have', function () {
+    $this->actingAs(homeHost());
+
+    expect(homeHero($this->get('/')->assertOk()->getContent()))
+        ->toContain('href="'.route('host.trips.create').'"')
+        ->toContain('Create a trip')
+        ->not->toContain('Create an account')
+        ->not->toContain('Host your Trips');
+});
+
+it('keeps both off the hero for a joiner, who has an account and chose that side', function () {
+    $this->actingAs(User::factory()->create(['role' => 'joiner']));
+
+    expect(homeHero($this->get('/')->assertOk()->getContent()))
+        ->toContain('role="search"')
+        ->not->toContain('dusk="hero-cta"')
+        ->not->toContain('Create an account')
+        ->not->toContain('Host your Trips');
+});
+
 it('keeps real trips above the places while there are only a few', function () {
     homeTrips(homeHost(), 'hike', 3);
 

@@ -1,12 +1,12 @@
 {{-- The home page's first screen: a full view of joiners crossing the Mount Pulag ridge above the clouds, with the
      search on it. The top bar sits clear over the photo until the page is scrolled (see the site layout). --}}
-<section class="relative isolate flex min-h-[100svh] flex-col items-center overflow-hidden bg-pine px-5 pb-28 pt-[calc(68px+9svh)] text-center md:pb-16" aria-labelledby="hero-title" dusk="home-hero">
+<section class="relative isolate flex min-h-[100svh] flex-col items-center overflow-hidden bg-pine px-5 pb-36 pt-[calc(68px+4svh)] text-center md:pb-24 md:pt-[calc(68px+9svh)]" aria-labelledby="hero-title" dusk="home-hero">
     <img src="{{ asset('images/stock/pulag-climb.jpg') }}" alt="Hikers crossing a ridge above a sea of clouds on Mount Pulag"
          width="1600" height="1071" fetchpriority="high" class="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_65%]">
     {{-- Darker at the top for the bar and at the foot for the cue, and a soft pool behind the words, as the clouds
          there are near white. The contrast audit skips text over a picture, so keep these measured by hand. --}}
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/60 via-ink/20 to-ink/55" aria-hidden="true"></div>
-    <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_100%_42%_at_50%_37%,rgba(31,28,21,.75),rgba(31,28,21,0)_100%)] md:bg-[radial-gradient(ellipse_75%_40%_at_50%_31%,rgba(31,28,21,.64),rgba(31,28,21,0)_100%)]" aria-hidden="true"></div>
+    <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_100%_42%_at_50%_37%,rgba(31,28,21,.75),rgba(31,28,21,0)_100%)] md:bg-[radial-gradient(ellipse_75%_40%_at_50%_31%,rgba(31,28,21,.72),rgba(31,28,21,0)_100%)]" aria-hidden="true"></div>
 
     <p class="text-sm font-semibold uppercase tracking-[0.22em] text-cream [text-shadow:0_1px_12px_rgba(31,28,21,.6)]">Sama ka?</p>
     <h1 id="hero-title" class="mt-4 max-w-4xl text-balance text-5xl font-semibold tracking-tight text-cream [text-shadow:0_2px_24px_rgba(31,28,21,.55)] sm:text-6xl lg:text-7xl">Find your next group trip</h1>
@@ -30,6 +30,29 @@
                 @endforeach
             </ul>
         </nav>
+    @endif
+
+    {{-- Sign-up and hosting, out loud on the first screen: two solid buttons set apart from the see-through type
+         chips. Role is picked at sign-up and never switched, so a host is offered only their next trip, and a joiner,
+         who has an account and chose that side, is offered neither. --}}
+    @php($heroViewer = auth()->user())
+    @if(! $heroViewer || $heroViewer->role === 'host')
+        @php($cta = 'inline-flex min-h-[56px] flex-1 basis-36 items-center justify-center whitespace-nowrap rounded-full px-3 text-[15px] font-semibold shadow-lg shadow-ink/30 transition active:scale-[.98] md:min-w-[13rem] md:flex-none md:px-8 md:text-base')
+        <div class="mt-8 w-full max-w-md md:mt-14" dusk="hero-cta">
+            <div class="flex flex-wrap justify-center gap-3">
+                @if($heroViewer)
+                    <a href="{{ route('host.trips.create') }}" class="{{ $cta }} bg-terra text-cream hover:bg-terra-deep">Create a trip</a>
+                @else
+                    <a href="{{ route('register') }}" class="{{ $cta }} bg-terra text-cream hover:bg-terra-deep">Create an account</a>
+                    <a href="{{ route('register', ['role' => 'host']) }}" class="{{ $cta }} bg-cream text-ink hover:bg-surface">Host your Trips</a>
+                @endif
+            </div>
+            {{-- Its own shade, because on tall screens this line lands on bright cloud. --}}
+            <p class="mx-auto mt-3 w-fit max-w-full rounded-2xl bg-ink/45 px-4 py-1.5 text-sm font-medium text-cream backdrop-blur">
+                <span class="block sm:inline">{{ $heroViewer ? 'Post your next trip in a few minutes.' : 'Free to sign up and to list your trips.' }}</span>
+                <span class="block sm:inline">joinr.ph takes no cut.</span>
+            </p>
+        </div>
     @endif
 
     <a href="#below-hero" class="absolute bottom-[5.5rem] left-1/2 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-2 whitespace-nowrap text-sm font-semibold text-cream [text-shadow:0_1px_10px_rgba(31,28,21,.7)] md:bottom-6">
