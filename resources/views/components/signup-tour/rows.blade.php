@@ -12,7 +12,7 @@
         {{-- wire:ignore.self: a Livewire redraw, as after a rejected sign-up, would strip `open`, which the server's HTML
              never has, and shut the row the person is reading. --}}
         <details class="group" name="signup-tour-{{ $role }}" data-tour-step="{{ $step['key'] }}" dusk="tour-row-{{ $step['key'] }}" wire:ignore.self x-on:toggle="opened($el)">
-            <summary class="flex min-h-[58px] cursor-pointer list-none items-center gap-3 px-3.5 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-moss [&::-webkit-details-marker]:hidden">
+            <summary x-on:click="tap($el.parentElement)" class="flex min-h-[58px] cursor-pointer list-none items-center gap-3 px-3.5 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-moss [&::-webkit-details-marker]:hidden">
                 <span class="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-xl text-cream {{ $tints[$i % 4] }}" aria-hidden="true">
                     <x-dynamic-component :component="'icon.'.$step['icon']" class="h-5 w-5" />
                 </span>

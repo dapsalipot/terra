@@ -88,21 +88,39 @@ export const signupTour = (count) => {
 
 /**
  * The phone tour's rows. The browser opens and closes them, and their shared name closes the others. This covers browsers
- * that ignore the name, and keeps the tapped row in sight.
+ * that ignore the name, and keeps in sight a row the person opens.
  */
-export const signupRows = () => ({
-    opened(row) {
-        if (! row.open) {
-            return;
-        }
+export const signupRows = () => {
+    // The row whose name was just tapped, or pressed from the keyboard. A row can also open without either, as when Back
+    // puts the saved page back, or find-in-page opens it, and then the page stays where it is.
+    let tapped = null;
 
-        row.parentElement.querySelectorAll(':scope > details[open]').forEach((other) => {
-            if (other !== row) {
-                other.open = false;
+    return {
+        tap(row) {
+            tapped = row;
+        },
+
+        opened(row) {
+            const byHand = tapped === row;
+
+            if (byHand) {
+                tapped = null;
             }
-        });
 
-        // A row closing above moves this one up, and not every browser holds the page still, so bring its name back.
-        row.querySelector('summary').scrollIntoView({ block: 'nearest' });
-    },
-});
+            if (! row.open) {
+                return;
+            }
+
+            row.parentElement.querySelectorAll(':scope > details[open]').forEach((other) => {
+                if (other !== row) {
+                    other.open = false;
+                }
+            });
+
+            if (byHand) {
+                // A row closing above moves this one up, and not every browser holds the page still, so bring its name back.
+                row.querySelector('summary').scrollIntoView({ block: 'nearest' });
+            }
+        },
+    };
+};

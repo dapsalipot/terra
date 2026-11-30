@@ -385,4 +385,23 @@ class SignupTourFlowTest extends DuskTestCase
             }
         });
     }
+
+    public function test_going_back_from_log_in_leaves_the_page_where_it_was(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register')->waitFor('@tour-rows');
+                $this->tapRow($browser, 'map');
+                // down at the foot of the form, where Log in is, with the open row's name well above the screen
+                $browser->script('window.sameDocument = true; window.scrollTo(0, document.documentElement.scrollHeight)');
+                $left = $browser->script('return Math.round(scrollY)')[0];
+                $browser->click('form a[href$="/login"]')->waitForLocation('/login')->pause(500);
+                // Back puts the saved page back, open row and all, without loading it again
+                $browser->back()->waitForLocation('/register')->waitFor('[dusk=tour-row-map][open]')->pause(800)
+                    ->assertScript('window.sameDocument === true', true);
+
+                $this->assertEqualsWithDelta($left, $browser->script('return Math.round(scrollY)')[0], 20, 'coming back moved the page');
+            });
+        });
+    }
 }
