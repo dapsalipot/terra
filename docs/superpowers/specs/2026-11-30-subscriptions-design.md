@@ -1,7 +1,7 @@
 # Free and Premium plans — Design
 
 **Date:** 2026-11-30
-**Status:** Awaiting approval
+**Status:** Approved on 2026-11-30
 **Scope:** A free and a Premium plan for hosts and for joiners. The app takes no payments: someone who wants Premium emails joinr, and the admin switches it on. Hosts can also add places, so that the host limit means something.
 
 ## Intent
