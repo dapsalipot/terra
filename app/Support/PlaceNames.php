@@ -22,12 +22,15 @@ class PlaceNames
         'Camarines', 'Misamis', 'Dinagat', 'Dinagat Island',
     ];
 
-    /** Words for the kind of place or trip, or a side of an area. They never say which spot. */
+    /**
+     * Words for the kind of place or trip, or a side of an area. They never say which spot. "Lake", "river" and
+     * "volcano" are left out, though their plurals are here: Lake Lanao or Biliran Volcano is one real place.
+     */
     private const GENERAL = [
         'mountain', 'mountains', 'mount', 'mounts', 'peak', 'peaks', 'summit', 'summits', 'hill', 'hills', 'range',
-        'ranges', 'volcano', 'volcanoes', 'hike', 'hikes', 'hiking', 'trail', 'trails', 'trek', 'treks', 'trekking',
+        'ranges', 'volcanoes', 'hike', 'hikes', 'hiking', 'trail', 'trails', 'trek', 'treks', 'trekking',
         'camp', 'camps', 'camping', 'island', 'islands', 'isle', 'isles', 'beach', 'beaches', 'sandbar', 'sandbars',
-        'resort', 'resorts', 'surf', 'surfing', 'spot', 'spots', 'city', 'cities', 'lake', 'lakes', 'river', 'rivers',
+        'resort', 'resorts', 'surf', 'surfing', 'spot', 'spots', 'city', 'cities', 'lakes', 'rivers',
         'falls', 'waterfall', 'waterfalls', 'cave', 'caves', 'tour', 'tours', 'trip', 'trips', 'adventure',
         'adventures', 'destination', 'destinations', 'north', 'northern', 'south', 'southern', 'east', 'eastern',
         'west', 'western', 'central', 'all', 'and', 'the', 'of', 'in', 'at', 'area', 'areas', 'region', 'regions',

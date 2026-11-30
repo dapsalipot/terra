@@ -8,7 +8,8 @@ it('refuses names that only name an area', function (string $name, string $type)
 })->with([
     ['Luzon peaks', 'hike'], ['Benguet mountains', 'hike'], ['Cordillera trails', 'hike'], ['Palawan', 'island'],
     ['Mountain Province', 'hike'], ['All of Visayas and Mindanao', 'beach'], ['Siquijor Island', 'hike'],
-    ['Dinagat Island', 'hike'], ['Bicol Beach Tour', 'beach'],
+    ['Dinagat Island', 'hike'], ['Bicol Beach Tour', 'beach'], ['Lanao lakes', 'hike'], ['Benguet volcanoes', 'hike'],
+    ['Cagayan rivers', 'city'],
 ]);
 
 it('accepts the name of one real place', function (string $name, string $type) {
@@ -17,6 +18,10 @@ it('accepts the name of one real place', function (string $name, string $type) {
     ['Mt. Pulag', 'hike'], ['Mt. Pulag, Benguet', 'hike'], ['Mt. Ulap', 'hike'], ['Cebu City', 'city'],
     ['Davao City', 'city'], ['Quezon City', 'city'], ['Siquijor Island', 'island'], ['Camiguin', 'island'],
     ['Dinagat Island', 'island'],
+    // one lake, river or volcano named after its province is one real place
+    ['Lake Lanao', 'hike'], ['Laguna Lake', 'beach'], ['Agusan River', 'city'], ['Biliran Volcano', 'hike'],
+    // longer names for spots whose short ones read as a province
+    ['Mt. Camiguin de Babuyanes', 'hike'], ['Romblon Town', 'city'],
 ]);
 
 it('reads case, accents and Mt. against Mount as the same name', function () {
