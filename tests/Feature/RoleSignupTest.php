@@ -48,7 +48,7 @@ it('rejects an invalid role', function () {
 
 it('asks which side first, and names the page and its button after the answer', function () {
     Volt::test('pages.auth.register')
-        ->assertSeeInOrder(['Create your joiner account', "I'm signing up as a", 'Joiner', 'Join carpool trips organized by a host', 'id="name"', 'Create joiner account'], false)
+        ->assertSeeInOrder(['Create your joiner account', "I'm signing up as a", 'Joiner', 'Find and reserve trips', 'id="name"', 'Create joiner account'], false)
         ->set('role', 'host')
         ->assertSee('Create your host account')
         ->assertSee('Create host account')

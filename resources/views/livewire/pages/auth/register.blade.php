@@ -81,7 +81,7 @@ new #[Layout('layouts.guest', ['ownHeading' => true])] class extends Component
         <fieldset>
             <legend class="text-sm font-medium text-ink/70">I'm signing up as a <span class="font-normal">(you can't switch later)</span></legend>
             <div class="mt-2 grid grid-cols-2 gap-3">
-                @foreach(['joiner' => ['Joiner', 'Join carpool trips organized by a host', 'mountain'], 'host' => ['Host', 'Post trips free, get paid directly', 'calendar']] as $value => [$title, $about, $icon])
+                @foreach(['joiner' => ['Joiner', 'Find and reserve trips', 'mountain'], 'host' => ['Host', 'Post trips free, get paid directly', 'calendar']] as $value => [$title, $about, $icon])
                     <label class="flex cursor-pointer flex-col rounded-2xl border border-ink/15 bg-surface px-3.5 py-3 transition-colors hover:border-ink/35 has-[:checked]:border-pine has-[:checked]:ring-1 has-[:checked]:ring-pine">
                         <span class="flex items-center gap-2">
                             <x-dynamic-component :component="'icon.'.$icon" class="h-5 w-5 shrink-0 text-terra" />

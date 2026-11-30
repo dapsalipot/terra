@@ -36,10 +36,11 @@ it('runs the trail pattern behind the whole page', function () {
     $this->get('/')->assertOk()->assertSee('class="trail-bg"', false);
 });
 
-it('is called joinr.ph and says what a joiner is', function () {
+it('is called joinr.ph and calls the people on its trips joiners', function () {
     $page = $this->get('/')->assertOk()
         ->assertSee('<title>joinr.ph</title>', false)
-        ->assertSeeText('In the Philippines, a joiner is someone who joins a carpool trip organized by a host. joinr.ph is where joiners find their next one.', false)
+        ->assertSeeText('joinr.ph is where joiners find their next trip.')
+        ->assertDontSeeText('a joiner is someone')
         ->assertSee('&copy; '.date('Y').' joinr.ph', false);
 
     // The old name as a word of its own: the search's "Terrain" is not it.
@@ -87,10 +88,16 @@ function homeHero(string $html): string
     return Str::betweenFirst($html, 'dusk="home-hero"', '</section>');
 }
 
-it('says on the first screen what a joiner is', function () {
+it('greets with Join ka na and speaks of joiners on the first screen', function () {
     expect(homeHero($this->get('/')->assertOk()->getContent()))
-        ->toContain('Be a joiner on a carpool trip organized by a host.');
+        ->toContain('Join ka na')
+        ->toContain('Be a joiner. Pick a trip, reserve a seat, and show up.');
 });
+
+// The word is used, never explained, and the greeting it replaced is gone.
+it('never says carpool or the old greeting', function (string $page) {
+    expect($this->get($page)->assertOk()->getContent())->not->toMatch('/carpool|sama ka/i');
+})->with(['/', '/register', '/register?role=host', '/login']);
 
 it('puts creating an account and hosting a trip on the first screen for a guest', function () {
     expect(homeHero($this->get('/')->assertOk()->getContent()))

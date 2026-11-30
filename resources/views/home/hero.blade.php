@@ -8,9 +8,9 @@
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/60 via-ink/20 to-ink/55" aria-hidden="true"></div>
     <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_100%_42%_at_50%_37%,rgba(31,28,21,.75),rgba(31,28,21,0)_100%)] md:bg-[radial-gradient(ellipse_75%_40%_at_50%_31%,rgba(31,28,21,.72),rgba(31,28,21,0)_100%)]" aria-hidden="true"></div>
 
-    <p class="text-sm font-semibold uppercase tracking-[0.22em] text-cream [text-shadow:0_1px_12px_rgba(31,28,21,.6)]">Sama ka?</p>
+    <p class="text-sm font-semibold uppercase tracking-[0.22em] text-cream [text-shadow:0_1px_12px_rgba(31,28,21,.6)]">Join ka na</p>
     <h1 id="hero-title" class="mt-4 max-w-4xl text-balance text-5xl font-semibold tracking-tight text-cream [text-shadow:0_2px_24px_rgba(31,28,21,.55)] sm:text-6xl lg:text-7xl">Find your next group trip</h1>
-    <p class="mt-4 max-w-xl text-pretty text-base text-cream [text-shadow:0_1px_14px_rgba(31,28,21,.7)] md:text-lg">Be a joiner on a carpool trip organized by a host. Reserve your seat and show up.</p>
+    <p class="mt-4 max-w-xl text-pretty text-base text-cream [text-shadow:0_1px_14px_rgba(31,28,21,.7)] md:text-lg">Be a joiner. Pick a trip, reserve a seat, and show up.</p>
 
     <div class="mt-8 w-full max-w-2xl">
         @include('home.search')
