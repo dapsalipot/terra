@@ -107,7 +107,7 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
                 <x-input-error :messages="$errors->get('role')" class="mt-2" />
             </fieldset>
 
-            <x-signup-tour.strip :role="$side" />
+            <x-signup-tour.rows :role="$side" />
 
             {{-- A Google sign-up is always a joiner (SocialAuthService never makes a host from one), so offering it
                  beside the Host choice would hand a host an account they can never switch. --}}

@@ -99,20 +99,20 @@ it('lists the picked side\'s features and none of the other\'s, in the panel and
     foreach ([['joiner', JOINER_TOUR], ['host', HOST_TOUR], ['joiner', JOINER_TOUR]] as [$role, $expected]) {
         $html = $page->set('role', $role)->html();
         expect(tourLists($html, 'panel'))->toBe($expected)
-            ->and(tourLists($html, 'strip'))->toBe($expected);
+            ->and(tourLists($html, 'rows'))->toBe($expected);
     }
 });
 
 it('opens on the host tour from a host sign-up link', function () {
     $html = $this->get('/register?role=host')->assertOk()->getContent();
 
-    expect(tourLists($html, 'panel'))->toBe(HOST_TOUR)->and(tourLists($html, 'strip'))->toBe(HOST_TOUR);
+    expect(tourLists($html, 'panel'))->toBe(HOST_TOUR)->and(tourLists($html, 'rows'))->toBe(HOST_TOUR);
 });
 
 it('tags only the Premium parts, and says what is free', function (string $role, string $key, string $says) {
     $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
 
-    foreach (['panel', 'strip'] as $placement) {
+    foreach (['panel', 'rows'] as $placement) {
         $tagged = $xpath->query("//*[@data-tour='{$placement}']//*[@data-tour-step][.//*[@data-tour-premium]]");
         expect($tagged->length)->toBe(1)->and($tagged->item(0)->getAttribute('data-tour-step'))->toBe($key);
 
@@ -137,7 +137,7 @@ it('leaves the log-in page as it was, and gives the sign-up panel to the tour', 
 it('draws each step as an example picture with nothing to click', function (string $role) {
     $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
 
-    foreach (['panel', 'strip'] as $placement) {
+    foreach (['panel', 'rows'] as $placement) {
         foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
             $figures = $xpath->query("//*[@data-tour='{$placement}']//*[@data-tour-step='{$key}']//figure[@data-tour-screen='{$role}-{$key}']");
             expect($figures->length)->toBe(1);
@@ -161,9 +161,27 @@ it('adds no new picture, and credits the example map where it shows it', functio
         expect($img->getAttribute('src'))->toEndWith('images/ph-map-teaser.svg');
     }
 
-    foreach (['panel', 'strip'] as $placement) {
+    foreach (['panel', 'rows'] as $placement) {
         $map = "//*[@data-tour='{$placement}']//*[@data-tour-step='map']";
         expect($joiner->query("{$map}//img")->length)->toBeGreaterThan(0)
             ->and($joiner->query("{$map}//figcaption[contains(., 'NAMRIA, PSA and OCHA via geoBoundaries')]//a[@href='https://creativecommons.org/licenses/by/3.0/igo/']")->length)->toBe(1);
     }
 });
+
+// The one line on each closed row, from the phone design, in the steps' order.
+const JOINER_LINES = ['Search trips and follow hosts', 'Reserve, pay your host, send proof', 'QR pass, group chat, calendar', 'Your latest trips on a map, to share'];
+
+const HOST_LINES = ['Your link, photos and followers', 'Stops, prices and dates', 'Share links and a waitlist', 'Payments, check-in and chat'];
+
+it('draws each side\'s rows closed, each with its one line, as a group of their own', function (string $role, array $lines) {
+    $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
+    $rows = $xpath->query("//*[@data-tour='rows']/details[@data-tour-step]");
+
+    expect($rows->length)->toBe(4);
+
+    foreach ($rows as $i => $row) {
+        expect($row->hasAttribute('open'))->toBeFalse()
+            ->and($row->getAttribute('name'))->toBe("signup-tour-{$role}")
+            ->and(trim($xpath->query('./summary//*[@data-tour-summary]', $row)->item(0)->textContent))->toBe($lines[$i]);
+    }
+})->with([['joiner', JOINER_LINES], ['host', HOST_LINES]]);

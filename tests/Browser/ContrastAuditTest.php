@@ -12,6 +12,7 @@ use App\Models\TripDeparture;
 use App\Models\TripDraft;
 use App\Models\User;
 use App\Services\ReservationService;
+use App\Support\SignupTour;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
@@ -213,6 +214,34 @@ JS;
 
             // The browser is shared with the tests that follow, which read the public pages as a guest.
             $browser->logout()->resize(1920, 1080);
+        });
+    }
+
+    /** On a phone a row's words show only while it is open, one at a time, so each side's rows are opened and read. */
+    public function test_the_open_sign_up_rows_read_clearly(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $failures = [];
+            $browser->resize(390, 844);
+
+            foreach (['joiner', 'host'] as $role) {
+                $browser->visit("/register?role={$role}")->waitFor('@tour-rows');
+
+                foreach (SignupTour::STEPS[$role] as $step) {
+                    $browser->click("[dusk=tour-row-{$step['key']}] > summary")->waitFor("[dusk=tour-row-{$step['key']}][open]")->pause(500);
+
+                    foreach ($browser->script(self::PROBE)[0] as $f) {
+                        $failures[] = sprintf('register as %s, %s open  %.2f:1 (needs %s)  "%s"  [%s]', $role, $step['key'], $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                    }
+                }
+            }
+
+            // The canary: a faint line inside an open row has to be seen.
+            $browser->script("document.querySelector('[data-tour=rows] > details[open] li').style.color = 'rgba(31, 28, 21, .2)'");
+            $this->assertNotEmpty($browser->script(self::PROBE)[0], 'The audit did not read the open row.');
+
+            $browser->resize(1920, 1080);
+            $this->assertClean($failures);
         });
     }
 

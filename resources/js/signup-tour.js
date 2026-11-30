@@ -86,29 +86,23 @@ export const signupTour = (count) => {
     };
 };
 
-/** The phone tour's dots: they follow whichever card is mostly in view as it is swiped. */
-export const signupStrip = () => {
-    let observer;
+/**
+ * The phone tour's rows. The browser opens and closes them, and their shared name closes the others. This covers browsers
+ * that ignore the name, and keeps the tapped row in sight.
+ */
+export const signupRows = () => ({
+    opened(row) {
+        if (! row.open) {
+            return;
+        }
 
-    return {
-        at: 0,
+        row.parentElement.querySelectorAll(':scope > details[open]').forEach((other) => {
+            if (other !== row) {
+                other.open = false;
+            }
+        });
 
-        init() {
-            // The scroller's ref is set when Alpine reaches it, a tick after this.
-            this.$nextTick(() => {
-                observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-                    // The first report calls any card in view "intersecting", however little of it, so check the share.
-                    if (entry.intersectionRatio >= 0.6) {
-                        this.at = Number(entry.target.dataset.index);
-                    }
-                }), { root: this.$refs.scroller, threshold: 0.6 });
-
-                this.$refs.scroller.querySelectorAll('[data-index]').forEach((card) => observer.observe(card));
-            });
-        },
-
-        destroy() {
-            observer?.disconnect();
-        },
-    };
-};
+        // A row closing above moves this one up, and not every browser holds the page still, so bring its name back.
+        row.querySelector('summary').scrollIntoView({ block: 'nearest' });
+    },
+});

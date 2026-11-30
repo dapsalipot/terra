@@ -144,68 +144,6 @@ class SignupTourFlowTest extends DuskTestCase
         });
     }
 
-    public function test_a_narrow_phone_never_scrolls_sideways(): void
-    {
-        $this->browse(function (Browser $browser) {
-            $this->onScreen($browser, 320, 640, true, function () use ($browser) {
-                foreach (['joiner', 'host'] as $role) {
-                    $browser->visit("/register?role={$role}")->waitFor('@tour-strip')->assertScript('window.innerWidth', 320)
-                        ->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth', 0);
-
-                    foreach (SignupTour::STEPS[$role] as $step) {
-                        $card = "document.querySelector('[dusk=tour-card-{$step['key']}]')";
-                        $browser->script("{$card}.scrollIntoView({ inline: 'start', block: 'nearest' })");
-                        $browser->assertScript("(() => { const box = {$card}.getBoundingClientRect(); return box.left >= -1 && box.right <= 321 })()", true)
-                            ->assertScript('window.scrollX', 0);
-                    }
-                }
-            });
-        });
-    }
-
-    public function test_the_phone_tour_leaves_the_form_close(): void
-    {
-        $this->browse(function (Browser $browser) {
-            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
-                foreach (['joiner', 'host'] as $role) {
-                    $browser->visit("/register?role={$role}")->waitFor('@tour-strip')->waitUntil('document.fonts.status === "loaded"');
-                    $this->assertLessThanOrEqual(600, $browser->script("return document.querySelector('[dusk=tour-strip]').offsetHeight")[0], $role);
-                }
-            });
-        });
-    }
-
-    public function test_tabbing_from_the_choice_to_the_name_skips_the_pictures(): void
-    {
-        $this->browse(function (Browser $browser) {
-            foreach ([[390, 844, true], [1440, 900, false]] as [$width, $height, $phone]) {
-                $this->onScreen($browser, $width, $height, $phone, function () use ($browser, $phone) {
-                    // From the end of the choice: the two role radios share no name, so Tab stops on each of them.
-                    $browser->visit('/register')->waitFor('input[value=host]');
-                    $browser->script("document.querySelector('input[value=host]').focus()");
-                    $stops = [];
-
-                    do {
-                        $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::TAB);
-                        $stops[] = $browser->script(<<<'JS'
-                            const el = document.activeElement;
-                            return { id: el.id, panel: !!el.closest('[data-tour=panel]'), strip: !!el.closest('[data-tour=strip]'),
-                                     drawing: !!el.closest('[data-tour-drawing]'), google: !!el.closest('[dusk^=social-]') };
-                        JS)[0];
-                    } while (end($stops)['id'] !== 'name' && count($stops) < 10);
-
-                    $this->assertSame('name', end($stops)['id']);
-
-                    foreach (array_slice($stops, 0, -1) as $stop) {
-                        $this->assertTrue(($stop['strip'] || $stop['google']) && ! $stop['panel'] && ! $stop['drawing'], json_encode($stops));
-                    }
-
-                    $this->assertSame($phone, in_array(true, array_column($stops, 'strip'), true));
-                });
-            }
-        });
-    }
-
     /** The wide layout, with the pointer parked on the form so that it is not holding the tour still. */
     private function wide(Browser $browser, string $url = '/register'): Browser
     {
@@ -317,27 +255,134 @@ class SignupTourFlowTest extends DuskTestCase
         $this->assertSame(0, User::count());
     }
 
-    public function test_on_a_phone_it_swipes_and_never_moves_by_itself(): void
+    /** Taps a phone row by its name, and waits for it to open. */
+    private function tapRow(Browser $browser, string $key): Browser
+    {
+        return $browser->click("[dusk=tour-row-{$key}] > summary")->waitFor("[dusk=tour-row-{$key}][open]");
+    }
+
+    /** @return list<string> the steps whose rows are open */
+    private function openRows(Browser $browser): array
+    {
+        return $browser->script("return [...document.querySelectorAll('[data-tour=rows] > details[open]')].map((row) => row.dataset.tourStep)")[0];
+    }
+
+    public function test_the_closed_rows_keep_the_name_box_on_the_first_screen(): void
     {
         $this->browse(function (Browser $browser) {
             $this->onScreen($browser, 390, 844, true, function () use ($browser) {
-                $swipeTo = fn (string $key) => $browser->script("document.querySelector('[dusk=tour-card-{$key}]').scrollIntoView({ inline: 'start', block: 'nearest' })");
+                foreach (['joiner', 'host'] as $role) {
+                    $browser->visit("/register?role={$role}")->waitFor('@tour-rows')->waitUntil('document.fonts.status === "loaded"');
+                    [$rows, $name] = $browser->script("return [document.querySelector('[dusk=tour-rows]').offsetHeight, document.querySelector('#name').getBoundingClientRect().bottom]")[0];
 
-                $browser->visit('/register')->waitFor('@tour-strip')->assertMissing('@tour-tab-find')
-                    ->assertScript("getComputedStyle(document.querySelector('[dusk=tour-strip]')).scrollSnapType.startsWith('x')", true)
-                    ->pause(7000)
-                    ->assertScript("document.querySelector('[dusk=tour-strip]').scrollLeft", 0)
-                    ->assertAttribute('@tour-dot-find', 'data-current', 'true');
-
-                $swipeTo('day');
-                $browser->waitFor('[dusk=tour-dot-day][data-current=true]');
-                $swipeTo('map');
-                $browser->waitFor('[dusk=tour-dot-map][data-current=true]')
-                    // the other side starts at its own first card
-                    ->click('input[value=host]')->waitFor('@tour-card-page')
-                    ->waitFor('[dusk=tour-dot-page][data-current=true]')
-                    ->assertScript("document.querySelector('[dusk=tour-strip]').scrollLeft", 0);
+                    $this->assertSame([], $this->openRows($browser), "{$role}: the rows start closed");
+                    $this->assertLessThanOrEqual(260, $rows, "{$role}: the closed rows are too tall");
+                    $this->assertLessThanOrEqual(844, $name, "{$role}: the Name box is below the first screen");
+                }
             });
+        });
+    }
+
+    public function test_a_tap_keeps_one_row_open_and_its_name_on_screen(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register')->waitFor('@tour-rows')->assertMissing('@tour-tab-find')->pause(7000);
+                $this->assertSame([], $this->openRows($browser), 'nothing opens by itself');
+
+                $this->tapRow($browser, 'book');
+                // As in a browser without scroll anchoring, stop this one holding the page still. Then tap the next row with its
+                // name at the top of the screen, so the row closing above would carry the name off it. The room added below
+                // stops the page pulling its scroll back, which would hide the fault.
+                $browser->script("document.documentElement.style.overflowAnchor = 'none'; document.body.style.paddingBottom = '100vh'; document.querySelector('[dusk=tour-row-day]').scrollIntoView({ block: 'start' }); document.querySelector('[dusk=tour-row-day] > summary').click()");
+                $browser->waitUntil("(() => { const name = document.querySelector('[dusk=tour-row-day] > summary').getBoundingClientRect(); return name.top >= -1 && name.bottom <= innerHeight + 1 })()");
+                $this->assertSame(['day'], $this->openRows($browser));
+
+                $browser->click('[dusk=tour-row-day] > summary')->waitUntilMissing('[dusk=tour-row-day][open]');
+                // the keyboard opens a row too
+                $browser->keys('[dusk=tour-row-find] > summary', '{enter}')->waitFor('[dusk=tour-row-find][open]');
+
+                // a browser that ignores the rows' shared name still keeps one open
+                $browser->script("document.querySelectorAll('[data-tour=rows] > details').forEach((row) => row.removeAttribute('name'))");
+                $this->tapRow($browser, 'book')->waitUntil("document.querySelectorAll('[data-tour=rows] > details[open]').length === 1");
+                $this->assertSame(['book'], $this->openRows($browser));
+
+                // the other side's rows start closed
+                $browser->click('input[value=host]')->waitFor('@tour-row-page');
+                $this->assertSame([], $this->openRows($browser));
+            });
+        });
+    }
+
+    public function test_a_rejected_sign_up_keeps_the_open_row(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register?role=host')->waitFor('@tour-rows');
+                $this->tapRow($browser, 'seats')
+                    ->type('#name', 'Ridgeline')->type('#email', 'ridge@example.com')
+                    ->type('#password', 'password123')->type('#password_confirmation', 'password124')
+                    ->click('@register-submit')->waitForText('does not match')->assertInputValue('#email', 'ridge@example.com');
+                $this->assertSame(['seats'], $this->openRows($browser));
+            });
+        });
+
+        $this->assertSame(0, User::count());
+    }
+
+    public function test_a_narrow_phone_never_scrolls_sideways(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 320, 640, true, function () use ($browser) {
+                foreach (['joiner', 'host'] as $role) {
+                    $browser->visit("/register?role={$role}")->waitFor('@tour-rows')->assertScript('window.innerWidth', 320);
+
+                    foreach (SignupTour::STEPS[$role] as $step) {
+                        // the page stays put sideways, and the card cuts off nothing in the open row
+                        $this->tapRow($browser, $step['key'])
+                            ->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth', 0)
+                            ->assertScript("(() => { const card = document.querySelector('[dusk=tour-rows]').getBoundingClientRect(); return [...document.querySelectorAll('[dusk=tour-row-{$step['key']}] *')].every((part) => part.getBoundingClientRect().right <= card.right + 1) })()", true);
+                    }
+                }
+            });
+        });
+    }
+
+    public function test_tabbing_from_the_choice_to_the_name_skips_the_pictures(): void
+    {
+        $this->browse(function (Browser $browser) {
+            foreach ([[390, 844, true], [1440, 900, false]] as [$width, $height, $phone]) {
+                $this->onScreen($browser, $width, $height, $phone, function () use ($browser, $phone) {
+                    $browser->visit('/register')->waitFor('input[value=host]');
+
+                    if ($phone) {
+                        // with the map row open, whose credit is the one thing in a screen that Tab may reach
+                        $this->tapRow($browser, 'map');
+                    }
+
+                    // From the end of the choice: the two role radios share no name, so Tab stops on each of them.
+                    $browser->script("document.querySelector('input[value=host]').focus()");
+                    $stops = [];
+
+                    do {
+                        $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::TAB);
+                        $stops[] = $browser->script(<<<'JS'
+                            const el = document.activeElement;
+                            return { id: el.id, tag: el.tagName, panel: !!el.closest('[data-tour=panel]'), rows: !!el.closest('[data-tour=rows]'),
+                                     drawing: !!el.closest('[data-tour-drawing]'), google: !!el.closest('[dusk^=social-]') };
+                        JS)[0];
+                    } while (end($stops)['id'] !== 'name' && count($stops) < 12);
+
+                    $this->assertSame('name', end($stops)['id']);
+
+                    foreach (array_slice($stops, 0, -1) as $stop) {
+                        $this->assertTrue(($stop['rows'] || $stop['google']) && ! $stop['panel'] && ! $stop['drawing'], json_encode($stops));
+                    }
+
+                    $this->assertSame($phone, in_array(true, array_column($stops, 'rows'), true));
+                    $this->assertSame($phone, collect($stops)->contains(fn (array $stop) => $stop['rows'] && $stop['tag'] === 'A'), 'the map credit');
+                });
+            }
         });
     }
 }
