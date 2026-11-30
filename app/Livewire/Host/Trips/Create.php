@@ -6,6 +6,7 @@ use App\Models\HostMeetupPreset;
 use App\Models\Place;
 use App\Models\Trip;
 use App\Models\TripDraft;
+use App\Services\PlaceService;
 use App\Services\ReservationService;
 use App\Services\WaitlistService;
 use App\Support\HikeGrades;
@@ -679,7 +680,7 @@ class Create extends Component
     public function publish()
     {
         // Staff may have deleted or merged a stop's place while this form was open.
-        if ($this->dropMissingPlaces()) {
+        if ($this->settlePlaces()) {
             $this->reportRemovedStop();
             $this->saveDraft();
 
@@ -1063,29 +1064,21 @@ class Create extends Component
         $this->step = $draft->step ?: 1;
         $this->draftRestored = true;
 
-        if ($this->dropMissingPlaces()) {
+        if ($this->settlePlaces()) {
             $this->reportRemovedStop();
         }
     }
 
     /**
-     * Takes off stops whose place is gone, which staff deleting or merging a place can leave in a saved draft or a form
-     * left open. Says whether it took any off.
+     * Brings stops up to date with places staff merged or deleted since the form was filled in (PlaceService::settle),
+     * and says whether a stop came off.
      */
-    private function dropMissingPlaces(): bool
+    private function settlePlaces(): bool
     {
-        $stops = collect($this->destinations);
-        $known = Place::whereKey($stops->pluck('place_id')->filter()->all())->pluck('id');
-        [$kept, $gone] = $stops->partition(fn ($stop) => $known->contains($stop['place_id'] ?? null));
+        ['destinations' => $this->destinations, 'hikes' => $this->hikes, 'removed' => $removed]
+            = app(PlaceService::class)->settle($this->destinations, $this->hikes);
 
-        if ($gone->isEmpty()) {
-            return false;
-        }
-
-        $this->hikes = array_diff_key($this->hikes, array_flip($gone->pluck('place_id')->filter()->all()));
-        $this->destinations = $kept->values()->all();
-
-        return true;
+        return $removed;
     }
 
     /**
@@ -1322,6 +1315,12 @@ class Create extends Component
 
     public function render()
     {
+        // Staff may have merged or deleted a stop's place while this form was open, and it must never show blank. Done
+        // here and not in rendering(): Livewire copies the form's values into the view once render() returns.
+        if ($this->settlePlaces()) {
+            $this->reportRemovedStop();
+        }
+
         return view('livewire.host.trips.create', [
             'places' => Place::orderBy('name')->get(),
             'presets' => Auth::user()->meetupPresets()->get(),

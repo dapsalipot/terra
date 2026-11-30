@@ -111,6 +111,69 @@ it('moves a saved draft to the kept place on merge', function () {
         ->assertSet('destinations.0.place_id', $keep->id)->assertSet("hikes.{$keep->id}.masl", '2000');
 });
 
+it('moves a merged stop in a form left open, keeping its days and trail, even after the form saves', function () {
+    $keep = Place::factory()->inProvince('benguet')->create(['name' => 'Mount Pulag']);
+    $dupe = addedPlace('Pulag Summit');
+    $host = newWizardHost();
+    $open = wizardAtReview($host)
+        ->set('destinations', [['place_id' => $dupe->id, 'days' => ['Climb']]])
+        ->set("hikes.{$dupe->id}.masl", '2000');
+
+    app(PlaceService::class)->merge($dupe, $keep);
+
+    // the next thing typed saves the form, so the stop has to follow, on screen and from the saved draft
+    $open->set('title', 'Still Open')
+        ->assertSet('destinations.0.place_id', $keep->id)->assertSet('destinations.0.days', ['Climb'])
+        ->assertSet("hikes.{$keep->id}.masl", '2000')->assertDontSee('was removed from joinr.ph');
+
+    Livewire::actingAs($host)->test(Create::class)
+        ->assertSet('destinations.0.place_id', $keep->id)->assertSet("hikes.{$keep->id}.masl", '2000')
+        ->assertDontSee('was removed from joinr.ph');
+
+    $open->call('publish')->assertHasNoErrors();
+    $trip = Trip::where('host_id', $host->id)->sole();
+    expect($trip->place_id)->toBe($keep->id)->and($trip->destinations->sole()->hikeDetail->masl)->toBe(2000);
+});
+
+it('folds the two stops of a form left open when staff merge them', function () {
+    $keep = Place::factory()->inProvince('benguet')->create(['name' => 'Mount Pulag']);
+    $dupe = addedPlace('Pulag Summit');
+    $open = wizardAtReview(newWizardHost())
+        ->set('destinations', [['place_id' => $dupe->id, 'days' => ['Jump-off']], ['place_id' => $keep->id, 'days' => ['Summit']]])
+        ->set("hikes.{$dupe->id}.trail_name", 'Akiki')
+        ->set("hikes.{$keep->id}.trail_name", ''); // a card opened and left blank
+
+    app(PlaceService::class)->merge($dupe, $keep);
+
+    $open->set('title', 'Still Open')
+        ->assertCount('destinations', 1)->assertSet('destinations.0.place_id', $keep->id)
+        ->assertSet('destinations.0.days', ['Jump-off', 'Summit'])->assertSet("hikes.{$keep->id}.trail_name", 'Akiki');
+});
+
+it('follows a place merged more than once', function () {
+    [$first, $second] = [addedPlace('Pulag Summit'), addedPlace('Pulag Ambangeg Side')];
+    $final = Place::factory()->inProvince('benguet')->create(['name' => 'Mount Pulag']);
+    $open = wizardAtReview(newWizardHost())->set('destinations', [['place_id' => $first->id, 'days' => ['']]]);
+
+    app(PlaceService::class)->merge($first, $second);
+    app(PlaceService::class)->merge($second, $final);
+
+    $open->set('title', 'Still Open')->assertSet('destinations.0.place_id', $final->id);
+});
+
+it('takes a deleted place off a form left open on its next change, never showing it blank', function () {
+    $stays = Place::factory()->create();
+    $gone = addedPlace('Mt. Ugo');
+    $open = wizardAtReview(newWizardHost())
+        ->set('destinations', [['place_id' => $gone->id, 'days' => ['']], ['place_id' => $stays->id, 'days' => ['']]]);
+
+    app(PlaceService::class)->delete($gone);
+
+    $open->set('title', 'Still Open')
+        ->assertCount('destinations', 1)->assertSet('destinations.0.place_id', $stays->id)
+        ->assertSet('step', 1)->assertSee('A stop on this trip was removed from joinr.ph.');
+});
+
 it('takes a deleted place off a draft and off a form being published', function () {
     $stays = Place::factory()->create();
     $gone = addedPlace('Mt. Ugo');

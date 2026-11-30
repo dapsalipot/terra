@@ -123,8 +123,41 @@ class PlaceService
             Trip::where('place_id', $from->id)->update(['place_id' => $into->id]);
             $this->moveReviews($from, $into);
             $this->moveDrafts($from, $into);
+            $this->rememberMerge($from, $into);
             $from->delete();
         });
+    }
+
+    /**
+     * A wizard form's stops and trail detail, brought up to date with places staff merged or deleted since it was filled
+     * in. A merged place's stop moves to the place it went into, two stops there folding into one; a deleted place's
+     * stop comes off. `removed` says whether any came off.
+     *
+     * @param  array<int, array<string, mixed>>  $stops
+     * @param  array<int|string, array<string, mixed>>  $hikes  trail detail, keyed by place id
+     * @return array{destinations: array<int, array<string, mixed>>, hikes: array<int|string, array<string, mixed>>, removed: bool}
+     */
+    public function settle(array $stops, array $hikes): array
+    {
+        $ids = array_filter(array_map(fn (array $stop) => $stop['place_id'] ?? null, $stops));
+        $missing = array_diff($ids, Place::whereKey($ids)->pluck('id')->all());
+
+        if ($missing === [] && count($ids) === count($stops)) {
+            return ['destinations' => $stops, 'hikes' => $hikes, 'removed' => false];
+        }
+
+        foreach (DB::table('place_merges')->whereIn('from_id', $missing)->pluck('into_id', 'from_id') as $from => $into) {
+            [$stops, $hikes] = $this->moveStopsInForm($stops, $hikes, (int) $from, (int) $into);
+        }
+
+        $known = Place::whereKey(array_filter(array_column($stops, 'place_id')))->pluck('id');
+        [$kept, $off] = collect($stops)->partition(fn (array $stop) => $known->contains($stop['place_id'] ?? null));
+
+        return [
+            'destinations' => $kept->values()->all(),
+            'hikes' => array_diff_key($hikes, array_flip($off->pluck('place_id')->filter()->all())),
+            'removed' => $off->isNotEmpty(),
+        ];
     }
 
     /**
@@ -209,17 +242,50 @@ class PlaceService
                 continue;
             }
 
-            $payload['destinations'] = $this->foldStops($stops
-                ->map(fn (array $stop) => ($stop['place_id'] ?? null) == $from->id ? ['place_id' => $into->id] + $stop : $stop)
-                ->all());
+            [$payload['destinations'], $hikes] = $this->moveStopsInForm($stops->all(), $payload['hikes'] ?? [], $from->id, $into->id);
 
-            if (isset($payload['hikes'][$from->id])) {
-                $payload['hikes'][$into->id] ??= $payload['hikes'][$from->id];
-                unset($payload['hikes'][$from->id]);
+            if (isset($payload['hikes'])) {
+                $payload['hikes'] = $hikes;
             }
 
             $draft->update(['payload' => $payload]);
         }
+    }
+
+    /** So that a wizard left open, which may still save the old place, can follow it. Merges of merges point to the end. */
+    private function rememberMerge(Place $from, Place $into): void
+    {
+        DB::table('place_merges')->where('into_id', $from->id)->update(['into_id' => $into->id]);
+        DB::table('place_merges')->insert(['from_id' => $from->id, 'into_id' => $into->id]);
+    }
+
+    /**
+     * A form's stops at `$from` move to `$into`: two stops there fold into one, and the trail detail follows.
+     *
+     * @return array{0: array<int, array<string, mixed>>, 1: array<int|string, array<string, mixed>>} stops and hikes
+     */
+    private function moveStopsInForm(array $stops, array $hikes, int $from, int $into): array
+    {
+        $stops = $this->foldStops(array_map(
+            fn (array $stop) => ($stop['place_id'] ?? null) == $from ? ['place_id' => $into] + $stop : $stop,
+            $stops,
+        ));
+
+        if (isset($hikes[$from])) {
+            // the kept place's trail card stays, unless it was left blank
+            if (! isset($hikes[$into]) || $this->isBlankTrail($hikes[$into])) {
+                $hikes[$into] = $hikes[$from];
+            }
+
+            unset($hikes[$from]);
+        }
+
+        return [$stops, $hikes];
+    }
+
+    private function isBlankTrail(array $trail): bool
+    {
+        return collect($trail)->every(fn ($value) => is_array($value) ? $value === [] : blank($value));
     }
 
     /**
