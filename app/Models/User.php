@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\Premium;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -94,7 +95,45 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'birthday' => 'date',
+            // Premium is not mass assignable: only turnPremiumOn(), turnPremiumOff() and noteAskedForPremium() write it.
+            'premium_asked_at' => 'datetime',
+            'premium_since' => 'datetime',
+            'premium_until' => 'date',
         ];
+    }
+
+    /** Switched on, and not past its end date if it has one. The days are Philippine days. */
+    public function isPremium(): bool
+    {
+        return $this->premium_since !== null
+            && ($this->premium_until === null || $this->premium_until->toDateString() >= Premium::today());
+    }
+
+    /** The accounts that are Premium today: isPremium() as a query. */
+    public function scopePremiumNow($query)
+    {
+        return $query->whereNotNull('premium_since')->where(fn ($until) => $until
+            ->whereNull('premium_until')
+            ->orWhereDate('premium_until', '>=', Premium::today()));
+    }
+
+    /** On from now, ending after `$until` (a Y-m-d Philippine day), or open-ended without one. */
+    public function turnPremiumOn(?string $until = null): void
+    {
+        $this->forceFill(['premium_since' => now(), 'premium_until' => $until])->save();
+    }
+
+    public function turnPremiumOff(): void
+    {
+        $this->forceFill(['premium_since' => null, 'premium_until' => null])->save();
+    }
+
+    /** The first time they asked for Premium, whether or not the email was sent. */
+    public function noteAskedForPremium(): void
+    {
+        if ($this->premium_asked_at === null) {
+            $this->forceFill(['premium_asked_at' => now()])->save();
+        }
     }
 
     /** The secret in this user's calendar subscription URL, minted the first time it is asked for. */

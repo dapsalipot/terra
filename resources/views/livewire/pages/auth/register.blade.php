@@ -54,7 +54,8 @@ new #[Layout('layouts.guest', ['ownHeading' => true])] class extends Component
 
         Auth::login($user);
 
-        $this->redirect(route('dashboard', absolute: false), navigate: true);
+        // Someone sent here from a page, such as a guest who tapped Go Premium, goes back to it.
+        $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
     }
 
     private function uniqueHandle(string $name): string
