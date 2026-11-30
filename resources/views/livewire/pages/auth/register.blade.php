@@ -72,16 +72,16 @@ new #[Layout('layouts.guest', ['ownHeading' => true])] class extends Component
 }; ?>
 
 <div>
-    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ $role === 'host' ? 'Create your host account' : 'Create your account' }}</h1>
+    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ $role === 'host' ? 'Create your host account' : 'Create your joiner account' }}</h1>
     <p class="mt-1 text-sm text-ink/65">{{ $role === 'host' ? 'List your trips for free. joinr.ph takes no cut.' : 'Free to sign up. Keep every trip in one place.' }}</p>
 
     <form wire:submit="register" class="mt-5">
         {{-- Asked first: it is chosen once and decides the rest of the form. No field takes focus on load, so a
              phone does not open its keyboard over this choice. --}}
         <fieldset>
-            <legend class="text-sm font-medium text-ink/70">I want to <span class="font-normal">(you can't switch later)</span></legend>
+            <legend class="text-sm font-medium text-ink/70">I'm signing up as a <span class="font-normal">(you can't switch later)</span></legend>
             <div class="mt-2 grid grid-cols-2 gap-3">
-                @foreach(['joiner' => ['Join trips', 'Find and reserve trips', 'mountain'], 'host' => ['Host trips', 'Post trips free, get paid directly', 'calendar']] as $value => [$title, $about, $icon])
+                @foreach(['joiner' => ['Joiner', 'Join carpool trips organized by a host', 'mountain'], 'host' => ['Host', 'Post trips free, get paid directly', 'calendar']] as $value => [$title, $about, $icon])
                     <label class="flex cursor-pointer flex-col rounded-2xl border border-ink/15 bg-surface px-3.5 py-3 transition-colors hover:border-ink/35 has-[:checked]:border-pine has-[:checked]:ring-1 has-[:checked]:ring-pine">
                         <span class="flex items-center gap-2">
                             <x-dynamic-component :component="'icon.'.$icon" class="h-5 w-5 shrink-0 text-terra" />
@@ -96,7 +96,7 @@ new #[Layout('layouts.guest', ['ownHeading' => true])] class extends Component
         </fieldset>
 
         {{-- A Google sign-up is always a joiner (SocialAuthService never makes a host from one), so offering it
-             beside "Host trips" would hand a host an account they can never switch. --}}
+             beside the Host choice would hand a host an account they can never switch. --}}
         @if($role === 'joiner')
             <x-social-auth label="or use your email" :divider-after="true" />
         @endif
@@ -141,7 +141,7 @@ new #[Layout('layouts.guest', ['ownHeading' => true])] class extends Component
 
         <button type="submit" wire:loading.attr="disabled" wire:target="register" dusk="register-submit"
                 class="mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-terra px-6 font-semibold text-cream transition hover:bg-terra-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-moss focus-visible:ring-offset-2 active:scale-[.99] disabled:opacity-70">
-            <span wire:loading.remove wire:target="register">{{ $role === 'host' ? 'Create host account' : 'Create account' }}</span>
+            <span wire:loading.remove wire:target="register">{{ $role === 'host' ? 'Create host account' : 'Create joiner account' }}</span>
             <span wire:loading wire:target="register">Creating your account…</span>
         </button>
 

@@ -20,7 +20,7 @@ class SignUpFlowTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             $browser->resize(1440, 900)
                 ->visit('/register')
-                ->waitForText('Create your account')
+                ->waitForText('Create your joiner account')
                 ->type('#password', 'password123')
                 ->click('@show-password')
                 ->assertAttribute('#password', 'type', 'text')

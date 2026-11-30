@@ -39,7 +39,7 @@ it('runs the trail pattern behind the whole page', function () {
 it('is called joinr.ph and says what a joiner is', function () {
     $page = $this->get('/')->assertOk()
         ->assertSee('<title>joinr.ph</title>', false)
-        ->assertSeeText('In the Philippines, a joiner is someone who joins a group trip. joinr.ph is where joiners find their next one.')
+        ->assertSeeText('In the Philippines, a joiner is someone who joins a carpool trip organized by a host. joinr.ph is where joiners find their next one.', false)
         ->assertSee('&copy; '.date('Y').' joinr.ph', false);
 
     // The old name as a word of its own: the search's "Terrain" is not it.
@@ -86,6 +86,11 @@ function homeHero(string $html): string
 {
     return Str::betweenFirst($html, 'dusk="home-hero"', '</section>');
 }
+
+it('says on the first screen what a joiner is', function () {
+    expect(homeHero($this->get('/')->assertOk()->getContent()))
+        ->toContain('Be a joiner on a carpool trip organized by a host.');
+});
 
 it('puts creating an account and hosting a trip on the first screen for a guest', function () {
     expect(homeHero($this->get('/')->assertOk()->getContent()))

@@ -48,7 +48,7 @@
             <div>
                 <a href="{{ route('home') }}"><x-wordmark /></a>
                 <p class="mt-3 max-w-xs text-ink/65">Group trips led by local hosts. Hikes, islands and everywhere in between.</p>
-                <p class="mt-2 max-w-xs text-ink/65">In the Philippines, a joiner is someone who joins a group trip. joinr.ph is where joiners find their next one.</p>
+                <p class="mt-2 max-w-xs text-ink/65">In the Philippines, a joiner is someone who joins a carpool trip organized by a host. joinr.ph is where joiners find their next one.</p>
             </div>
 
             <nav aria-label="Explore">
