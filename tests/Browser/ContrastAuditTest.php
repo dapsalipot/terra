@@ -190,9 +190,13 @@ JS;
     /** The audit lets one thing through, the logo (see the probe). This keeps that exemption the size of the logo. */
     public function test_only_the_logo_is_let_off(): void
     {
-        $this->browse(function (Browser $browser) {
-            // The sign-in screen at desktop width draws the logo on the pine panel, which is its worst case.
-            $browser->resize(1440, 900)->visit('/login')->pause(700);
+        $host = User::factory()->create(['role' => 'host', 'handle' => 'ridgeline']);
+        HostProfile::factory()->for($host)->create();
+
+        $this->browse(function (Browser $browser) use ($host) {
+            // The host console's sidebar at desktop width draws the logo on flat pine, which is its worst case.
+            // (The sign-in panel is a photo, which the audit cannot measure.)
+            $browser->loginAs($host)->resize(1440, 900)->visit('/host')->pause(700);
             $flagged = fn () => array_column($browser->script(self::PROBE)[0], 'text');
 
             $this->assertNotContains('.ph', $flagged(), 'The logo is exempt as a logotype.');
@@ -206,7 +210,8 @@ JS;
             $browser->script("document.querySelectorAll('.wordmark').forEach((logo) => logo.classList.remove('wordmark'))");
             $this->assertContains('.ph', $flagged(), 'The audit did not see the logo at all, so the exemption proves nothing.');
 
-            $browser->resize(1920, 1080);
+            // The browser is shared with the tests that follow, which read the public pages as a guest.
+            $browser->logout()->resize(1920, 1080);
         });
     }
 

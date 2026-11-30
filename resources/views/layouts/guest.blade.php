@@ -12,29 +12,32 @@
     </head>
     <body class="min-h-full font-sans antialiased text-ink">
         <div class="min-h-screen lg:grid lg:grid-cols-2">
-            {{-- Brand panel --}}
-            <div class="relative hidden lg:block bg-pine overflow-hidden">
-                <svg class="absolute inset-x-0 bottom-0 w-full" viewBox="0 0 720 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-                    <path d="M0 360 L150 210 L280 320 L430 170 L560 300 L720 200 L720 520 L0 520 Z" fill="#3B4A32" opacity=".6"/>
-                    <path d="M0 420 L160 300 L320 400 L470 290 L620 400 L720 340 L720 520 L0 520 Z" fill="#243019"/>
-                    <path d="M40 470 C220 440 360 360 520 350 C620 344 680 300 710 276" fill="none" stroke="#BC4B26" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round" opacity=".9"/>
-                    <path d="M704 270 l6 6 l6 -6 l-6 -10 z" fill="#BC4B26"/>
-                    <circle cx="560" cy="120" r="46" fill="#E8C58C" opacity=".85"/>
-                </svg>
+            {{-- Brand panel: the home page's photo, so signing in reads as the next step from it. It stays in view while a
+                 long form scrolls. The contrast audit skips text over a picture, so keep these words measured by hand.
+                 A page that brings its own main heading passes ownHeading, and this line steps down to plain text. --}}
+            @php($brandTag = ($ownHeading ?? false) ? 'p' : 'h1')
+            <div class="relative hidden overflow-hidden bg-pine lg:sticky lg:top-0 lg:block lg:h-screen lg:self-start">
+                <img src="{{ asset('images/stock/pulag-climb.jpg') }}" alt="" class="absolute inset-0 h-full w-full object-cover object-[48%_65%]">
+                <div class="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/40 to-ink/45" aria-hidden="true"></div>
                 <div class="relative z-10 h-full flex flex-col p-12">
-                    <a href="{{ route('home') }}" class="inline-flex items-center">
+                    <a href="{{ route('home') }}" class="inline-flex items-center self-start">
                         <x-wordmark tone="dark" size="lg" />
                     </a>
                     <div class="mt-auto">
-                        <h1 class="tracking-tight font-semibold text-4xl text-cream leading-tight">Sama ka?</h1>
-                        <p class="text-cream/60 mt-3 max-w-sm">Group trips — hikes, islands, and everywhere between — hosted by people who know the way.</p>
+                        <{{ $brandTag }} class="tracking-tight font-semibold text-4xl text-cream leading-tight">Sama ka?</{{ $brandTag }}>
+                        <p class="text-cream mt-3 max-w-sm">Hikes, islands and everywhere between, led by people who know the way.</p>
+                        <ul class="mt-6 space-y-3 text-sm font-medium text-cream">
+                            @foreach(['Reserve a seat with a local host', 'Keep your bookings and fill your Philippines map', 'Hosting is free, and joinr.ph takes no cut'] as $point)
+                                <li class="flex items-center gap-3"><x-icon.check class="h-5 w-5 shrink-0" />{{ $point }}</li>
+                            @endforeach
+                        </ul>
                     </div>
                 </div>
             </div>
 
             {{-- Form panel --}}
-            <div class="flex flex-col justify-center items-center px-6 py-12 bg-canvas">
-                <a href="{{ route('home') }}" class="lg:hidden mb-8 inline-flex items-center">
+            <div class="flex flex-col justify-center items-center px-6 py-8 bg-canvas">
+                <a href="{{ route('home') }}" class="lg:hidden mb-6 inline-flex items-center">
                     <x-wordmark size="lg" />
                 </a>
                 <div class="w-full max-w-sm">

@@ -45,3 +45,32 @@ it('rejects an invalid role', function () {
         ->call('register')
         ->assertHasErrors('role');
 });
+
+it('asks which side first, and names the page and its button after the answer', function () {
+    Volt::test('pages.auth.register')
+        ->assertSeeInOrder(['Create your account', 'I want to', 'id="name"', 'Create account'], false)
+        ->set('role', 'host')
+        ->assertSee('Create your host account')
+        ->assertSee('Create host account')
+        ->assertSee('joinr.ph takes no cut');
+});
+
+it('offers Google only to someone joining, because a Google sign-up is always a joiner', function () {
+    config(['services.google.client_id' => 'test-google-id', 'services.google.client_secret' => 'test-google-secret']);
+
+    Volt::test('pages.auth.register')
+        ->assertSeeInOrder(['Continue with Google', 'or use your email', 'id="name"'], false)
+        ->set('role', 'host')
+        ->assertDontSee('Continue with Google')
+        ->assertDontSee('or use your email')
+        ->set('role', 'joiner')
+        ->assertSee('Continue with Google');
+});
+
+it('has exactly one main heading on each sign-in page', function (string $page) {
+    expect(substr_count($this->get($page)->assertOk()->getContent(), '<h1'))->toBe(1);
+})->with(['/register', '/login', '/forgot-password']);
+
+it('has no em-dashes anywhere in the sign-up page copy', function (string $page) {
+    expect(strip_tags($this->get($page)->assertOk()->getContent()))->not->toContain('—');
+})->with(['/register', '/register?role=host']);
