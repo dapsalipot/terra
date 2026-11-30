@@ -80,6 +80,37 @@ JS;
         });
     }
 
+    /** Every trip makes a province a shade deeper, on the map page and in the picture, up to five. */
+    public function test_each_trip_deepens_a_province_on_the_map_and_the_picture(): void
+    {
+        $joiner = $this->joinerWith(['cebu' => 2, 'palawan' => 3]);
+        $this->trip($joiner, 'cebu', 20);
+        $this->trip($joiner, 'palawan', 21);
+        $this->trip($joiner, 'palawan', 22);
+        $joiner->turnPremiumOn(); // so that every trip counts
+
+        $this->browse(function (Browser $browser) use ($joiner) {
+            $fill = fn (string $province) => "getComputedStyle(document.querySelector('[data-province={$province}]')).fill";
+
+            // waited for, as the map fills its provinces in as the page opens
+            $browser->loginAs($joiner)->resize(390, 844)->visit('/my-map')->waitFor('@share-open')
+                ->waitUntil($fill('cebu')." === 'rgb(221, 132, 97)'")      // 2 trips
+                ->waitUntil($fill('palawan')." === 'rgb(201, 96, 58)'");   // 3 trips
+            $this->tap($browser, 'share-open')->waitFor('[data-share-ready="poster"]');
+
+            $painted = $browser->script(<<<'JS'
+const { data } = document.querySelector('[dusk=share-canvas]').getContext('2d').getImageData(0, 0, 1080, 1920);
+return [[221, 132, 97], [201, 96, 58]].map(([r, g, b]) => {
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] === r && data[i + 1] === g && data[i + 2] === b) n++;
+    return n;
+});
+JS)[0];
+            $this->assertGreaterThan(50, $painted[0], 'The picture does not paint 2 trips in the second shade.');
+            $this->assertGreaterThan(50, $painted[1], 'The picture does not paint 3 trips in the third shade.');
+        });
+    }
+
     /** Tapped from the middle of the screen, since a phone's tab bar covers the foot of it. */
     private function tap(Browser $browser, string $dusk): Browser
     {
@@ -94,19 +125,24 @@ JS;
         $joiner = User::factory()->create(['role' => 'joiner', 'name' => 'Mika Ramos']);
 
         foreach ($trips as $province => $daysAgo) {
-            $trip = Trip::factory()->published()->create(['place_id' => Place::factory()->inProvince($province)]);
-            $trip->syncDestinations([['place_id' => $trip->place_id, 'days' => ['']]]);
-            if ($trail) {
-                $trip->destinations()->sole()->hikeDetail()->create($trail);
-            }
-            $day = now()->subDays($daysAgo);
-            Reservation::factory()->confirmed()->create([
-                'trip_departure_id' => TripDeparture::factory()->for($trip)->create(['starts_at' => $day, 'ends_at' => $day])->id,
-                'joiner_id' => $joiner->id,
-            ]);
+            $this->trip($joiner, $province, $daysAgo, $trail);
         }
 
         return $joiner;
+    }
+
+    private function trip(User $joiner, string $province, int $daysAgo, array $trail = []): void
+    {
+        $trip = Trip::factory()->published()->create(['place_id' => Place::factory()->inProvince($province)]);
+        $trip->syncDestinations([['place_id' => $trip->place_id, 'days' => ['']]]);
+        if ($trail) {
+            $trip->destinations()->sole()->hikeDetail()->create($trail);
+        }
+        $day = now()->subDays($daysAgo);
+        Reservation::factory()->confirmed()->create([
+            'trip_departure_id' => TripDeparture::factory()->for($trip)->create(['starts_at' => $day, 'ends_at' => $day])->id,
+            'joiner_id' => $joiner->id,
+        ]);
     }
 
     /** @return array{0: string, 1: string} a pure white photo, the worst case under words, and a file no browser opens */

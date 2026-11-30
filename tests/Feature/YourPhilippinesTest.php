@@ -111,7 +111,7 @@ it('shows a traveler their filled provinces and the count', function () {
     $this->actingAs($traveler)->get(route('my.map'))->assertOk()
         ->assertSee('<title>joinr.ph · Your Philippines</title>', false)
         ->assertSeeText('2 of '.count(Provinces::keys()).' provinces')
-        ->assertSeeTextInOrder(['Not visited', '1 trip', '2 to 3 trips', '4 or more trips'])
+        ->assertSeeTextInOrder(['Not visited', '1 trip', '5 or more trips'])
         ->assertSee('data-province="palawan"', false)->assertSee('is-visited', false)
         ->assertDontSeeText('Book your first trip');
 });
@@ -130,7 +130,7 @@ it('draws every province and marks only the visited ones', function () {
         ->and(array_keys($visited))->toEqualCanonicalizing(['benguet', 'palawan']);
 });
 
-it('names each province with its count and steps the fill at 1, 2 and 4 trips', function (int $trips, string $class, string $name) {
+it('names each province with its count and deepens its fill with every trip, up to five', function (int $trips, string $class, string $name) {
     $counts = $trips ? ['abra' => $trips] : [];
     $abra = mapControls(Blade::render('<x-province-map :counts="$counts" />', ['counts' => $counts]))['abra'];
 
@@ -140,10 +140,33 @@ it('names each province with its count and steps the fill at 1, 2 and 4 trips', 
     'none' => [0, 'province', 'Abra, not visited'],
     'one' => [1, 'province is-visited level-1', 'Abra, 1 trip'],
     'two' => [2, 'province is-visited level-2', 'Abra, 2 trips'],
-    'three' => [3, 'province is-visited level-2', 'Abra, 3 trips'],
-    'four' => [4, 'province is-visited level-3', 'Abra, 4 trips'],
-    'many' => [11, 'province is-visited level-3', 'Abra, 11 trips'],
+    'three' => [3, 'province is-visited level-3', 'Abra, 3 trips'],
+    'four' => [4, 'province is-visited level-4', 'Abra, 4 trips'],
+    'five' => [5, 'province is-visited level-5', 'Abra, 5 trips'],
+    'many' => [11, 'province is-visited level-5', 'Abra, 11 trips'],
 ]);
+
+it('shades the home map from the same five colours, deeper with every trip', function () {
+    $traveler = mapTraveler();
+    $traveler->turnPremiumOn(); // so that every trip counts
+    foreach (['palawan' => 5, 'benguet' => 3, 'cebu' => 1] as $province => $trips) {
+        foreach (range(1, $trips) as $i) {
+            mapTrip($traveler, $province, "{$province} {$i}", daysAgo: 10 + $i);
+        }
+    }
+
+    $home = mapDom($this->actingAs($traveler)->get(route('home'))->getContent());
+    $outlines = array_column(Provinces::paths(), 'd', 'key');
+    $fills = [];
+    foreach ($home->query('//section[@dusk="home-map"]//path') as $path) {
+        $fills[array_search($path->getAttribute('d'), $outlines, true)] = $path->getAttribute('style');
+    }
+
+    expect($fills['palawan'])->toBe('fill: var(--map-5)')
+        ->and($fills['benguet'])->toBe('fill: var(--map-3)')
+        ->and($fills['cebu'])->toBe('fill: var(--map-1)')
+        ->and($fills['abra'])->toBe('fill: var(--map-empty)');
+});
 
 it('makes every province, and nothing else in the map, a button the keyboard reaches', function () {
     $html = Blade::render('<x-province-map :counts="[]" />');

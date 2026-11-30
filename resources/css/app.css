@@ -420,9 +420,10 @@ body {
 .backdrop-none::before { display: none; }
 
 /* ── Your Philippines (components/province-map.blade.php) ─────────────────────
-   Sand for a province not visited and three steps of terracotta for 1 trip, 2 to 3, and 4 or more, with cream
-   outlines, on a pine sea. The counts are also in words, on each button and in the list. */
-:root { --map-empty: #F1EBDD; --map-line: #F7F4EC; --map-1: #E49A7A; --map-2: #BC4B26; --map-3: #7E2D13; }
+   Sand for a province not visited, then terracotta a shade deeper for each trip there, up to five, with cream
+   outlines, on a pine sea. The counts are also in words, on each button and in the list. The home map and the share
+   pictures read these five shades too, so they cannot drift apart. */
+:root { --map-empty: #F1EBDD; --map-line: #F7F4EC; --map-1: #ECA98C; --map-2: #DD8461; --map-3: #C9603A; --map-4: #A7421F; --map-5: #7E2D13; }
 
 .province-map .province {
     fill: var(--map-empty); stroke: var(--map-line); stroke-width: .75px; vector-effect: non-scaling-stroke;
@@ -431,6 +432,8 @@ body {
 .province-map .province.level-1 { fill: var(--map-1); }
 .province-map .province.level-2 { fill: var(--map-2); }
 .province-map .province.level-3 { fill: var(--map-3); }
+.province-map .province.level-4 { fill: var(--map-4); }
+.province-map .province.level-5 { fill: var(--map-5); }
 @media (hover: hover) { .province-map .province:hover { fill-opacity: .8; } }
 
 /* A path's own outline would be a box round all of its islands, so the focus is drawn along its coasts: here,
@@ -459,6 +462,8 @@ body {
 .map-swatch.level-1 { background: var(--map-1); }
 .map-swatch.level-2 { background: var(--map-2); }
 .map-swatch.level-3 { background: var(--map-3); }
+.map-swatch.level-4 { background: var(--map-4); }
+.map-swatch.level-5 { background: var(--map-5); }
 
 /* Behind the see-through sticker's preview, so its white shows and what is see-through reads as such. */
 .see-through { background: conic-gradient(#7b776d 25%, #8d897e 0 50%, #7b776d 0 75%, #8d897e 0) 0 0 / 20px 20px; }

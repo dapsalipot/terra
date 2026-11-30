@@ -47,7 +47,7 @@
             @else
                 <h2 id="map-title" class="mt-3 text-balance text-3xl font-semibold tracking-tight text-cream md:text-5xl">{{ $total }} provinces. How many will you fill?</h2>
             @endif
-            <p class="mx-auto mt-4 max-w-md text-cream/90 md:mx-0">Every trip you finish colours in a province on your own map, from Batanes to Tawi-Tawi.</p>
+            <p class="mx-auto mt-4 max-w-md text-cream/90 md:mx-0">Every trip you finish marks a province on your own map, from Batanes to Tawi-Tawi.</p>
             @if(! $mapViewer || $isJoiner)
                 <a href="{{ $isJoiner ? route('my.map') : route('register') }}"
                    class="mt-7 inline-flex min-h-[48px] items-center rounded-full bg-cream px-6 font-semibold text-pine transition hover:bg-surface active:scale-[.98]">{{ $isJoiner ? 'Open your map' : 'Start your map' }}</a>
@@ -56,9 +56,16 @@
         <figure class="mx-auto">
             @if($isJoiner)
                 {{-- The joiner's own map, drawn still: tapping and the province list live on /my-map. --}}
-                @php($shades = [1 => '#E49A7A', 2 => '#BC4B26', 3 => '#7E2D13'])
-                @php($shade = fn (string $key) => in_array($key, $lockedProvinces, true) ? 'url(#home-map-locked)' : ($shades[\App\Livewire\Joiner\Map::level($visited[$key] ?? 0)] ?? '#F1EBDD'))
-                @php($palawanShade = $shade('palawan'))
+                {{-- The same colours as /my-map (--map-* in app.css), set as styles because attributes cannot use var(). --}}
+                @php($shade = function (string $key) use ($visited, $lockedProvinces) {
+                    $level = \App\Livewire\Joiner\Map::level($visited[$key] ?? 0);
+
+                    return 'fill: '.match (true) {
+                        in_array($key, $lockedProvinces, true) => 'url(#home-map-locked)',
+                        $level > 0 => "var(--map-{$level})",
+                        default => 'var(--map-empty)',
+                    };
+                })
                 <svg viewBox="{{ \App\Support\Provinces::VIEWBOX }}" width="523" height="900" class="mx-auto h-auto max-h-[28rem] w-auto"
                      role="img" aria-label="Your map: {{ $reached }} of {{ $total }} provinces{{ $lockedNote ?: ' filled' }}">
                     @if($lockedProvinces)
@@ -70,10 +77,10 @@
                         </defs>
                     @endif
                     <rect x="4" y="502" width="110" height="74" rx="6" fill="none" stroke="#F7F4EC" stroke-opacity=".5" stroke-dasharray="4 3"/>
-                    <circle cx="59" cy="518" r="6" fill="{{ $palawanShade }}" stroke="#F7F4EC"/>
+                    <circle cx="59" cy="518" r="6" style="{{ $shade('palawan') }}" stroke="#F7F4EC"/>
                     <text x="59" y="545" text-anchor="middle" font-size="17" font-weight="500" fill="#F7F4EC"><tspan x="59">Pag-asa,</tspan><tspan x="59" dy="1.1em">Kalayaan</tspan></text>
                     @foreach(\App\Support\Provinces::paths() as $shape)
-                        <path d="{{ $shape['d'] }}" fill="{{ $shade($shape['key']) }}" stroke="#2C3826" stroke-width=".7"/>
+                        <path d="{{ $shape['d'] }}" style="{{ $shade($shape['key']) }}" stroke="#2C3826" stroke-width=".7"/>
                     @endforeach
                 </svg>
             @else

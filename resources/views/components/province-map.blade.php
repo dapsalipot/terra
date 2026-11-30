@@ -5,8 +5,8 @@
 ])
 
 {{--
-    The country, a path to a province, filled by how often the traveler has been there: 1 trip, 2 to 3, or 4 and
-    more. Every path is a button named with its province and count, so colour is never the only cue.
+    The country, a path to a province, filled by how often the traveler has been there, a shade deeper for each trip up
+    to five. Every path is a button named with its province and count, so colour is never the only cue.
 
     It only draws. Clicks, keys, focus and the picked province are the wrapper's work (livewire/joiner/map-canvas),
     which also copies a province's outline into the empty rings at the end. Styles: "Your Philippines" in app.css.

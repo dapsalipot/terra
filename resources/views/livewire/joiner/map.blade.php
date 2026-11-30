@@ -55,10 +55,20 @@
 
     <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
         <div class="min-w-0">
-            <ul aria-label="What the colours mean" class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/70">
-                @foreach(['' => 'Not visited', 'level-1' => '1 trip', 'level-2' => '2 to 3 trips', 'level-3' => '4 or more trips'] + ($locked ? ['is-locked' => 'Locked'] : []) as $level => $label)
-                    <li class="flex items-center gap-1.5"><span class="map-swatch {{ $level }}" aria-hidden="true"></span>{{ $label }}</li>
-                @endforeach
+            <ul aria-label="What the colours mean" class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink/70">
+                <li class="flex items-center gap-1.5"><span class="map-swatch" aria-hidden="true"></span>Not visited</li>
+                {{-- One scale: a shade deeper for each trip, up to five. --}}
+                <li class="flex items-center gap-1.5">
+                    1 trip
+                    <span class="flex gap-0.5" aria-hidden="true">
+                        @foreach(range(1, 5) as $level)<span class="map-swatch level-{{ $level }}"></span>@endforeach
+                    </span>
+                    <span class="sr-only">to, a shade deeper with each trip,</span>
+                    5 or more trips
+                </li>
+                @if($locked)
+                    <li class="flex items-center gap-1.5"><span class="map-swatch is-locked" aria-hidden="true"></span>Locked</li>
+                @endif
             </ul>
 
             {{-- 82 provinces are 82 tab stops, so the keyboard is given a way past them. --}}

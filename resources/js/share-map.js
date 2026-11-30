@@ -9,7 +9,6 @@ const CREAM = '#F7F4EC';
 const INK = '#1F1C15';
 const TERRA = '#BC4B26';
 const LAND = '#56633f'; // a province not visited, on the pine poster
-const SHADES = { 1: '#E49A7A', 2: '#BC4B26', 3: '#7E2D13' }; // the map's steps: 1 trip, 2 or 3, 4 or more
 // The signpost from components/wordmark.blade.php, a post and a notched board in a 96 square.
 const POST = 'M45 40h6a3 3 0 0 1 3 3v46a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3V43a3 3 0 0 1 3-3Z';
 const BOARD = 'M15 14H81A5 5 0 0 1 86 19V24L81 28.5L86 33V43A5 5 0 0 1 81 48H15A5 5 0 0 1 10 43V37L15 32.5L10 28V19A5 5 0 0 1 15 14Z';
@@ -102,10 +101,18 @@ function stripes(ctx) {
 
 const mapWidth = (height) => (height * VIEW.width) / VIEW.height;
 
+// The map's shades, a deeper one for each trip up to five, from the stylesheet the map itself uses (--map-1 to 5).
+const shades = () => {
+    const style = getComputedStyle(document.documentElement);
+
+    return [1, 2, 3, 4, 5].map((level) => style.getPropertyValue(`--map-${level}`).trim());
+};
+
 /** The traveler's map `height` tall with its top left at (x, y): the page's own outlines, filled as `data` says. */
 function drawMap(ctx, data, { x, y, height, empty, outline }) {
     const scale = height / VIEW.height;
     const locked = stripes(ctx);
+    const shade = shades();
 
     ctx.save();
     ctx.translate(x, y);
@@ -119,7 +126,7 @@ function drawMap(ctx, data, { x, y, height, empty, outline }) {
         const trips = data.filled[key] ?? 0;
         const shape = new Path2D(province.getAttribute('d'));
 
-        ctx.fillStyle = trips ? SHADES[trips >= 4 ? 3 : trips >= 2 ? 2 : 1] : data.locked.includes(key) ? locked : empty;
+        ctx.fillStyle = trips ? shade[Math.min(trips, 5) - 1] : data.locked.includes(key) ? locked : empty;
         ctx.fill(shape);
         ctx.stroke(shape);
     });

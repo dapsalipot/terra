@@ -36,15 +36,10 @@ class Map extends Component
         }
     }
 
-    /** The step of the map's fill for a count of trips, as the legend has it: 1, 2 to 3, 4 or more. 0 is none. */
+    /** The step of the map's fill for a count of trips: a shade deeper for each trip, up to five. 0 is none. */
     public static function level(int $trips): int
     {
-        return match (true) {
-            $trips >= 4 => 3,
-            $trips >= 2 => 2,
-            $trips === 1 => 1,
-            default => 0,
-        };
+        return min(max($trips, 0), 5);
     }
 
     public function render()
