@@ -10,7 +10,7 @@
 
     <p class="text-sm font-semibold uppercase tracking-[0.22em] text-cream [text-shadow:0_1px_12px_rgba(31,28,21,.6)]">Join ka na</p>
     <h1 id="hero-title" class="mt-4 max-w-4xl text-balance text-5xl font-semibold tracking-tight text-cream [text-shadow:0_2px_24px_rgba(31,28,21,.55)] sm:text-6xl lg:text-7xl">Find your next group trip</h1>
-    <p class="mt-4 max-w-xl text-pretty text-base text-cream [text-shadow:0_1px_14px_rgba(31,28,21,.7)] md:text-lg">Be a joiner. Pick a trip, reserve a seat, and show up.</p>
+    <p class="mt-4 max-w-xl text-pretty text-base text-cream [text-shadow:0_1px_14px_rgba(31,28,21,.7)] md:text-lg">Join a departure led by a local host. Pick a trip, reserve a seat, and show up.</p>
 
     <div class="mt-8 w-full max-w-2xl">
         @include('home.search')

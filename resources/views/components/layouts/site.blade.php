@@ -48,7 +48,6 @@
             <div>
                 <a href="{{ route('home') }}"><x-wordmark /></a>
                 <p class="mt-3 max-w-xs text-ink/65">Group trips led by local hosts. Hikes, islands and everywhere in between.</p>
-                <p class="mt-2 max-w-xs text-ink/65">joinr.ph is where joiners find their next trip.</p>
             </div>
 
             <nav aria-label="Explore">
