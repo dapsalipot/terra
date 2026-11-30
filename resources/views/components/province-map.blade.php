@@ -1,5 +1,6 @@
 @props([
     'counts' => [],     // province key => trips there, for the visited ones only
+    'locked' => [],     // provinces only older trips reached, on a free traveler's map: striped, with no count
     'selected' => null, // the province to mark as the current one
 ])
 
@@ -23,6 +24,15 @@
 
 <svg {{ $attributes->class('province-map') }} viewBox="{{ \App\Support\Provinces::VIEWBOX }}"
      role="group" aria-label="Map of the Philippines, a button for each province">
+    @if($locked)
+        <defs>
+            <pattern id="map-locked" patternUnits="userSpaceOnUse" width="9" height="9" patternTransform="rotate(45)">
+                <rect width="9" height="9" fill="#E3DCCB" />
+                <line x1="0" y1="0" x2="0" y2="9" stroke="#6F6A5E" stroke-width="5" />
+            </pattern>
+        </defs>
+    @endif
+
     {{-- Under the provinces, so the dot is drawn over the frame. A tap on the frame or its label means Palawan. --}}
     <g class="map-inset" data-inset-of="palawan">
         <rect x="4" y="502" width="110" height="74" rx="6" />
@@ -35,11 +45,12 @@
             $key = $province['key'];
             $trips = $counts[$key] ?? 0;
             $level = \App\Livewire\Joiner\Map::level($trips);
+            $isLocked = in_array($key, $locked, true);
         @endphp
         <path d="{{ $province['d'] }}{{ $key === 'palawan' ? $pagasa : '' }}"
-              class="province{{ $level ? " is-visited level-{$level}" : '' }}"
+              class="province{{ $level ? " is-visited level-{$level}" : ($isLocked ? ' is-locked' : '') }}"
               data-province="{{ $key }}" dusk="province-{{ $key }}" role="button" tabindex="0"
-              aria-label="{{ $province['name'] }}, {{ $trips ? $trips.' '.\Illuminate\Support\Str::plural('trip', $trips) : 'not visited' }}"
+              aria-label="{{ $province['name'] }}, {{ $isLocked ? 'locked, from an earlier trip' : ($trips ? $trips.' '.\Illuminate\Support\Str::plural('trip', $trips) : 'not visited') }}"
               @if($level) style="--i: {{ $reveal++ }}" @endif
               @if($key === 'palawan') aria-describedby="map-inset-pagasa" @endif
               @if($selected === $key) aria-current="true" @endif />

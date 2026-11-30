@@ -460,6 +460,10 @@ body {
 .map-swatch.level-2 { background: var(--map-2); }
 .map-swatch.level-3 { background: var(--map-3); }
 
+/* On a free map, a province only older trips reached is striped. The pattern is in components/province-map. */
+.province-map .province.is-locked { fill: url(#map-locked); }
+.map-swatch.is-locked { background: repeating-linear-gradient(45deg, #E3DCCB 0 3px, #6F6A5E 3px 5px); }
+
 /* As the page opens, the visited provinces fill in one after another, the thirteenth and later ones together. */
 .province-map .province.is-visited { animation: map-fill .45s ease-out backwards; animation-delay: calc(min(var(--i, 0), 12) * 60ms + 150ms); }
 @keyframes map-fill { from { fill: var(--map-empty); } }

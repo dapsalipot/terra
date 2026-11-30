@@ -27,8 +27,10 @@
 @php
     $mapViewer = auth()->user();
     $isJoiner = $mapViewer?->role === 'joiner';
-    $filled = count($visited);
+    // Every province reached, filled or (on a free map) locked.
+    $reached = count($visited) + count($lockedProvinces);
     $total = count(\App\Support\Provinces::keys());
+    $lockedNote = $lockedProvinces ? ', '.count($lockedProvinces).' locked' : '';
 @endphp
 
 <section class="mx-auto mt-14 max-w-7xl px-6 md:mt-20" aria-labelledby="map-title" dusk="home-map">
@@ -37,10 +39,10 @@
             <p class="text-sm font-semibold uppercase tracking-[0.18em] text-cream/80">Your Philippines</p>
             @if($isJoiner)
                 <h2 id="map-title" class="mt-3 text-balance text-3xl font-semibold tracking-tight text-cream md:text-5xl">
-                    @if($filled)<span class="tabular-nums">{{ $filled }}</span> of {{ $total }} provinces filled.@else Your map is waiting.@endif
+                    @if($reached)<span class="tabular-nums">{{ $reached }}</span> of {{ $total }} provinces{{ $lockedNote ? $lockedNote.'.' : ' filled.' }}@else Your map is waiting.@endif
                 </h2>
                 <div class="mx-auto mt-6 h-2 w-full max-w-sm overflow-hidden rounded-full bg-cream/15 md:mx-0" aria-hidden="true">
-                    <div class="h-full rounded-full bg-terra" style="width: {{ max($filled ? 2 : 0, round($filled / $total * 100, 1)) }}%"></div>
+                    <div class="h-full rounded-full bg-terra" style="width: {{ max($reached ? 2 : 0, round($reached / $total * 100, 1)) }}%"></div>
                 </div>
             @else
                 <h2 id="map-title" class="mt-3 text-balance text-3xl font-semibold tracking-tight text-cream md:text-5xl">{{ $total }} provinces. How many will you fill?</h2>
@@ -55,14 +57,23 @@
             @if($isJoiner)
                 {{-- The joiner's own map, drawn still: tapping and the province list live on /my-map. --}}
                 @php($shades = [1 => '#E49A7A', 2 => '#BC4B26', 3 => '#7E2D13'])
-                @php($palawanShade = $shades[\App\Livewire\Joiner\Map::level($visited['palawan'] ?? 0)] ?? '#F1EBDD')
+                @php($shade = fn (string $key) => in_array($key, $lockedProvinces, true) ? 'url(#home-map-locked)' : ($shades[\App\Livewire\Joiner\Map::level($visited[$key] ?? 0)] ?? '#F1EBDD'))
+                @php($palawanShade = $shade('palawan'))
                 <svg viewBox="{{ \App\Support\Provinces::VIEWBOX }}" width="523" height="900" class="mx-auto h-auto max-h-[28rem] w-auto"
-                     role="img" aria-label="Your map: {{ $filled }} of {{ $total }} provinces filled">
+                     role="img" aria-label="Your map: {{ $reached }} of {{ $total }} provinces{{ $lockedNote ?: ' filled' }}">
+                    @if($lockedProvinces)
+                        <defs>
+                            <pattern id="home-map-locked" patternUnits="userSpaceOnUse" width="9" height="9" patternTransform="rotate(45)">
+                                <rect width="9" height="9" fill="#E3DCCB"/>
+                                <line x1="0" y1="0" x2="0" y2="9" stroke="#6F6A5E" stroke-width="5"/>
+                            </pattern>
+                        </defs>
+                    @endif
                     <rect x="4" y="502" width="110" height="74" rx="6" fill="none" stroke="#F7F4EC" stroke-opacity=".5" stroke-dasharray="4 3"/>
                     <circle cx="59" cy="518" r="6" fill="{{ $palawanShade }}" stroke="#F7F4EC"/>
                     <text x="59" y="545" text-anchor="middle" font-size="17" font-weight="500" fill="#F7F4EC"><tspan x="59">Pag-asa,</tspan><tspan x="59" dy="1.1em">Kalayaan</tspan></text>
                     @foreach(\App\Support\Provinces::paths() as $shape)
-                        <path d="{{ $shape['d'] }}" fill="{{ $shades[\App\Livewire\Joiner\Map::level($visited[$shape['key']] ?? 0)] ?? '#F1EBDD' }}" stroke="#2C3826" stroke-width=".7"/>
+                        <path d="{{ $shape['d'] }}" fill="{{ $shade($shape['key']) }}" stroke="#2C3826" stroke-width=".7"/>
                     @endforeach
                 </svg>
             @else

@@ -77,12 +77,14 @@ class Home extends Component
 
         // With too few trips to count, the hosting section stops counting. Four is the bar a category row has to clear.
         $sparse = $all->count() < 4;
-        // A joiner's own provinces, for the map on the page.
-        $visited = $viewer?->role === 'joiner' ? VisitedProvinces::for($viewer) : [];
+        // A joiner's own provinces, for the map on the page, on the same free rule as Your Philippines.
+        $map = $viewer?->role === 'joiner' ? VisitedProvinces::mapFor($viewer) : null;
+        $visited = $map['counts'] ?? [];
+        $lockedProvinces = $map['locked'] ?? [];
 
         $hostExtras = HostCards::extras($hosts->pluck('id'), $viewer);
 
-        return view('livewire.home', compact('soon', 'rows', 'hosts', 'hostExtras', 'stats', 'tripTypes', 'sparse', 'visited'))
+        return view('livewire.home', compact('soon', 'rows', 'hosts', 'hostExtras', 'stats', 'tripTypes', 'sparse', 'visited', 'lockedProvinces'))
             // The full-screen photo runs up under the top bar.
             ->layout('components.layouts.site', ['overlayNav' => true]);
     }

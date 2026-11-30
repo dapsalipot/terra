@@ -14,6 +14,9 @@ class MapCanvas extends Component
     /** @var array<string, int> province key => trips there */
     public array $counts = [];
 
+    /** @var list<string> provinces only older trips reached, on a free map */
+    public array $locked = [];
+
     /** The province picked when the page was first drawn. Later picks are marked in the browser. */
     public ?string $selected = null;
 

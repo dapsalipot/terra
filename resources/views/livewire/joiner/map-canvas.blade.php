@@ -9,9 +9,10 @@
         ring(name, key) {
             const province = key ? this.$root.querySelector(`[data-province='${key}']`) : null;
             const level = province?.getAttribute('class').match(/level-(\d)/)?.[1] ?? 'empty';
+            const fill = province?.classList.contains('is-locked') ? 'url(#map-locked)' : `var(--map-${level})`;
             this.$root.querySelectorAll(`[data-ring='${name}'] path`).forEach((path) => {
                 path.setAttribute('d', province?.getAttribute('d') ?? '');
-                path.style.fill = `var(--map-${level})`;
+                path.style.fill = fill;
             });
         },
         mark(key) {
@@ -37,5 +38,5 @@
      x-on:focusin="ring('focus', $event.target.matches(':focus-visible') ? $event.target.dataset.province : null)"
      x-on:focusout="ring('focus', null)">
     {{-- On a wide screen the height is held to the window, and the drawing centres itself in the width. --}}
-    <x-province-map :counts="$counts" :selected="$selected" class="mx-auto block h-auto max-h-[max(80vh,30rem)] w-full" />
+    <x-province-map :counts="$counts" :locked="$locked" :selected="$selected" class="mx-auto block h-auto max-h-[max(80vh,30rem)] w-full" />
 </div>

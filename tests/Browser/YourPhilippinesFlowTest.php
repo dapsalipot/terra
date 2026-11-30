@@ -182,6 +182,40 @@ class YourPhilippinesFlowTest extends DuskTestCase
         $this->assertPanelHasFocus($browser, 'Palawan');
     }
 
+    /** A free map fills from the latest 3 trips and stripes the rest, until Premium shows them all. */
+    public function test_older_provinces_are_locked_until_premium(): void
+    {
+        $traveler = User::factory()->create(['role' => 'joiner']);
+        foreach (['palawan' => 3, 'cebu' => 4, 'aklan' => 5, 'benguet' => 30] as $province => $daysAgo) {
+            $trip = Trip::factory()->published()->create([
+                'title' => ucfirst($province).' Weekend', 'place_id' => Place::factory()->inProvince($province),
+            ]);
+            $day = now()->subDays($daysAgo);
+            Reservation::factory()->confirmed()->create([
+                'trip_departure_id' => TripDeparture::factory()->for($trip)->create(['starts_at' => $day, 'ends_at' => $day])->id,
+                'joiner_id' => $traveler->id,
+            ]);
+        }
+
+        $this->browse(function (Browser $browser) use ($traveler) {
+            $row = '[data-list-province=benguet]';
+            $toRow = "document.querySelector('{$row}').scrollIntoView({ block: 'center' })";
+
+            $browser->loginAs($traveler)->resize(1440, 900)->visit('/my-map')->waitFor('@province-benguet')
+                ->assertSeeIn($row, 'Locked')
+                // the stripes are a pattern in this page, so the fill has to point here and not into the stylesheet
+                ->assertScript("getComputedStyle(document.querySelector('[data-province=benguet]')).fill", 'url("#map-locked")');
+            $browser->script($toRow);
+            $browser->click($row.' button')->waitForTextIn('@map-panel', 'From an earlier trip.')
+                ->assertDontSeeIn('@map-panel', 'Benguet Weekend');
+
+            $traveler->turnPremiumOn();
+            $browser->refresh()->waitFor('@province-benguet')->assertDontSeeIn('#province-list', 'Locked');
+            $browser->script($toRow);
+            $browser->click($row.' button')->waitForTextIn('@map-panel', 'Benguet Weekend');
+        });
+    }
+
     /** A key for whatever has the focus. Dusk's keys() would first give the focus to the element it types into. */
     private function press(Browser $browser, string $key): void
     {

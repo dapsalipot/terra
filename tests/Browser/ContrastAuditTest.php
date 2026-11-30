@@ -275,16 +275,30 @@ JS;
             'trip_departure_id' => TripDeparture::factory()->for($trip)->create(['starts_at' => $left])->id,
             'joiner_id' => $w['joiner']->id,
         ]);
+        // A free map holds the latest 3 trips, so Benguet's older one is locked and Palawan has an earlier one too.
+        foreach (['cebu' => 2, 'aklan' => 3, 'palawan' => 40, 'benguet' => 30] as $province => $daysAgo) {
+            $older = Trip::factory()->published()->create(['host_id' => $w['host']->id, 'place_id' => Place::factory()->inProvince($province)]);
+            $day = now()->subDays($daysAgo);
+            Reservation::factory()->confirmed()->create([
+                'trip_departure_id' => TripDeparture::factory()->for($older)->create(['starts_at' => $day, 'ends_at' => $day])->id,
+                'joiner_id' => $w['joiner']->id,
+            ]);
+        }
 
         $this->browse(function (Browser $browser) use ($w, $left) {
             $browser->loginAs($w['joiner']);
             $failures = [];
 
             foreach (self::WIDTHS as [$width, $height]) {
-                $browser->resize($width, $height)->visit('/my-map')->waitFor('@province-palawan');
+                $browser->resize($width, $height)->visit('/my-map')->waitFor('@province-palawan')
+                    ->assertSeeIn('@map-panel', 'Striped provinces are from earlier trips.')->pause(700);
+
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('my map, locked notice @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
 
                 // Picked from the list, which is easy to tap at every width. The visited one comes last, for the canary.
-                foreach (['batanes' => 'See trips in Batanes', 'palawan' => 'El Nido Island Escape'] as $key => $shown) {
+                foreach (['batanes' => 'See trips in Batanes', 'benguet' => 'From an earlier trip.', 'palawan' => '1 earlier trip with Premium'] as $key => $shown) {
                     // Mid-screen, clear of the nav and of the phone's tab bar.
                     $browser->script('document.querySelector(\'[data-list-province="'.$key.'"]\').scrollIntoView({ block: "center" })');
                     $browser->click('[data-list-province="'.$key.'"] button')->waitForTextIn('@map-panel', $shown)->pause(700);

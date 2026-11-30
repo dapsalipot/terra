@@ -49,16 +49,25 @@ class Map extends Component
     public function render()
     {
         $user = Auth::user();
-        $counts = VisitedProvinces::for($user);
+        // A free traveler's map holds their latest trips; nothing about older ones is sent but which provinces.
+        $map = VisitedProvinces::mapFor($user);
+        $counts = $map['counts'];
 
         return view('livewire.joiner.map', [
             'counts' => $counts,
-            // Only for the panel, and only for a province that has any.
+            'locked' => $map['locked'],
+            'visited' => $map['total'],
+            'earlier' => $map['earlier'],
+            // Only for the panel, and only for a filled province; on a free map, only the trips that fill it.
             'trips' => $this->selected && isset($counts[$this->selected])
-                ? VisitedProvinces::trips($user, $this->selected)
+                ? VisitedProvinces::trips($user, $this->selected, $map['only'])
                 : collect(),
-            // For the list: the visited ones first, each group in the catalogue's alphabetical order.
-            'provinces' => collect(Provinces::CATALOG)->sortBy(fn (string $name, string $key) => isset($counts[$key]) ? 0 : 1),
+            // For the list: filled first, then locked, then the rest, each in the catalogue's alphabetical order.
+            'provinces' => collect(Provinces::CATALOG)->sortBy(fn (string $name, string $key) => match (true) {
+                isset($counts[$key]) => 0,
+                in_array($key, $map['locked'], true) => 1,
+                default => 2,
+            }),
         ])->layout('components.layouts.site', ['title' => 'joinr.ph · Your Philippines']);
     }
 }

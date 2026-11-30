@@ -16,29 +16,75 @@ use Illuminate\Support\Facades\DB;
  * not cancelled. What the trip is now (published, taken down, a draft) changes nothing: the booking
  * happened. Such a trip counts once in each Philippine province it has a place in, however many places
  * it has there and however many bookings the traveler holds on it.
+ *
+ * The map itself shows a free traveler only their latest 3 such trips (mapFor()). My trips counts them all.
  */
 class VisitedProvinces
 {
+    /** How many of the latest trips fill a free traveler's map. */
+    public const FREE_TRIPS = 3;
+
     /** @return array<string, int> province key => trips there, only for provinces with at least one */
     public static function for(User $user): array
     {
+        return self::provinceCounts($user);
+    }
+
+    /** @return list<int> the traveler's counted trips, one each, the latest departure first */
+    public static function latestTripIds(User $user, int $limit = self::FREE_TRIPS): array
+    {
         return self::counted($user)
             ->toBase()
-            ->distinct()
-            ->get(['trip_provinces.province', 'trip_departures.trip_id'])
-            ->countBy('province')
+            ->select('trip_departures.trip_id')
+            ->selectRaw('max(trip_departures.starts_at) as latest')
+            ->groupBy('trip_departures.trip_id')
+            ->orderByDesc('latest')
+            ->orderByDesc('trip_departures.trip_id')
+            ->limit($limit)
+            ->pluck('trip_id')
+            ->map(fn ($id) => (int) $id)
             ->all();
     }
 
     /**
-     * The bookings behind a province's count, one for each trip, soonest first.
+     * What the traveler's map shows them. All of it with Premium, or with 3 counted trips or fewer. Otherwise the latest
+     * 3 fill it, and a province only older trips reached is locked: it shows as visited, with nothing about those trips.
+     * `total` counts filled and locked, `earlier` counts the older trips in each filled province that has any, and
+     * `only` holds the ids of the trips the free map may list (null for all).
+     *
+     * @return array{counts: array<string, int>, locked: list<string>, total: int, earlier: array<string, int>, only: list<int>|null}
+     */
+    public static function mapFor(User $user): array
+    {
+        $all = self::for($user);
+        $latest = $user->isPremium() ? [] : self::latestTripIds($user, self::FREE_TRIPS + 1);
+
+        if (count($latest) <= self::FREE_TRIPS) {
+            return ['counts' => $all, 'locked' => [], 'total' => count($all), 'earlier' => [], 'only' => null];
+        }
+
+        $only = array_slice($latest, 0, self::FREE_TRIPS);
+        $counts = self::provinceCounts($user, $only);
+
+        return [
+            'counts' => $counts,
+            'locked' => array_keys(array_diff_key($all, $counts)),
+            'total' => count($all),
+            'earlier' => collect($counts)->map(fn (int $count, string $province) => $all[$province] - $count)->filter()->all(),
+            'only' => $only,
+        ];
+    }
+
+    /**
+     * The bookings behind a province's count, one for each trip, soonest first, among `$onlyTripIds` when given.
      *
      * @return Collection<int, Reservation> each with `departure.trip` loaded
      */
-    public static function trips(User $user, string $province): Collection
+    public static function trips(User $user, string $province, ?array $onlyTripIds = null): Collection
     {
         return self::counted($user)
             ->where('trip_provinces.province', $province)
+            ->when($onlyTripIds !== null, fn ($query) => $query->whereIn('trip_departures.trip_id', $onlyTripIds))
             ->orderBy('trip_departures.starts_at')
             ->orderBy('reservations.id')
             ->with('departure.trip')
@@ -67,6 +113,18 @@ class VisitedProvinces
                 ->select('trip_places.trip_id', 'places.province'),
             'trip_provinces',
         );
+    }
+
+    /** @return array<string, int> province key => counted trips there, among `$onlyTripIds` when given */
+    private static function provinceCounts(User $user, ?array $onlyTripIds = null): array
+    {
+        return self::counted($user)
+            ->when($onlyTripIds !== null, fn ($query) => $query->whereIn('trip_departures.trip_id', $onlyTripIds))
+            ->toBase()
+            ->distinct()
+            ->get(['trip_provinces.province', 'trip_departures.trip_id'])
+            ->countBy('province')
+            ->all();
     }
 
     /** The traveler's counted bookings, a row for each place of the trip that is in a Philippine province. */
