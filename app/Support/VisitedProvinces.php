@@ -95,6 +95,24 @@ class VisitedProvinces
     }
 
     /**
+     * One counted booking for each trip, soonest first, with its departure, trip and trail detail loaded: what the
+     * share picture's figures add up.
+     *
+     * @return Collection<int, Reservation>
+     */
+    public static function allTrips(User $user): Collection
+    {
+        return self::counted($user)
+            ->orderBy('trip_departures.starts_at')
+            ->orderBy('reservations.id')
+            ->with('departure.trip.hikeDetails')
+            ->get(['reservations.*'])
+            // A row for each of the trip's places, and for each booking held on it.
+            ->unique('departure.trip_id')
+            ->values();
+    }
+
+    /**
      * The Philippine provinces that trips have places in: `trip_id` and `province`, a row for each such place.
      * A trip's places are its stops and its own place, which is all that a trip without stops has. The map
      * counts these, and Explore's province filter matches and offers the same ones.

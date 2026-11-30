@@ -460,6 +460,9 @@ body {
 .map-swatch.level-2 { background: var(--map-2); }
 .map-swatch.level-3 { background: var(--map-3); }
 
+/* Behind the see-through sticker's preview, so its white shows and what is see-through reads as such. */
+.see-through { background: conic-gradient(#7b776d 25%, #8d897e 0 50%, #7b776d 0 75%, #8d897e 0) 0 0 / 20px 20px; }
+
 /* On a free map, a province only older trips reached is striped. The pattern is in components/province-map. */
 .province-map .province.is-locked { fill: url(#map-locked); }
 .map-swatch.is-locked { background: repeating-linear-gradient(45deg, #E3DCCB 0 3px, #6F6A5E 3px 5px); }

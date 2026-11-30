@@ -81,6 +81,8 @@ class YourPhilippinesFlowTest extends DuskTestCase
             }
 
             // The drawing is the one first sent, still whole, and it marks only the province picked now.
+            // Centred first: a browser clicks the middle of what shows, which for slanted Palawan can be open sea.
+            $browser->script('document.querySelector(\'[data-province="palawan"]\').scrollIntoView({ block: "center" })');
             $browser->click('@province-palawan');
             $this->assertPanelHasFocus($browser, 'Palawan');
             $this->assertMapIsDrawn($browser);

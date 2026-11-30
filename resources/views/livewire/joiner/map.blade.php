@@ -41,6 +41,10 @@
         <p class="text-ink/65"><span class="font-semibold text-ink">{{ $visited }}</span> of {{ $total }} provinces{{ $locked ? ', '.count($locked).' locked' : '' }}</p>
     </header>
 
+    @if($share)
+        @include('livewire.joiner.partials.share-map')
+    @endif
+
     @unless($visited)
         <div dusk="map-empty" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-ink/15 px-5 py-4">
             <p class="font-semibold">Book your first trip to start filling it in</p>

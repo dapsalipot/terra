@@ -3,6 +3,7 @@
 namespace App\Livewire\Joiner;
 
 use App\Support\Provinces;
+use App\Support\SharePicture;
 use App\Support\VisitedProvinces;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
@@ -58,6 +59,8 @@ class Map extends Component
             'locked' => $map['locked'],
             'visited' => $map['total'],
             'earlier' => $map['earlier'],
+            // Share your map appears once a trip counts.
+            'share' => $map['total'] ? SharePicture::data($user) : null,
             // Only for the panel, and only for a filled province; on a free map, only the trips that fill it.
             'trips' => $this->selected && isset($counts[$this->selected])
                 ? VisitedProvinces::trips($user, $this->selected, $map['only'])

@@ -297,6 +297,16 @@ JS;
                     $failures[] = sprintf('my map, locked notice @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
                 }
 
+                // The share panel opens from its button, with the free plan's locked styles and Go Premium under it.
+                $browser->click('@share-open')->waitFor('[data-share-ready="poster"]')
+                    ->assertSee('Premium adds the over-a-photo and see-through sticker pictures')->pause(500);
+
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('my map, share panel @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
+
+                $browser->click('@share-open')->waitUntilMissing('@share-canvas');
+
                 // Picked from the list, which is easy to tap at every width. The visited one comes last, for the canary.
                 foreach (['batanes' => 'See trips in Batanes', 'benguet' => 'From an earlier trip.', 'palawan' => '1 earlier trip with Premium'] as $key => $shown) {
                     // Mid-screen, clear of the nav and of the phone's tab bar.
