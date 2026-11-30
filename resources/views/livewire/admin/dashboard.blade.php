@@ -36,10 +36,14 @@
         <label class="relative flex-1 min-w-[14rem]">
             <span class="sr-only">Search</span>
             <input wire:model.live.debounce.300ms="search" type="search" dusk="admin-search"
-                   placeholder="Search {{ strtolower(\App\Livewire\Admin\Dashboard::TABS[$tab]) }}"
+                   placeholder="{{ $tab === 'premium' ? 'Find any account by name or email' : 'Search '.strtolower(\App\Livewire\Admin\Dashboard::TABS[$tab]) }}"
                    class="w-full rounded-full border border-ink/15 bg-surface px-4 min-h-[44px] focus:border-moss focus:ring-2 focus:ring-moss/25 transition-colors">
         </label>
     </div>
+
+    @if($premiumTotals)
+        <p class="mb-3 text-sm font-semibold text-ink/70">{{ $premiumTotals['asked'] }} asked · {{ $premiumTotals['on'] }} with Premium now</p>
+    @endif
 
     @if($tab === 'places')
         @foreach(['place', 'mergeInto'] as $key)
@@ -123,6 +127,9 @@
                     @elseif($tab === 'places')
                         @include('livewire.admin.partials.places-rows')
 
+                    @elseif($tab === 'premium')
+                        @include('livewire.admin.partials.premium-rows')
+
                     @else
                         @forelse($reviews as $rev)
                             <tr class="border-t border-ink/8 first:border-t-0" dusk="admin-review-{{ $rev->id }}">
@@ -168,6 +175,7 @@
             'trips' => $trips,
             'hosts' => $hosts,
             'places' => $places,
+            'premium' => $premiumAccounts,
             default => $reviews,
         };
     @endphp

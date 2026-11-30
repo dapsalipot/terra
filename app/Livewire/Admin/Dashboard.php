@@ -9,6 +9,7 @@ use App\Models\Trip;
 use App\Models\User;
 use App\Services\ModerationService;
 use App\Services\PlaceService;
+use App\Support\Premium;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
@@ -30,9 +31,12 @@ class Dashboard extends Component
     public string $search = '';
 
     #[Url]
-    public string $tab = 'trips';   // trips | hosts | reviews | places
+    public string $tab = 'trips';   // trips | hosts | reviews | places | premium
 
-    public const TABS = ['trips' => 'Trips', 'hosts' => 'Hosts', 'reviews' => 'Reviews', 'places' => 'Places'];
+    public const TABS = ['trips' => 'Trips', 'hosts' => 'Hosts', 'reviews' => 'Reviews', 'places' => 'Places', 'premium' => 'Premium'];
+
+    /** @var array<int, string> user id => the end date typed for them, '' for none */
+    public array $premiumUntil = [];
 
     /** The host-added place being edited in its row, and what is typed there. */
     public ?int $editingPlaceId = null;
@@ -147,6 +151,29 @@ class Dashboard extends Component
         $this->dispatch('notify', 'Merged into '.$into->name.'.');
     }
 
+    /** Premium is arranged by email, so staff switch it on here once it is agreed. */
+    public function premiumOn(int $userId): void
+    {
+        $user = User::findOrFail($userId);
+        abort_if($user->isAdmin(), 403);
+
+        $this->validate(
+            ["premiumUntil.$userId" => ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.Premium::today()]],
+            ['after_or_equal' => 'Pick today or a later date.', 'date_format' => 'Pick today or a later date.'],
+        );
+
+        $user->turnPremiumOn(($this->premiumUntil[$userId] ?? '') ?: null);
+        unset($this->premiumUntil[$userId]);
+        $this->dispatch('notify', 'Premium is on for '.$user->name.'.');
+    }
+
+    public function premiumOff(int $userId): void
+    {
+        $user = User::findOrFail($userId);
+        $user->turnPremiumOff();
+        $this->dispatch('notify', 'Premium is off for '.$user->name.'.');
+    }
+
     public function render()
     {
         $term = trim($this->search);
@@ -158,6 +185,17 @@ class Dashboard extends Component
             ->with('addedBy')
             ->latest('added_at')
             ->latest('id')
+            ->paginate(25);
+
+        // Accounts that asked for Premium or have it, newest request first; a search finds any account but staff's.
+        $premiumAccounts = $this->tab !== 'premium' ? new LengthAwarePaginator([], 0, 25) : User::query()
+            ->where('role', '!=', 'admin')
+            ->when($term !== '',
+                fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like)),
+                fn ($q) => $q->where(fn ($w) => $w->whereNotNull('premium_asked_at')->orWhereNotNull('premium_since')))
+            ->orderByRaw('premium_asked_at IS NULL')
+            ->orderByDesc('premium_asked_at')
+            ->orderBy('name')
             ->paginate(25);
 
         return view('livewire.admin.dashboard', [
@@ -185,6 +223,10 @@ class Dashboard extends Component
                 ->with('joiner')
                 ->latest()
                 ->paginate(25),
+            'premiumAccounts' => $premiumAccounts,
+            'premiumTotals' => $this->tab === 'premium'
+                ? ['asked' => User::whereNotNull('premium_asked_at')->count(), 'on' => User::premiumNow()->count()]
+                : null,
             'places' => $places,
             'placeTrips' => $this->tab === 'places' ? app(PlaceService::class)->tripCounts($places->pluck('id')->all()) : [],
             // Where a duplicate can go: any other Philippine place with a province.

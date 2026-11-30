@@ -409,12 +409,18 @@ JS;
         $w = $this->world();
         $admin = User::factory()->create(['role' => 'admin', 'name' => 'Moderator']);
         Place::factory()->inProvince('benguet')->create(['name' => 'Mt. Kupapey', 'added_by' => $w['host']->id, 'added_at' => now()]);
+        // One account for each badge on the Premium tab: off, on, on until a date, and ended.
+        $w['joiner']->noteAskedForPremium();
+        $w['host']->turnPremiumOn();
+        User::factory()->create(['role' => 'joiner'])->turnPremiumOn(now()->addMonth()->toDateString());
+        User::factory()->create(['role' => 'joiner'])->turnPremiumOn(now()->subWeek()->toDateString());
 
         $this->browse(function (Browser $browser) use ($admin) {
             $browser->loginAs($admin);
 
             $this->assertClean($this->audit($browser, [
                 'admin' => '/admin', 'admin hosts' => '/admin?tab=hosts', 'admin places' => '/admin?tab=places',
+                'admin premium' => '/admin?tab=premium',
             ]));
         });
     }
