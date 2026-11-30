@@ -441,7 +441,17 @@ it('refuses a cancelled departure', function () {
     $this->departure->update(['status' => 'cancelled']);
 
     Livewire::test(Register::class, ['trip' => $this->trip])
-        ->assertSet('closed', true);
+        ->assertSet('closed', true)
+        ->assertSet('closedReason', 'This departure has been cancelled.');
+});
+
+// The completion job marks every departure that has ended as completed, so this is any trip that has run.
+it('says a finished trip has left, not that it was cancelled', function () {
+    $this->departure->update(['status' => 'completed', 'starts_at' => now()->subWeek(), 'ends_at' => now()->subWeek()]);
+
+    Livewire::test(Register::class, ['trip' => $this->trip])
+        ->assertSet('closed', true)
+        ->assertSet('closedReason', 'This trip has already left.');
 });
 
 it('sends a joiner who already booked to their existing booking', function () {

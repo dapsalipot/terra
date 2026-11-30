@@ -110,14 +110,15 @@ class Register extends Component
 
         // A trip can be published while its one departure has sailed or been called off. Show a
         // dead end rather than a form that can only fail on submit.
-        if (in_array($this->departure->status, ['cancelled', 'completed'], true)) {
+        if ($this->departure->status === 'cancelled') {
             $this->closed = true;
             $this->closedReason = 'This departure has been cancelled.';
 
             return null;
         }
 
-        if ($this->departure->starts_at->isPast()) {
+        // The daily job marks every departure that has ended as completed: it ran, nobody called it off.
+        if ($this->departure->status === 'completed' || $this->departure->starts_at->isPast()) {
             $this->closed = true;
             $this->closedReason = 'This trip has already left.';
 
