@@ -2,37 +2,9 @@
     {{-- With nothing listed yet, the strip offers every kind, so the page still reads as a place to browse. --}}
     @php($types = \App\Support\PlaceCategories::resolve($soon->isEmpty() ? collect(array_keys(\App\Support\PlaceCategories::CATALOG)) : $tripTypes->keys()))
 
-    {{-- While the site is new, the page opens on a full screen of photo; with enough trips, on search and rows. --}}
-    @if($sparse)
-        @include('home.hero')
-    @else
-        {{-- ═══════════════════════════════ SEARCH ═══════════════════════════════
-             No hero photograph. The page opens on the thing people came to do, and the first row of trips is
-             already on screen below it. --}}
-        <section class="mx-auto max-w-3xl px-6 pt-8 text-center md:pt-12">
-            <h1 class="text-balance text-3xl font-semibold tracking-tight md:text-4xl">Find your next group trip</h1>
-            <p class="mt-2 text-balance text-ink/65">Join a departure led by a local host. Pick a trip, reserve a seat, and show up.</p>
-
-            <div class="mt-7">@include('home.search')</div>
-        </section>
-
-        {{-- the kinds of trip, as a strip you can swipe --}}
-        @if(count($types))
-            <nav aria-label="Trip types" class="mt-6 border-b border-ink/10">
-                <ul class="no-scrollbar mx-auto flex max-w-7xl gap-8 overflow-x-auto px-6 md:justify-center">
-                    @foreach($types as $type)
-                        <li class="shrink-0">
-                            <a href="{{ route('trips.index', ['category' => $type['key']]) }}"
-                               class="flex flex-col items-center gap-2 border-b-2 border-transparent py-3 text-xs font-semibold text-ink/65 transition-colors hover:border-ink/25 hover:text-ink">
-                                <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $type['icon'] }}"/></svg>
-                                {{ $type['label'] }}
-                            </a>
-                        </li>
-                    @endforeach
-                </ul>
-            </nav>
-        @endif
-    @endif
+    {{-- The page opens on a full screen of photo with the search on it; what is below scrolls up to meet it. --}}
+    @include('home.hero')
+    <div id="below-hero" class="scroll-mt-[68px]" aria-hidden="true"></div>
 
     {{-- ═══════════════════════════════ TRIPS ═══════════════════════════════ --}}
     @php($tripSlot = 'shrink-0 snap-start w-[72vw] sm:w-[calc(50%-10px)] md:w-[calc(33.333%-13.34px)] lg:w-[calc(25%-15px)]')
@@ -64,9 +36,7 @@
         </x-scroller>
     @endforeach
 
-    @if($sparse)
-        @include('home.launch-sections')
-    @endif
+    @include('home.places-and-map')
 
     {{-- ═══════════════════════════════ HOSTING ═══════════════════════════════
          Organisers do not know they can register and post for free, so this section says so and shows the

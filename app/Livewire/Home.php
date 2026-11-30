@@ -74,16 +74,15 @@ class Home extends Component
             ->pluck('total', 'places.category')
             ->when($previewing, fn ($c) => $c->take(0));
 
-        // Too few trips to fill a page: add the launch sections, and stop counting what there is little of. Four is
-        // the same bar a category row has to clear.
+        // With too few trips to count, the hosting section stops counting. Four is the bar a category row has to clear.
         $sparse = $all->count() < 4;
-        // A joiner's own provinces, for the map in those sections.
-        $visited = $sparse && $viewer?->role === 'joiner' ? VisitedProvinces::for($viewer) : [];
+        // A joiner's own provinces, for the map on the page.
+        $visited = $viewer?->role === 'joiner' ? VisitedProvinces::for($viewer) : [];
 
         $hostExtras = HostCards::extras($hosts->pluck('id'), $viewer);
 
         return view('livewire.home', compact('soon', 'rows', 'hosts', 'hostExtras', 'stats', 'tripTypes', 'sparse', 'visited'))
             // The full-screen photo runs up under the top bar.
-            ->layout('components.layouts.site', ['overlayNav' => $sparse]);
+            ->layout('components.layouts.site', ['overlayNav' => true]);
     }
 }

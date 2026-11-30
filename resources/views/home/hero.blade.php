@@ -1,5 +1,5 @@
-{{-- The launch page's first screen: a full view of joiners crossing the Mount Pulag ridge above the clouds, with
-     the search on it. The top bar sits clear over the photo until the page is scrolled (see the site layout). --}}
+{{-- The home page's first screen: a full view of joiners crossing the Mount Pulag ridge above the clouds, with the
+     search on it. The top bar sits clear over the photo until the page is scrolled (see the site layout). --}}
 <section class="relative isolate flex min-h-[100svh] flex-col items-center overflow-hidden bg-pine px-5 pb-28 pt-[calc(68px+9svh)] text-center md:pb-16" aria-labelledby="hero-title" dusk="home-hero">
     <img src="{{ asset('images/stock/pulag-climb.jpg') }}" alt="Hikers crossing a ridge above a sea of clouds on Mount Pulag"
          width="1600" height="1071" fetchpriority="high" class="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_65%]">
@@ -32,7 +32,7 @@
         </nav>
     @endif
 
-    <a href="#where-to-next" class="absolute bottom-[5.5rem] left-1/2 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-2 whitespace-nowrap text-sm font-semibold text-cream [text-shadow:0_1px_10px_rgba(31,28,21,.7)] md:bottom-6">
+    <a href="#below-hero" class="absolute bottom-[5.5rem] left-1/2 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-2 whitespace-nowrap text-sm font-semibold text-cream [text-shadow:0_1px_10px_rgba(31,28,21,.7)] md:bottom-6">
         Where to next?
         <svg viewBox="0 0 24 24" class="h-4 w-4 animate-bounce motion-reduce:animate-none" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     </a>

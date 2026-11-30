@@ -69,20 +69,19 @@ it('looks like a marketplace while nothing is listed, without counting what is n
         ->assertSee('https://creativecommons.org/licenses/by/3.0/igo/', false);
 });
 
-it('opens a new site on a full screen of photo with the bar clear over it', function () {
+it('opens on a full screen of photo with the bar clear over it, however many trips there are', function (int $trips) {
+    if ($trips) {
+        homeTrips(homeHost(), 'hike', $trips);
+    }
+
     $this->get('/')->assertOk()
         ->assertSee('dusk="home-hero"', false)
         ->assertSee('is-overlay is-over', false)
-        ->assertSee('href="#where-to-next"', false);
+        ->assertSee('href="#below-hero"', false)
+        ->assertSee('id="below-hero"', false);
+})->with([0, 12]);
 
-    homeTrips(homeHost(), 'hike', 4);
-
-    $this->get('/')->assertOk()
-        ->assertDontSee('dusk="home-hero"', false)
-        ->assertDontSee('is-overlay', false);
-});
-
-it('keeps real trips above the launch sections while there are only a few', function () {
+it('keeps real trips above the places while there are only a few', function () {
     homeTrips(homeHost(), 'hike', 3);
 
     $this->get('/')->assertOk()
@@ -90,12 +89,11 @@ it('keeps real trips above the launch sections while there are only a few', func
         ->assertDontSeeText('open trips');
 });
 
-it('drops the launch sections and counts again once four trips are listed', function () {
+it('keeps places and the map below the real trips, and counts again once there are enough', function () {
     homeTrips(homeHost(), 'hike', 4);
 
     $this->get('/')->assertOk()
-        ->assertDontSeeText('Where to next?')
-        ->assertDontSee('dusk="home-map"', false)
+        ->assertSeeInOrder(['dusk="home-hero"', 'dusk="departing-soon"', 'dusk="destinations"', 'dusk="home-map"'], false)
         ->assertSeeText('open trips');
 });
 
@@ -111,7 +109,7 @@ it('ignores the design preview anywhere but a local machine', function () {
     homeTrips(homeHost(), 'hike', 4);
 
     $this->get('/?preview=launch')->assertOk()
-        ->assertDontSeeText('Where to next?')
+        ->assertSee('dusk="departing-soon"', false)
         ->assertDontSee('aria-label="Design preview"', false);
 });
 

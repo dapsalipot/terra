@@ -1,9 +1,8 @@
-{{-- ═══════════════════════════════ LAUNCH ═══════════════════════════════
-     Shown while the catalogue is too small to fill a page (under four trips), below any real ones. It keeps the
-     page looking like a marketplace: places to go, your map, and nothing that pretends to be a trip or counts
-     what is not there yet. The pictures are close-ups of the real province outlines, as the project has photos
-     of Mount Pulag only. --}}
-<x-scroller id="where-to-next" title="Where to next?" :href="route('trips.index')" class="scroll-mt-24 pt-4 mt-6 md:mt-10" dusk="destinations">
+{{-- ═══════════════════════════════ PLACES AND YOUR MAP ═══════════════════════
+     Places to go and your own map, below the real trips. Nothing here pretends to be a trip or counts what is not
+     there yet. The pictures are close-ups of the real province outlines, as the project has photos of Mount Pulag
+     only. --}}
+<x-scroller title="Where to next?" :href="route('trips.index')" class="mt-10 md:mt-14" dusk="destinations">
     @foreach([
         ['mt-pulag', 'Mt. Pulag', 'benguet', 'Benguet', 'Hiking'],
         ['el-nido', 'El Nido', 'palawan', 'Palawan', 'Islands'],
