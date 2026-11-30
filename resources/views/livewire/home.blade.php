@@ -47,11 +47,11 @@
             <div class="grid overflow-hidden rounded-3xl bg-sand md:grid-cols-2">
                 <div class="p-8 md:p-12 lg:p-14">
                     <h2 class="text-3xl font-semibold tracking-tight md:text-4xl">{{ $hostViewer ? 'Create your next trip' : 'Host your Trips on joinr.ph' }}</h2>
-                    <p class="mt-3 max-w-md text-ink/70">{{ $hostViewer ? 'Post it in a few minutes. Joiners reserve with you and pay you directly.' : 'List your trips for free, fill your seats, and get paid directly by your guests. joinr.ph takes no cut.' }}</p>
+                    <p class="mt-3 max-w-md text-ink/70">{{ $hostViewer ? 'Post it in a few minutes. Joiners reserve with you and pay you directly.' : 'List trips to 3 places free, fill your seats, and get paid directly by your guests. joinr.ph takes no cut.' }}</p>
 
                     <ol class="mt-8 space-y-5">
                         @foreach(array_slice([
-                            ['Create your host account', 'Sign up with your name and email. No fee, no card.'],
+                            ['Create your host account', 'Sign up with your name and email. Trips to 3 places are free, with no card.'],
                             ['Post your trip', 'Add the destination, dates, price and what is included, then publish.'],
                             ['Welcome your guests', 'Guests reserve with you and pay you directly. Run the roster and check-in in one place.'],
                         ], $hostViewer ? 1 : 0) as $i => $step)

@@ -62,7 +62,7 @@
                     <img src="{{ asset('apple-touch-icon.png') }}" alt="" width="56" height="56" class="mx-auto rounded-2xl">
                     @php($where = $provinceName ? ' in '.$provinceName : ' here')
                     <p class="mt-4 text-balance text-2xl font-semibold tracking-tight">{{ $hostedBefore ? 'Host the next trip'.$where : ($provinceName ? 'Be the first to host'.$where : 'Be the first to host a trip here') }}</p>
-                    <p class="mx-auto mt-2 max-w-sm text-ink/65">New trips show up here as hosts post them. Listing is free.</p>
+                    <p class="mx-auto mt-2 max-w-sm text-ink/65">New trips show up here as hosts post them. Listing 3 places is free.</p>
                     <div class="mt-6 flex flex-wrap justify-center gap-3">
                         @if(! $inviteViewer || $inviteViewer->role === 'host')
                             <a href="{{ $inviteViewer ? route('host.trips.create') : route('register', ['role' => 'host']) }}" class="inline-flex min-h-[48px] items-center rounded-full bg-terra px-6 font-semibold text-cream transition hover:bg-terra-deep">{{ $inviteViewer ? 'Post a trip' : 'Host a trip' }}</a>

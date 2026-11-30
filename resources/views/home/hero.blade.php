@@ -49,7 +49,7 @@
             </div>
             {{-- Its own shade, because on tall screens this line lands on bright cloud. --}}
             <p class="mx-auto mt-3 w-fit max-w-full rounded-2xl bg-ink/45 px-4 py-1.5 text-sm font-medium text-cream backdrop-blur">
-                <span class="block sm:inline">{{ $heroViewer ? 'Post your next trip in a few minutes.' : 'Free to sign up and to list your trips.' }}</span>
+                <span class="block sm:inline">{{ $heroViewer ? 'Post your next trip in a few minutes.' : 'Free to sign up. List trips to 3 places free.' }}</span>
                 <span class="block sm:inline">joinr.ph takes no cut.</span>
             </p>
         </div>
