@@ -2,11 +2,13 @@
 
 namespace App\Livewire\Admin;
 
+use App\Models\Place;
 use App\Models\Reservation;
 use App\Models\Review;
 use App\Models\Trip;
 use App\Models\User;
 use App\Services\ModerationService;
+use App\Services\PlaceService;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
@@ -28,9 +30,21 @@ class Dashboard extends Component
     public string $search = '';
 
     #[Url]
-    public string $tab = 'trips';   // trips | hosts | reviews
+    public string $tab = 'trips';   // trips | hosts | reviews | places
 
-    public const TABS = ['trips' => 'Trips', 'hosts' => 'Hosts', 'reviews' => 'Reviews'];
+    public const TABS = ['trips' => 'Trips', 'hosts' => 'Hosts', 'reviews' => 'Reviews', 'places' => 'Places'];
+
+    /** The host-added place being edited in its row, and what is typed there. */
+    public ?int $editingPlaceId = null;
+
+    public string $placeName = '';
+
+    public string $placeProvince = '';
+
+    public string $placeCategory = '';
+
+    /** @var array<int, string> place id => the id picked for it to be merged into */
+    public array $mergeInto = [];
 
     public function setTab(string $tab): void
     {
@@ -86,10 +100,65 @@ class Dashboard extends Component
         $this->dispatch('notify', 'Review restored.');
     }
 
+    public function editPlace(int $id): void
+    {
+        $place = Place::whereNotNull('added_at')->findOrFail($id);
+
+        $this->resetValidation();
+        $this->editingPlaceId = $place->id;
+        $this->placeName = $place->name;
+        $this->placeProvince = (string) $place->province;
+        $this->placeCategory = $place->category;
+    }
+
+    public function savePlace(PlaceService $places): void
+    {
+        $places->update(Place::findOrFail($this->editingPlaceId), $this->placeName, $this->placeProvince, $this->placeCategory);
+
+        $this->cancelPlaceEdit();
+        $this->dispatch('notify', 'Place saved.');
+    }
+
+    public function cancelPlaceEdit(): void
+    {
+        $this->reset('editingPlaceId', 'placeName', 'placeProvince', 'placeCategory');
+        $this->resetValidation();
+    }
+
+    public function deletePlace(int $id, PlaceService $places): void
+    {
+        $place = Place::findOrFail($id);
+        $places->delete($place);
+        $this->dispatch('notify', $place->name.' deleted.');
+    }
+
+    public function mergePlace(int $id, PlaceService $places): void
+    {
+        $into = Place::find((int) ($this->mergeInto[$id] ?? 0));
+
+        if (! $into) {
+            $this->addError('mergeInto', 'Pick the place to merge it into.');
+
+            return;
+        }
+
+        $places->merge(Place::findOrFail($id), $into);
+        unset($this->mergeInto[$id]);
+        $this->dispatch('notify', 'Merged into '.$into->name.'.');
+    }
+
     public function render()
     {
         $term = trim($this->search);
         $like = '%'.str_replace('%', '\%', $term).'%';
+
+        $places = $this->tab !== 'places' ? new LengthAwarePaginator([], 0, 25) : Place::query()
+            ->whereNotNull('added_at')
+            ->when($term !== '', fn ($q) => $q->where('name', 'like', $like))
+            ->with('addedBy')
+            ->latest('added_at')
+            ->latest('id')
+            ->paginate(25);
 
         return view('livewire.admin.dashboard', [
             'counts' => [
@@ -116,6 +185,12 @@ class Dashboard extends Component
                 ->with('joiner')
                 ->latest()
                 ->paginate(25),
+            'places' => $places,
+            'placeTrips' => $this->tab === 'places' ? app(PlaceService::class)->tripCounts($places->pluck('id')->all()) : [],
+            // Where a duplicate can go: any other Philippine place with a province.
+            'mergeTargets' => $this->tab === 'places'
+                ? Place::where('country', 'Philippines')->whereNotNull('province')->orderBy('name')->get(['id', 'name', 'province'])
+                : collect(),
         ])->layout('components.layouts.site', ['title' => 'joinr.ph · Admin', 'tabbar' => false]);
     }
 }

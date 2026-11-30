@@ -1,7 +1,7 @@
 <div class="w-full px-5 sm:px-8 2xl:px-12 py-8">
     <div class="mb-7">
         <h1 class="tracking-tight font-semibold text-3xl">Admin</h1>
-        <p class="text-ink/65">Moderation. Everything here is reversible — nothing is deleted.</p>
+        <p class="text-ink/65">Merging or deleting a place cannot be undone. Everything else here can.</p>
     </div>
 
     {{-- The shape of the platform, in six numbers. --}}
@@ -40,6 +40,12 @@
                    class="w-full rounded-full border border-ink/15 bg-surface px-4 min-h-[44px] focus:border-moss focus:ring-2 focus:ring-moss/25 transition-colors">
         </label>
     </div>
+
+    @if($tab === 'places')
+        @foreach(['place', 'mergeInto'] as $key)
+            @error($key)<p class="mb-3 text-sm text-terra" role="alert">{{ $message }}</p>@enderror
+        @endforeach
+    @endif
 
     <div class="rounded-2xl border border-ink/10 bg-surface overflow-hidden">
         <div class="overflow-x-auto">
@@ -114,6 +120,9 @@
                             <tr><td class="px-4 py-10 text-center text-ink/65">No hosts match that.</td></tr>
                         @endforelse
 
+                    @elseif($tab === 'places')
+                        @include('livewire.admin.partials.places-rows')
+
                     @else
                         @forelse($reviews as $rev)
                             <tr class="border-t border-ink/8 first:border-t-0" dusk="admin-review-{{ $rev->id }}">
@@ -154,7 +163,14 @@
         </div>
     </div>
 
-    @php($rows = $tab === 'trips' ? $trips : ($tab === 'hosts' ? $hosts : $reviews))
+    @php
+        $rows = match ($tab) {
+            'trips' => $trips,
+            'hosts' => $hosts,
+            'places' => $places,
+            default => $reviews,
+        };
+    @endphp
     @if($rows->hasPages())
         <div class="mt-6">{{ $rows->links() }}</div>
     @endif

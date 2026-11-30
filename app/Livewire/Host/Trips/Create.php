@@ -677,6 +677,14 @@ class Create extends Component
 
     public function publish()
     {
+        // Staff may have deleted or merged a stop's place while this form was open.
+        if ($this->dropMissingPlaces()) {
+            $this->reportRemovedStop();
+            $this->saveDraft();
+
+            return null;
+        }
+
         // copyFrom() refuses a taken-down trip when the form opens. An open form, or its saved draft, can outlive that.
         if ($this->copiedFromId && Trip::find($this->copiedFromId)?->isTakenDown()) {
             $this->addError('copiedFromId', 'The trip this was copied from has been taken down, so this copy cannot be published.');
@@ -1044,6 +1052,37 @@ class Create extends Component
 
         $this->step = $draft->step ?: 1;
         $this->draftRestored = true;
+
+        if ($this->dropMissingPlaces()) {
+            $this->reportRemovedStop();
+        }
+    }
+
+    /**
+     * Takes off stops whose place is gone, which staff deleting or merging a place can leave in a saved draft or a form
+     * left open. Says whether it took any off.
+     */
+    private function dropMissingPlaces(): bool
+    {
+        $stops = collect($this->destinations);
+        $known = Place::whereKey($stops->pluck('place_id')->filter()->all())->pluck('id');
+        [$kept, $gone] = $stops->partition(fn ($stop) => $known->contains($stop['place_id'] ?? null));
+
+        if ($gone->isEmpty()) {
+            return false;
+        }
+
+        $this->hikes = array_diff_key($this->hikes, array_flip($gone->pluck('place_id')->filter()->all()));
+        $this->destinations = $kept->values()->all();
+
+        return true;
+    }
+
+    /** Says why a stop went, on the step where the host can put it right. */
+    private function reportRemovedStop(): void
+    {
+        $this->addError('destinations', 'A stop on this trip was removed from joinr.ph. Check your stops, then publish again.');
+        $this->step = 1;
     }
 
     public function discardDraft(): void

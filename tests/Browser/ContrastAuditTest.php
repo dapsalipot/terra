@@ -406,13 +406,16 @@ JS;
 
     public function test_the_admin_console_reads_clearly(): void
     {
-        $this->world();
+        $w = $this->world();
         $admin = User::factory()->create(['role' => 'admin', 'name' => 'Moderator']);
+        Place::factory()->inProvince('benguet')->create(['name' => 'Mt. Kupapey', 'added_by' => $w['host']->id, 'added_at' => now()]);
 
         $this->browse(function (Browser $browser) use ($admin) {
             $browser->loginAs($admin);
 
-            $this->assertClean($this->audit($browser, ['admin' => '/admin', 'admin hosts' => '/admin?tab=hosts']));
+            $this->assertClean($this->audit($browser, [
+                'admin' => '/admin', 'admin hosts' => '/admin?tab=hosts', 'admin places' => '/admin?tab=places',
+            ]));
         });
     }
 }

@@ -68,7 +68,7 @@ class ReviewService
         return Review::visible()->where('reviewable_type', $target::class)->where('reviewable_id', $target->id);
     }
 
-    private function recompute(Place|Trip $target): void
+    public function recompute(Place|Trip $target): void
     {
         $q = $this->reviewsFor($target);
         $avg = $q->avg('rating');
