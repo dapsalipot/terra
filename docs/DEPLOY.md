@@ -8,7 +8,7 @@ Laravel 12 + Livewire 3, MySQL, server-rendered. No websocket server required fo
 - `php artisan migrate --force`
 - `php artisan storage:link` (serves public trip covers)
 - Assets: `npm ci && npm run build`
-- Caches: `php artisan config:cache route:cache view:cache`
+- Caches: `php artisan config:cache && php artisan route:cache && php artisan view:cache` (rebuild after any `.env` change, a new `APP_NAME` included)
 
 ## Public address, https and proxies
 Links that leave the site are absolute addresses this app builds: the `og:url` and `og:image` tags and the canonical link that previews and search engines read, the Copy and Facebook buttons in a share panel, the QR codes a host downloads for a trip or their page, and the sign-in and password reset links it emails. Outside the `local` and `testing` environments the app builds all of these from `APP_URL`, whatever address a request came in on (see `AppServiceProvider`). The one exception: a page with no address of its own, which is any page but a trip's or a host's, repeats the requested address in its canonical and `og:url` tags. Set this up before the first link goes out: Facebook and Messenger cache a preview, and a printed QR keeps its address for good.
@@ -34,14 +34,14 @@ Links that leave the site are absolute addresses this app builds: the `og:url` a
 ## Queue & schedule
 - Queue: `QUEUE_CONNECTION=redis`; run `php artisan queue:work` (supervisor).
 - Scheduler cron (one line): `* * * * * cd /path && php artisan schedule:run >> /dev/null 2>&1`
-  - runs `reservations:expire` hourly and `departures:complete` daily (auto-recaps).
+  - runs `reservations:remind` and `reservations:expire` hourly, `departures:complete` daily (auto-recaps) and `holidays:import` monthly.
 - A server that ran with `APP_NAME=Tarana`: three default names are built from `APP_NAME`, so the new value renames them.
   - Session cookie (`config/session.php`), `tarana-session` to `joinrph-session`: everyone without a remember-me cookie is signed out once. Remember-me cookies keep their name. Emailed sign-in links and social sign-in set one; password sign-in does only with "Remember me" ticked.
   - Cache prefix (`config/cache.php`), `tarana-cache-` to `joinrph-cache-`: the cache starts empty, so rate-limit counts start again, and someone emailed about a chat in the last hour can be emailed again.
   - Redis prefix (`config/database.php`), `tarana-database-` to `joinrph-database-`: jobs still queued under the old prefix would never run. The app's own emails are not among them: they are sent straight away, not queued.
 
   Before you change `APP_NAME`, do one of these:
-  - Drain the queue under the old name: `php artisan queue:work --stop-when-empty`. It stops when no job is ready, so a job delayed to a later time stays behind. The cookie and the cache are still renamed.
+  - Drain the queue under the old name: `php artisan queue:work --stop-when-empty`. It stops when no job is ready, so a job delayed to a later time stays behind. The cookie and the cache are still renamed. After changing `APP_NAME`, restart the queue worker through supervisor: `php artisan queue:restart` signals under the new cache prefix, which a worker started under the old name never reads.
   - Or keep all three old names: set `REDIS_PREFIX=tarana-database-`, `CACHE_PREFIX=tarana-cache-` and `SESSION_COOKIE=tarana-session` in `.env`. Pinning the cookie also keeps people signed in.
 
 ## Later
