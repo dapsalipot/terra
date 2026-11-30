@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\SignupTour;
 use Illuminate\Support\Str;
 use Livewire\Volt\Volt;
 
@@ -131,4 +132,38 @@ it('leaves the log-in page as it was, and gives the sign-up panel to the tour', 
     $this->get('/register')->assertSee('Join ka na')
         ->assertDontSee('Reserve a seat with a local host')
         ->assertDontSee('Hikes, islands and everywhere between');
+});
+
+it('draws each step as an example picture with nothing to click', function (string $role) {
+    $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
+
+    foreach (['panel', 'strip'] as $placement) {
+        foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
+            $figures = $xpath->query("//*[@data-tour='{$placement}']//*[@data-tour-step='{$key}']//figure[@data-tour-screen='{$role}-{$key}']");
+            expect($figures->length)->toBe(1);
+
+            $drawing = $xpath->query('./*[@data-tour-drawing and @aria-hidden="true"]', $figures->item(0));
+            expect($drawing->length)->toBe(1)
+                ->and($xpath->query('.//*[self::a or self::button or self::input or self::select or self::textarea or @tabindex]', $drawing->item(0))->length)->toBe(0)
+                // the label sits outside the hidden drawing
+                ->and($xpath->query('./*[not(@aria-hidden) and normalize-space()="Example"]', $figures->item(0))->length)->toBe(1);
+        }
+    }
+})->with(['joiner', 'host']);
+
+it('adds no new picture, and credits the example map where it shows it', function () {
+    $joiner = tourXPath(Volt::test('pages.auth.register')->html());
+    $host = tourXPath(Volt::test('pages.auth.register')->set('role', 'host')->html());
+
+    expect($host->query('//*[@data-tour]//img')->length)->toBe(0);
+
+    foreach ($joiner->query('//*[@data-tour]//img') as $img) {
+        expect($img->getAttribute('src'))->toEndWith('images/ph-map-teaser.svg');
+    }
+
+    foreach (['panel', 'strip'] as $placement) {
+        $map = "//*[@data-tour='{$placement}']//*[@data-tour-step='map']";
+        expect($joiner->query("{$map}//img")->length)->toBeGreaterThan(0)
+            ->and($joiner->query("{$map}//figcaption[contains(., 'NAMRIA, PSA and OCHA via geoBoundaries')]//a[@href='https://creativecommons.org/licenses/by/3.0/igo/']")->length)->toBe(1);
+    }
 });

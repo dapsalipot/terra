@@ -10,7 +10,10 @@
         @foreach($steps as $i => $step)
             <section class="w-[85%] shrink-0 snap-start snap-always rounded-2xl border border-ink/10 bg-surface p-4" data-tour-step="{{ $step['key'] }}" data-index="{{ $i }}" dusk="tour-card-{{ $step['key'] }}">
                 <h2 class="text-sm font-semibold" data-tour-title>{{ $step['title'] }}</h2>
-                <x-signup-tour.features :step="$step" class="mt-2 text-[13px] leading-snug text-ink/75" />
+                <div class="mt-2 text-[11px]">
+                    <x-dynamic-component :component="'signup-tour.screens.'.$role.'-'.$step['key']" />
+                </div>
+                <x-signup-tour.features :step="$step" class="mt-3 text-[13px] leading-snug text-ink/75" />
             </section>
         @endforeach
     </div>

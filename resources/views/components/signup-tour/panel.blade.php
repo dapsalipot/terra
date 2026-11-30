@@ -22,7 +22,13 @@
                  data-tour-step="{{ $step['key'] }}" x-show="step === {{ $i }}" @if($i > 0) x-cloak @endif
                  class="rounded-2xl p-1 text-cream focus:outline-none focus-visible:ring-2 focus-visible:ring-cream">
                 <p class="text-lg font-semibold" data-tour-title>{{ $step['title'] }}</p>
-                <x-signup-tour.features :step="$step" class="mt-3 text-sm leading-snug" />
+                <div class="mt-3 flex items-start gap-4 xl:gap-6">
+                    {{-- The drawing grows with the screen; its sizes follow this font size. --}}
+                    <div class="w-[45%] max-w-[17rem] shrink-0 text-[12px] xl:text-[13px] [@media(min-width:1280px)_and_(min-height:850px)]:text-[14px]">
+                        <x-dynamic-component :component="'signup-tour.screens.'.$role.'-'.$step['key']" />
+                    </div>
+                    <x-signup-tour.features :step="$step" class="min-w-0 max-w-md flex-1 text-sm leading-snug" />
+                </div>
             </div>
         @endforeach
     </div>
