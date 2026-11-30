@@ -2,6 +2,7 @@
 
 namespace Tests\Browser;
 
+use App\Models\User;
 use App\Support\SignupTour;
 use Closure;
 use Facebook\WebDriver\Chrome\ChromeDevToolsDriver;
@@ -202,6 +203,120 @@ class SignupTourFlowTest extends DuskTestCase
                     $this->assertSame($phone, in_array(true, array_column($stops, 'strip'), true));
                 });
             }
+        });
+    }
+
+    /** The wide layout, with the pointer parked on the form so that it is not holding the tour still. */
+    private function wide(Browser $browser, string $url = '/register'): Browser
+    {
+        return $browser->resize(1440, 900)->visit($url)->waitFor('[data-tour=panel]')->mouseover('h1');
+    }
+
+    public function test_it_moves_every_six_seconds_until_someone_picks_a_step(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->wide($browser)
+                ->pause(4000)->assertAttribute('@tour-tab-find', 'aria-selected', 'true')
+                ->waitFor('[dusk=tour-tab-book][aria-selected=true]', 4)
+                ->waitFor('@tour-panel-book')->waitUntilMissing('@tour-panel-find')
+                ->click('@tour-tab-day')->mouseover('h1');
+            // a click leaves the focus on the tab, which holds it too: let go, so only the pick is stopping it
+            $browser->script('document.activeElement.blur()');
+            $browser->pause(7000)->assertAttribute('@tour-tab-day', 'aria-selected', 'true')->resize(1920, 1080);
+        });
+    }
+
+    public function test_it_waits_while_the_pointer_or_the_keyboard_is_on_it(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->wide($browser)
+                ->mouseover('[data-tour=panel]')->pause(7000)->assertAttribute('@tour-tab-find', 'aria-selected', 'true')
+                // in and out a few times: leaving starts one fresh six seconds, never a second timer
+                ->mouseover('h1')->mouseover('[data-tour=panel]')->mouseover('h1')->mouseover('[data-tour=panel]')->mouseover('h1')
+                ->pause(4000)->assertAttribute('@tour-tab-find', 'aria-selected', 'true')
+                ->waitFor('[dusk=tour-tab-book][aria-selected=true]', 4)
+                ->pause(1000)->assertAttribute('@tour-tab-book', 'aria-selected', 'true');
+
+            $browser->script("document.getElementById('tour-tab-book').focus()");
+            $browser->pause(7000)->assertAttribute('@tour-tab-book', 'aria-selected', 'true');
+            $browser->script('document.activeElement.blur()');
+            $browser->waitFor('[dusk=tour-tab-day][aria-selected=true]', 8)->resize(1920, 1080);
+        });
+    }
+
+    public function test_it_never_moves_for_someone_who_asks_for_less_motion(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $devTools = new ChromeDevToolsDriver($browser->driver);
+            $devTools->execute('Emulation.setEmulatedMedia', ['features' => [['name' => 'prefers-reduced-motion', 'value' => 'reduce']]]);
+
+            try {
+                $this->wide($browser)
+                    ->assertScript("matchMedia('(prefers-reduced-motion: reduce)').matches", true)
+                    ->pause(7000)->assertAttribute('@tour-tab-find', 'aria-selected', 'true');
+                $this->pickStep($browser, 'book');
+            } finally {
+                $devTools->execute('Emulation.setEmulatedMedia', ['features' => []]);
+                $browser->resize(1920, 1080);
+            }
+        });
+    }
+
+    public function test_switching_sides_starts_again_at_the_first_step(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->wide($browser)->waitFor('[dusk=tour-tab-book][aria-selected=true]', 8);
+            $browser->script('window.sameDocument = true');
+            $browser->click('input[value=host]')->waitFor('@tour-tab-page')->mouseover('h1')
+                ->assertScript('window.sameDocument === true', true)
+                ->assertAttribute('@tour-tab-page', 'aria-selected', 'true')->assertMissing('@tour-tab-book')
+                // one timer for the new tour: six seconds, then one step
+                ->pause(4000)->assertAttribute('@tour-tab-page', 'aria-selected', 'true')
+                ->waitFor('[dusk=tour-tab-post][aria-selected=true]', 4)
+                ->pause(1000)->assertAttribute('@tour-tab-post', 'aria-selected', 'true')
+                ->resize(1920, 1080);
+        });
+    }
+
+    public function test_a_failed_sign_up_keeps_the_picked_step(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->wide($browser, '/register?role=host')
+                ->click('@tour-tab-seats')
+                ->type('#name', 'Ridgeline')->type('#email', 'ridge@example.com')
+                ->type('#password', 'password123')->type('#password_confirmation', 'password124')
+                ->click('@register-submit')->waitForText('does not match')->mouseover('h1')
+                ->assertAttribute('@tour-tab-seats', 'aria-selected', 'true')
+                ->assertVisible('@tour-panel-seats')->assertMissing('@tour-panel-page')
+                ->assertInputValue('#name', 'Ridgeline')
+                ->pause(7000)->assertAttribute('@tour-tab-seats', 'aria-selected', 'true')
+                ->resize(1920, 1080);
+        });
+
+        $this->assertSame(0, User::count());
+    }
+
+    public function test_on_a_phone_it_swipes_and_never_moves_by_itself(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $swipeTo = fn (string $key) => $browser->script("document.querySelector('[dusk=tour-card-{$key}]').scrollIntoView({ inline: 'start', block: 'nearest' })");
+
+                $browser->visit('/register')->waitFor('@tour-strip')->assertMissing('@tour-tab-find')
+                    ->assertScript("getComputedStyle(document.querySelector('[dusk=tour-strip]')).scrollSnapType.startsWith('x')", true)
+                    ->pause(7000)
+                    ->assertScript("document.querySelector('[dusk=tour-strip]').scrollLeft", 0)
+                    ->assertAttribute('@tour-dot-find', 'data-current', 'true');
+
+                $swipeTo('day');
+                $browser->waitFor('[dusk=tour-dot-day][data-current=true]');
+                $swipeTo('map');
+                $browser->waitFor('[dusk=tour-dot-map][data-current=true]')
+                    // the other side starts at its own first card
+                    ->click('input[value=host]')->waitFor('@tour-card-page')
+                    ->waitFor('[dusk=tour-dot-page][data-current=true]')
+                    ->assertScript("document.querySelector('[dusk=tour-strip]').scrollLeft", 0);
+            });
         });
     }
 }

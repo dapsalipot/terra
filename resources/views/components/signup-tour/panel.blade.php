@@ -4,7 +4,9 @@
 
 {{-- The picked side's features beside the form on wide screens, one step at a time. The wire:key has the role in it, so
      picking the other side swaps the whole tour, which then starts at its first step. --}}
-<div class="mt-4 flex min-h-0 flex-1 flex-col" data-tour="panel" wire:key="signup-tour-panel-{{ $role }}" x-data="signupTour({{ count($steps) }})">
+<div class="mt-4 flex min-h-0 flex-1 flex-col" data-tour="panel" wire:key="signup-tour-panel-{{ $role }}" x-data="signupTour({{ count($steps) }})"
+     x-on:mouseenter="hold('hovered', true)" x-on:mouseleave="hold('hovered', false)"
+     x-on:focusin="hold('focused', true)" x-on:focusout="hold('focused', false)">
     <div role="tablist" aria-label="{{ $label }}" class="flex flex-wrap gap-2"
          x-on:keydown.arrow-right.prevent="go(step + 1)" x-on:keydown.arrow-left.prevent="go(step - 1)"
          x-on:keydown.home.prevent="go(0)" x-on:keydown.end.prevent="go(count - 1)">
