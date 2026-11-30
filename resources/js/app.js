@@ -1,8 +1,12 @@
 import './bootstrap';
 import shareMap from './share-map';
+import { signupTour } from './signup-tour';
 
 // Livewire brings Alpine and starts it once the page is read, after this file has run.
-document.addEventListener('alpine:init', () => window.Alpine.data('shareMap', shareMap));
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('shareMap', shareMap);
+    window.Alpine.data('signupTour', signupTour);
+});
 
 // Numbers that count up the first time they scroll into view. Without JS the real figure is already in the markup.
 const countUp = (el) => {

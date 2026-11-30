@@ -1,0 +1,29 @@
+@props(['role'])
+@php($steps = \App\Support\SignupTour::STEPS[$role])
+@php($label = "What {$role}s can do")
+
+{{-- The picked side's features beside the form on wide screens, one step at a time. The wire:key has the role in it, so
+     picking the other side swaps the whole tour, which then starts at its first step. --}}
+<div class="mt-4 flex min-h-0 flex-1 flex-col" data-tour="panel" wire:key="signup-tour-panel-{{ $role }}" x-data="signupTour({{ count($steps) }})">
+    <div role="tablist" aria-label="{{ $label }}" class="flex flex-wrap gap-2"
+         x-on:keydown.arrow-right.prevent="go(step + 1)" x-on:keydown.arrow-left.prevent="go(step - 1)"
+         x-on:keydown.home.prevent="go(0)" x-on:keydown.end.prevent="go(count - 1)">
+        @foreach($steps as $i => $step)
+            <button type="button" role="tab" id="tour-tab-{{ $step['key'] }}" dusk="tour-tab-{{ $step['key'] }}" aria-controls="tour-step-{{ $step['key'] }}"
+                    aria-selected="{{ $i === 0 ? 'true' : 'false' }}" tabindex="{{ $i === 0 ? 0 : -1 }}"
+                    x-bind:aria-selected="step === {{ $i }}" x-bind:tabindex="step === {{ $i }} ? 0 : -1" x-on:click="pick({{ $i }})"
+                    class="min-h-[44px] rounded-full border border-cream/30 px-4 text-sm font-semibold text-cream hover:border-cream/70 motion-safe:transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cream aria-selected:border-cream aria-selected:bg-cream aria-selected:text-ink">{{ $step['tab'] }}</button>
+        @endforeach
+    </div>
+
+    <div class="mt-4 min-h-0 flex-1 overflow-y-auto" data-tour-steps>
+        @foreach($steps as $i => $step)
+            <div role="tabpanel" id="tour-step-{{ $step['key'] }}" aria-labelledby="tour-tab-{{ $step['key'] }}" tabindex="0" dusk="tour-panel-{{ $step['key'] }}"
+                 data-tour-step="{{ $step['key'] }}" x-show="step === {{ $i }}" @if($i > 0) x-cloak @endif
+                 class="rounded-2xl p-1 text-cream focus:outline-none focus-visible:ring-2 focus-visible:ring-cream">
+                <p class="text-lg font-semibold" data-tour-title>{{ $step['title'] }}</p>
+                <x-signup-tour.features :step="$step" class="mt-3 text-sm leading-snug" />
+            </div>
+        @endforeach
+    </div>
+</div>

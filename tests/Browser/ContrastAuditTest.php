@@ -233,6 +233,7 @@ JS;
                 'join' => '/t/'.$w['trip']->slug.'/join',
                 'login' => '/login',
                 'register' => '/register',
+                'register as host' => '/register?role=host',
             ]));
         });
     }

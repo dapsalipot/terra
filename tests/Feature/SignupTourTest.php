@@ -1,0 +1,134 @@
+<?php
+
+use Illuminate\Support\Str;
+use Livewire\Volt\Volt;
+
+// Word for word from the spec, in its order: step title => features.
+const JOINER_TOUR = [
+    'Find your trip' => [
+        'Search trips and filter by province, type and more',
+        'Visit host pages and follow the hosts you like',
+    ],
+    'Book your seat' => [
+        'Book for yourself or your group',
+        'Join the waitlist when a date is full',
+        'Add an ID when a trip asks for one',
+        'Pay your host directly and send proof before the deadline',
+        'Get email updates on your booking',
+        'Change travellers or cancel from your booking page',
+        'Bring in bookings you made before signing up',
+    ],
+    'Trip day' => [
+        'Your QR pass for check-in',
+        'Chat with your group',
+        'My trips on a calendar, with holidays',
+        "Add trips to your phone's calendar",
+    ],
+    'Your Philippines' => [
+        'Your map fills in as you travel, deeper where you go more',
+        'Share it as a story picture',
+        'Rate your trips and hosts',
+    ],
+];
+
+const HOST_TOUR = [
+    'Your own page' => [
+        'Your own page at joinr.ph/yourname',
+        'Pick its colour, backdrop and vibe tags',
+        'Post photos and gain followers',
+        'Add payment accounts and QR codes that joiners see when they pay',
+    ],
+    'Post your trips' => [
+        'Several stops, with a day-by-day plan',
+        'Trail details and difficulty grades',
+        "What's included, with photos, and a packing list",
+        'Pickup and drop-off points with map pins',
+        'Early-bird prices, down payments and payment deadlines',
+        'Many dates at once, or copy a past trip',
+        'Your draft saves as you go',
+        "Add a place that isn't listed yet",
+    ],
+    'Fill your seats' => [
+        'Share by link, Facebook or QR code',
+        'Show a trip to everyone, to followers first, or only by link',
+        'The waitlist gets an email when a seat opens',
+    ],
+    'Run the trip' => [
+        'Get an email when someone sends payment proof',
+        'Check payments and mark who has paid or been refunded',
+        'Add walk-in bookings',
+        'Scan QR passes to check joiners in',
+        'See your dates on a calendar',
+        'Chat with your group and pin a message',
+        'Reply to reviews',
+        'joinr.ph takes no cut: joiners pay you directly',
+    ],
+];
+
+function tourXPath(string $html): DOMXPath
+{
+    $dom = new DOMDocument;
+    libxml_use_internal_errors(true);
+    $dom->loadHTML('<?xml encoding="utf-8"?>'.$html);
+    libxml_clear_errors();
+
+    return new DOMXPath($dom);
+}
+
+/** @return array<string, list<string>> step title => the features under it, in one placement of the tour */
+function tourLists(string $html, string $placement): array
+{
+    $xpath = tourXPath($html);
+    $lists = [];
+
+    foreach ($xpath->query("//*[@data-tour='{$placement}']//*[@data-tour-step]") as $step) {
+        $title = trim($xpath->query('.//*[@data-tour-title]', $step)->item(0)->textContent);
+        $lists[$title] = array_map(
+            fn (DOMNode $item) => trim($item->textContent),
+            iterator_to_array($xpath->query('.//ul[@data-tour-features]/li', $step)),
+        );
+    }
+
+    return $lists;
+}
+
+it('lists the picked side\'s features and none of the other\'s, in the panel and under the choice', function () {
+    $page = Volt::test('pages.auth.register');
+
+    foreach ([['joiner', JOINER_TOUR], ['host', HOST_TOUR], ['joiner', JOINER_TOUR]] as [$role, $expected]) {
+        $html = $page->set('role', $role)->html();
+        expect(tourLists($html, 'panel'))->toBe($expected)
+            ->and(tourLists($html, 'strip'))->toBe($expected);
+    }
+});
+
+it('opens on the host tour from a host sign-up link', function () {
+    $html = $this->get('/register?role=host')->assertOk()->getContent();
+
+    expect(tourLists($html, 'panel'))->toBe(HOST_TOUR)->and(tourLists($html, 'strip'))->toBe(HOST_TOUR);
+});
+
+it('tags only the Premium parts, and says what is free', function (string $role, string $key, string $says) {
+    $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
+
+    foreach (['panel', 'strip'] as $placement) {
+        $tagged = $xpath->query("//*[@data-tour='{$placement}']//*[@data-tour-step][.//*[@data-tour-premium]]");
+        expect($tagged->length)->toBe(1)->and($tagged->item(0)->getAttribute('data-tour-step'))->toBe($key);
+
+        $note = $xpath->query('.//*[@data-tour-premium]', $tagged->item(0))->item(0);
+        expect(Str::squish($note->textContent))->toBe("Premium {$says}");
+    }
+})->with([
+    ['joiner', 'map', 'Free shows your latest 3 trips on the map; Premium shows them all, plus two more picture styles.'],
+    ['host', 'post', 'Free is trips to 3 places at a time, with any number of dates; Premium is any number of places.'],
+]);
+
+it('leaves the log-in page as it was, and gives the sign-up panel to the tour', function () {
+    $this->get('/login')->assertSee('Hikes, islands and everywhere between, led by people who know the way.')
+        ->assertSee('Reserve a seat with a local host')
+        ->assertDontSee('data-tour', false);
+
+    $this->get('/register')->assertSee('Join ka na')
+        ->assertDontSee('Reserve a seat with a local host')
+        ->assertDontSee('Hikes, islands and everywhere between');
+});

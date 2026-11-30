@@ -10,7 +10,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Volt\Component;
 
-new #[Layout('layouts.guest', ['ownHeading' => true])] class extends Component
+new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
 {
     public string $name = '';
     public string $email = '';
@@ -72,83 +72,97 @@ new #[Layout('layouts.guest', ['ownHeading' => true])] class extends Component
     }
 }; ?>
 
-<div>
-    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ $role === 'host' ? 'Create your host account' : 'Create your joiner account' }}</h1>
-    <p class="mt-1 text-sm text-ink/65">{{ $role === 'host' ? 'List trips to 3 places free. joinr.ph takes no cut.' : 'Free to sign up. Keep every trip in one place.' }}</p>
+{{-- Both columns are drawn here: the photo column follows the Joiner or Host choice, and the guest layout is drawn only
+     once, so it could not. --}}
+<div class="min-h-screen lg:grid lg:grid-cols-2">
+    {{-- The role comes from the browser and is only checked when the form is sent, so the tour, like the headings below,
+         treats anything but host as joining. --}}
+    @php($side = $role === 'host' ? 'host' : 'joiner')
+    <x-auth.photo-panel veil="bg-ink/75" padding="p-8 [@media(min-height:760px)]:p-12">
+        <p class="mt-5 text-3xl font-semibold leading-tight tracking-tight text-cream xl:text-4xl">Join ka na</p>
+        <x-signup-tour.panel :role="$side" />
+    </x-auth.photo-panel>
 
-    <form wire:submit="register" class="mt-5">
-        {{-- Asked first: it is chosen once and decides the rest of the form. No field takes focus on load, so a
-             phone does not open its keyboard over this choice. --}}
-        <fieldset>
-            <legend class="text-sm font-medium text-ink/70">I'm signing up as a <span class="font-normal">(you can't switch later)</span></legend>
-            <div class="mt-2 grid grid-cols-2 gap-3">
-                @foreach(['joiner' => ['Joiner', 'Find and reserve trips', 'mountain'], 'host' => ['Host', 'Post to 3 places free, get paid directly', 'calendar']] as $value => [$title, $about, $icon])
-                    <label class="flex cursor-pointer flex-col rounded-2xl border border-ink/15 bg-surface px-3.5 py-3 transition-colors hover:border-ink/35 has-[:checked]:border-pine has-[:checked]:ring-1 has-[:checked]:ring-pine">
-                        <span class="flex items-center gap-2">
-                            <x-dynamic-component :component="'icon.'.$icon" class="h-5 w-5 shrink-0 text-terra" />
-                            <span class="text-sm font-semibold">{{ $title }}</span>
-                            <input type="radio" wire:model.live="role" value="{{ $value }}" class="ml-auto h-4 w-4 border-ink/35 text-pine focus:ring-moss">
-                        </span>
-                        <span class="mt-1 text-xs leading-snug text-ink/65">{{ $about }}</span>
-                    </label>
-                @endforeach
-            </div>
-            <x-input-error :messages="$errors->get('role')" class="mt-2" />
-        </fieldset>
+    <x-auth.form-column>
+        <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ $role === 'host' ? 'Create your host account' : 'Create your joiner account' }}</h1>
+        <p class="mt-1 text-sm text-ink/65">{{ $role === 'host' ? 'List trips to 3 places free. joinr.ph takes no cut.' : 'Free to sign up. Keep every trip in one place.' }}</p>
 
-        {{-- A Google sign-up is always a joiner (SocialAuthService never makes a host from one), so offering it
-             beside the Host choice would hand a host an account they can never switch. --}}
-        @if($role === 'joiner')
-            <x-social-auth label="or use your email" :divider-after="true" />
-        @endif
+        <form wire:submit="register" class="mt-5">
+            {{-- Asked first: it is chosen once and decides the rest of the form. No field takes focus on load, so a
+                 phone does not open its keyboard over this choice. --}}
+            <fieldset>
+                <legend class="text-sm font-medium text-ink/70">I'm signing up as a <span class="font-normal">(you can't switch later)</span></legend>
+                <div class="mt-2 grid grid-cols-2 gap-3">
+                    @foreach(['joiner' => ['Joiner', 'Find and reserve trips', 'mountain'], 'host' => ['Host', 'Post to 3 places free, get paid directly', 'calendar']] as $value => [$title, $about, $icon])
+                        <label class="flex cursor-pointer flex-col rounded-2xl border border-ink/15 bg-surface px-3.5 py-3 transition-colors hover:border-ink/35 has-[:checked]:border-pine has-[:checked]:ring-1 has-[:checked]:ring-pine">
+                            <span class="flex items-center gap-2">
+                                <x-dynamic-component :component="'icon.'.$icon" class="h-5 w-5 shrink-0 text-terra" />
+                                <span class="text-sm font-semibold">{{ $title }}</span>
+                                <input type="radio" wire:model.live="role" value="{{ $value }}" class="ml-auto h-4 w-4 border-ink/35 text-pine focus:ring-moss">
+                            </span>
+                            <span class="mt-1 text-xs leading-snug text-ink/65">{{ $about }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                <x-input-error :messages="$errors->get('role')" class="mt-2" />
+            </fieldset>
 
-        <div class="mt-4 space-y-3.5">
-            <div>
-                <x-input-label for="name" :value="__('Name')" />
-                <x-text-input wire:model="name" id="name" class="block mt-1 w-full" type="text" name="name" required autocomplete="name" />
-                <x-input-error :messages="$errors->get('name')" class="mt-2" />
-            </div>
+            <x-signup-tour.strip :role="$side" />
 
-            <div>
-                <x-input-label for="email" :value="__('Email')" />
-                <x-text-input wire:model="email" id="email" class="block mt-1 w-full" type="email" name="email" required autocomplete="username" />
-                <x-input-error :messages="$errors->get('email')" class="mt-2" />
-            </div>
+            {{-- A Google sign-up is always a joiner (SocialAuthService never makes a host from one), so offering it
+                 beside the Host choice would hand a host an account they can never switch. --}}
+            @if($role === 'joiner')
+                <x-social-auth label="or use your email" :divider-after="true" />
+            @endif
 
-            {{-- One switch shows both password fields, so a typo can be seen rather than guessed at. --}}
-            <div x-data="{ show: false }" class="space-y-3.5">
+            <div class="mt-4 space-y-3.5">
                 <div>
-                    <x-input-label for="password" :value="__('Password')" />
-                    <div class="relative mt-1">
-                        <x-text-input wire:model="password" id="password" class="block w-full pr-20" type="password" x-bind:type="show ? 'text' : 'password'"
-                                      name="password" required autocomplete="new-password" aria-describedby="password-hint" />
-                        <button type="button" x-on:click="show = ! show" dusk="show-password"
-                                class="absolute inset-y-0 right-1 flex min-w-[44px] items-center justify-center rounded-lg px-3 text-sm font-semibold text-ink/65 hover:text-ink">
-                            <span x-text="show ? 'Hide' : 'Show'">Show</span><span class="sr-only">&nbsp;password</span>
-                        </button>
+                    <x-input-label for="name" :value="__('Name')" />
+                    <x-text-input wire:model="name" id="name" class="block mt-1 w-full" type="text" name="name" required autocomplete="name" />
+                    <x-input-error :messages="$errors->get('name')" class="mt-2" />
+                </div>
+
+                <div>
+                    <x-input-label for="email" :value="__('Email')" />
+                    <x-text-input wire:model="email" id="email" class="block mt-1 w-full" type="email" name="email" required autocomplete="username" />
+                    <x-input-error :messages="$errors->get('email')" class="mt-2" />
+                </div>
+
+                {{-- One switch shows both password fields, so a typo can be seen rather than guessed at. --}}
+                <div x-data="{ show: false }" class="space-y-3.5">
+                    <div>
+                        <x-input-label for="password" :value="__('Password')" />
+                        <div class="relative mt-1">
+                            <x-text-input wire:model="password" id="password" class="block w-full pr-20" type="password" x-bind:type="show ? 'text' : 'password'"
+                                          name="password" required autocomplete="new-password" aria-describedby="password-hint" />
+                            <button type="button" x-on:click="show = ! show" dusk="show-password"
+                                    class="absolute inset-y-0 right-1 flex min-w-[44px] items-center justify-center rounded-lg px-3 text-sm font-semibold text-ink/65 hover:text-ink">
+                                <span x-text="show ? 'Hide' : 'Show'">Show</span><span class="sr-only">&nbsp;password</span>
+                            </button>
+                        </div>
+                        <p id="password-hint" class="mt-1 text-xs text-ink/65">At least 8 characters.</p>
+                        <x-input-error :messages="$errors->get('password')" class="mt-2" />
                     </div>
-                    <p id="password-hint" class="mt-1 text-xs text-ink/65">At least 8 characters.</p>
-                    <x-input-error :messages="$errors->get('password')" class="mt-2" />
-                </div>
 
-                <div>
-                    <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-                    <x-text-input wire:model="password_confirmation" id="password_confirmation" class="block mt-1 w-full" type="password" x-bind:type="show ? 'text' : 'password'"
-                                  name="password_confirmation" required autocomplete="new-password" />
-                    <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
+                    <div>
+                        <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
+                        <x-text-input wire:model="password_confirmation" id="password_confirmation" class="block mt-1 w-full" type="password" x-bind:type="show ? 'text' : 'password'"
+                                      name="password_confirmation" required autocomplete="new-password" />
+                        <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <button type="submit" wire:loading.attr="disabled" wire:target="register" dusk="register-submit"
-                class="mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-terra px-6 font-semibold text-cream transition hover:bg-terra-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-moss focus-visible:ring-offset-2 active:scale-[.99] disabled:opacity-70">
-            <span wire:loading.remove wire:target="register">{{ $role === 'host' ? 'Create host account' : 'Create joiner account' }}</span>
-            <span wire:loading wire:target="register">Creating your account…</span>
-        </button>
+            <button type="submit" wire:loading.attr="disabled" wire:target="register" dusk="register-submit"
+                    class="mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-terra px-6 font-semibold text-cream transition hover:bg-terra-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-moss focus-visible:ring-offset-2 active:scale-[.99] disabled:opacity-70">
+                <span wire:loading.remove wire:target="register">{{ $role === 'host' ? 'Create host account' : 'Create joiner account' }}</span>
+                <span wire:loading wire:target="register">Creating your account…</span>
+            </button>
 
-        <p class="mt-4 text-center text-sm text-ink/65">
-            Already have an account?
-            <a href="{{ route('login') }}" wire:navigate class="rounded font-semibold text-ink underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-moss">Log in</a>
-        </p>
-    </form>
+            <p class="mt-4 text-center text-sm text-ink/65">
+                Already have an account?
+                <a href="{{ route('login') }}" wire:navigate class="rounded font-semibold text-ink underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-moss">Log in</a>
+            </p>
+        </form>
+    </x-auth.form-column>
 </div>
