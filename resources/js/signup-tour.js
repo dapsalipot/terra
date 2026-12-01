@@ -102,13 +102,15 @@ export const signupIntro = (count) => {
         count,
         /** The step whose tray is open, or null. */
         tray: null,
+        /** The tray x-trap holds: it follows `tray` once that tray is on screen. */
+        trapped: null,
 
         init() {
             // The tray belongs to the phone layout, which a wide window hides. Left open there, it would keep the page
             // from scrolling with nothing on screen to close.
             widened = () => {
                 if (wide.matches) {
-                    this.tray = null;
+                    this.shut();
                 }
             };
             wide.addEventListener('change', widened);
@@ -153,6 +155,15 @@ export const signupIntro = (count) => {
         openTray(index, button) {
             opener = button;
             this.tray = index;
+            // Alpine shows the tray on the next frame, and x-trap starts 15ms after it is told to. Telling it two frames on,
+            // when the tray is on screen, keeps a slow frame from leaving the focus on the page behind.
+            requestAnimationFrame(() => requestAnimationFrame(() => (this.trapped = this.tray)));
+        },
+
+        /** Takes any tray down, and lets x-trap go of it. */
+        shut() {
+            this.tray = null;
+            this.trapped = null;
         },
 
         /** Closes the tray, and gives the focus back to the button that opened it once x-trap has let go of it. */
@@ -161,13 +172,13 @@ export const signupIntro = (count) => {
                 return;
             }
 
-            this.tray = null;
+            this.shut();
             this.$nextTick(() => opener?.focus({ preventScroll: true }));
         },
 
         /** Register Now: down to the form, adding no step to the Back button, with the focus on the form's heading. */
         toForm() {
-            this.tray = null;
+            this.shut();
             const form = document.getElementById('signup-form');
             const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             // After x-trap has let go: while a tray is open it stops the page scrolling.

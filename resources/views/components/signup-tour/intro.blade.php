@@ -8,7 +8,7 @@
      its first step. --}}
 <section data-signup-intro dusk="signup-intro" class="signup-intro mx-auto flex w-full max-w-md flex-col px-4 pt-2.5 lg:hidden">
     <a href="{{ route('home') }}" class="inline-flex self-center"><x-wordmark size="sm" /></a>
-    <p class="mt-1.5 text-center text-[32px] font-semibold leading-[38px] tracking-tight [@media(max-height:720px)]:mt-0.5 [@media(max-height:720px)]:text-[26px] [@media(max-height:720px)]:leading-[31px]">Join ka na</p>
+    <p data-intro-hello class="mt-1.5 text-center text-[32px] font-semibold leading-[38px] tracking-tight [@media(max-height:720px)]:mt-0.5 [@media(max-height:720px)]:text-[26px] [@media(max-height:720px)]:leading-[31px]">Join ka na</p>
     <p class="text-center text-[13.5px] leading-[19px] text-ink/65">{{ $line }}</p>
     <fieldset class="mt-1.5 [@media(max-height:720px)]:mt-0.5">
         <legend class="sr-only">I'm signing up as a</legend>
@@ -36,7 +36,7 @@
 
         {{-- One card a step. Its button's hit area covers the whole card, so a tap anywhere opens the step; the map's
              credit link sits above it, so it can still be followed. --}}
-        <div data-tour="cards" class="mt-2.5 flex flex-1 touch-pan-y flex-col [@media(max-height:720px)]:mt-1.5"
+        <div data-tour="cards" class="mt-2.5 flex flex-1 touch-pan-y touch-pinch-zoom flex-col [@media(max-height:720px)]:mt-1.5"
              x-on:touchstart.passive="swipeStart($event)" x-on:touchend="swipeEnd($event)">
             @foreach($steps as $i => $step)
                 <div role="tabpanel" id="intro-step-{{ $step['key'] }}" aria-labelledby="intro-tab-{{ $step['key'] }}" data-tour-step="{{ $step['key'] }}" dusk="intro-card-{{ $step['key'] }}"
@@ -56,13 +56,13 @@
             @endforeach
         </div>
 
-        <div class="flex justify-center gap-1.5 pt-2.5 [@media(max-height:720px)]:pt-1.5" aria-hidden="true">
+        <div data-intro-dots class="flex justify-center gap-1.5 pt-2.5 [@media(max-height:720px)]:pt-1.5" aria-hidden="true">
             @foreach($steps as $i => $step)
                 <span class="h-[7px] rounded-full" x-bind:class="step === {{ $i }} ? 'w-5 bg-ink/75' : 'w-[7px] bg-ink/20'"></span>
             @endforeach
         </div>
 
-        <div class="sticky bottom-0 z-10 bg-gradient-to-t from-canvas from-80% to-canvas/0 py-3 [@media(max-height:720px)]:py-2">
+        <div data-intro-foot class="sticky bottom-0 z-10 bg-gradient-to-t from-canvas from-80% to-canvas/0 py-3 [@media(max-height:720px)]:py-2">
             <x-signup-tour.register-now dusk="register-now" />
             <p class="mt-2 text-center text-[13.5px] text-ink/65 [@media(max-height:720px)]:mt-1.5">
                 Already have an account?

@@ -3,8 +3,9 @@
 
 {{-- One step's tray, up from the bottom: all that the step does, with Register Now pinned under it. It is a modal dialog:
      x-trap keeps the focus in it, hides the page behind from screen readers and stops it scrolling. It gives no focus back
-     by itself (noreturn): signupIntro does, to the button that opened it, except when Register Now goes on to the form. --}}
-<div x-show="tray === {{ $index }}" x-cloak x-trap.inert.noscroll.noreturn="tray === {{ $index }}"
+     by itself (noreturn): signupIntro does, to the button that opened it, except when Register Now goes on to the form.
+     signupIntro also tells x-trap to start only once the tray is on screen (trapped), so the focus can move into it. --}}
+<div x-show="tray === {{ $index }}" x-cloak x-trap.inert.noscroll.noreturn="trapped === {{ $index }}"
      class="fixed inset-0 z-50 flex flex-col justify-end lg:hidden" role="dialog" aria-modal="true" aria-labelledby="tray-title-{{ $key }}"
      data-tour-step="{{ $key }}" dusk="tray-{{ $key }}">
     <div x-show="tray === {{ $index }}" x-transition.opacity.duration.200ms x-on:click="closeTray()" class="absolute inset-0 bg-ink/55" aria-hidden="true"></div>
@@ -15,7 +16,7 @@
          x-data="{ dy: 0, y0: null }" x-bind:style="dy ? `transform: translateY(${dy}px); transition: none` : ''"
          class="relative mx-auto flex max-h-[94%] w-full max-w-md flex-col rounded-t-[26px] bg-canvas text-ink shadow-[0_-20px_60px_-20px_rgba(31,28,21,.5)]">
         {{-- Dragging the top down closes the tray, as the host console's More sheet does. The list under it scrolls. --}}
-        <div class="shrink-0 touch-none px-5 pt-2.5" dusk="tray-drag-{{ $key }}"
+        <div class="shrink-0 touch-pinch-zoom px-5 pt-2.5" dusk="tray-drag-{{ $key }}"
              x-on:touchstart.passive="y0 = $event.touches[0].clientY"
              x-on:touchmove.passive="if (y0 !== null) dy = Math.max(0, $event.touches[0].clientY - y0)"
              x-on:touchend="if (dy > 90) closeTray(); dy = 0; y0 = null">

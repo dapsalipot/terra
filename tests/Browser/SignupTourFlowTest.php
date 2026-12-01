@@ -293,7 +293,8 @@ class SignupTourFlowTest extends DuskTestCase
     public function test_every_step_s_first_screen_fits_with_register_now_in_sight(): void
     {
         $this->browse(function (Browser $browser) {
-            foreach ([[390, 844], [375, 667]] as [$width, $height]) {
+            // 375x548 is what an iPhone SE or 8 shows between Safari's bars, 360x560 a small Android phone in Chrome
+            foreach ([[390, 844], [375, 667], [375, 548], [360, 560]] as [$width, $height]) {
                 $this->onScreen($browser, $width, $height, true, function () use ($browser, $width, $height) {
                     foreach (['joiner', 'host'] as $role) {
                         $browser->visit("/register?role={$role}")->waitFor('@register-now')->waitUntil('document.fonts.status === "loaded"');
@@ -421,6 +422,26 @@ class SignupTourFlowTest extends DuskTestCase
         });
     }
 
+    /** Slows every screen frame, as a busy or slow phone does. Alpine shows an element on the next frame. */
+    private const SLOW_FRAMES = <<<'JS'
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => setTimeout(() => frame(callback), 60);
+    JS;
+
+    public function test_the_focus_moves_into_the_tray_on_a_slow_phone_too(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register')->waitFor('@register-now')->script(self::SLOW_FRAMES);
+                $browser->script("document.querySelector('[dusk=intro-more-find]').click()");
+                $browser->waitFor('@tray-find')->waitUntil("document.querySelector('[dusk=tray-find]').contains(document.activeElement)", 3)
+                    ->assertScript('document.documentElement.style.overflow', 'hidden')
+                    ->click('@tray-close-find');
+                $this->trayGone($browser)->waitUntil("document.activeElement.getAttribute('dusk') === 'intro-more-find'");
+            });
+        });
+    }
+
     public function test_the_tray_s_register_now_closes_it_and_goes_to_the_form(): void
     {
         $this->browse(function (Browser $browser) {
@@ -497,11 +518,21 @@ class SignupTourFlowTest extends DuskTestCase
                 // stops at the ends
                 $this->swipe($browser, 120, 300);
                 $this->assertSame('find', $shown());
-                // from the edge it is the phone's Back gesture, and a mostly upright drag is a scroll
+
+                // from either edge it is the phone's Back gesture, and a mostly upright drag is a scroll. Checked on a middle
+                // step, where any of these would move the card if it counted.
+                $this->pickCard($browser, 'book');
                 $this->swipe($browser, 380, 180);
+                $this->assertSame('book', $shown(), 'a swipe from the right edge');
                 $this->swipe($browser, 8, 220);
+                $this->assertSame('book', $shown(), 'a swipe from the left edge');
                 $this->swipe($browser, 300, 220, 600, 300);
-                $this->assertSame('find', $shown());
+                $this->assertSame('book', $shown(), 'a mostly upright drag');
+
+                // a finger on the card, or on the top of a tray, can still pinch to zoom
+                foreach (['[data-tour=cards]', '[dusk=tray-drag-book]'] as $swipeable) {
+                    $this->assertStringContainsString('pinch-zoom', $browser->script("return getComputedStyle(document.querySelector('{$swipeable}')).touchAction")[0], "{$swipeable} blocks pinch zoom");
+                }
             });
         });
     }

@@ -505,3 +505,21 @@ body {
 .signup-intro { min-height: 100vh; min-height: 100svh; }
 .signup-intro-drawing { font-size: 12px; font-size: clamp(10px, 1.7svh, 15.5px); }
 
+/* The shortest screens: an iPhone SE or 8 shows about 375x548 between Safari's bars, and a small Android phone about
+   360x560. The drawing shrinks, and the dots and the card's title (its tab already names the step, and the title is still
+   read aloud) give way, so that the card's button stays above Register Now. These are more specific than the
+   max-height:720px classes in the markup, so they win over them. */
+@media (max-height: 659px) {
+    [data-signup-intro] [data-intro-hello] { margin-top: 0; font-size: 22px; line-height: 26px; }
+    [data-signup-intro] [role="tab"] { gap: 2px; padding-top: 3px; padding-bottom: 3px; }
+    [data-signup-intro] [role="tab"] > span { width: 22px; height: 22px; border-radius: 7px; }
+    [data-signup-intro] [role="tab"] svg { width: 12px; height: 12px; }
+    [data-signup-intro] [role="tabpanel"] { padding-top: 6px; padding-bottom: 6px; }
+    [data-signup-intro] .signup-intro-drawing { font-size: 8px; font-size: clamp(8px, 1.5svh, 10px); }
+    [data-signup-intro] [role="tabpanel"] [data-tour-title] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    [data-signup-intro] [role="tabpanel"] [data-tour-summary] { margin-top: 6px; }
+    [data-signup-intro] [role="tabpanel"] button { margin-top: 4px; }
+    [data-signup-intro] [data-intro-dots] { display: none; }
+    [data-signup-intro] [data-intro-foot] { padding-top: 6px; padding-bottom: 6px; }
+    [data-signup-intro] [data-intro-foot] p { margin-top: 2px; }
+}
