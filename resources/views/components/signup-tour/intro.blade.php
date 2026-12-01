@@ -5,8 +5,7 @@
 
 {{-- Sign-up's first screen below 1024px: the features, one step at a time, and Register Now, which scrolls down to the
      form. Wide screens show the tour in the photo column instead. The stage is keyed by role, so the other side starts at
-     its first step. Livewire leaves its insides alone (wire:ignore): they never change while the role stays, and a redraw,
-     as after a rejected sign-up, would undo what Alpine has shown. --}}
+     its first step. --}}
 <section data-signup-intro dusk="signup-intro" class="signup-intro mx-auto flex w-full max-w-md flex-col px-4 pt-2.5 lg:hidden">
     <a href="{{ route('home') }}" class="inline-flex self-center"><x-wordmark size="sm" /></a>
     <p class="mt-1.5 text-center text-[32px] font-semibold leading-[38px] tracking-tight [@media(max-height:720px)]:mt-0.5 [@media(max-height:720px)]:text-[26px] [@media(max-height:720px)]:leading-[31px]">Join ka na</p>
@@ -16,7 +15,7 @@
         <x-signup-tour.role-switch name="intro-role" :about="false" />
     </fieldset>
 
-    <div data-signup-stage wire:key="signup-intro-{{ $role }}" wire:ignore x-data="signupIntro({{ count($steps) }})"
+    <div data-signup-stage wire:key="signup-intro-{{ $role }}" x-data="signupIntro({{ count($steps) }})"
          x-on:keydown.escape.window="closeTray()"
          class="mt-3.5 flex flex-1 flex-col [@media(max-height:720px)]:mt-2">
         <div role="tablist" aria-label="{{ $label }}" class="grid grid-cols-4 gap-1.5"
@@ -37,7 +36,8 @@
 
         {{-- One card a step. Its button's hit area covers the whole card, so a tap anywhere opens the step; the map's
              credit link sits above it, so it can still be followed. --}}
-        <div data-tour="cards" class="mt-2.5 flex flex-1 flex-col [@media(max-height:720px)]:mt-1.5">
+        <div data-tour="cards" class="mt-2.5 flex flex-1 touch-pan-y flex-col [@media(max-height:720px)]:mt-1.5"
+             x-on:touchstart.passive="swipeStart($event)" x-on:touchend="swipeEnd($event)">
             @foreach($steps as $i => $step)
                 <div role="tabpanel" id="intro-step-{{ $step['key'] }}" aria-labelledby="intro-tab-{{ $step['key'] }}" data-tour-step="{{ $step['key'] }}" dusk="intro-card-{{ $step['key'] }}"
                      x-show="step === {{ $i }}" @if($i > 0) x-cloak @endif

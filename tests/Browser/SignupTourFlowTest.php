@@ -251,6 +251,8 @@ class SignupTourFlowTest extends DuskTestCase
                 ->assertVisible('@tour-panel-seats')->assertMissing('@tour-panel-page')
                 ->assertInputValue('#name', 'Ridgeline')
                 ->pause(7000)->assertAttribute('@tour-tab-seats', 'aria-selected', 'true')
+                // and the other steps still show after the redraw
+                ->click('@tour-tab-run')->waitFor('@tour-panel-run')
                 ->resize(1920, 1080);
         });
 
@@ -465,6 +467,212 @@ class SignupTourFlowTest extends DuskTestCase
                 $this->assertTrue($this->inSight($browser, 'tray-register-now-run'));
                 // the list scrolls above the button rather than pushing it off
                 $browser->assertScript("(() => { const middle = document.querySelector('[dusk=tray-run] [data-tray-body]'); return middle.scrollHeight > middle.clientHeight })()", true);
+            });
+        });
+    }
+
+    /** A finger drawn across the cards from one point to another. */
+    private function swipe(Browser $browser, int $fromX, int $toX, int $fromY = 500, int $toY = 505): void
+    {
+        $browser->script(<<<JS
+            const cards = document.querySelector('[data-tour=cards]');
+            const at = (x, y) => new Touch({ identifier: 1, target: cards, clientX: x, clientY: y });
+            cards.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at({$fromX}, {$fromY})], changedTouches: [at({$fromX}, {$fromY})] }));
+            cards.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at({$toX}, {$toY})] }));
+        JS);
+        $browser->pause(300);
+    }
+
+    public function test_a_swipe_across_the_card_changes_the_step(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register')->waitFor('@intro-tab-find');
+                $shown = fn () => $browser->script('return '.self::SHOWN_CARDS)[0];
+
+                $this->swipe($browser, 300, 120);
+                $this->assertSame('book', $shown());
+                $this->swipe($browser, 120, 300);
+                $this->assertSame('find', $shown());
+                // stops at the ends
+                $this->swipe($browser, 120, 300);
+                $this->assertSame('find', $shown());
+                // from the edge it is the phone's Back gesture, and a mostly upright drag is a scroll
+                $this->swipe($browser, 380, 180);
+                $this->swipe($browser, 8, 220);
+                $this->swipe($browser, 300, 220, 600, 300);
+                $this->assertSame('find', $shown());
+            });
+        });
+    }
+
+    public function test_a_rejected_sign_up_stays_on_the_form_and_the_first_screen_still_works(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register?role=host')->waitFor('@register-now');
+                $this->pickCard($browser, 'seats')->click('@register-now');
+                $this->atTheForm($browser)->type('#name', 'Ridgeline')->type('#email', 'ridge@example.com')
+                    ->type('#password', 'password123')->type('#password_confirmation', 'password124')
+                    ->click('@register-submit')->waitForText('does not match')->pause(500);
+
+                $this->assertGreaterThan(400, $browser->script('return scrollY')[0], 'the page jumped back to the first screen');
+
+                $browser->script('window.scrollTo(0, 0)');
+                $browser->assertScript(self::SHOWN_CARDS, 'seats');
+                $this->openTray($browser, 'run')->click('@tray-close-run');
+                $this->trayGone($browser);
+            });
+        });
+
+        $this->assertSame(0, User::count());
+    }
+
+    public function test_a_narrow_phone_never_scrolls_sideways(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 320, 640, true, function () use ($browser) {
+                foreach (['joiner', 'host'] as $role) {
+                    $browser->visit("/register?role={$role}")->waitFor('@register-now')->assertScript('window.innerWidth', 320)
+                        ->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth', 0);
+
+                    foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
+                        $browser->script("document.querySelector('[dusk=intro-tab-{$key}]').click()");
+                        $browser->waitUntil(self::SHOWN_CARDS." === '{$key}'")
+                            ->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth', 0)
+                            ->assertScript("(() => { const card = document.querySelector('[dusk=intro-card-{$key}]').getBoundingClientRect(); return [...document.querySelectorAll('[dusk=intro-card-{$key}] *')].every((part) => part.getBoundingClientRect().right <= card.right + 1) })()", true);
+                        $browser->script("document.querySelector('[dusk=intro-more-{$key}]').click()");
+                        $browser->waitFor("@tray-{$key}")->pause(500)
+                            ->assertScript("[...document.querySelectorAll('[dusk=tray-{$key}] *')].every((part) => part.getBoundingClientRect().right <= innerWidth + 1)", true)
+                            ->click("@tray-close-{$key}");
+                        $this->trayGone($browser);
+                    }
+                }
+            });
+        });
+    }
+
+    public function test_tabbing_from_the_choice_to_the_name_skips_the_pictures(): void
+    {
+        $this->browse(function (Browser $browser) {
+            foreach ([[390, 844, true], [1440, 900, false]] as [$width, $height, $phone]) {
+                $this->onScreen($browser, $width, $height, $phone, function () use ($browser, $phone) {
+                    $browser->visit('/register')->waitFor('input[name=role][value=host]');
+
+                    if ($phone) {
+                        // with the map card shown, whose credit is the one link beside a drawing
+                        $this->pickCard($browser, 'map');
+                    }
+
+                    // From the first choice on the page, one radio group: Tab leaves it from the checked side.
+                    $first = $phone ? 'intro-role' : 'role';
+                    $browser->script("document.querySelector('input[name={$first}][value=joiner]').focus()");
+                    $stops = [];
+
+                    do {
+                        $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::TAB);
+                        $stops[] = $browser->script(<<<'JS'
+                            const el = document.activeElement;
+                            return { id: el.id, name: el.getAttribute('name') || '', dusk: el.getAttribute('dusk') || '', tag: el.tagName,
+                                     panel: !!el.closest('[data-tour=panel]'), tray: !!el.closest('[data-tour=trays]'),
+                                     drawing: !!el.closest('[data-tour-drawing]'), card: !!el.closest('[data-tour=cards]'), google: !!el.closest('[dusk^=social-]') };
+                        JS)[0];
+                    } while (end($stops)['id'] !== 'name' && count($stops) < 20);
+
+                    $this->assertSame('name', end($stops)['id'], json_encode($stops));
+                    $before = array_slice($stops, 0, -1);
+
+                    foreach ($before as $stop) {
+                        $this->assertFalse($stop['panel'] || $stop['tray'] || $stop['drawing'], json_encode($stops));
+                    }
+
+                    if (! $phone) {
+                        $this->assertSame([true], array_values(array_unique(array_column($before, 'google'))), json_encode($stops));
+
+                        return;
+                    }
+
+                    foreach (['intro-tab-map', 'intro-more-map', 'register-now'] as $dusk) {
+                        $this->assertContains($dusk, array_column($before, 'dusk'), json_encode($stops));
+                    }
+
+                    $this->assertContains('role', array_column($before, 'name'), 'the form\'s switch');
+                    $this->assertTrue(collect($before)->contains(fn (array $stop) => $stop['card'] && $stop['tag'] === 'A'), 'the map credit');
+                });
+            }
+        });
+    }
+
+    public function test_going_back_from_log_in_leaves_the_page_where_it_was(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register')->waitFor('@register-now');
+                $this->pickCard($browser, 'map');
+                // down at the foot of the form, where its Log in is
+                $browser->script('window.sameDocument = true; window.scrollTo(0, document.documentElement.scrollHeight)');
+                $left = $browser->script('return Math.round(scrollY)')[0];
+                $browser->click('#signup-form a[href$="/login"]')->waitForLocation('/login')->pause(500);
+                // Back puts the saved page back without loading it again
+                $browser->back()->waitForLocation('/register')->waitFor('@register-submit')->pause(800)
+                    ->assertScript('window.sameDocument === true', true);
+
+                $this->assertEqualsWithDelta($left, $browser->script('return Math.round(scrollY)')[0], 20, 'coming back moved the page');
+
+                // and the first screen works again on the page put back
+                $browser->script('window.scrollTo(0, 0)');
+                $this->openTray($browser, 'book')->click('@tray-close-book');
+                $this->trayGone($browser);
+            });
+        });
+    }
+
+    /** What a browser without :has() sees: iOS Safari before 15.4 and old in-app browsers drop every such rule. */
+    private const NO_HAS = <<<'JS'
+    let dropped = 0;
+    const drop = (owner) => {
+        for (let i = owner.cssRules.length - 1; i >= 0; i--) {
+            const rule = owner.cssRules[i];
+            if (rule.selectorText?.includes(':has(')) { owner.deleteRule(i); dropped++; }
+            else if (rule.cssRules?.length) drop(rule);
+        }
+    };
+    for (const sheet of document.styleSheets) drop(sheet);
+    // colours at rest, not part-way through the switch's fade
+    document.head.insertAdjacentHTML('beforeend', '<style>* { transition: none !important; }</style>');
+    return dropped;
+    JS;
+
+    public function test_both_phone_switches_show_the_chosen_side_even_without_has(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register?role=host')->waitFor('@register-now');
+                $this->assertGreaterThan(0, $browser->script(self::NO_HAS)[0], 'nothing was dropped');
+                // whether any part of each half of one switch is filled pine
+                $filled = fn (string $group, string $chosen, string $other) => $browser->script("return ['{$chosen}', '{$other}'].map((side) => { const half = document.querySelector('input[name={$group}][value=' + side + ']').closest('label'); return [half, ...half.querySelectorAll('span')].some((part) => getComputedStyle(part).backgroundColor === 'rgb(44, 56, 38)'); })")[0];
+
+                foreach (['intro-role', 'role'] as $group) {
+                    $this->assertSame([true, false], $filled($group, 'host', 'joiner'), "{$group}: the chosen half is not shown");
+                }
+
+                $browser->click('label:has(input[name=intro-role][value=joiner])')->waitForText('Create your joiner account');
+
+                foreach (['intro-role', 'role'] as $group) {
+                    $this->assertSame([true, false], $filled($group, 'joiner', 'host'), "{$group}: switching does not move the fill");
+                }
+            });
+        });
+    }
+
+    public function test_the_arrow_keys_move_between_the_two_sides(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register')->waitFor('@register-now')
+                    ->keys('input[name=role][value=joiner]', '{arrow_right}')->waitForText('Create your host account')
+                    ->assertScript("document.querySelector('input[name=role][value=host]').checked", true)
+                    ->assertScript("document.querySelector('input[name=intro-role][value=host]').checked", true);
             });
         });
     }

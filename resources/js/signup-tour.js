@@ -87,14 +87,15 @@ export const signupTour = (count) => {
 };
 
 /**
- * The first screen of sign-up below 1024px: one step at a time, picked with its tab, and a tray with all that a step does.
- * Nothing moves by itself.
+ * The first screen of sign-up below 1024px: one step at a time, picked with its tab or a swipe, and a tray with all that a
+ * step does. Nothing moves by itself.
  */
 export const signupIntro = (count) => {
     // Kept out of the component's data: Alpine has nothing to watch in them.
     const wide = window.matchMedia('(min-width: 1024px)');
     let opener;
     let widened;
+    let touch;
 
     return {
         step: 0,
@@ -126,6 +127,27 @@ export const signupIntro = (count) => {
         go(index) {
             this.pick(index);
             this.$root.querySelectorAll('[role=tab]')[this.step].focus();
+        },
+
+        /** Where a finger went down on the cards. A swipe from the very edge of the screen is the phone's Back gesture. */
+        swipeStart(event) {
+            const { clientX: x, clientY: y } = event.changedTouches[0];
+            touch = x < 24 || x > window.innerWidth - 24 ? null : { x, y };
+        },
+
+        /** A mostly sideways swipe moves one card along, stopping at the first and the last. */
+        swipeEnd(event) {
+            if (! touch) {
+                return;
+            }
+
+            const dx = event.changedTouches[0].clientX - touch.x;
+            const dy = event.changedTouches[0].clientY - touch.y;
+            touch = null;
+
+            if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+                this.step = Math.min(Math.max(this.step + (dx < 0 ? 1 : -1), 0), this.count - 1);
+            }
         },
 
         openTray(index, button) {
