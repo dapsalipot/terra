@@ -38,59 +38,7 @@
 
     @include('home.places-and-map')
 
-    {{-- ═══════════════════════════════ HOSTING ═══════════════════════════════
-         Organisers do not know they can register and post for free, so this section says so and shows the
-         steps. A guest is invited to host; a host is offered their next trip; a joiner chose their side. --}}
-    @php($hostViewer = auth()->user())
-    @if(! $hostViewer || $hostViewer->role === 'host')
-        <section id="hosts" class="mx-auto mt-16 max-w-7xl scroll-mt-20 px-6 md:mt-24">
-            <div class="grid overflow-hidden rounded-3xl bg-sand md:grid-cols-2">
-                <div class="p-8 md:p-12 lg:p-14">
-                    <h2 class="text-3xl font-semibold tracking-tight md:text-4xl">{{ $hostViewer ? 'Create your next trip' : 'Host your Trips on joinr.ph' }}</h2>
-                    <p class="mt-3 max-w-md text-ink/70">{{ $hostViewer ? 'Post it in a few minutes. Joiners reserve with you and pay you directly.' : 'List trips to 3 places free, fill your seats, and get paid directly by your guests. joinr.ph takes no cut.' }}</p>
-
-                    <ol class="mt-8 space-y-5">
-                        @foreach(array_slice([
-                            ['Create your host account', 'Sign up with your name and email. Trips to 3 places are free, with no card.'],
-                            ['Post your trip', 'Add the destination, dates, price and what is included, then publish.'],
-                            ['Welcome your guests', 'Guests reserve with you and pay you directly. Run the roster and check-in in one place.'],
-                        ], $hostViewer ? 1 : 0) as $i => $step)
-                            <li class="flex gap-4">
-                                <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-sm font-semibold text-cream" aria-hidden="true">{{ $i + 1 }}</span>
-                                <span>
-                                    <span class="block font-semibold">{{ $step[0] }}</span>
-                                    <span class="block text-sm text-ink/70">{{ $step[1] }}</span>
-                                </span>
-                            </li>
-                        @endforeach
-                    </ol>
-
-                    <div class="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
-                        @if($hostViewer)
-                            <a href="{{ route('host.trips.create') }}"
-                               class="inline-flex items-center rounded-full bg-terra px-7 py-3.5 font-semibold text-cream transition hover:bg-terra-deep active:scale-[.98]">Create a trip</a>
-                        @else
-                            <a href="{{ route('register', ['role' => 'host']) }}"
-                               class="inline-flex items-center rounded-full bg-terra px-7 py-3.5 font-semibold text-cream transition hover:bg-terra-deep active:scale-[.98]">Host your Trips</a>
-                            {{-- No counts while there is little to count: "0 hosts" tells an organiser the place is empty. --}}
-                            @if($sparse)
-                                <p class="text-sm text-ink/65">Be one of the first hosts joiners see.</p>
-                            @else
-                                <p class="text-sm text-ink/65">
-                                    <span class="font-semibold text-ink tabular-nums" data-count="{{ $stats['hosts'] }}">{{ $stats['hosts'] }}</span> {{ Str::plural('host', $stats['hosts']) }} already {{ $stats['hosts'] === 1 ? 'runs' : 'run' }}
-                                    <span class="font-semibold text-ink tabular-nums" data-count="{{ $stats['trips'] }}">{{ $stats['trips'] }}</span> open {{ Str::plural('trip', $stats['trips']) }} here.
-                                </p>
-                            @endif
-                        @endif
-                    </div>
-                </div>
-
-                <div class="relative min-h-[16rem] md:min-h-full">
-                    <img src="{{ asset('images/stock/pulag-climb.jpg') }}" alt="" aria-hidden="true" loading="lazy" class="absolute inset-0 h-full w-full object-cover">
-                </div>
-            </div>
-        </section>
-    @endif
+    @include('home.hosting')
 
     {{-- Local only: shows that this is the new-site preview, with a way back to the real data. --}}
     @if(app()->isLocal() && $preview === 'launch')

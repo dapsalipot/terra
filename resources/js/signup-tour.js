@@ -1,3 +1,5 @@
+import { stepTabs } from './step-tabs';
+
 /**
  * The sign-up page's tour in the photo column. Its steps are tabs: a click or an arrow key shows one. On wide screens it
  * also moves on by itself every six seconds until someone picks a step or presses Pause; Play starts it again. It waits
@@ -98,8 +100,7 @@ export const signupIntro = (count) => {
     let touch;
 
     return {
-        step: 0,
-        count,
+        ...stepTabs(count),
         /** The step whose tray is open, or null. */
         tray: null,
         /** The tray x-trap holds: it follows `tray` once that tray is on screen. */
@@ -118,17 +119,6 @@ export const signupIntro = (count) => {
 
         destroy() {
             wide.removeEventListener('change', widened);
-        },
-
-        /** Shows a step, going round from either end. */
-        pick(index) {
-            this.step = (index + this.count) % this.count;
-        },
-
-        /** The same from the keyboard, which takes the focus along to the step's tab. */
-        go(index) {
-            this.pick(index);
-            this.$root.querySelectorAll('[role=tab]')[this.step].focus();
         },
 
         /** Where a finger went down on the cards. A swipe from the very edge of the screen is the phone's Back gesture. */

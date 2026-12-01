@@ -9,6 +9,7 @@ use Facebook\WebDriver\Chrome\ChromeDevToolsDriver;
 use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
+use Tests\Browser\Concerns\ChecksPhotoPages;
 use Tests\DuskTestCase;
 
 /**
@@ -17,6 +18,7 @@ use Tests\DuskTestCase;
  */
 class SignupTourFlowTest extends DuskTestCase
 {
+    use ChecksPhotoPages;
     use DatabaseTruncation;
 
     public function test_the_tabs_answer_to_clicks_and_arrow_keys(): void
@@ -47,7 +49,7 @@ class SignupTourFlowTest extends DuskTestCase
                 $browser->visit("/register?role={$role}")->waitFor('[data-tour=panel]');
 
                 foreach (SignupTour::STEPS[$role] as $step) {
-                    $seen = $this->pickStep($browser, $step['key'])->script(self::WORST_CASE)[0];
+                    $seen = $this->worstCaseOverPhoto($this->pickStep($browser, $step['key']), '[data-photo-panel]');
                     // the canary: it read at least the four tabs, the title and every feature
                     $this->assertGreaterThanOrEqual(count($step['features']) + 5, $seen['checked']);
                     $this->assertSame([], $seen['failures'], "{$role} {$step['key']}");
@@ -57,40 +59,6 @@ class SignupTourFlowTest extends DuskTestCase
             $browser->resize(1920, 1080);
         });
     }
-
-    /** Every line in the photo column, against the lightest the photo could be behind its veil. */
-    private const WORST_CASE = <<<'JS'
-    const rgba = (c) => { const p = c.match(/[\d.]+/g).map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] ?? 1 }; };
-    const over = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
-    const lum = ({ r, g, b }) => [r, g, b].map((v) => v / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
-
-    // Colours at rest: a tab read part-way through its 150ms fade is neither of its two states.
-    document.head.insertAdjacentHTML('beforeend', '<style>* { transition: none !important; }</style>');
-
-    const panel = document.querySelector('[data-photo-panel]');
-    const worst = over(rgba(getComputedStyle(panel.querySelector('[data-photo-veil]')).backgroundColor), { r: 255, g: 255, b: 255 });
-    let checked = 0;
-    const failures = [];
-
-    for (const el of panel.querySelectorAll('*')) {
-        if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-        // a step that is not shown keeps its place, hidden
-        if (el.closest('[aria-hidden=true], .wordmark') || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
-
-        const layers = [];
-        for (let n = el; n !== panel; n = n.parentElement) layers.unshift(rgba(getComputedStyle(n).backgroundColor));
-        const behind = layers.reduce((under, layer) => over(layer, under), worst);
-        const style = getComputedStyle(el);
-        const [light, dark] = [lum(over(rgba(style.color), behind)), lum(behind)].sort((a, b) => b - a);
-        const ratio = (light + .05) / (dark + .05);
-        const size = parseFloat(style.fontSize);
-
-        checked++;
-        if (ratio < (size >= 24 || (size >= 18.66 && parseInt(style.fontWeight) >= 700) ? 3 : 4.5)) failures.push(`${el.textContent.trim().slice(0, 40)} ${ratio.toFixed(2)}:1`);
-    }
-
-    return { checked, failures };
-    JS;
 
     /** Picks a step by its tab. Alpine swaps the panels on the next frame, so this waits until only that one shows. */
     private function pickStep(Browser $browser, string $key): Browser
@@ -145,22 +113,6 @@ class SignupTourFlowTest extends DuskTestCase
         summary: summary.getClientRects().length > 0,
         titleTop: Math.round(title.getBoundingClientRect().top),
     };
-    JS;
-
-    /** What Safari before 16 sees: it drops the rules that need container units. Such a browser cannot size a container
-     *  either, so its stage takes its height from the card. */
-    private const NO_CONTAINER_UNITS = <<<'JS'
-    let dropped = 0;
-    const drop = (owner) => {
-        for (let i = owner.cssRules.length - 1; i >= 0; i--) {
-            const rule = owner.cssRules[i];
-            if (rule instanceof CSSSupportsRule && rule.conditionText.includes('cqw')) { owner.deleteRule(i); dropped++; }
-            else if (rule.cssRules?.length) drop(rule);
-        }
-    };
-    for (const sheet of document.styleSheets) drop(sheet);
-    document.head.insertAdjacentHTML('beforeend', '<style>.tour-show-stage { container-type: normal; }</style>');
-    return dropped;
     JS;
 
     /** What Safari before 16 also lacks: subgrid. */

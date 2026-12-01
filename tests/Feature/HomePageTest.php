@@ -4,6 +4,7 @@ use App\Models\HostProfile;
 use App\Models\Place;
 use App\Models\Trip;
 use App\Models\User;
+use App\Support\SignupTour;
 use Illuminate\Support\Str;
 
 function homeHost(string $handle = 'ridgeline', string $name = 'Ridgeline Club'): User
@@ -233,13 +234,66 @@ it('puts the hosts who have trips to join in front of the ones who do not', func
         ->assertDontSeeText('Quiet Collective');
 });
 
-it('tells organisers they can host for free, shows how, and sends them to host registration', function () {
+function homeXPath(string $html): DOMXPath
+{
+    $dom = new DOMDocument;
+    libxml_use_internal_errors(true);
+    $dom->loadHTML('<?xml encoding="utf-8"?>'.$html);
+    libxml_clear_errors();
+
+    return new DOMXPath($dom);
+}
+
+/** @return array<string, list<string>> step title => features, in one layout of one account's steps */
+function homeSteps(string $html, string $role, string $layout): array
+{
+    $xpath = homeXPath($html);
+    $steps = [];
+
+    foreach ($xpath->query("//*[@data-home-steps='{$role}']//*[@{$layout}]") as $step) {
+        $steps[trim($xpath->query('.//h4', $step)->item(0)->textContent)] = array_map(
+            fn (DOMNode $item) => trim($item->textContent),
+            iterator_to_array($xpath->query('.//ul[@data-tour-features]/li', $step)),
+        );
+    }
+
+    return $steps;
+}
+
+it('shows everything each account does, in both layouts, from the sign-up tour\'s list', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    foreach (['joiner', 'host'] as $role) {
+        $tour = array_column(SignupTour::STEPS[$role], 'features', 'title');
+
+        expect(homeSteps($html, $role, 'data-home-step'))->toBe($tour)
+            ->and(homeSteps($html, $role, 'data-home-panel'))->toBe($tour);
+    }
+});
+
+it('keeps each Premium note with its own step', function () {
+    $xpath = homeXPath($this->get('/')->assertOk()->getContent());
+
+    foreach (['data-home-step', 'data-home-panel'] as $layout) {
+        $keys = array_map(fn (DOMElement $step) => $step->getAttribute($layout),
+            iterator_to_array($xpath->query("//*[@{$layout}][.//*[@data-tour-premium]]")));
+
+        expect($keys)->toBe(['map', 'post']);
+    }
+});
+
+it('heads each account\'s part in its own words', function () {
+    $this->get('/')->assertOk()
+        ->assertSeeText('For joiners · Your Philippines')->assertSeeText('With a joiner account')
+        ->assertSeeText('For hosts')->assertSeeText('With a host account');
+});
+
+it('tells organisers they can host for free, and sends them to host registration', function () {
     $this->get('/')->assertOk()
         ->assertSeeText('Host your Trips on joinr.ph')
         ->assertSeeText('joinr.ph takes no cut')
-        ->assertSeeText('Create your host account')
-        ->assertSeeText('Post your trip')
-        ->assertSeeText('Welcome your guests')
+        ->assertDontSeeText('Create your host account')
+        ->assertDontSeeText('Welcome your guests')
         ->assertSee(route('register', ['role' => 'host']), false);
 });
 
@@ -248,7 +302,9 @@ it('keeps the hosting pitch away from a joiner, who chose a side', function () {
         ->get('/')
         ->assertOk()
         ->assertDontSeeText('Host your Trips on joinr.ph')
-        ->assertDontSeeText('Create your next trip');
+        ->assertDontSeeText('Create your next trip')
+        ->assertSee('data-home-steps="joiner"', false)
+        ->assertDontSee('data-home-steps="host"', false);
 });
 
 it('offers a host their next trip instead of the sign-up pitch', function () {
@@ -258,7 +314,8 @@ it('offers a host their next trip instead of the sign-up pitch', function () {
         ->assertSeeText('Create your next trip')
         ->assertSee(route('host.trips.create'), false)
         ->assertDontSeeText('Host your Trips on joinr.ph')
-        ->assertDontSeeText('Create your host account');
+        ->assertDontSeeText('Create your host account')
+        ->assertSee('data-home-steps="host"', false);
 });
 
 it('has no em-dashes anywhere in the page copy', function () {

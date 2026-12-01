@@ -1,12 +1,14 @@
 import './bootstrap';
 import shareMap from './share-map';
 import { signupIntro, signupTour } from './signup-tour';
+import { stepTabs } from './step-tabs';
 
 // Livewire brings Alpine and starts it once the page is read, after this file has run.
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('shareMap', shareMap);
     window.Alpine.data('signupTour', signupTour);
     window.Alpine.data('signupIntro', signupIntro);
+    window.Alpine.data('stepTabs', stepTabs);
 
     // For a pop-up's focus trap. x-show shows an element on the next frame, but x-trap starts 15ms after it is told to,
     // so on a slow frame it would start on a pop-up still hidden and leave the focus on the page behind. $afterShow runs

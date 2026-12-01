@@ -552,7 +552,7 @@ body {
 .tour-show-summary { margin-top: -6px; font-size: clamp(.9375rem, 2vh, 1.125rem); text-align: center; color: rgba(247, 244, 236, .84); }
 .tour-show-words > div { width: 100%; max-width: 660px; }
 .tour-show-features { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; row-gap: clamp(6px, 1.3vh, 14px); margin-top: clamp(2px, .8vh, 10px); font-size: clamp(.84375rem, 1.8vh, 1rem); line-height: 1.35; }
-.tour-show-features li > svg { box-sizing: border-box; width: 20px; height: 20px; padding: 4px; border-radius: 99px; background: rgba(247, 244, 236, .18); stroke-width: 3; }
+.tour-show-features li > svg, .tour-checks li > svg { box-sizing: border-box; width: 20px; height: 20px; padding: 4px; border-radius: 99px; background: rgba(247, 244, 236, .18); stroke-width: 3; }
 .tour-show-words [data-tour-premium] { margin-top: clamp(6px, 1.1vh, 12px); padding: clamp(6px, .9vh, 10px) 12px; border: 1px solid rgba(247, 244, 236, .32); border-radius: 12px; background: rgba(31, 28, 21, .34); font-size: clamp(.72rem, 1.45vh, .8125rem); line-height: 1.4; }
 @media (max-height: 759px) {
     .tour-show-summary { display: none; }
@@ -681,3 +681,18 @@ body {
 .tour-show-state.is-moss { color: #4F5D39; }
 .tour-show-state.is-terra { color: #9D4223; }
 .tour-show-state.is-amber { color: #7F5B1C; }
+
+/* A feature list's boxed Premium note outside the wide tour, on the photo or on pine. */
+.tour-checks + [data-tour-premium] { margin-top: 12px; padding: 9px 12px; border: 1px solid rgba(247, 244, 236, .32); border-radius: 12px; background: rgba(31, 28, 21, .34); font-size: .78125rem; line-height: 1.45; text-align: left; }
+
+/* ── home's feature steps (components/home/steps) and the hosts' card (home/hosting) ──
+   The wide tour's cards at a set height. Without container units (Safari before 16) their letters follow the screen's
+   width, and the stage takes the card's height. */
+[data-home-steps] .tour-show-stage, .home-showcase .tour-show-stage { flex: none; min-height: 0; }
+[data-home-steps] .tour-show-scene, .home-showcase .tour-show-scene { font-size: min(10.5px, calc((100vw - 88px) / 31)); }
+@supports (width: 1cqw) {
+    [data-home-steps] .tour-show-stage { height: 15rem; }
+    @media (min-width: 640px) { [data-home-steps] .tour-show-stage { height: 18rem; } }
+    .home-showcase .tour-show-stage { height: 20rem; }
+    [data-home-steps] .tour-show-scene, .home-showcase .tour-show-scene { font-size: min(calc(96cqw / var(--w)), calc(100cqh / var(--h)), 17px); }
+}
