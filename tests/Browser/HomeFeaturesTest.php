@@ -24,20 +24,82 @@ class HomeFeaturesTest extends DuskTestCase
     public function test_the_hero_s_buttons_and_links_sit_above_the_bottom_bar(): void
     {
         $this->browse(function (Browser $browser) {
-            foreach ([[375, 667], [360, 780]] as [$width, $height]) {
-                $this->onScreen($browser, $width, $height, true, function () use ($browser, $width) {
+            // 320x568 is the smallest phone
+            foreach ([[320, 568], [360, 640], [375, 667], [376, 738], [360, 780]] as [$width, $height]) {
+                $this->onScreen($browser, $width, $height, true, function () use ($browser, $width, $height) {
                     $browser->visit('/')->waitFor('@hero-joiners')->waitUntil('document.fonts.status === "loaded"');
-                    $links = $browser->script(<<<'JS'
+                    $seen = $browser->script(<<<'JS'
                         const bar = document.querySelector('[data-tabbar]').getBoundingClientRect().top;
-                        return [...document.querySelectorAll('[dusk=hero-cta] a')].map((a) => ({ words: a.textContent.trim(), under: a.getBoundingClientRect().bottom - bar, height: a.offsetHeight }));
+                        const under = (el) => el.getBoundingClientRect().bottom - bar;
+                        return {
+                            links: [...document.querySelectorAll('[dusk=hero-cta] a')].map((a) => ({ words: a.textContent.trim(), under: under(a), height: a.offsetHeight })),
+                            note: under(document.querySelector('[dusk=hero-cta] > p')),
+                        };
                     JS)[0];
 
-                    $this->assertCount(4, $links);
+                    $this->assertCount(4, $seen['links']);
 
-                    foreach ($links as $link) {
-                        $this->assertLessThanOrEqual(0, $link['under'], "at {$width}px: {$link['words']} is behind the bottom bar");
-                        $this->assertGreaterThanOrEqual(44, $link['height'], "at {$width}px: {$link['words']} is small");
+                    foreach ($seen['links'] as $link) {
+                        $this->assertLessThanOrEqual(0, $link['under'], "at {$width}x{$height}: {$link['words']} is behind the bottom bar");
+                        $this->assertGreaterThanOrEqual(44, $link['height'], "at {$width}x{$height}: {$link['words']} is small");
                     }
+
+                    $this->assertLessThanOrEqual(0, $seen['note'], "at {$width}x{$height}: the note is behind the bottom bar");
+                });
+            }
+        });
+    }
+
+    // The five kinds of trip once wrapped onto two or three rows and crowded a small phone's first screen.
+    public function test_on_phones_the_trip_types_share_one_row(): void
+    {
+        $this->browse(function (Browser $browser) {
+            foreach ([[320, 568, true], [376, 738, true], [640, 900, false], [1440, 900, false]] as [$width, $height, $phone]) {
+                $this->onScreen($browser, $width, $height, $phone, function () use ($browser, $width, $phone) {
+                    $browser->visit('/')->waitFor('@hero-joiners')->waitUntil('document.fonts.status === "loaded"');
+                    $types = $browser->script(<<<'JS'
+                        const links = [...document.querySelectorAll('[dusk=home-hero] nav[aria-label="Trip types"] a')];
+                        const at = links.map((a) => a.getBoundingClientRect());
+                        return {
+                            count: links.length,
+                            rows: new Set(at.map((r) => Math.round(r.top))).size,
+                            outside: at.filter((r) => r.left < 0 || r.right > document.documentElement.clientWidth).length,
+                            small: at.filter((r) => r.width < 44 || r.height < 44).length,
+                            clipped: links.filter((a) => a.scrollWidth > a.clientWidth).length,
+                            iconOverName: links.filter((a) => getComputedStyle(a).flexDirection === 'column').length,
+                        };
+                    JS)[0];
+
+                    // below 640px each is an icon over its name, all in view; from there up they stay pills
+                    $this->assertEquals(['count' => 5, 'rows' => 1, 'outside' => 0, 'small' => 0, 'clipped' => 0, 'iconOverName' => $phone ? 5 : 0], $types, "at {$width}px");
+                });
+            }
+        });
+    }
+
+    // "Where to next?" only where it has room: on a short phone it sat behind the bottom bar.
+    public function test_the_scroll_cue_shows_only_where_there_is_room(): void
+    {
+        $this->browse(function (Browser $browser) {
+            foreach ([[360, 640, false], [376, 738, false], [376, 760, true], [390, 844, true]] as [$width, $height, $shown]) {
+                $this->onScreen($browser, $width, $height, true, function () use ($browser, $width, $height, $shown) {
+                    $browser->visit('/')->waitFor('@hero-joiners')->waitUntil('document.fonts.status === "loaded"');
+                    $cue = $browser->script(<<<'JS'
+                        const cue = document.querySelector('[dusk=home-hero] a[href="#below-hero"]');
+                        if (! cue.getClientRects().length) return null;
+                        const [c, note, bar] = [cue, document.querySelector('[dusk=hero-cta] > p'), document.querySelector('[data-tabbar]')].map((el) => el.getBoundingClientRect());
+                        return { underNote: c.top - note.bottom, behindBar: c.bottom - bar.top };
+                    JS)[0];
+
+                    if (! $shown) {
+                        $this->assertNull($cue, "at {$width}x{$height}: the cue shows");
+
+                        return;
+                    }
+
+                    $this->assertNotNull($cue, "at {$width}x{$height}: no cue");
+                    $this->assertGreaterThanOrEqual(0, $cue['underNote'], "at {$width}x{$height}: the cue covers the note");
+                    $this->assertLessThanOrEqual(0, $cue['behindBar'], "at {$width}x{$height}: the cue is behind the bottom bar");
                 });
             }
         });
@@ -123,6 +185,39 @@ class HomeFeaturesTest extends DuskTestCase
                 }
 
                 $browser->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth', 0);
+
+                // the two sign-up buttons stay side by side with their words whole
+                $buttons = $browser->script(<<<'JS'
+                    const buttons = [...document.querySelectorAll('[dusk=hero-cta] a:not([dusk])')];
+                    return {
+                        count: buttons.length,
+                        rows: new Set(buttons.map((a) => Math.round(a.getBoundingClientRect().top))).size,
+                        clipped: buttons.filter((a) => a.scrollWidth > a.clientWidth + 1).length,
+                    };
+                JS)[0];
+                $this->assertEquals(['count' => 2, 'rows' => 1, 'clipped' => 0], $buttons);
+
+                // and the top bar's words keep to one line, side by side, inside the screen
+                $top = $browser->script(<<<'JS'
+                    const [logo, host, signUp] = ['.wordmark', '[dusk=nav-host]', '.nav-cta'].map((s) => document.querySelector(`.site-nav ${s}`).getBoundingClientRect());
+                    return {
+                        oneLine: signUp.height <= 44,
+                        apart: logo.right <= host.left + 0.5 && host.right <= signUp.left + 0.5,
+                        inside: signUp.right <= document.documentElement.clientWidth - 12,
+                    };
+                JS)[0];
+                $this->assertEquals(['oneLine' => true, 'apart' => true, 'inside' => true], $top);
+
+                // and the search's hint shows whole. It is measured as typed text: Chrome keeps room in a search box for
+                // its clear cross, which clips the hint too, so the hint's own width says too little
+                $hintFits = $browser->script(<<<'JS'
+                    const input = document.querySelector('[dusk=home-search]');
+                    input.value = input.placeholder;
+                    const fits = input.scrollWidth <= input.clientWidth;
+                    input.value = '';
+                    return fits;
+                JS)[0];
+                $this->assertTrue($hintFits, 'the search hint is cut off');
             });
         });
     }

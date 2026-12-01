@@ -16,7 +16,7 @@
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:top-3 focus:left-3 focus:rounded-full focus:bg-pine focus:text-cream focus:px-4 focus:py-2 focus:text-sm focus:font-semibold">Skip to content</a>
 
     {{-- Over a full-screen photo (the new-site home page) the bar is clear with cream text, and turns solid on scroll. --}}
-    <nav class="site-nav sticky top-0 z-30 flex h-[68px] items-center gap-3 border-b border-ink/5 bg-canvas/90 px-6 text-ink backdrop-blur md:gap-7 md:px-10 {{ ($overlayNav ?? false) ? 'is-overlay is-over' : '' }}"
+    <nav class="site-nav sticky top-0 z-30 flex h-[68px] items-center gap-3 border-b border-ink/5 bg-canvas/90 px-6 text-ink backdrop-blur max-[359px]:gap-2 max-[359px]:px-4 md:gap-7 md:px-10 {{ ($overlayNav ?? false) ? 'is-overlay is-over' : '' }}"
          @if($overlayNav ?? false) x-data="{ over: true }" x-init="over = window.scrollY < 40" x-on:scroll.window.passive="over = window.scrollY < 40" :class="{ 'is-over': over }" @endif>
         <a href="{{ route('home') }}"><x-wordmark /></a>
         <div class="hidden md:flex gap-6 ml-3 text-sm font-semibold">
@@ -34,9 +34,9 @@
             @else
                 {{-- Organisers do not know they can register and list for free, so the invitation lives in
                      the nav on every page, on a phone included. --}}
-                <a href="{{ route('register', ['role' => 'host']) }}" class="inline-flex items-center whitespace-nowrap min-h-[44px] px-2 -mx-2 text-sm font-semibold" dusk="nav-host">Host your Trips</a>
+                <a href="{{ route('register', ['role' => 'host']) }}" class="inline-flex items-center whitespace-nowrap min-h-[44px] px-2 -mx-2 text-sm font-semibold max-[359px]:text-[13px]" dusk="nav-host">Host your Trips</a>
                 <a href="{{ route('login') }}" class="max-md:hidden inline-flex items-center min-h-[44px] px-2 -mx-2 text-sm font-semibold">Log in</a>
-                <a href="{{ route('register') }}" class="nav-cta text-sm font-semibold text-cream bg-pine rounded-full px-4 py-2.5 transition-colors">Sign up</a>
+                <a href="{{ route('register') }}" class="nav-cta whitespace-nowrap text-sm font-semibold text-cream bg-pine rounded-full px-4 py-2.5 transition-colors max-[359px]:px-3 max-[359px]:text-[13px]">Sign up</a>
             @endauth
         </div>
     </nav>
