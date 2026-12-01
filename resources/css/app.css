@@ -527,13 +527,16 @@ body {
 /* ── sign-up's showcase (components/signup-tour/panel, showcase and showcase/*) ──
    The wide tour, on the photo: one simple card per step, then its words. The words are in rem, so they follow the
    reader's text size. Inside a card every size is in em, so the whole card scales with its letters. */
-.tour-show-steps { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(14.5rem, 1fr) auto; padding-top: clamp(0px, 1.6vh, 18px); }
+.tour-show-steps { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; padding-top: clamp(0px, 1.6vh, 18px); }
 /* a side's four steps share two rows, so the card's floor and the title stay put from step to step */
-.tour-show-step { display: grid; grid-column: 1; grid-row: 1 / span 2; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(14.5rem, 1fr) auto; }
+.tour-show-step { display: grid; grid-column: 1; grid-row: 1 / span 2; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
 /* without subgrid (Safari before 16) each step keeps rows of its own, above, and its title may sit a little differently */
 @supports (grid-template-rows: subgrid) { .tour-show-step { grid-template-rows: subgrid; } }
-.tour-show { display: flex; flex-direction: column; min-height: 0; }
-.tour-show-stage { display: grid; flex: 1 1 0%; place-items: end center; min-height: 0; container-type: size; }
+/* The stage is never shorter than this, and below it the column scrolls. A browser that cannot size a container
+   (Safari before 16) gives the stage the height of its card instead, and the row grows to hold it: the least height
+   belongs to the stage, because one on the figure would be all the grid counts. */
+.tour-show { display: flex; flex-direction: column; }
+.tour-show-stage { display: grid; flex: 1 1 0%; place-items: end center; min-height: 13.25rem; container-type: size; }
 .tour-show-scene { display: flex; align-items: flex-end; justify-content: center; width: calc(var(--w) * 1em); height: calc(var(--h) * 1em); font-size: 11px; }
 /* letters come from whichever side of the stage runs out first, up to 17px. A browser without these units (Safari
    before 16) keeps the fixed size above. */

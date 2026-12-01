@@ -160,7 +160,8 @@ class SignupTourFlowTest extends DuskTestCase
     };
     JS;
 
-    /** What Safari before 16 sees: it drops the rules that need container units. */
+    /** What Safari before 16 sees: it drops the rules that need container units. Such a browser cannot size a container
+     *  either, so its stage takes its height from the card. */
     private const NO_CONTAINER_UNITS = <<<'JS'
     let dropped = 0;
     const drop = (owner) => {
@@ -171,6 +172,7 @@ class SignupTourFlowTest extends DuskTestCase
         }
     };
     for (const sheet of document.styleSheets) drop(sheet);
+    document.head.insertAdjacentHTML('beforeend', '<style>.tour-show-stage { container-type: normal; }</style>');
     return dropped;
     JS;
 
@@ -272,7 +274,7 @@ class SignupTourFlowTest extends DuskTestCase
     public function test_without_container_units_the_cards_still_fit(): void
     {
         $this->browse(function (Browser $browser) {
-            foreach ([[1440, 900], [1366, 650]] as [$width, $height]) {
+            foreach ([[1440, 900], [1366, 650], [1280, 560]] as [$width, $height]) {
                 $this->onScreen($browser, $width, $height, false, function () use ($browser, $width) {
                     $this->eachStep($browser, function (string $step) use ($browser, $width) {
                         $where = "{$step} at {$width}px";
@@ -297,6 +299,26 @@ class SignupTourFlowTest extends DuskTestCase
                         $this->assertGreaterThanOrEqual(11, $browser->script(self::SHOWN_CARD)[0]['letters'], "{$where}: the card shrank away");
                         $this->assertLessThanOrEqual(1, $browser->script(self::STEP_AREA)[0]['wide'], "{$where}: too wide");
                     }, fn () => $this->assertGreaterThan(0, $browser->script(self::NO_SUBGRID)[0], 'nothing was dropped'));
+                });
+            }
+        });
+    }
+
+    public function test_the_cards_still_fit_as_safari_15_sees_them(): void
+    {
+        $this->browse(function (Browser $browser) {
+            // it lacks container units and subgrid at once
+            foreach ([[1440, 900], [1366, 650], [1280, 560]] as [$width, $height]) {
+                $this->onScreen($browser, $width, $height, false, function () use ($browser, $width) {
+                    $this->eachStep($browser, function (string $step) use ($browser, $width) {
+                        $where = "{$step} at {$width}px";
+
+                        $this->assertSame([], $browser->script(self::CUT_OFF)[0], $where);
+                        $this->assertEqualsWithDelta(11, $browser->script(self::SHOWN_CARD)[0]['letters'], 0.5, "{$where}: not the fixed size");
+                    }, function () use ($browser) {
+                        $this->assertGreaterThan(0, $browser->script(self::NO_CONTAINER_UNITS)[0], 'no container units were dropped');
+                        $this->assertGreaterThan(0, $browser->script(self::NO_SUBGRID)[0], 'no subgrid was dropped');
+                    });
                 });
             }
         });
