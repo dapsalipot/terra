@@ -1,7 +1,7 @@
 # Discover: a feed of trip photos
 
 **Date:** 2026-12-02
-**Status:** Awaiting approval
+**Status:** Approved 2026-12-02.
 **Replaces:** `2026-11-26-discover-feed-design.md` and its plan, which predate the joinr.ph name and today's rules and were never approved.
 
 ## Why
@@ -84,7 +84,7 @@ Trips run on one date and can be reviewed only after it, so a trip that can stil
 
 - Tapping **★** slides a panel up over the screen, about three quarters of its height. It loads when opened.
 - The top shows the host's name, rating and number of written reviews.
-- It lists the same written reviews as the host page, newest first: reviews of the host and of their trips that have text and are not hidden. Each has the reviewer's name, stars, the text and any host reply. A trip's name shows only if this viewer could find that trip, the host page's rule.
+- It lists the same written reviews as the host page, newest first: reviews of the host and of their trips that have text and are not hidden. Each has the reviewer's name, stars, the text and any host reply, styled as replies are on the trip page. A trip's name shows only if this viewer could find that trip, the host page's rule.
 - It shows the latest 20, then, if the host has a public page, a link to all reviews there. With none written, it says so.
 - It closes with ✕, a tap outside or Escape. Focus moves into it and back to **★**, and the feed stays on the same screen. It follows the project's dialog pattern (`x-trap.inert`, switched on from `$afterShow`).
 
