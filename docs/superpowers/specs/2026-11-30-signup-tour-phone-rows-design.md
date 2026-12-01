@@ -1,7 +1,7 @@
 # Sign-up tour on phones: four rows — Design
 
 **Date:** 2026-11-30
-**Status:** Approved
+**Status:** Approved, then replaced on 2026-12-01 by [the two-screen design](2026-12-01-signup-two-screens-design.md)
 **Scope:** Replaces the "Phones" part of [the sign-up tour design](2026-11-30-signup-tour-design.md). Wide screens do not change.
 
 ## Intent
