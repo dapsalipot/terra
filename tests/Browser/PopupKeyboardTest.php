@@ -35,7 +35,11 @@ class PopupKeyboardTest extends DuskTestCase
         $inside = "(() => { const pop = {$dialog}; return !! pop && pop.contains(document.activeElement) })()";
         $browser->waitUntil($shown)->pause(700);
 
-        $seen = ['moved in' => $browser->script("return {$inside}")[0], 'stayed in' => true];
+        $seen = [
+            'readable while open' => $browser->script("return ! ({$dialog}).closest('[aria-hidden=true]')")[0],
+            'moved in' => $browser->script("return {$inside}")[0],
+            'stayed in' => true,
+        ];
 
         foreach (range(1, 20) as $tab) {
             $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::TAB);
@@ -51,7 +55,7 @@ class PopupKeyboardTest extends DuskTestCase
         $seen['came back'] = $this->settles($browser, "document.activeElement === document.querySelector('{$opener}')");
         $seen['page readable again'] = $this->settles($browser, "! document.querySelector('{$opener}').closest('[aria-hidden=true]')");
 
-        $this->assertSame(['moved in' => true, 'stayed in' => true, 'Escape closes' => true, 'came back' => true, 'page readable again' => true], $seen, $what);
+        $this->assertSame(['readable while open' => true, 'moved in' => true, 'stayed in' => true, 'Escape closes' => true, 'came back' => true, 'page readable again' => true], $seen, $what);
     }
 
     private function settles(Browser $browser, string $condition): bool
@@ -269,13 +273,110 @@ class PopupKeyboardTest extends DuskTestCase
             $this->clickInView($browser, 'edit-participant-'.$second->id)->waitFor('@edit-modal')->pause(500);
             // an empty first name is refused, which redraws the form while it holds the keyboard
             $browser->script("const first = document.querySelector('[dusk=edit-first-name]'); first.value = ''; first.dispatchEvent(new Event('input', { bubbles: true }))");
-            $browser->click('@update-participant')->waitForTextIn('@edit-modal', 'required')->pause(500);
+            $browser->click('@update-participant')->waitForTextIn('@edit-modal', 'required')->pause(500)
+                ->assertScript("! document.querySelector('[dusk=edit-modal]').closest('[aria-hidden=true]')", true);
 
             $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::TAB);
             $browser->assertScript("document.querySelector('[dusk=edit-modal]').contains(document.activeElement)", true);
             $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::ESCAPE);
             $this->assertTrue($this->settles($browser, "! document.querySelector('[dusk=edit-modal]')"), 'Escape closes');
             $this->assertTrue($this->settles($browser, "! document.querySelector('[dusk=edit-participant-{$second->id}]').closest('[aria-hidden=true]')"), 'page readable again');
+        });
+    }
+
+    /** Whether Tab ever takes the focus outside the element: more presses than it has places to stop. */
+    private function tabLeaves(Browser $browser, string $dialog, int $presses = 40): bool
+    {
+        foreach (range(1, $presses) as $tab) {
+            $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::TAB);
+
+            if (! $browser->script("return !! ({$dialog}) && ({$dialog}).contains(document.activeElement)")[0]) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private const PANEL = "document.querySelector('[dusk=roster-drawer]')";
+
+    public function test_the_booking_panel_on_a_phone(): void
+    {
+        $host = $this->host();
+        $booking = $this->booking($departure = $this->departure($host), 'pending');
+
+        $this->browse(function (Browser $browser) use ($host, $departure, $booking) {
+            $browser->loginAs($host)->resize(390, 844)->visit('/host/departures/'.$departure->id.'/roster')
+                ->waitFor('@open-mobile-'.$booking->id)->script(self::SLOW_FRAMES);
+            $this->clickInView($browser, 'open-mobile-'.$booking->id);
+            $this->assertKeyboardFollows($browser, self::PANEL, '[dusk=open-mobile-'.$booking->id.']', 'booking panel');
+            $browser->logout()->resize(1920, 1080);
+        });
+    }
+
+    public function test_the_booking_panel_beside_the_list_leaves_the_keyboard_free(): void
+    {
+        $host = $this->host();
+        $booking = $this->booking($departure = $this->departure($host), 'pending');
+
+        $this->browse(function (Browser $browser) use ($host, $departure, $booking) {
+            $browser->loginAs($host)->resize(1440, 900)->visit('/host/departures/'.$departure->id.'/roster')
+                ->click('@open-'.$booking->id)->waitFor('@roster-drawer')->pause(700)
+                // the focus stays on the list, which Tab carries on through
+                ->assertScript('! '.self::PANEL.'.contains(document.activeElement)', true)
+                ->assertScript(self::PANEL.".getAttribute('aria-modal')", null)
+                ->assertScript("! document.querySelector('[dusk=open-{$booking->id}]').closest('[aria-hidden=true]')", true);
+            $this->assertTrue($this->tabLeaves($browser, self::PANEL));
+            $browser->logout()->resize(1920, 1080);
+        });
+    }
+
+    public function test_widening_the_window_frees_the_booking_panel(): void
+    {
+        $host = $this->host();
+        $booking = $this->booking($departure = $this->departure($host), 'pending');
+
+        $this->browse(function (Browser $browser) use ($host, $departure, $booking) {
+            $browser->loginAs($host)->resize(1024, 900)->visit('/host/departures/'.$departure->id.'/roster')
+                ->click('@open-'.$booking->id)->waitFor('@roster-drawer')->pause(700)
+                ->assertScript(self::PANEL.".getAttribute('aria-modal')", 'true');
+            $this->assertFalse($this->tabLeaves($browser, self::PANEL), 'a tablet should keep the focus in the panel');
+
+            // a tablet turned sideways, or the window widened: the panel now sits beside the list
+            $browser->resize(1440, 900)->pause(700)
+                ->assertVisible('@roster-drawer')
+                ->assertScript(self::PANEL.".getAttribute('aria-modal')", null)
+                ->assertScript("! document.querySelector('[dusk=open-{$booking->id}]').closest('[aria-hidden=true]')", true);
+            $this->assertTrue($this->tabLeaves($browser, self::PANEL), 'the focus is still held');
+            $browser->logout()->resize(1920, 1080);
+        });
+    }
+
+    public function test_pop_ups_opened_over_the_booking_panel_on_a_phone(): void
+    {
+        $host = $this->host();
+        $booking = $this->booking($departure = $this->departure($host), 'payment_submitted');
+        PaymentSubmission::factory()->for($booking)->create(['reference_no' => 'GC-88213', 'method' => 'GCash', 'submitted_at' => now()]);
+
+        $this->browse(function (Browser $browser) use ($host, $departure, $booking) {
+            $browser->loginAs($host)->resize(390, 844)->visit('/host/departures/'.$departure->id.'/roster')
+                ->waitFor('@open-mobile-'.$booking->id)->script(self::SLOW_FRAMES);
+            $this->clickInView($browser, 'open-mobile-'.$booking->id)->waitFor('@roster-drawer')->pause(700);
+
+            // the payment proofs, then the confirm box, each over the panel: each works, and gives the focus back into the
+            // panel, which goes on holding it
+            foreach ([['modal-proof-'.$booking->id, "document.querySelector('[dusk=proof-modal]')"], ['confirm-'.$booking->id, $this->around('confirm-'.$booking->id.'-yes')]] as [$trigger, $pop]) {
+                $this->clickInView($browser, $trigger);
+                $this->assertKeyboardFollows($browser, $pop, '[dusk='.$trigger.']', $trigger.' over the panel');
+                $browser->assertVisible('@roster-drawer')
+                    ->assertScript('! '.self::PANEL.".closest('[aria-hidden=true]')", true);
+                $this->assertFalse($this->tabLeaves($browser, self::PANEL), "after {$trigger}, the panel let the focus go");
+            }
+
+            $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::ESCAPE);
+            $this->assertTrue($this->settles($browser, '! '.self::PANEL.'?.getClientRects().length'), 'Escape closes the panel');
+            $this->assertTrue($this->settles($browser, "document.activeElement === document.querySelector('[dusk=open-mobile-{$booking->id}]')"), 'the focus goes back to the row');
+            $browser->logout()->resize(1920, 1080);
         });
     }
 

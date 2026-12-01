@@ -20,7 +20,16 @@
     </div>
 @endif
 
+{{-- Below xl the panel slides up over the dimmed list, so it holds the keyboard as a pop-up does: focus in, Tab inside,
+     and back to the row on closing. From xl it sits beside the list, and the keyboard moves freely between the two.
+     resize follows a window widened or narrowed while a booking is open. Screen readers are told by aria-modal alone:
+     x-trap.inert would also hide the pop-ups the panel opens, because Livewire's redraw runs it on the copy of the page
+     that adds them. --}}
 <aside
+    x-data="{ wide: window.matchMedia('(min-width: 1280px)').matches }"
+    x-on:resize.window="wide = window.matchMedia('(min-width: 1280px)').matches"
+    x-trap="! wide && $wire.open !== null"
+    x-bind:aria-modal="! wide && $wire.open !== null ? 'true' : false"
     @class([
         'min-w-0',
         'fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-3xl xl:rounded-2xl' => (bool) $r,
