@@ -87,28 +87,72 @@ export const signupTour = (count) => {
 };
 
 /**
- * The first screen of sign-up below 1024px: one step at a time, picked with its tab. Nothing moves by itself.
+ * The first screen of sign-up below 1024px: one step at a time, picked with its tab, and a tray with all that a step does.
+ * Nothing moves by itself.
  */
-export const signupIntro = (count) => ({
-    step: 0,
-    count,
+export const signupIntro = (count) => {
+    // Kept out of the component's data: Alpine has nothing to watch in them.
+    const wide = window.matchMedia('(min-width: 1024px)');
+    let opener;
+    let widened;
 
-    /** Shows a step, going round from either end. */
-    pick(index) {
-        this.step = (index + this.count) % this.count;
-    },
+    return {
+        step: 0,
+        count,
+        /** The step whose tray is open, or null. */
+        tray: null,
 
-    /** The same from the keyboard, which takes the focus along to the step's tab. */
-    go(index) {
-        this.pick(index);
-        this.$root.querySelectorAll('[role=tab]')[this.step].focus();
-    },
+        init() {
+            // The tray belongs to the phone layout, which a wide window hides. Left open there, it would keep the page
+            // from scrolling with nothing on screen to close.
+            widened = () => {
+                if (wide.matches) {
+                    this.tray = null;
+                }
+            };
+            wide.addEventListener('change', widened);
+        },
 
-    /** Register Now: down to the form, adding no step to the Back button, with the focus on the form's heading. */
-    toForm() {
-        const form = document.getElementById('signup-form');
-        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        form.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
-        form.querySelector('h1').focus({ preventScroll: true });
-    },
-});
+        destroy() {
+            wide.removeEventListener('change', widened);
+        },
+
+        /** Shows a step, going round from either end. */
+        pick(index) {
+            this.step = (index + this.count) % this.count;
+        },
+
+        /** The same from the keyboard, which takes the focus along to the step's tab. */
+        go(index) {
+            this.pick(index);
+            this.$root.querySelectorAll('[role=tab]')[this.step].focus();
+        },
+
+        openTray(index, button) {
+            opener = button;
+            this.tray = index;
+        },
+
+        /** Closes the tray, and gives the focus back to the button that opened it once x-trap has let go of it. */
+        closeTray() {
+            if (this.tray === null) {
+                return;
+            }
+
+            this.tray = null;
+            this.$nextTick(() => opener?.focus({ preventScroll: true }));
+        },
+
+        /** Register Now: down to the form, adding no step to the Back button, with the focus on the form's heading. */
+        toForm() {
+            this.tray = null;
+            const form = document.getElementById('signup-form');
+            const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            // After x-trap has let go: while a tray is open it stops the page scrolling.
+            this.$nextTick(() => {
+                form.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+                form.querySelector('h1').focus({ preventScroll: true });
+            });
+        },
+    };
+};

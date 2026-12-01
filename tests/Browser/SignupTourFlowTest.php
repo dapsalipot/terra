@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\SignupTour;
 use Closure;
 use Facebook\WebDriver\Chrome\ChromeDevToolsDriver;
+use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
@@ -337,6 +338,133 @@ class SignupTourFlowTest extends DuskTestCase
                     ->assertScript("document.querySelector('input[name=role][value=host]').checked", true)
                     ->keys('input[name=intro-role][value=host]', '{arrow_left}')->waitFor('@intro-tab-find')
                     ->assertScript("document.querySelector('input[name=role][value=joiner]').checked", true);
+            });
+        });
+    }
+
+    /** Taps the middle of the card's picture, as a thumb would, and waits for the tray to arrive with the focus. */
+    private function openTray(Browser $browser, string $key): Browser
+    {
+        $this->pickCard($browser, $key)->script("const box = document.querySelector('[dusk=intro-card-{$key}] figure').getBoundingClientRect(); document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 3).click()");
+
+        return $browser->waitFor("@tray-{$key}")->waitUntil("document.querySelector('[dusk=tray-{$key}]').contains(document.activeElement)")->pause(400);
+    }
+
+    /** Waits for every tray to be gone and the page to scroll again. */
+    private function trayGone(Browser $browser): Browser
+    {
+        return $browser->waitUntil("![...document.querySelectorAll('[data-tour=trays] [role=dialog]')].some((tray) => tray.getClientRects().length) && document.documentElement.style.overflow !== 'hidden'");
+    }
+
+    public function test_the_card_opens_a_tray_with_all_the_step_s_features(): void
+    {
+        $this->browse(function (Browser $browser) {
+            foreach ([[390, 844], [375, 667]] as [$width, $height]) {
+                $this->onScreen($browser, $width, $height, true, function () use ($browser) {
+                    foreach (['joiner', 'host'] as $role) {
+                        $browser->visit("/register?role={$role}")->waitFor('@register-now')->waitUntil('document.fonts.status === "loaded"');
+
+                        foreach (SignupTour::STEPS[$role] as $step) {
+                            $key = $step['key'];
+                            $this->openTray($browser, $key)
+                                ->assertScript("document.querySelectorAll('[dusk=tray-{$key}] [data-tour-features] li').length", count($step['features']))
+                                ->assertScript('document.documentElement.style.overflow', 'hidden');
+                            $this->assertTrue($this->inSight($browser, "tray-register-now-{$key}"), "{$role} {$key}: the tray's Register Now is out of sight");
+                            $this->assertFalse($this->inSight($browser, 'register-now'), 'the page behind is still in reach');
+                            $browser->click("@tray-close-{$key}");
+                            $this->trayGone($browser);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private const DRAG_DOWN = <<<'JS'
+    const top = document.querySelector('[dusk=tray-drag-book]');
+    const at = (y) => new Touch({ identifier: 1, target: top, clientX: 180, clientY: y });
+    const send = (type, y) => top.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [at(y)], changedTouches: [at(y)] }));
+    send('touchstart', 300); send('touchmove', 450); send('touchend', 450);
+    JS;
+
+    public function test_the_tray_closes_every_way_and_gives_the_focus_back(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register')->waitFor('@register-now');
+                $backOnButton = "document.activeElement.getAttribute('dusk') === 'intro-more-book'";
+
+                $this->openTray($browser, 'book');
+                $this->assertGreaterThanOrEqual(44, $browser->script("return document.querySelector('[dusk=tray-close-book]').offsetHeight")[0]);
+
+                // the focus stays in the tray however often Tab is pressed
+                foreach (range(1, 5) as $press) {
+                    $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::TAB);
+                }
+
+                $browser->assertScript("document.querySelector('[dusk=tray-book]').contains(document.activeElement)", true)->click('@tray-close-book');
+                $this->trayGone($browser)->waitUntil($backOnButton);
+
+                // outside the tray
+                $this->openTray($browser, 'book')->script('document.elementFromPoint(20, 20).click()');
+                $this->trayGone($browser)->waitUntil($backOnButton);
+
+                $this->openTray($browser, 'book')->keys('@tray-close-book', '{escape}');
+                $this->trayGone($browser)->waitUntil($backOnButton);
+
+                // a drag down on its top
+                $this->openTray($browser, 'book')->script(self::DRAG_DOWN);
+                $this->trayGone($browser);
+            });
+        });
+    }
+
+    public function test_the_tray_s_register_now_closes_it_and_goes_to_the_form(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register?role=host')->waitFor('@register-now');
+                $this->openTray($browser, 'post')->click('@tray-register-now-post');
+                $this->atTheForm($this->trayGone($browser));
+            });
+        });
+    }
+
+    public function test_a_window_widened_with_a_tray_open_closes_it(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 810, 1080, true, function () use ($browser) {
+                $browser->visit('/register')->waitFor('@register-now');
+                $this->openTray($browser, 'find');
+                (new ChromeDevToolsDriver($browser->driver))->execute('Emulation.setDeviceMetricsOverride', ['width' => 1080, 'height' => 810, 'deviceScaleFactor' => 1, 'mobile' => true]);
+                $this->trayGone($browser)->waitFor('@tour-tab-find');
+            });
+        });
+    }
+
+    public function test_leaving_with_a_tray_open_leaves_nothing_locked(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register')->waitFor('@register-now');
+                $this->openTray($browser, 'find')->script("window.Livewire.navigate('/login')");
+                $browser->waitForLocation('/login')->pause(500)
+                    ->assertScript("getComputedStyle(document.documentElement).overflow !== 'hidden' && getComputedStyle(document.body).overflow !== 'hidden'", true);
+            });
+        });
+    }
+
+    public function test_a_phone_held_sideways_keeps_register_now_in_reach(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 667, 375, true, function () use ($browser) {
+                $browser->visit('/register?role=host')->waitFor('@register-now')->waitUntil('document.fonts.status === "loaded"');
+                $this->assertTrue($this->inSight($browser, 'register-now'));
+                $this->pickCard($browser, 'run')->script("document.querySelector('[dusk=intro-more-run]').click()");
+                $browser->waitFor('@tray-run')->pause(500);
+                $this->assertTrue($this->inSight($browser, 'tray-register-now-run'));
+                // the list scrolls above the button rather than pushing it off
+                $browser->assertScript("(() => { const middle = document.querySelector('[dusk=tray-run] [data-tray-body]'); return middle.scrollHeight > middle.clientHeight })()", true);
             });
         });
     }

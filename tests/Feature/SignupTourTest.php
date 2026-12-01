@@ -93,25 +93,26 @@ function tourLists(string $html, string $placement): array
     return $lists;
 }
 
-it('lists the picked side\'s features and none of the other\'s, in the wide panel', function () {
+it('lists the picked side\'s features and none of the other\'s, in the wide panel and the trays', function () {
     $page = Volt::test('pages.auth.register');
 
     foreach ([['joiner', JOINER_TOUR], ['host', HOST_TOUR], ['joiner', JOINER_TOUR]] as [$role, $expected]) {
         $html = $page->set('role', $role)->html();
-        expect(tourLists($html, 'panel'))->toBe($expected);
+        expect(tourLists($html, 'panel'))->toBe($expected)
+            ->and(tourLists($html, 'trays'))->toBe($expected);
     }
 });
 
 it('opens on the host tour from a host sign-up link', function () {
     $html = $this->get('/register?role=host')->assertOk()->getContent();
 
-    expect(tourLists($html, 'panel'))->toBe(HOST_TOUR);
+    expect(tourLists($html, 'panel'))->toBe(HOST_TOUR)->and(tourLists($html, 'trays'))->toBe(HOST_TOUR);
 });
 
 it('tags only the Premium parts, and says what is free', function (string $role, string $key, string $says) {
     $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
 
-    foreach (['panel'] as $placement) {
+    foreach (['panel', 'trays'] as $placement) {
         $tagged = $xpath->query("//*[@data-tour='{$placement}']//*[@data-tour-step][.//*[@data-tour-premium]]");
         expect($tagged->length)->toBe(1)->and($tagged->item(0)->getAttribute('data-tour-step'))->toBe($key);
 
@@ -136,7 +137,7 @@ it('leaves the log-in page as it was, and gives the sign-up panel to the tour', 
 it('draws each step as an example picture with nothing to click', function (string $role) {
     $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
 
-    foreach (['panel', 'cards'] as $placement) {
+    foreach (['panel', 'cards', 'trays'] as $placement) {
         foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
             $figures = $xpath->query("//*[@data-tour='{$placement}']//*[@data-tour-step='{$key}']//figure[@data-tour-screen='{$role}-{$key}']");
             expect($figures->length)->toBe(1);
@@ -160,7 +161,7 @@ it('adds no new picture, and credits the example map where it shows it', functio
         expect($img->getAttribute('src'))->toEndWith('images/ph-map-teaser.svg');
     }
 
-    foreach (['panel', 'cards'] as $placement) {
+    foreach (['panel', 'cards', 'trays'] as $placement) {
         $map = "//*[@data-tour='{$placement}']//*[@data-tour-step='map']";
         expect($joiner->query("{$map}//img")->length)->toBeGreaterThan(0)
             ->and($joiner->query("{$map}//figcaption[contains(., 'NAMRIA, PSA and OCHA via geoBoundaries')]//a[@href='https://creativecommons.org/licenses/by/3.0/igo/']")->length)->toBe(1);
@@ -207,3 +208,21 @@ it('puts the phone\'s first screen before the form, with Register Now leading to
         }
     }
 });
+
+it('draws a tray for each step: a closed modal dialog named by the step, with Close and Register Now', function (string $role) {
+    $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
+    $trays = $xpath->query("//*[@data-tour='trays']/*[@role='dialog']");
+
+    expect($trays->length)->toBe(4);
+
+    foreach (SignupTour::STEPS[$role] as $i => ['title' => $title]) {
+        $tray = $trays->item($i);
+        $name = $xpath->query("//*[@id='{$tray->getAttribute('aria-labelledby')}']")->item(0);
+
+        expect($tray->getAttribute('aria-modal'))->toBe('true')
+            ->and($tray->hasAttribute('x-cloak'))->toBeTrue()
+            ->and(trim($name->textContent))->toBe($title)
+            ->and($xpath->query('.//button[@aria-label="Close"]', $tray)->length)->toBe(1)
+            ->and($xpath->query('.//a[@href="#signup-form"][contains(., "Register Now")]', $tray)->length)->toBe(1);
+    }
+})->with(['joiner', 'host']);

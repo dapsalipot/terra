@@ -217,28 +217,38 @@ JS;
         });
     }
 
-    /** On a phone a row's words show only while it is open, one at a time, so each side's rows are opened and read. */
-    public function test_the_open_sign_up_rows_read_clearly(): void
+    /** On a phone a step's words show on its card and in its tray, one step at a time, so every step is picked and opened. */
+    public function test_the_sign_up_cards_and_trays_read_clearly(): void
     {
         $this->browse(function (Browser $browser) {
             $failures = [];
             $browser->resize(390, 844);
+            $probe = function (string $where) use ($browser, &$failures) {
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('%s  %.2f:1 (needs %s)  "%s"  [%s]', $where, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
+            };
 
             foreach (['joiner', 'host'] as $role) {
-                $browser->visit("/register?role={$role}")->waitFor('@tour-bar')->click('[dusk=tour-bar] > summary')->waitFor('@tour-rows');
+                $browser->visit("/register?role={$role}")->waitFor('@register-now');
 
-                foreach (SignupTour::STEPS[$role] as $step) {
-                    $browser->click("[dusk=tour-row-{$step['key']}] > summary")->waitFor("[dusk=tour-row-{$step['key']}][open]")->pause(500);
+                foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
+                    $browser->script("document.querySelector('[dusk=intro-tab-{$key}]').click()");
+                    $browser->waitFor("@intro-card-{$key}")->pause(500);
+                    $probe("register as {$role}, {$key} card");
 
-                    foreach ($browser->script(self::PROBE)[0] as $f) {
-                        $failures[] = sprintf('register as %s, %s open  %.2f:1 (needs %s)  "%s"  [%s]', $role, $step['key'], $f['ratio'], $f['need'], $f['text'], $f['cls']);
-                    }
+                    $browser->script("document.querySelector('[dusk=intro-more-{$key}]').click()");
+                    $browser->waitFor("@tray-{$key}")->pause(500);
+                    $probe("register as {$role}, {$key} tray");
+
+                    $browser->click("@tray-close-{$key}")->waitUntilMissing("@tray-{$key}");
                 }
             }
 
-            // The canary: a faint line inside an open row has to be seen.
-            $browser->script("document.querySelector('[data-tour=rows] > details[open] li').style.color = 'rgba(31, 28, 21, .2)'");
-            $this->assertNotEmpty($browser->script(self::PROBE)[0], 'The audit did not read the open row.');
+            // The canary: a faint line inside an open tray has to be seen.
+            $browser->script("document.querySelector('[dusk=intro-more-page]').click()");
+            $browser->waitFor('@tray-page')->pause(500)->script("document.querySelector('[dusk=tray-page] li').style.color = 'rgba(31, 28, 21, .2)'");
+            $this->assertNotEmpty($browser->script(self::PROBE)[0], 'The audit did not read the open tray.');
 
             $browser->resize(1920, 1080);
             $this->assertClean($failures);

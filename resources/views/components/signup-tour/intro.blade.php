@@ -17,6 +17,7 @@
     </fieldset>
 
     <div data-signup-stage wire:key="signup-intro-{{ $role }}" wire:ignore x-data="signupIntro({{ count($steps) }})"
+         x-on:keydown.escape.window="closeTray()"
          class="mt-3.5 flex flex-1 flex-col [@media(max-height:720px)]:mt-2">
         <div role="tablist" aria-label="{{ $label }}" class="grid grid-cols-4 gap-1.5"
              x-on:keydown.arrow-right.prevent="go(step + 1)" x-on:keydown.arrow-left.prevent="go(step - 1)"
@@ -46,7 +47,7 @@
                     </div>
                     <p class="mt-3 text-[21px] font-semibold leading-[26px] tracking-tight [@media(max-height:720px)]:mt-2 [@media(max-height:720px)]:text-lg [@media(max-height:720px)]:leading-[22px]" data-tour-title>{{ $step['title'] }}</p>
                     <p class="mt-0.5 text-sm leading-[19px] text-ink/65 [@media(max-height:720px)]:text-[13px] [@media(max-height:720px)]:leading-[17px]" data-tour-summary>{{ $step['summary'] }}</p>
-                    <button type="button" dusk="intro-more-{{ $step['key'] }}" aria-haspopup="dialog"
+                    <button type="button" dusk="intro-more-{{ $step['key'] }}" aria-haspopup="dialog" x-on:click="openTray({{ $i }}, $el)"
                             class="mt-2.5 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-ink/20 px-4 text-sm font-semibold after:absolute after:inset-0 after:rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-moss [@media(max-height:720px)]:mt-1.5">
                         See all features<span class="sr-only"> of {{ $step['title'] }}</span>
                         <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
@@ -62,15 +63,17 @@
         </div>
 
         <div class="sticky bottom-0 z-10 bg-gradient-to-t from-canvas from-80% to-canvas/0 py-3 [@media(max-height:720px)]:py-2">
-            <a href="#signup-form" dusk="register-now" x-on:click.prevent="toForm()"
-               class="flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-terra px-6 font-semibold text-cream hover:bg-terra-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-moss focus-visible:ring-offset-2">
-                Register Now
-                <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
-            </a>
+            <x-signup-tour.register-now dusk="register-now" />
             <p class="mt-2 text-center text-[13.5px] text-ink/65 [@media(max-height:720px)]:mt-1.5">
                 Already have an account?
                 <a href="{{ route('login') }}" wire:navigate class="rounded font-semibold text-ink underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-moss">Log in</a>
             </p>
+        </div>
+
+        <div data-tour="trays">
+            @foreach($steps as $i => $step)
+                <x-signup-tour.tray :step="$step" :role="$role" :index="$i" :tint="$tints[$i % 4]" />
+            @endforeach
         </div>
     </div>
 </section>
