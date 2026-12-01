@@ -115,13 +115,15 @@ it('drops a Host choice once a plain Google link, as on log-in, is used instead'
     expect(User::sole()->role)->toBe('joiner');
 });
 
-it('lets a chosen side lapse after ten minutes', function () {
+it('keeps the chosen side however long the person takes on Google', function () {
+    // Making or recovering a Google account takes a while. A forgotten side would quietly make a joiner account,
+    // which cannot switch.
     pressGoogleAs('host');
-    $this->travel(11)->minutes();
+    $this->travel(45)->minutes();
 
     comeBackFromGoogle();
 
-    expect(User::sole()->role)->toBe('joiner');
+    expect(User::sole()->role)->toBe('host');
 });
 
 it('signs an existing joiner who chose Host into their own account, and says why', function () {

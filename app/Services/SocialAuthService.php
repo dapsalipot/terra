@@ -12,26 +12,23 @@ use RuntimeException;
 
 class SocialAuthService
 {
-    /** How long a side chosen on the sign-up page waits for the provider to send the person back. */
-    private const SIDE_MINUTES = 10;
-
     private const SIDE_KEY = 'social_side';
 
     /**
      * Remember the side picked on the sign-up page, as the person leaves for the provider. Only that page's button calls
-     * this, through a Livewire request carrying the CSRF token, so a link from somewhere else cannot choose it.
+     * this, through a Livewire request carrying the CSRF token, so a link from somewhere else cannot choose it. It has
+     * no time limit of its own: it lasts as long as the session, like Socialite's own state, so a slow sign-in at the
+     * provider never loses it.
      */
     public function chooseSide(string $side): void
     {
-        session()->put(self::SIDE_KEY, ['side' => $side === 'host' ? 'host' : 'joiner', 'at' => now()->getTimestamp()]);
+        session()->put(self::SIDE_KEY, $side === 'host' ? 'host' : 'joiner');
     }
 
-    /** The side chosen before leaving, if that was recent. It is used once. */
+    /** The side chosen before leaving. It is used once. */
     public function takeSide(): ?string
     {
-        $chosen = session()->pull(self::SIDE_KEY);
-
-        return $chosen && now()->getTimestamp() - $chosen['at'] <= self::SIDE_MINUTES * 60 ? $chosen['side'] : null;
+        return session()->pull(self::SIDE_KEY);
     }
 
     public function forgetSide(): void
