@@ -58,6 +58,37 @@ class HomeFeaturesTest extends DuskTestCase
         });
     }
 
+    // The example map once had no height until it arrived, so a link to the hosts' section could stop short of it.
+    public function test_the_example_map_keeps_its_room_while_it_loads(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $devTools = new ChromeDevToolsDriver($browser->driver);
+            // the map's picture is held back, as on a slow connection
+            $devTools->execute('Network.enable');
+            $devTools->execute('Network.setCacheDisabled', ['cacheDisabled' => true]);
+            $devTools->execute('Fetch.enable', ['patterns' => [['urlPattern' => '*ph-map-teaser.svg*']]]);
+
+            try {
+                foreach ([[1440, 900, false], [390, 844, true]] as [$width, $height, $phone]) {
+                    $this->onScreen($browser, $width, $height, $phone, function () use ($browser, $width) {
+                        $browser->visit('/')->waitFor('#joiners figure')->script("document.querySelector('#joiners figure').scrollIntoView()");
+                        [$arrived, $room] = $browser->pause(500)->script(<<<'JS'
+                            const img = document.querySelector('#joiners figure img');
+                            return [img.naturalWidth > 0, img.getBoundingClientRect().height];
+                        JS)[0];
+
+                        $this->assertFalse($arrived, 'the picture was not held back');
+                        $this->assertEqualsWithDelta(448, $room, 1, "at {$width}px");
+                    });
+                }
+            } finally {
+                $devTools->execute('Fetch.disable');
+                $devTools->execute('Network.setCacheDisabled', ['cacheDisabled' => false]);
+                $devTools->execute('Network.disable');
+            }
+        });
+    }
+
     public function test_the_page_glides_only_for_visitors_who_have_not_asked_for_less_motion(): void
     {
         $this->browse(function (Browser $browser) {

@@ -85,7 +85,9 @@
                         @endforeach
                     </svg>
                 @else
-                    <img src="{{ asset('images/ph-map-teaser.svg') }}" width="523" height="900" loading="lazy" class="mx-auto h-auto max-h-[28rem] w-auto"
+                    {{-- Its room is held while it loads, at no more than 28rem tall. Without that the page grew under a
+                         hero link's glide, which then stopped short of the section below. --}}
+                    <img src="{{ asset('images/ph-map-teaser.svg') }}" width="523" height="900" loading="lazy" class="mx-auto aspect-[523/900] h-auto w-full max-w-[16.27rem]"
                          alt="Example of a traveler's map with a few Philippine provinces coloured in">
                 @endif
                 <figcaption class="mt-3 text-center text-xs text-cream/75">@unless($isJoiner)Example map. @endunless Maps on this page: NAMRIA, PSA and OCHA via geoBoundaries, simplified.
