@@ -1,6 +1,6 @@
 # Home page: what joiners and hosts get. Phone sign-up: on the photo
 
-2026-12-01. Approved. For screens below 1024px it replaces the phone first screen in `2026-12-01-signup-two-screens-design.md`.
+2026-12-01. Approved and built the same day. For screens below 1024px it replaces the phone first screen in `2026-12-01-signup-two-screens-design.md`.
 
 ## Why
 
