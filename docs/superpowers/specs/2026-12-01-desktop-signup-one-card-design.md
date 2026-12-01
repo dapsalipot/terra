@@ -1,6 +1,6 @@
 # Desktop sign-up: one card with website screens
 
-2026-12-01. Approved the same day. Not built yet.
+2026-12-01. Approved and built the same day. One build change: Your page also draws the next departure, as the real page does.
 
 ## Why
 
@@ -64,7 +64,7 @@ All trips, people, numbers and places are made up. Wording is checked against th
 | Post | the trip form's last page, "Review & publish" | Two stops with their days and trail line, the trip and price, what's included, dates and a pinned pickup point, "Publish trip". |
 | Book | a booking page | Travellers with Edit and Remove, the pay-by date, where to pay the host, adding payment proof. The page hides cancelling once a seat is confirmed, so only the list names it. |
 | Trip day | My trips, the check-in pass and the trip chat | The calendar with a trip and a holiday, adding it to the phone's calendar, the pass, one chat message. |
-| Your page | a host's public page | Colour cover, avatar, vibe tags, the page's numbers, a photo post. |
+| Your page | a host's public page | Colour cover, avatar, vibe tags, the page's numbers, the next departure, a photo post. |
 | Fill seats | a trip's sharing and visibility controls | Link, Facebook and QR sharing, who can see the trip, the waitlist email. |
 | Run it | the host calendar and booking list | A departure, bookings marked paid or waiting to be checked, a walk-in, scanning passes. |
 
