@@ -1,6 +1,6 @@
 # Desktop sign-up: one card with website screens
 
-2026-12-01. Waiting for approval. Nothing is built.
+2026-12-01. Approved the same day. Not built yet.
 
 ## Why
 
@@ -62,7 +62,7 @@ All trips, people, numbers and places are made up. Wording is checked against th
 | Find | Explore | Search and filters. Trip cards as the site draws them: type, date, name and place on the picture; rating or "No reviews yet", what's included, host, "PHP 1,800 / person". "Spots left" only on a card with 4 or fewer. A host's row with Follow. |
 | Your map | Your map | The colour key, the example map (7 of 82 provinces), one picked province with its trips, "Share your map". |
 | Post | the trip form's last page, "Review & publish" | Two stops with their days and trail line, the trip and price, what's included, dates and a pinned pickup point, "Publish trip". |
-| Book | a booking page | Travellers, the pay-by date, where to pay the host, adding payment proof, changing or cancelling. |
+| Book | a booking page | Travellers with Edit and Remove, the pay-by date, where to pay the host, adding payment proof. The page hides cancelling once a seat is confirmed, so only the list names it. |
 | Trip day | My trips, the check-in pass and the trip chat | The calendar with a trip and a holiday, adding it to the phone's calendar, the pass, one chat message. |
 | Your page | a host's public page | Colour cover, avatar, vibe tags, the page's numbers, a photo post. |
 | Fill seats | a trip's sharing and visibility controls | Link, Facebook and QR sharing, who can see the trip, the waitlist email. |
