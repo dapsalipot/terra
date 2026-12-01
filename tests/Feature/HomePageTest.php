@@ -135,15 +135,15 @@ it('keeps both off the hero for a joiner, who has an account and chose that side
 
 it('offers a guest what each account gets, beside its sign-up button', function () {
     expect(homeHero($this->get('/')->assertOk()->getContent()))
-        ->toContain('href="#joiners"')->toContain('What joiners get')
-        ->toContain('href="#hosts"')->toContain('What hosts get');
+        ->toContain('href="#joiners"')->toContain('For Joiners')
+        ->toContain('href="#hosts"')->toContain('For Hosts');
 });
 
 it('offers a signed-in host only what hosts get', function () {
     $this->actingAs(homeHost());
 
     expect(homeHero($this->get('/')->assertOk()->getContent()))
-        ->toContain('href="#hosts"')->not->toContain('href="#joiners"');
+        ->toContain('href="#hosts"')->toContain('For Hosts')->not->toContain('href="#joiners"');
 });
 
 it('has a section for each hero link to land on', function (?string $role, array $there, array $gone) {

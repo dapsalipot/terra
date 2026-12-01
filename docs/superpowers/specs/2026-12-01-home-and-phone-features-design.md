@@ -40,12 +40,12 @@ Mock-ups: `mock.js` and `hero.js` in the git-ignored `.superpowers/sdd/2026-12-0
 
 ### Hero links
 
-- Under **Create an account**: "What joiners get". Under **Host your Trips**: "What hosts get". Each has a down arrow.
+- Under **Create an account**: "For Joiners". Under **Host your Trips**: "For Hosts". Each has a down arrow. (They first read "What joiners get" and "What hosts get"; reworded the same day.)
 - See-through buttons with a light outline, as wide as the button above, 48px tall (46px on phones). The whole shape is the link.
 - The note under the buttons moves below them. "Where to next?" stays.
 - On phones the buttons start about 14px higher, so the buttons and the links stay above the bottom bar.
 - They go to the joiner section and the host section, which stop below the top bar. The page glides there, or jumps for visitors who ask for less motion.
-- A signed-in host sees only "What hosts get", under **Create a trip**. Joiners and admins, whose hero has no buttons, see no links.
+- A signed-in host sees only "For Hosts", under **Create a trip**. Joiners and admins, whose hero has no buttons, see no links.
 
 ### The joiner section
 

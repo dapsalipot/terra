@@ -40,10 +40,10 @@
         @php($cta = 'inline-flex min-h-[56px] w-full items-center justify-center whitespace-nowrap rounded-full px-3 text-[15px] font-semibold shadow-lg shadow-ink/30 transition active:scale-[.98] md:px-8 md:text-base')
         @php($more = 'inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-cream/60 bg-ink/55 px-2 text-[13.5px] font-semibold text-cream backdrop-blur transition hover:bg-ink/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-cream md:min-h-[48px] md:gap-2 md:text-[15px]')
         @php($pairs = $heroViewer
-            ? [[route('host.trips.create'), 'Create a trip', 'bg-terra text-cream hover:bg-terra-deep', 'hosts', 'What hosts get']]
+            ? [[route('host.trips.create'), 'Create a trip', 'bg-terra text-cream hover:bg-terra-deep', 'hosts', 'For Hosts']]
             : [
-                [route('register'), 'Create an account', 'bg-terra text-cream hover:bg-terra-deep', 'joiners', 'What joiners get'],
-                [route('register', ['role' => 'host']), 'Host your Trips', 'bg-cream text-ink hover:bg-surface', 'hosts', 'What hosts get'],
+                [route('register'), 'Create an account', 'bg-terra text-cream hover:bg-terra-deep', 'joiners', 'For Joiners'],
+                [route('register', ['role' => 'host']), 'Host your Trips', 'bg-cream text-ink hover:bg-surface', 'hosts', 'For Hosts'],
             ])
         <div class="mt-[18px] w-full max-w-md md:mt-14" dusk="hero-cta">
             <div class="flex flex-wrap justify-center gap-3">
