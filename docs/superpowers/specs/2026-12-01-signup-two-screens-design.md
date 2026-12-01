@@ -96,3 +96,10 @@ Where the code lives, the animations, spacing on short screens, and how a browse
 
 - A visitor who never taps sees each step's picture and one line, not its list.
 - Only Chrome will have tested it. A check on a real iPhone is still worth doing.
+
+## Changed after the review (2026-12-01)
+
+- An iPhone SE or 8 shows only about 375×548 between Safari's bars, where every first screen had run past the screen and hid the "See all features" button. Below 660px of height the picture is now smaller, and the dots and the card's title give way (its tab names the step, and the title is still read aloud). The first screen is now checked down to 360×560.
+- A finger on the card, or on the top of a tray, can still pinch to zoom.
+- The tray takes the keyboard focus only once it is on screen, so a slow phone gets it too.
+
