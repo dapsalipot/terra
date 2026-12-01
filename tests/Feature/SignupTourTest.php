@@ -269,10 +269,19 @@ it('writes each card in the app\'s own words', function (string $role, string $k
     'find' => ['joiner', 'find', ['Explore trips', 'Ridge Traverse', 'Island Weekend', 'Twin Falls Hike', 'PHP 1,800', 'per person']],
     'book' => ['joiner', 'book', ['Island Weekend · 2 seats · Sat 20 Mar', 'PHP 7,800', 'Paid straight to your host', 'Request sent', "You're confirmed", "You're all set"]],
     'day' => ['joiner', 'day', ['joinr.ph check-in pass', 'Ana Santos', 'Trip', 'Departs', 'Host', 'Meet at', 'Show this to Trail Crew at the meeting point']],
+    'page' => ['host', 'page', ['TC', 'Trail Crew', '@yourname · Benguet', 'Small groups, early starts', 'Beginner friendly · Sunrise chasers · Small groups', 'Trips led', 'Followers', 'Rating']],
+    'post' => ['host', 'post', ['Ridge Traverse', 'PHP 1,800', 'per person', '1. Ridge Trail', '2. Twin Falls', 'Trail · 1,900 m · 11 km · Major climb', '13 Mar · 20 Mar · 3 Apr']],
+    'seats' => ['host', 'seats', ['Ridge Traverse', '12 of 12 booked · Full', 'Followers first for 3 days', 'A seat opened on Ridge Traverse']],
+    'run' => ['host', 'run', ['Island Weekend', 'Sat 20 Mar · 3 bookings', 'Ana S.', 'Fully paid', 'Ben R.', 'New proof', 'Carlo D.', 'Part paid']],
 ]);
 
 it('draws the pass with a code no camera can read', function () {
     // 7 by 7 squares: the smallest real QR code is 21 by 21
     expect(tourXPath(Volt::test('pages.auth.register')->html())
         ->query("//*[@data-tour='panel']//*[contains(@class, 'tour-show-code')]/*")->length)->toBe(49);
+});
+
+it('draws a full departure as twelve filled seats', function () {
+    expect(tourXPath(Volt::test('pages.auth.register')->set('role', 'host')->html())
+        ->query("//*[@data-tour='panel']//*[contains(@class, 'tour-show-seats')]/*")->length)->toBe(12);
 });
