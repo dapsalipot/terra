@@ -176,6 +176,8 @@ class SignupTourFlowTest extends DuskTestCase
                 ->pause(1000)->assertAttribute('@tour-tab-book', 'aria-selected', 'true');
 
             $browser->script("document.getElementById('tour-tab-book').focus()");
+            // This once failed in a full run: the tour moved on. If it does again, this says whether the tour heard the focus.
+            $browser->assertScript("window.Alpine.\$data(document.querySelector('[data-tour=panel]')).focused", true);
             $browser->pause(7000)->assertAttribute('@tour-tab-book', 'aria-selected', 'true');
             $browser->script('document.activeElement.blur()');
             $browser->waitFor('[dusk=tour-tab-day][aria-selected=true]', 8)->resize(1920, 1080);
@@ -406,8 +408,8 @@ class SignupTourFlowTest extends DuskTestCase
                         $this->tapRow($browser, 'map');
                     }
 
-                    // From the end of the choice: the two role radios share no name, so Tab stops on each of them.
-                    $browser->script("document.querySelector('input[value=host]').focus()");
+                    // From the choice, one radio group: Tab leaves it from the checked side.
+                    $browser->script("document.querySelector('input[value=joiner]').focus()");
                     $stops = [];
 
                     do {
@@ -448,6 +450,49 @@ class SignupTourFlowTest extends DuskTestCase
                     ->assertScript('window.sameDocument === true', true);
 
                 $this->assertEqualsWithDelta($left, $browser->script('return Math.round(scrollY)')[0], 20, 'coming back moved the page');
+            });
+        });
+    }
+
+    /** What a browser without :has() sees: iOS Safari before 15.4 and old in-app browsers drop every such rule. */
+    private const NO_HAS = <<<'JS'
+    let dropped = 0;
+    const drop = (owner) => {
+        for (let i = owner.cssRules.length - 1; i >= 0; i--) {
+            const rule = owner.cssRules[i];
+            if (rule.selectorText?.includes(':has(')) { owner.deleteRule(i); dropped++; }
+            else if (rule.cssRules?.length) drop(rule);
+        }
+    };
+    for (const sheet of document.styleSheets) drop(sheet);
+    // colours at rest, not part-way through the switch's fade
+    document.head.insertAdjacentHTML('beforeend', '<style>* { transition: none !important; }</style>');
+    return dropped;
+    JS;
+
+    public function test_the_phone_switch_shows_the_chosen_side_even_without_has(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register?role=host')->waitFor('@tour-bar');
+                $this->assertGreaterThan(0, $browser->script(self::NO_HAS)[0], 'nothing was dropped');
+                // whether any part of each half is filled pine
+                $filled = fn (string $chosen, string $other) => $browser->script("return ['{$chosen}', '{$other}'].map((side) => { const half = document.querySelector('input[value=' + side + ']').closest('label'); return [half, ...half.querySelectorAll('span')].some((part) => getComputedStyle(part).backgroundColor === 'rgb(44, 56, 38)'); })")[0];
+
+                $this->assertSame([true, false], $filled('host', 'joiner'), 'the chosen half is not shown');
+                $browser->click('label:has(input[value=joiner])')->waitForText('Create your joiner account');
+                $this->assertSame([true, false], $filled('joiner', 'host'), 'switching does not move the fill');
+            });
+        });
+    }
+
+    public function test_the_arrow_keys_move_between_the_two_sides(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register')->waitFor('@tour-bar')
+                    ->keys('input[value=joiner]', '{arrow_right}')->waitForText('Create your host account')
+                    ->assertScript("document.querySelector('input[value=host]').checked", true);
             });
         });
     }
