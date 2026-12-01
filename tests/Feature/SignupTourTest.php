@@ -271,3 +271,17 @@ it('counts the example map\'s provinces as the picture colours them', function (
         ->and(drawnText('joiner', 'map'))->toContain($coloured.' of '.count(Provinces::keys()).' provinces',
             'Not visited', '5 or more trips', 'Palawan', '3 trips', 'Share your map');
 });
+
+it('draws Book as the booking page shows a confirmed seat', function () {
+    expect(drawnText('joiner', 'book'))->toContain("You're confirmed", 'Pay by 13 Mar, 6:00pm', 'Send PHP 7,800', 'How are you paying?',
+        'Bank transfer', 'Reference number', 'Screenshot', 'Submit payment', 'Paid so far', 'Still to pay', "Who's going", 'Edit', 'Remove');
+});
+
+it('draws Trip day with a pass no camera can read', function () {
+    expect(drawnText('joiner', 'day'))->toContain('Your calendar', 'March 2027', 'Maundy Thursday', 'Good Friday', 'Add to your calendar',
+        'check-in pass', 'Show this to Trail Crew at the meeting point', 'Pinned by host', 'Meet at the terminal at 4 AM.');
+
+    $xpath = tourXPath(Volt::test('pages.auth.register')->html());
+    // 7 by 7 squares: the smallest real QR code is 21 by 21
+    expect($xpath->query("//*[@data-tour='panel']//*[@data-tour-step='day']//*[contains(@class, 'tour-web-code')]/*")->length)->toBe(49);
+});

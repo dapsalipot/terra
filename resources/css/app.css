@@ -643,3 +643,80 @@ body {
 .tour-web-row { display: flex; align-items: center; justify-content: space-between; gap: .6em; padding: .36em 0; border-top: 1px solid rgba(31, 28, 21, .09); }
 .tour-web-row b { display: block; font-size: .86em; }
 .tour-web-page .tour-web-row small { font-size: .72em; }
+
+/* boxes, split rows and small capitals the booking and trip pages share */
+.tour-web-stack { display: flex; flex-direction: column; gap: .5em; min-width: 0; min-height: 0; }
+.tour-web-box { border-radius: .8em; background: #fff; box-shadow: 0 0 0 1px rgba(31, 28, 21, .09); }
+.tour-web-split { display: flex; align-items: center; justify-content: space-between; gap: .6em; }
+.tour-web-h2 { display: block; font-size: 1.12em; line-height: 1.2; letter-spacing: -.01em; }
+.tour-web-page small b { color: #1F1C15; }
+.tour-web-page .tour-web-kicker { display: block; font-size: .64em; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(31, 28, 21, .76); }
+.tour-web-kicker .is-brand { text-transform: none; }
+
+/* Book: a booking page */
+.tour-web-cols.is-book { grid-template-columns: 1.3fr 1fr; }
+.tour-web-pay { display: flex; flex: 1; flex-direction: column; gap: .45em; padding: .6em .75em; }
+.tour-web-pay > .tour-web-btn { margin-top: auto; }
+.tour-web-page .tour-web-label { font-size: .6em; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.tour-web-method { display: flex; align-items: center; gap: .6em; padding: .3em .6em; border: 1px solid #2C3826; border-radius: .7em; box-shadow: 0 0 0 1px #2C3826; }
+.tour-web-method .radio { flex: none; width: .9em; height: .9em; border: .26em solid #2C3826; border-radius: 99px; }
+.tour-web-method .tile { display: grid; flex: none; place-items: center; width: 2.2em; height: 2.2em; border-radius: .55em; background: #5E6B44; color: #F7F4EC; }
+.tour-web-method .tile svg { width: 1.3em; height: 1.3em; }
+.tour-web-method b { display: block; font-size: .84em; }
+.tour-web-page .tour-web-method small { font-size: .68em; }
+.tour-web-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; }
+.tour-web-page .tour-web-fields small { margin-bottom: .25em; font-size: .68em; font-weight: 600; }
+.tour-web-input { display: flex; align-items: center; justify-content: center; height: 2em; border: 1px solid rgba(31, 28, 21, .16); border-radius: .55em; background: #fff; }
+.tour-web-input.is-upload { border-style: dashed; color: rgba(31, 28, 21, .66); }
+.tour-web-booking { display: flex; flex-direction: column; gap: .4em; padding: .55em .75em; }
+.tour-web-hostline { display: flex; align-items: center; gap: .45em; }
+.tour-web-hostline > span { font-size: .72em; }
+.tour-web-money { display: grid; gap: .2em; padding-top: .35em; border-top: 1px solid rgba(31, 28, 21, .09); }
+.tour-web-money > span { display: flex; justify-content: space-between; gap: .5em; font-size: .72em; color: rgba(31, 28, 21, .72); }
+.tour-web-money b { color: #1F1C15; }
+.tour-web-money b.is-due { color: #9D4223; }
+.tour-web-people { display: flex; flex: 1; flex-direction: column; gap: .35em; padding: .5em .75em; }
+.tour-web-people > span:first-child { display: flex; align-items: baseline; justify-content: space-between; }
+.tour-web-people > span:first-child b { font-size: .9em; }
+.tour-web-people > span + span { display: flex; align-items: center; gap: .35em; }
+.tour-web-people .no { display: grid; flex: none; place-items: center; width: 1.9em; height: 1.9em; border-radius: 99px; background: rgba(44, 56, 38, .1); font-size: .66em; font-weight: 700; }
+.tour-web-people b { font-size: .76em; white-space: nowrap; }
+.tour-web-people .you { padding: .05em .5em; border-radius: 99px; background: rgba(94, 107, 68, .14); font-size: .6em; font-weight: 700; color: #4F5D39; }
+.tour-web-people em { padding: .18em .6em; border: 1px solid rgba(31, 28, 21, .18); border-radius: 99px; font-size: .62em; font-weight: 700; }
+.tour-web-people em:first-of-type { margin-left: auto; }
+
+/* Trip day: My trips, the pass and the pinned message */
+.tour-web-cols.is-day { grid-template-columns: 1.32fr 1fr; }
+.tour-web-switch { display: flex; flex: none; padding: .16em; border: 1px solid rgba(31, 28, 21, .14); border-radius: .7em; background: #fff; }
+.tour-web-switch > span { padding: .2em .6em; border-radius: .55em; font-size: .66em; font-weight: 700; color: rgba(31, 28, 21, .72); }
+.tour-web-switch > .is-on { background: #2C3826; color: #F7F4EC; }
+.tour-web-cal { display: flex; flex: 1; flex-direction: column; gap: .25em; min-height: 0; padding: .35em .5em .45em; }
+.tour-web-cal > b { font-size: .86em; }
+.tour-web-month { display: grid; flex: 1; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(5, minmax(1.85em, 1fr)); gap: .14em; }
+.tour-web-page .tour-web-month > small { font-size: .56em; font-weight: 700; text-align: center; }
+.tour-web-day { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid rgba(31, 28, 21, .07); border-radius: .45em; line-height: 1.1; }
+.tour-web-day > b { font-size: .62em; }
+.tour-web-page .tour-web-day > small { font-size: .44em; line-height: 1.05; text-align: center; color: #1F1C15; }
+.tour-web-day.is-out { color: rgba(31, 28, 21, .45); }
+.tour-web-day.is-trip { border-color: #BC4B26; background: #BC4B26; color: #F7F4EC; }
+.tour-web-day.is-holiday { border-color: #A8761F; box-shadow: 0 0 0 1px rgba(168, 118, 31, .4); }
+.tour-web-tile { display: flex; align-items: center; gap: .6em; padding: .35em .75em; }
+.tour-web-page .tour-web-tile > svg { width: 1.35em; height: 1.35em; color: #5E6B44; }
+.tour-web-tile b { display: block; font-size: .78em; }
+.tour-web-page .tour-web-tile small { font-size: .62em; }
+.tour-web-pass { display: flex; flex: 1; flex-direction: column; align-items: center; gap: .22em; min-height: 0; padding: .5em .75em; border-radius: .95em; background: #2C3826; text-align: center; color: #F7F4EC; }
+.tour-web-page .tour-web-pass small { color: rgba(247, 244, 236, .78); }
+.tour-web-page .tour-web-pass .tour-web-kicker { align-self: flex-start; color: rgba(247, 244, 236, .78); }
+.tour-web-pass > .tour-web-h2 { align-self: flex-start; }
+.tour-web-facts { display: grid; align-self: stretch; grid-template-columns: 1fr 1fr; gap: .2em .6em; text-align: left; }
+.tour-web-page .tour-web-facts small { font-size: .54em; letter-spacing: .08em; text-transform: uppercase; }
+.tour-web-facts b { display: block; font-size: .7em; white-space: nowrap; }
+.tour-web-code { display: grid; flex: none; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(7, 1fr); gap: .1em; width: 5em; height: 5em; padding: .35em; border-radius: .6em; background: #fff; }
+.tour-web-code > .is-ink { border-radius: .05em; background: #1F1C15; }
+/* the code and its number sit in the middle of whatever room the pass has left, the line about them at its foot */
+.tour-web-pass > .tour-web-code { margin-top: auto; }
+.tour-web-passno { margin-bottom: auto; font-family: ui-monospace, Menlo, monospace; font-size: .8em; letter-spacing: .14em; }
+.tour-web-page .tour-web-pass > small:last-child { font-size: .58em; }
+.tour-web-pinned { padding: .35em .7em .4em; background: rgba(168, 118, 31, .1); box-shadow: 0 0 0 1px rgba(168, 118, 31, .35); }
+.tour-web-page .tour-web-pinned small { display: flex; align-items: center; gap: .3em; font-size: .6em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7F5B1C; }
+.tour-web-pinned > span { display: block; font-size: .78em; }
