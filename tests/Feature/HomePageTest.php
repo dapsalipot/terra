@@ -127,8 +127,42 @@ it('keeps both off the hero for a joiner, who has an account and chose that side
         ->toContain('role="search"')
         ->not->toContain('dusk="hero-cta"')
         ->not->toContain('Create an account')
-        ->not->toContain('Host your Trips');
+        ->not->toContain('Host your Trips')
+        ->not->toContain('href="#joiners"')
+        ->not->toContain('href="#hosts"');
 });
+
+it('offers a guest what each account gets, beside its sign-up button', function () {
+    expect(homeHero($this->get('/')->assertOk()->getContent()))
+        ->toContain('href="#joiners"')->toContain('What joiners get')
+        ->toContain('href="#hosts"')->toContain('What hosts get');
+});
+
+it('offers a signed-in host only what hosts get', function () {
+    $this->actingAs(homeHost());
+
+    expect(homeHero($this->get('/')->assertOk()->getContent()))
+        ->toContain('href="#hosts"')->not->toContain('href="#joiners"');
+});
+
+it('has a section for each hero link to land on', function (?string $role, array $there, array $gone) {
+    if ($role) {
+        $this->actingAs($role === 'host' ? homeHost() : User::factory()->create(['role' => $role]));
+    }
+
+    $page = $this->get('/')->assertOk();
+
+    foreach ($there as $id) {
+        $page->assertSee("id=\"{$id}\"", false);
+    }
+    foreach ($gone as $id) {
+        $page->assertDontSee("id=\"{$id}\"", false);
+    }
+})->with([
+    'a guest' => [null, ['joiners', 'hosts'], []],
+    'a host' => ['host', ['joiners', 'hosts'], []],
+    'a joiner' => ['joiner', ['joiners'], ['hosts']],
+]);
 
 it('keeps real trips above the places while there are only a few', function () {
     homeTrips(homeHost(), 'hike', 3);
@@ -214,8 +248,7 @@ it('keeps the hosting pitch away from a joiner, who chose a side', function () {
         ->get('/')
         ->assertOk()
         ->assertDontSeeText('Host your Trips on joinr.ph')
-        ->assertDontSeeText('Create your next trip')
-        ->assertDontSee('id="host"', false);
+        ->assertDontSeeText('Create your next trip');
 });
 
 it('offers a host their next trip instead of the sign-up pitch', function () {
@@ -225,8 +258,7 @@ it('offers a host their next trip instead of the sign-up pitch', function () {
         ->assertSeeText('Create your next trip')
         ->assertSee(route('host.trips.create'), false)
         ->assertDontSeeText('Host your Trips on joinr.ph')
-        ->assertDontSeeText('Create your host account')
-        ->assertDontSee('id="host"', false);
+        ->assertDontSeeText('Create your host account');
 });
 
 it('has no em-dashes anywhere in the page copy', function () {

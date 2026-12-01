@@ -32,19 +32,29 @@
     @endif
 
     {{-- Sign-up and hosting, out loud on the first screen: two solid buttons set apart from the see-through type
-         chips. Role is picked at sign-up and never switched, so a host is offered only their next trip, and a joiner,
-         who has an account and chose that side, is offered neither. --}}
+         chips, each over a link down the page to what its side gets. Role is picked at sign-up and never switched, so
+         a host is offered only their next trip, and a joiner, who has an account and chose that side, is offered
+         neither. --}}
     @php($heroViewer = auth()->user())
     @if(! $heroViewer || $heroViewer->role === 'host')
-        @php($cta = 'inline-flex min-h-[56px] flex-1 basis-36 items-center justify-center whitespace-nowrap rounded-full px-3 text-[15px] font-semibold shadow-lg shadow-ink/30 transition active:scale-[.98] md:min-w-[13rem] md:flex-none md:px-8 md:text-base')
-        <div class="mt-8 w-full max-w-md md:mt-14" dusk="hero-cta">
+        @php($cta = 'inline-flex min-h-[56px] w-full items-center justify-center whitespace-nowrap rounded-full px-3 text-[15px] font-semibold shadow-lg shadow-ink/30 transition active:scale-[.98] md:px-8 md:text-base')
+        @php($more = 'inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-cream/60 bg-ink/55 px-2 text-[13.5px] font-semibold text-cream backdrop-blur transition hover:bg-ink/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-cream md:min-h-[48px] md:gap-2 md:text-[15px]')
+        @php($pairs = $heroViewer
+            ? [[route('host.trips.create'), 'Create a trip', 'bg-terra text-cream hover:bg-terra-deep', 'hosts', 'What hosts get']]
+            : [
+                [route('register'), 'Create an account', 'bg-terra text-cream hover:bg-terra-deep', 'joiners', 'What joiners get'],
+                [route('register', ['role' => 'host']), 'Host your Trips', 'bg-cream text-ink hover:bg-surface', 'hosts', 'What hosts get'],
+            ])
+        <div class="mt-[18px] w-full max-w-md md:mt-14" dusk="hero-cta">
             <div class="flex flex-wrap justify-center gap-3">
-                @if($heroViewer)
-                    <a href="{{ route('host.trips.create') }}" class="{{ $cta }} bg-terra text-cream hover:bg-terra-deep">Create a trip</a>
-                @else
-                    <a href="{{ route('register') }}" class="{{ $cta }} bg-terra text-cream hover:bg-terra-deep">Create an account</a>
-                    <a href="{{ route('register', ['role' => 'host']) }}" class="{{ $cta }} bg-cream text-ink hover:bg-surface">Host your Trips</a>
-                @endif
+                @foreach($pairs as [$href, $label, $look, $section, $words])
+                    <div class="flex flex-1 basis-36 flex-col gap-2 md:min-w-[13rem] md:flex-none md:gap-2.5">
+                        <a href="{{ $href }}" class="{{ $cta }} {{ $look }}">{{ $label }}</a>
+                        <a href="#{{ $section }}" class="{{ $more }}" dusk="hero-{{ $section }}">{{ $words }}
+                            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                        </a>
+                    </div>
+                @endforeach
             </div>
             {{-- Its own shade, because on tall screens this line lands on bright cloud. --}}
             <p class="mx-auto mt-3 w-fit max-w-full rounded-2xl bg-ink/45 px-4 py-1.5 text-sm font-medium text-cream backdrop-blur">

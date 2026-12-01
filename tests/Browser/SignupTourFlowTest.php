@@ -99,19 +99,6 @@ class SignupTourFlowTest extends DuskTestCase
             ->waitUntil("[...document.querySelectorAll('[role=tabpanel]')].filter((panel) => panel.offsetParent && getComputedStyle(panel).visibility === 'visible').map((panel) => panel.id).join() === 'tour-step-{$key}'");
     }
 
-    /** An exact screen size: headless Chrome will not make a window narrower than 500px. */
-    private function onScreen(Browser $browser, int $width, int $height, bool $phone, Closure $check): void
-    {
-        $devTools = new ChromeDevToolsDriver($browser->driver);
-        $devTools->execute('Emulation.setDeviceMetricsOverride', ['width' => $width, 'height' => $height, 'deviceScaleFactor' => 1, 'mobile' => $phone]);
-
-        try {
-            $check();
-        } finally {
-            $devTools->execute('Emulation.clearDeviceMetricsOverride');
-        }
-    }
-
     /** What is cut off or out of place in the shown wide step; [] when nothing is. */
     private const CUT_OFF = <<<'JS'
     const step = [...document.querySelectorAll('[data-tour=panel] [role=tabpanel]')].find((el) => getComputedStyle(el).visibility === 'visible');

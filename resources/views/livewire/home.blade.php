@@ -1,4 +1,4 @@
-<div class="trail-bg">
+<div class="trail-bg" data-home>
     {{-- With nothing listed yet, the strip offers every kind, so the page still reads as a place to browse. --}}
     @php($types = \App\Support\PlaceCategories::resolve($soon->isEmpty() ? collect(array_keys(\App\Support\PlaceCategories::CATALOG)) : $tripTypes->keys()))
 
@@ -43,7 +43,7 @@
          steps. A guest is invited to host; a host is offered their next trip; a joiner chose their side. --}}
     @php($hostViewer = auth()->user())
     @if(! $hostViewer || $hostViewer->role === 'host')
-        <section @unless($hostViewer) id="host" @endunless class="mx-auto mt-16 max-w-7xl px-6 md:mt-24">
+        <section id="hosts" class="mx-auto mt-16 max-w-7xl scroll-mt-20 px-6 md:mt-24">
             <div class="grid overflow-hidden rounded-3xl bg-sand md:grid-cols-2">
                 <div class="p-8 md:p-12 lg:p-14">
                     <h2 class="text-3xl font-semibold tracking-tight md:text-4xl">{{ $hostViewer ? 'Create your next trip' : 'Host your Trips on joinr.ph' }}</h2>

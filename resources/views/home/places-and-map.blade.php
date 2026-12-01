@@ -33,7 +33,7 @@
     $lockedNote = $lockedProvinces ? ', '.count($lockedProvinces).' locked' : '';
 @endphp
 
-<section class="mx-auto mt-14 max-w-7xl px-6 md:mt-20" aria-labelledby="map-title" dusk="home-map">
+<section id="joiners" class="mx-auto mt-14 max-w-7xl scroll-mt-20 px-6 md:mt-20" aria-labelledby="map-title" dusk="home-map">
     <div class="grid items-center gap-8 overflow-hidden rounded-[32px] bg-pine px-6 py-10 md:grid-cols-[1.1fr_.9fr] md:px-14 md:py-12">
         <div class="text-center md:text-left">
             <p class="text-sm font-semibold uppercase tracking-[0.18em] text-cream/80">Your Philippines</p>

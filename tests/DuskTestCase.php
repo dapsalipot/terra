@@ -2,10 +2,13 @@
 
 namespace Tests;
 
+use Closure;
+use Facebook\WebDriver\Chrome\ChromeDevToolsDriver;
 use Facebook\WebDriver\Chrome\ChromeOptions;
 use Facebook\WebDriver\Remote\DesiredCapabilities;
 use Facebook\WebDriver\Remote\RemoteWebDriver;
 use Illuminate\Support\Collection;
+use Laravel\Dusk\Browser;
 use Laravel\Dusk\TestCase as BaseTestCase;
 use PHPUnit\Framework\Attributes\BeforeClass;
 
@@ -50,6 +53,19 @@ abstract class DuskTestCase extends BaseTestCase
             }
 
             usleep(100_000);
+        }
+    }
+
+    /** An exact screen size: headless Chrome will not make a window narrower than 500px. */
+    protected function onScreen(Browser $browser, int $width, int $height, bool $phone, Closure $check): void
+    {
+        $devTools = new ChromeDevToolsDriver($browser->driver);
+        $devTools->execute('Emulation.setDeviceMetricsOverride', ['width' => $width, 'height' => $height, 'deviceScaleFactor' => 1, 'mobile' => $phone]);
+
+        try {
+            $check();
+        } finally {
+            $devTools->execute('Emulation.clearDeviceMetricsOverride');
         }
     }
 

@@ -498,6 +498,9 @@ body {
 .site-nav.is-over .wordmark { color: #F7F4EC; }
 .site-nav.is-over .nav-cta { background: #F7F4EC; color: #2C3826; }
 @media (prefers-reduced-motion: reduce) { .site-nav.is-overlay { transition: none; } }
+/* The home hero's links down to the two feature sections glide there, unless the visitor asks for less motion.
+   Browsers without :has jump there instead. */
+@media (prefers-reduced-motion: no-preference) { html:has([data-home]) { scroll-behavior: smooth; } }
 
 /* ── sign-up's first screen (components/signup-tour/intro.blade.php) ─────────
    At least the visible screen tall, with a drawing that grows with it. svh leaves the browser's own bars out;
