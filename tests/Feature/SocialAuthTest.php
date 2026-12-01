@@ -3,7 +3,9 @@
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\SocialAuthService;
+use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
+use Livewire\Volt\Volt;
 
 beforeEach(function () {
     $this->svc = app(SocialAuthService::class);
@@ -46,9 +48,97 @@ it('creates a passwordless joiner on first sign-in', function () {
         ->and(SocialAccount::where('user_id', $user->id)->where('provider', 'google')->exists())->toBeTrue();
 });
 
-it('never mints a host account from a social callback', function () {
-    // Role escalation via a provider callback would be the worst possible outcome here.
+it('makes a joiner unless the person chose Host on the sign-up page', function () {
     expect($this->svc->resolve('google', socialUser())->role)->toBe('joiner');
+});
+
+it('makes a host, with their own page, for someone who chose Host', function () {
+    $user = $this->svc->resolve('google', socialUser(), null, 'host');
+
+    expect($user->role)->toBe('host')
+        ->and($user->handle)->toBe('ada-reyes')
+        ->and($user->hostProfile?->currency)->toBe('PHP');
+});
+
+it('never changes the side of an account that already exists', function () {
+    // A joiner turning into a host through a provider would be the worst possible outcome here.
+    $existing = User::factory()->create(['email' => 'ada@example.com', 'role' => 'joiner']);
+
+    $user = $this->svc->resolve('google', socialUser(), null, 'host');
+
+    expect($user->id)->toBe($existing->id)
+        ->and($user->role)->toBe('joiner')
+        ->and($user->handle)->toBeNull()
+        ->and($user->hostProfile)->toBeNull();
+});
+
+// ───────────────────────────────────────────── the side chosen on sign-up
+
+/** Pick a side on the sign-up page, press its Google button and follow it to Google. */
+function pressGoogleAs(string $side): void
+{
+    $page = Volt::test('pages.auth.register')->set('role', $side)->call('continueWith', 'google');
+
+    expect($page->effects['redirect'])->toBe(route('social.continue', 'google'));
+
+    test()->get($page->effects['redirect'])->assertRedirectContains('accounts.google.com');
+}
+
+/** Come back from Google as this person. */
+function comeBackFromGoogle(array $query = [])
+{
+    Socialite::shouldReceive('driver->user')->andReturn(socialUser());
+
+    return test()->get(route('social.callback', ['provider' => 'google'] + $query));
+}
+
+it('carries the Host choice through Google to a new host account', function () {
+    pressGoogleAs('host');
+
+    comeBackFromGoogle()->assertRedirect(route('host.dashboard'));
+
+    expect(User::sole()->role)->toBe('host')->and(User::sole()->hostProfile)->not->toBeNull();
+});
+
+it('takes the side only from the sign-up page, never from the address', function () {
+    comeBackFromGoogle(['role' => 'host']);
+
+    expect(User::sole()->role)->toBe('joiner');
+});
+
+it('drops a Host choice once a plain Google link, as on log-in, is used instead', function () {
+    pressGoogleAs('host');
+    $this->get(route('social.redirect', 'google'))->assertRedirectContains('accounts.google.com');
+
+    comeBackFromGoogle();
+
+    expect(User::sole()->role)->toBe('joiner');
+});
+
+it('lets a chosen side lapse after ten minutes', function () {
+    pressGoogleAs('host');
+    $this->travel(11)->minutes();
+
+    comeBackFromGoogle();
+
+    expect(User::sole()->role)->toBe('joiner');
+});
+
+it('signs an existing joiner who chose Host into their own account, and says why', function () {
+    User::factory()->create(['email' => 'ada@example.com', 'role' => 'joiner']);
+    pressGoogleAs('host');
+
+    comeBackFromGoogle()->assertSessionHas('notice', "You already have a joiner account with this email, so you're signed in to it. An account can't switch sides.");
+
+    expect(User::sole()->role)->toBe('joiner');
+    $this->get('/')->assertSee("An account can't switch sides.");
+});
+
+it('says nothing extra to someone whose account is already on the chosen side', function () {
+    User::factory()->create(['email' => 'ada@example.com', 'role' => 'joiner']);
+    pressGoogleAs('joiner');
+
+    comeBackFromGoogle()->assertSessionMissing('notice');
 });
 
 it('does not mark the email verified when the provider makes no such claim', function () {

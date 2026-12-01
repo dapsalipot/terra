@@ -82,6 +82,7 @@
              gutter down the right of every data-dense page. Individual pages set their own
              measure where one actually helps. --}}
         <main id="host-main" class="px-5 sm:px-6 md:px-10 py-6 md:py-8">{{ $slot }}</main>
+        <x-notice />
     </div>
 
     {{-- ══ PHONE: tab bar + the "More" sheet ══ --}}

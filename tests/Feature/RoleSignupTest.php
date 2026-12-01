@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Livewire\Livewire;
 use Livewire\Volt\Volt;
 
 it('registers a host with a handle and a host profile', function () {
@@ -55,16 +56,19 @@ it('asks which side first, and names the page and its button after the answer', 
         ->assertSee('joinr.ph takes no cut');
 });
 
-it('offers Google only to someone joining, because a Google sign-up is always a joiner', function () {
+it('offers Google to both sides, through a button that takes the chosen side along', function () {
     config(['services.google.client_id' => 'test-google-id', 'services.google.client_secret' => 'test-google-secret']);
 
-    Volt::test('pages.auth.register')
-        ->assertSeeInOrder(['Continue with Google', 'or use your email', 'id="name"'], false)
-        ->set('role', 'host')
-        ->assertDontSee('Continue with Google')
-        ->assertDontSee('or use your email')
-        ->set('role', 'joiner')
-        ->assertSee('Continue with Google');
+    foreach (['joiner', 'host'] as $side) {
+        // opened from the side's link: after a change, in-order checks would read Livewire's update, not the page
+        Livewire::withQueryParams(['role' => $side]);
+
+        Volt::test('pages.auth.register')->assertSet('role', $side)
+            ->assertSeeInOrder(['Continue with Google', 'or use your email', 'id="name"'], false)
+            // a plain link would start Google without the side, so sign-up uses a button
+            ->assertSee('wire:click="continueWith(\'google\')"', false)
+            ->assertDontSee('href="'.route('social.redirect', 'google').'"', false);
+    }
 });
 
 it('has exactly one main heading on each sign-in page', function (string $page) {

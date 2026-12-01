@@ -29,7 +29,8 @@ class SignUpFlowTest extends DuskTestCase
                 ->waitForText('Create your host account')
                 ->assertAttribute('#password', 'type', 'text')
                 ->assertInputValue('#password', 'password123')
-                ->assertMissing('@social-google')
+                // a host can continue with Google too
+                ->assertVisible('@social-google')
                 ->type('#name', 'Ridgeline Club')
                 ->type('#email', 'ridge@example.com')
                 ->type('#password_confirmation', 'password123')

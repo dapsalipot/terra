@@ -1,10 +1,11 @@
 <?php
 
 use App\Models\User;
+use App\Services\SocialAuthService;
+use App\Support\SocialProviders;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -43,7 +44,7 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
         $validated['password'] = Hash::make($validated['password']);
 
         if ($validated['role'] === 'host') {
-            $validated['handle'] = $this->uniqueHandle($validated['name']);
+            $validated['handle'] = User::uniqueHandle($validated['name']);
         }
 
         event(new Registered($user = User::create($validated)));
@@ -58,17 +59,14 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
         $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
     }
 
-    private function uniqueHandle(string $name): string
+    /** Google, from this page: the side picked here goes along, so a new account gets it. */
+    public function continueWith(string $provider, SocialAuthService $social): void
     {
-        $base = Str::slug($name) ?: 'host';
-        $handle = $base;
-        $i = 1;
+        abort_unless(array_key_exists($provider, SocialProviders::enabled()), 404);
 
-        while (User::where('handle', $handle)->exists()) {
-            $handle = $base.'-'.(++$i);
-        }
+        $social->chooseSide($this->role);
 
-        return $handle;
+        $this->redirect(route('social.continue', $provider));
     }
 }; ?>
 
@@ -114,11 +112,8 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
 
             <x-signup-tour.rows :role="$side" />
 
-            {{-- A Google sign-up is always a joiner (SocialAuthService never makes a host from one), so offering it
-                 beside the Host choice would hand a host an account they can never switch. --}}
-            @if($role === 'joiner')
-                <x-social-auth label="or use your email" :divider-after="true" />
-            @endif
+            {{-- Both sides: the button takes the side picked above along to Google. --}}
+            <x-social-auth label="or use your email" :divider-after="true" action="continueWith" />
 
             <div class="mt-3 space-y-3.5 lg:mt-4">
                 <div>

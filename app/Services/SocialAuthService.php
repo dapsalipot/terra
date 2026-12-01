@@ -12,6 +12,33 @@ use RuntimeException;
 
 class SocialAuthService
 {
+    /** How long a side chosen on the sign-up page waits for the provider to send the person back. */
+    private const SIDE_MINUTES = 10;
+
+    private const SIDE_KEY = 'social_side';
+
+    /**
+     * Remember the side picked on the sign-up page, as the person leaves for the provider. Only that page's button calls
+     * this, through a Livewire request carrying the CSRF token, so a link from somewhere else cannot choose it.
+     */
+    public function chooseSide(string $side): void
+    {
+        session()->put(self::SIDE_KEY, ['side' => $side === 'host' ? 'host' : 'joiner', 'at' => now()->getTimestamp()]);
+    }
+
+    /** The side chosen before leaving, if that was recent. It is used once. */
+    public function takeSide(): ?string
+    {
+        $chosen = session()->pull(self::SIDE_KEY);
+
+        return $chosen && now()->getTimestamp() - $chosen['at'] <= self::SIDE_MINUTES * 60 ? $chosen['side'] : null;
+    }
+
+    public function forgetSide(): void
+    {
+        session()->forget(self::SIDE_KEY);
+    }
+
     /**
      * Resolve a provider callback to a joinr.ph user, creating or linking as needed.
      *
@@ -20,10 +47,11 @@ class SocialAuthService
      * account, so it is what the social_accounts unique key is built on.
      *
      * @param  ?User  $actor  the already-signed-in user, when this is a "link another provider" flow
+     * @param  ?string  $side  'host' or 'joiner' as chosen on the sign-up page; only a new account takes it
      *
      * @throws RuntimeException when the provider gives us nothing we can safely act on
      */
-    public function resolve(string $provider, SocialUser $social, ?User $actor = null): User
+    public function resolve(string $provider, SocialUser $social, ?User $actor = null, ?string $side = null): User
     {
         if (! SocialProviders::supports($provider)) {
             throw new RuntimeException('Unsupported sign-in provider.');
@@ -35,7 +63,7 @@ class SocialAuthService
             throw new RuntimeException('That provider did not identify the account.');
         }
 
-        return DB::transaction(function () use ($provider, $providerId, $social, $actor) {
+        return DB::transaction(function () use ($provider, $providerId, $social, $actor, $side) {
             $existingLink = SocialAccount::where('provider', $provider)
                 ->where('provider_id', $providerId)
                 ->first();
@@ -84,16 +112,25 @@ class SocialAuthService
                 return $user;
             }
 
-            // ── 5. Brand new. Passwordless by design; they sign in through this provider.
+            // ── 5. Brand new. Passwordless by design; they sign in through this provider. The side is the one chosen on
+            // the sign-up page, and joining otherwise. An existing account, handled above, never changes side.
+            $role = $side === 'host' ? 'host' : 'joiner';
+            $name = $social->getName() ?: $social->getNickname() ?: Str::before($email, '@');
+
             $user = User::create([
-                'name' => $social->getName() ?: $social->getNickname() ?: Str::before($email, '@'),
+                'name' => $name,
                 'first_name' => $this->firstName($social),
                 'last_name' => $this->lastName($social),
                 'email' => $email,
                 'password' => null,
-                'role' => 'joiner',        // never mint a host account from a social callback
+                'role' => $role,
+                'handle' => $role === 'host' ? User::uniqueHandle($name) : null,
                 'avatar' => null,          // provider avatars are remote URLs; see getAvatarUrl
             ]);
+
+            if ($role === 'host') {
+                $user->hostProfile()->create(['currency' => 'PHP']);
+            }
 
             // Not part of the create() payload: email_verified_at is intentionally absent from
             // User::$fillable so no request can mass-assign itself a verified email. Setting it

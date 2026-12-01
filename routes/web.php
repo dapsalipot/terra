@@ -40,6 +40,10 @@ Route::view('profile', 'profile')
 Route::get('/auth/{provider}/redirect', [\App\Http\Controllers\SocialAuthController::class, 'redirect'])
     ->where('provider', \App\Support\SocialProviders::PATTERN)
     ->name('social.redirect');
+// The sign-up page's button: the same hand-off, keeping the side chosen there.
+Route::get('/auth/{provider}/continue', [\App\Http\Controllers\SocialAuthController::class, 'continueSignUp'])
+    ->where('provider', \App\Support\SocialProviders::PATTERN)
+    ->name('social.continue');
 Route::get('/auth/{provider}/callback', [\App\Http\Controllers\SocialAuthController::class, 'callback'])
     ->where('provider', \App\Support\SocialProviders::PATTERN)
     ->name('social.callback');

@@ -1,4 +1,4 @@
-@props(['label' => 'Or continue with', 'dividerAfter' => false])
+@props(['label' => 'Or continue with', 'dividerAfter' => false, 'action' => null])
 
 @php($providers = \App\Support\SocialProviders::enabled())
 
@@ -18,8 +18,12 @@
             @else
                 <div @class(['space-y-2', 'mt-4' => ! $dividerAfter])>
                     @foreach($providers as $provider => $meta)
-                        <a href="{{ route('social.redirect', $provider) }}" dusk="social-{{ $provider }}"
-                           class="flex items-center justify-center gap-3 w-full rounded-full border border-ink/15 min-h-[48px] px-5 text-sm font-semibold hover:border-ink/35 hover:bg-ink/[.02] transition-colors">
+                        {{-- With an action, a Livewire button, so the page can send something along (sign-up sends the side). --}}
+                        <{{ $action ? 'button' : 'a' }}
+                           @if($action) type="button" wire:click="{{ $action }}('{{ $provider }}')" wire:loading.attr="disabled" wire:target="{{ $action }}"
+                           @else href="{{ route('social.redirect', $provider) }}" @endif
+                           dusk="social-{{ $provider }}"
+                           class="flex items-center justify-center gap-3 w-full rounded-full border border-ink/15 min-h-[48px] px-5 text-sm font-semibold hover:border-ink/35 hover:bg-ink/[.02] transition-colors disabled:opacity-70">
                             @if($provider === 'google')
                                 {{-- Google's mark, inlined: a strict CSP blocks remote assets. --}}
                                 <svg viewBox="0 0 18 18" class="w-[18px] h-[18px] shrink-0" aria-hidden="true">
@@ -34,7 +38,7 @@
                                 </svg>
                             @endif
                             Continue with {{ $meta['label'] }}
-                        </a>
+                        </{{ $action ? 'button' : 'a' }}>
                     @endforeach
                 </div>
             @endif

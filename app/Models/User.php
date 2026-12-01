@@ -146,6 +146,20 @@ class User extends Authenticatable
         return $this->calendar_token;
     }
 
+    /** A page address from a name that no one else has: "Trail Crew" gives trail-crew, then trail-crew-2. */
+    public static function uniqueHandle(string $name): string
+    {
+        $base = Str::slug($name) ?: 'host';
+        $handle = $base;
+        $i = 1;
+
+        while (self::where('handle', $handle)->exists()) {
+            $handle = $base.'-'.(++$i);
+        }
+
+        return $handle;
+    }
+
     public function isHost(): bool
     {
         return $this->role === 'host';
