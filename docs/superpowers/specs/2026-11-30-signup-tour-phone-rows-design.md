@@ -100,3 +100,15 @@ Icons, colours, any open and close animation, and where the code lives. The brow
 ## Honest limits
 
 A visitor who opens nothing sees no drawn screens on a phone.
+
+## Changed on 2026-12-01: a shorter top
+
+The user sent screenshots of the phone page and asked to "reduce the top section footprint its taking too much space", then "reduce this footprint too" for the header. Of three mock-ups on the real page they picked the third: "3 but center the text and brand".
+
+On phones only (wide screens and the log-in pages stay as they were):
+
+- A smaller, centred logo, title, line and question, with less space around them. No words are removed.
+- The two role cards become one slim Joiner or Host switch. Their short descriptions are not shown; the line under the title still says what is free. The radios stay for keyboard and screen reader use.
+- The four rows sit behind one closed line, "What joiners get" or "What hosts get", with the four step icons. Tapping it shows the rows, which work as above; tapping it again hides them. A rejected sign-up keeps it open, and switching sides starts it closed.
+
+Browser tests: at 390×844 the closed line is at most 52px tall and the whole form, Create button included, is on the first screen for both sides; the header is centred and the role choice starts no lower than 125px.
