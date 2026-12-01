@@ -7,7 +7,7 @@
     $holidays = ['03-25' => 'Maundy Thursday', '03-26' => 'Good Friday'];
 @endphp
 <x-signup-tour.window name="joiner-day" url="joinr.ph/my-trips">
-    <x-signup-tour.web.nav on="Your trips" />
+    <x-signup-tour.web.nav />
     <div class="tour-web-body">
         <div class="tour-web-cols is-day">
             <div class="tour-web-stack">

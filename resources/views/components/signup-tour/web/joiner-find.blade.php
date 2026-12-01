@@ -2,7 +2,7 @@
      All made up. --}}
 @php($trips = [
     ['art' => 'sunrise', 'type' => 'Hike', 'left' => null, 'date' => 'Mar 13–14', 'name' => 'Ridge Traverse', 'place' => 'Ridge Trail',
-        'rating' => '4.9', 'reviews' => 38, 'included' => ['Guide', 'Transport'], 'more' => 2, 'price' => '1,800'],
+        'rating' => '4.9', 'reviews' => 38, 'included' => ['Guide', 'Meals', 'Fees'], 'more' => 1, 'price' => '1,800'],
     ['art' => 'sea', 'type' => 'Island', 'left' => 2, 'date' => 'Mar 20–21', 'name' => 'Island Weekend', 'place' => 'Hidden Coves',
         'rating' => '4.8', 'reviews' => 21, 'included' => ['Boat', 'Meals'], 'more' => 0, 'price' => '3,900'],
     ['art' => 'falls', 'type' => 'Hike', 'left' => null, 'date' => 'Mar 28', 'name' => 'Twin Falls Hike', 'place' => 'Twin Falls',

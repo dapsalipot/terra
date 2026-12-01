@@ -20,7 +20,7 @@
                     <span class="tour-web-sechead"><b>What's included</b><em>{!! $pencil !!} Edit</em></span>
                     <div>
                         <span class="tour-web-included">
-                            @foreach(['Guide', 'Transport', 'Camp meals', 'Trail fees'] as $item)
+                            @foreach(['Guide', 'Meals', 'Fees', 'Transport'] as $item)
                                 <span><x-icon.check /> {{ $item }}</span>
                             @endforeach
                         </span>

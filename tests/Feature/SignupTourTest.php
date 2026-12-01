@@ -294,3 +294,32 @@ it('draws the host\'s pages in the app\'s own words', function (string $key, arr
     ['seats', ['My trips', '12 of 12', 'Full', 'Share', 'Copy', 'Facebook', 'Download QR code', 'Who can see it', 'Everyone', 'Followers first for 3 days', 'Link only', 'A seat opened on Ridge Traverse']],
     ['run', ['Host dashboard', 'Confirmed guests', 'Payments to confirm', 'Holds awaiting payment', 'March 2027', 'Money', 'Manifest', 'Check-in', 'Fully paid', 'Part paid', 'New proof', 'Add guest', 'Scan a pass']],
 ]);
+
+it('draws the site menu as a signed-in joiner sees it', function (string $role, string $key, ?string $current) {
+    $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
+    $nav = $xpath->query("//*[@data-tour='panel']//*[@data-tour-step='{$key}']//*[contains(@class, 'tour-web-nav')]")->item(0);
+
+    // layouts/site: Explore and Hosts, then Your trips and Log out; only Explore or Hosts is ever marked as the page
+    expect(Str::squish($nav->textContent))->toBe('joinr.ph Explore Hosts Your trips Log out')
+        ->and(array_map(fn (DOMNode $item) => trim($item->textContent), iterator_to_array($xpath->query(".//*[contains(@class, 'is-on')]", $nav))))
+        ->toBe($current ? [$current] : []);
+})->with([['joiner', 'find', 'Explore'], ['joiner', 'book', null], ['joiner', 'day', null], ['joiner', 'map', null], ['host', 'page', null]]);
+
+it('lists on each drawn trip card what a real card could: up to three things, then how many more', function () {
+    $xpath = tourXPath(Volt::test('pages.auth.register')->html());
+    $rows = $xpath->query("//*[@data-tour='panel']//*[@data-tour-step='find']//*[contains(@class, 'tour-web-chips')]");
+    expect($rows->length)->toBe(3);
+
+    foreach ($rows as $row) {
+        $chips = array_map(fn (DOMNode $chip) => Str::squish($chip->textContent), iterator_to_array($xpath->query('./span', $row)));
+        $more = preg_grep('/^\+\d+ more$/', $chips);
+        $listed = count($chips) - count($more);
+
+        // components/trip-card takes three, and says "+N more" only past all three
+        expect($listed)->toBeLessThanOrEqual(3);
+
+        if ($more) {
+            expect($listed)->toBe(3);
+        }
+    }
+});

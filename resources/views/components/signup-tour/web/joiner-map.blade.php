@@ -1,7 +1,7 @@
 {{-- Your Philippines: the map page, with the home page's example map (seven provinces coloured) and one of them picked.
      The map's licence asks for credit, which sits outside the hidden drawing so its link can be reached. --}}
 <x-signup-tour.window name="joiner-map" url="joinr.ph/my-map">
-    <x-signup-tour.web.nav on="Your trips" />
+    <x-signup-tour.web.nav />
     <div class="tour-web-body is-map">
         <div class="tour-web-cols">
             <div class="tour-web-mapcol">

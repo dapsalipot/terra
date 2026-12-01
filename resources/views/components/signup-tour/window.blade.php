@@ -6,7 +6,7 @@
 <figure {{ $attributes->class('tour-web') }} data-tour-screen="{{ $name }}">
     <div class="tour-web-stage">
         <div class="tour-web-window">
-            <span class="tour-web-example">Example</span>
+            <span class="tour-web-tag"><span class="tour-web-example">Example</span></span>
             <div class="tour-web-drawing" aria-hidden="true" data-tour-drawing>
                 <div class="tour-web-bar">
                     <i></i><i></i><i></i>

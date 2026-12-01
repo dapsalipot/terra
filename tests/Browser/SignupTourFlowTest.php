@@ -256,6 +256,33 @@ class SignupTourFlowTest extends DuskTestCase
         });
     }
 
+    public function test_the_example_tag_stays_readable_on_the_smallest_drawings(): void
+    {
+        $this->browse(function (Browser $browser) {
+            // a short zoomed window, and a browser without container units, which draws the smallest letters of all
+            foreach ([[1280, 560, false], [1366, 650, true]] as [$width, $height, $noUnits]) {
+                $this->onScreen($browser, $width, $height, false, function () use ($browser, $noUnits) {
+                    $this->eachStep($browser, function (string $where) use ($browser) {
+                        $tag = $browser->script(<<<'JS'
+                            const step = [...document.querySelectorAll('[data-tour=panel] [role=tabpanel]')].find((el) => el.getClientRects().length);
+                            const tag = step.querySelector('.tour-web-example');
+                            const [own, bar, address] = [tag, step.querySelector('.tour-web-bar'), step.querySelector('.tour-web-bar > span')].map((el) => el.getBoundingClientRect());
+                            return {
+                                size: parseFloat(getComputedStyle(tag).fontSize),
+                                inBar: own.top >= bar.top - 1 && own.bottom <= bar.bottom + 1 && own.right <= bar.right + 1,
+                                clear: own.left >= address.right,
+                            };
+                        JS)[0];
+
+                        $this->assertGreaterThanOrEqual(11, $tag['size'], "{$where}: the Example tag is too small to read");
+                        $this->assertTrue($tag['inBar'], "{$where}: the Example tag leaves the address bar");
+                        $this->assertTrue($tag['clear'], "{$where}: the Example tag lies over the address");
+                    }, $noUnits ? fn () => $browser->script(self::NO_CONTAINER_UNITS) : null);
+                });
+            }
+        });
+    }
+
     public function test_join_ka_na_never_covers_the_logo(): void
     {
         $this->browse(function (Browser $browser) {

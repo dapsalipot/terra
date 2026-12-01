@@ -2,7 +2,7 @@
      to pay the host, the proof to send, and the travellers. The page hides cancelling once a seat is confirmed. All made
      up, and the account number is one no bank gives out. --}}
 <x-signup-tour.window name="joiner-book" url="joinr.ph/r/your-booking">
-    <x-signup-tour.web.nav on="Your trips" />
+    <x-signup-tour.web.nav />
     <div class="tour-web-body">
         <div class="tour-web-cols is-book">
             <div class="tour-web-stack">
