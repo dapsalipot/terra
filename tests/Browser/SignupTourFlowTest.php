@@ -74,7 +74,8 @@ class SignupTourFlowTest extends DuskTestCase
 
     for (const el of panel.querySelectorAll('*')) {
         if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-        if (el.closest('[aria-hidden=true], .wordmark') || !el.getClientRects().length) continue;
+        // a step that is not shown keeps its place, hidden
+        if (el.closest('[aria-hidden=true], .wordmark') || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
 
         const layers = [];
         for (let n = el; n !== panel; n = n.parentElement) layers.unshift(rgba(getComputedStyle(n).backgroundColor));
@@ -95,7 +96,7 @@ class SignupTourFlowTest extends DuskTestCase
     private function pickStep(Browser $browser, string $key): Browser
     {
         return $browser->click("@tour-tab-{$key}")
-            ->waitUntil("[...document.querySelectorAll('[role=tabpanel]')].filter((panel) => panel.offsetParent).map((panel) => panel.id).join() === 'tour-step-{$key}'");
+            ->waitUntil("[...document.querySelectorAll('[role=tabpanel]')].filter((panel) => panel.offsetParent && getComputedStyle(panel).visibility === 'visible').map((panel) => panel.id).join() === 'tour-step-{$key}'");
     }
 
     /** An exact screen size: headless Chrome will not make a window narrower than 500px. */
@@ -113,24 +114,20 @@ class SignupTourFlowTest extends DuskTestCase
 
     /** What is cut off or out of place in the shown wide step; [] when nothing is. */
     private const CUT_OFF = <<<'JS'
-    const step = [...document.querySelectorAll('[data-tour=panel] [role=tabpanel]')].find((el) => el.getClientRects().length);
-    const stage = step.querySelector('.tour-web-stage').getBoundingClientRect();
-    const frame = step.querySelector('.tour-web-window').getBoundingClientRect();
-    const page = step.querySelector('.tour-web-page');
+    const step = [...document.querySelectorAll('[data-tour=panel] [role=tabpanel]')].find((el) => getComputedStyle(el).visibility === 'visible');
+    const [stage, card, note, title] = ['.tour-show-stage', '.tour-show-card', '.tour-show-note', '[data-tour-title]'].map((selector) => step.querySelector(selector));
+    const at = (el) => el.getBoundingClientRect();
     const bad = [];
-    if (frame.left < stage.left - 1 || frame.right > stage.right + 1 || frame.top < stage.top - 1 || frame.bottom > stage.bottom + 1) bad.push('window outside its stage');
-    if (step.querySelector('[data-tour-title]').getBoundingClientRect().top < stage.bottom - 1) bad.push('the title over the stage');
+    const [s, c] = [at(stage), at(card)];
+    if (c.left < s.left - 1 || c.right > s.right + 1 || c.top < s.top - 1 || c.bottom > s.bottom + 1) bad.push('the card outside its stage');
+    if (at(note).top < c.bottom - 1 || at(title).top < at(note).bottom - 1) bad.push('the card, Example and the title overlap');
     for (const el of step.querySelectorAll('*')) {
-        if (el instanceof SVGElement || el.closest('.tour-web-art') || !el.getClientRects().length) continue;
+        if (el instanceof SVGElement || el.closest('.tour-show-art') || !el.getClientRects().length) continue;
         const style = getComputedStyle(el);
         if (style.overflow !== 'visible' && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) bad.push(`cut inside ${el.className}`);
-        if (page === el || !page.contains(el) || style.position === 'absolute' || style.display === 'inline') continue;
-        const [own, box] = [el.getBoundingClientRect(), el.parentElement.getBoundingClientRect()];
+        if (el === card || !card.contains(el) || style.position === 'absolute' || style.display === 'inline') continue;
+        const [own, box] = [at(el), at(el.parentElement)];
         if (own.bottom > box.bottom + 1 || own.right > box.right + 1) bad.push(`${el.className || el.tagName} past its box`);
-    }
-    for (const photo of page.querySelectorAll('.tour-web-photo')) {
-        const [badges, words] = [photo.querySelector('.top'), photo.querySelector('.over')];
-        if (badges && words && badges.getBoundingClientRect().bottom > words.getBoundingClientRect().top) bad.push('a badge on the words');
     }
     return bad;
     JS;
@@ -148,11 +145,19 @@ class SignupTourFlowTest extends DuskTestCase
     };
     JS;
 
-    /** The shown step's drawn window, and the size of the first feature under it. */
-    private const SHOWN_WINDOW = <<<'JS'
-    const step = [...document.querySelectorAll('[data-tour=panel] [role=tabpanel]')].find((el) => el.getClientRects().length);
-    const frame = step.querySelector('.tour-web-window').getBoundingClientRect();
-    return { width: frame.width, height: frame.height, words: parseFloat(getComputedStyle(step.querySelector('[data-tour-features] li')).fontSize) };
+    /** The shown step's card: its letters, the features' size, the Example line, the summary and where the title sits. */
+    private const SHOWN_CARD = <<<'JS'
+    const step = [...document.querySelectorAll('[data-tour=panel] [role=tabpanel]')].find((el) => getComputedStyle(el).visibility === 'visible');
+    const [card, note, title, summary] = ['.tour-show-card', '.tour-show-note', '[data-tour-title]', '.tour-show-summary'].map((selector) => step.querySelector(selector));
+    const size = (el) => parseFloat(getComputedStyle(el).fontSize);
+    return {
+        letters: size(card),
+        words: size(step.querySelector('[data-tour-features] li')),
+        gap: note.getBoundingClientRect().top - card.getBoundingClientRect().bottom,
+        note: size(note),
+        summary: summary.getClientRects().length > 0,
+        titleTop: Math.round(title.getBoundingClientRect().top),
+    };
     JS;
 
     /** What Safari before 16 sees: it drops the rules that need container units. */
@@ -162,6 +167,20 @@ class SignupTourFlowTest extends DuskTestCase
         for (let i = owner.cssRules.length - 1; i >= 0; i--) {
             const rule = owner.cssRules[i];
             if (rule instanceof CSSSupportsRule && rule.conditionText.includes('cqw')) { owner.deleteRule(i); dropped++; }
+            else if (rule.cssRules?.length) drop(rule);
+        }
+    };
+    for (const sheet of document.styleSheets) drop(sheet);
+    return dropped;
+    JS;
+
+    /** What Safari before 16 also lacks: subgrid. */
+    private const NO_SUBGRID = <<<'JS'
+    let dropped = 0;
+    const drop = (owner) => {
+        for (let i = owner.cssRules.length - 1; i >= 0; i--) {
+            const rule = owner.cssRules[i];
+            if (rule instanceof CSSSupportsRule && rule.conditionText.includes('subgrid')) { owner.deleteRule(i); dropped++; }
             else if (rule.cssRules?.length) drop(rule);
         }
     };
@@ -189,7 +208,8 @@ class SignupTourFlowTest extends DuskTestCase
             // width, height, may the step area scroll
             foreach ([[1920, 1080, false], [1440, 900, false], [1366, 650, false], [1024, 700, false], [1024, 650, true]] as [$width, $height, $mayScroll]) {
                 $this->onScreen($browser, $width, $height, false, function () use ($browser, $width, $height, $mayScroll) {
-                    $this->eachStep($browser, function (string $step) use ($browser, $width, $height, $mayScroll) {
+                    $titles = [];
+                    $this->eachStep($browser, function (string $step) use ($browser, $width, $height, $mayScroll, &$titles) {
                         $fit = $browser->script(self::STEP_AREA)[0];
                         $where = "{$step} at {$width}x{$height}";
 
@@ -199,7 +219,16 @@ class SignupTourFlowTest extends DuskTestCase
                         $this->assertTrue($fit['hidden'] <= 1 || ($mayScroll && $fit['scrolls']), "{$where}: {$fit['hidden']}px cut off");
                         $this->assertSame([], $browser->script(self::CUT_OFF)[0], $where);
                         $this->assertSame(384, $fit['form'], "{$where}: the form's width");
+
+                        $card = $browser->script(self::SHOWN_CARD)[0];
+                        $this->assertLessThanOrEqual(17.1, $card['letters'], "{$where}: the card's letters are too big");
+                        $this->assertSame($height >= 760, $card['summary'], "{$where}: the summary line");
+                        $titles[explode(' ', $step)[0]][] = $card['titleTop'];
                     });
+
+                    foreach ($titles as $side => $tops) {
+                        $this->assertCount(1, array_unique($tops), "{$side} at {$width}x{$height}: the title moved ".json_encode($tops));
+                    }
                 });
             }
         });
@@ -216,7 +245,7 @@ class SignupTourFlowTest extends DuskTestCase
                     $this->assertSame([], $browser->script(self::CUT_OFF)[0], $where);
                     $this->assertLessThanOrEqual(1, $fit['wide'], "{$where}: too wide");
                     $this->assertTrue($fit['hidden'] <= 1 || $fit['scrolls'], "{$where}: {$fit['hidden']}px cut off");
-                    $this->assertGreaterThanOrEqual(215, $browser->script(self::SHOWN_WINDOW)[0]['height'], "{$where}: the drawing is squashed");
+                    $this->assertGreaterThanOrEqual(9.5, $browser->script(self::SHOWN_CARD)[0]['letters'], "{$where}: the card is squashed");
                     $this->assertSame(384, $fit['form'], "{$where}: the form's width");
                 });
             });
@@ -231,7 +260,7 @@ class SignupTourFlowTest extends DuskTestCase
                     $fit = $browser->script(self::STEP_AREA)[0];
 
                     // the canary: the card's words did grow
-                    $this->assertGreaterThanOrEqual(15, $browser->script(self::SHOWN_WINDOW)[0]['words'], "{$where}: the features ignore the text size");
+                    $this->assertGreaterThanOrEqual(15, $browser->script(self::SHOWN_CARD)[0]['words'], "{$where}: the features ignore the text size");
                     $this->assertSame([], $browser->script(self::CUT_OFF)[0], $where);
                     $this->assertLessThanOrEqual(1, $fit['wide'], "{$where}: too wide");
                     $this->assertTrue($fit['hidden'] <= 1 || $fit['scrolls'], "{$where}: {$fit['hidden']}px cut off");
@@ -240,7 +269,7 @@ class SignupTourFlowTest extends DuskTestCase
         });
     }
 
-    public function test_without_container_units_the_window_still_fits(): void
+    public function test_without_container_units_the_cards_still_fit(): void
     {
         $this->browse(function (Browser $browser) {
             foreach ([[1440, 900], [1366, 650]] as [$width, $height]) {
@@ -248,7 +277,7 @@ class SignupTourFlowTest extends DuskTestCase
                     $this->eachStep($browser, function (string $step) use ($browser, $width) {
                         $where = "{$step} at {$width}px";
 
-                        $this->assertEqualsWithDelta(440, $browser->script(self::SHOWN_WINDOW)[0]['width'], 2, "{$where}: not the fixed size");
+                        $this->assertEqualsWithDelta(11, $browser->script(self::SHOWN_CARD)[0]['letters'], 0.5, "{$where}: not the fixed size");
                         $this->assertSame([], $browser->script(self::CUT_OFF)[0], $where);
                     }, fn () => $this->assertGreaterThan(0, $browser->script(self::NO_CONTAINER_UNITS)[0], 'nothing was dropped'));
                 });
@@ -256,27 +285,34 @@ class SignupTourFlowTest extends DuskTestCase
         });
     }
 
-    public function test_the_example_tag_stays_readable_on_the_smallest_drawings(): void
+    public function test_without_subgrid_the_cards_still_show(): void
+    {
+        $this->browse(function (Browser $browser) {
+            foreach ([[1440, 900], [1366, 650]] as [$width, $height]) {
+                $this->onScreen($browser, $width, $height, false, function () use ($browser, $width) {
+                    $this->eachStep($browser, function (string $step) use ($browser, $width) {
+                        $where = "{$step} at {$width}px";
+
+                        $this->assertSame([], $browser->script(self::CUT_OFF)[0], $where);
+                        $this->assertGreaterThanOrEqual(11, $browser->script(self::SHOWN_CARD)[0]['letters'], "{$where}: the card shrank away");
+                        $this->assertLessThanOrEqual(1, $browser->script(self::STEP_AREA)[0]['wide'], "{$where}: too wide");
+                    }, fn () => $this->assertGreaterThan(0, $browser->script(self::NO_SUBGRID)[0], 'nothing was dropped'));
+                });
+            }
+        });
+    }
+
+    public function test_example_sits_close_under_its_card(): void
     {
         $this->browse(function (Browser $browser) {
             // a short zoomed window, and a browser without container units, which draws the smallest letters of all
             foreach ([[1280, 560, false], [1366, 650, true]] as [$width, $height, $noUnits]) {
                 $this->onScreen($browser, $width, $height, false, function () use ($browser, $noUnits) {
                     $this->eachStep($browser, function (string $where) use ($browser) {
-                        $tag = $browser->script(<<<'JS'
-                            const step = [...document.querySelectorAll('[data-tour=panel] [role=tabpanel]')].find((el) => el.getClientRects().length);
-                            const tag = step.querySelector('.tour-web-example');
-                            const [own, bar, address] = [tag, step.querySelector('.tour-web-bar'), step.querySelector('.tour-web-bar > span')].map((el) => el.getBoundingClientRect());
-                            return {
-                                size: parseFloat(getComputedStyle(tag).fontSize),
-                                inBar: own.top >= bar.top - 1 && own.bottom <= bar.bottom + 1 && own.right <= bar.right + 1,
-                                clear: own.left >= address.right,
-                            };
-                        JS)[0];
+                        $card = $browser->script(self::SHOWN_CARD)[0];
 
-                        $this->assertGreaterThanOrEqual(11, $tag['size'], "{$where}: the Example tag is too small to read");
-                        $this->assertTrue($tag['inBar'], "{$where}: the Example tag leaves the address bar");
-                        $this->assertTrue($tag['clear'], "{$where}: the Example tag lies over the address");
+                        $this->assertGreaterThanOrEqual(11, $card['note'], "{$where}: Example is too small to read");
+                        $this->assertTrue($card['gap'] >= 0 && $card['gap'] <= 16, "{$where}: Example is {$card['gap']}px from its card");
                     }, $noUnits ? fn () => $browser->script(self::NO_CONTAINER_UNITS) : null);
                 });
             }
@@ -307,7 +343,7 @@ class SignupTourFlowTest extends DuskTestCase
         });
     }
 
-    public function test_a_window_widened_from_phone_width_sizes_the_drawing(): void
+    public function test_a_window_widened_from_phone_width_sizes_the_card(): void
     {
         $this->browse(function (Browser $browser) {
             // a tablet turned on its side
@@ -317,7 +353,7 @@ class SignupTourFlowTest extends DuskTestCase
                 $browser->waitFor('@tour-tab-find')->pause(500);
 
                 $this->assertSame([], $browser->script(self::CUT_OFF)[0]);
-                $this->assertGreaterThan(500, $browser->script(self::SHOWN_WINDOW)[0]['width']);
+                $this->assertGreaterThanOrEqual(12, $browser->script(self::SHOWN_CARD)[0]['letters']);
             });
         });
     }

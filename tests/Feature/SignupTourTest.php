@@ -228,12 +228,7 @@ it('draws a tray for each step: a closed modal dialog named by the step, with Cl
     }
 })->with(['joiner', 'host']);
 
-const WEB_PAGES = [
-    'joiner' => ['find' => 'joinr.ph/trips', 'book' => 'joinr.ph/r/your-booking', 'day' => 'joinr.ph/my-trips', 'map' => 'joinr.ph/my-map'],
-    'host' => ['page' => 'joinr.ph/yourname', 'post' => 'joinr.ph/host/trips/create', 'seats' => 'joinr.ph/host/trips', 'run' => 'joinr.ph/host'],
-];
-
-/** The words drawn on one wide step's page. */
+/** The words on one wide step's picture. */
 function drawnText(string $role, string $key): string
 {
     $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
@@ -241,85 +236,43 @@ function drawnText(string $role, string $key): string
     return Str::squish($xpath->query("//*[@data-tour='panel']//*[@data-tour-step='{$key}']//*[@data-tour-drawing]")->item(0)->textContent);
 }
 
-it('draws every wide step as a website page in a browser frame', function (string $role) {
-    $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
-
-    foreach (WEB_PAGES[$role] as $key => $address) {
-        $bar = $xpath->query("//*[@data-tour='panel']//*[@data-tour-step='{$key}']//*[@data-tour-drawing and @aria-hidden='true']/*[contains(@class, 'tour-web-bar')]/span");
-        expect($bar->length)->toBe(1)->and(trim($bar->item(0)->textContent))->toBe($address);
-    }
-
-    // the phone keeps its own drawings
-    expect($xpath->query("//*[@data-tour='cards' or @data-tour='trays']//*[contains(@class, 'tour-web')]")->length)->toBe(0);
-})->with(['joiner', 'host']);
-
-it('draws Find as Explore draws its trips', function () {
-    $words = drawnText('joiner', 'find');
-
-    expect($words)->toContain('Explore trips', 'Search destinations', 'All provinces', 'All trip types', 'Ridge Traverse',
-        'Island Weekend', 'Twin Falls Hike', 'PHP 1,800 / person', 'No reviews yet', '@trailcrew', 'Follow')
-        // the app shows this badge only at 4 seats or fewer
-        ->and(substr_count($words, 'spots left'))->toBe(1)
-        ->and(preg_match('/\b[1-4] spots left/', $words))->toBe(1);
-});
-
 it('counts the example map\'s provinces as the picture colours them', function () {
     // each coloured shape is one province; the framed dot belongs to Palawan
     $coloured = preg_match_all('/<path d="[^"]+" fill="#(7E2D13|C9603A|ECA98C)"/', file_get_contents(public_path('images/ph-map-teaser.svg')));
 
     expect($coloured)->toBe(7)
-        ->and(drawnText('joiner', 'map'))->toContain($coloured.' of '.count(Provinces::keys()).' provinces',
-            'Not visited', '5 or more trips', 'Palawan', '3 trips', 'Share your map');
+        ->and(drawnText('joiner', 'map'))->toContain($coloured.' of '.count(Provinces::keys()).' provinces', '1 trip', '5 or more trips');
 });
 
-it('draws Book as the booking page shows a confirmed seat', function () {
-    expect(drawnText('joiner', 'book'))->toContain("You're confirmed", 'Pay by 13 Mar, 6:00pm', 'Send PHP 7,800', 'How are you paying?',
-        'Bank transfer', 'Reference number', 'Screenshot', 'Submit payment', 'Paid so far', 'Still to pay', "Who's going", 'Edit', 'Remove');
-});
-
-it('draws Trip day with a pass no camera can read', function () {
-    expect(drawnText('joiner', 'day'))->toContain('Your calendar', 'March 2027', 'Maundy Thursday', 'Good Friday', 'Add to your calendar',
-        'check-in pass', 'Show this to Trail Crew at the meeting point', 'Pinned by host', 'Meet at the terminal at 4 AM.');
-
-    $xpath = tourXPath(Volt::test('pages.auth.register')->html());
-    // 7 by 7 squares: the smallest real QR code is 21 by 21
-    expect($xpath->query("//*[@data-tour='panel']//*[@data-tour-step='day']//*[contains(@class, 'tour-web-code')]/*")->length)->toBe(49);
-});
-
-it('draws the host\'s pages in the app\'s own words', function (string $key, array $words) {
-    expect(drawnText('host', $key))->toContain(...$words);
-})->with([
-    ['page', ['@yourname', 'Beginner friendly', 'Sunrise chasers', 'Small groups', 'Trips led', 'Guests', 'Followers', 'Reviews', 'Rating', 'Follow', 'Sunrise at the top']],
-    ['post', ['Review & publish', "Where you're going", '2. Twin Falls', 'Major climb', "What's included", 'The trip', 'Logistics', 'Departures', 'Pickup points', 'pinned', 'Publish trip']],
-    ['seats', ['My trips', '12 of 12', 'Full', 'Share', 'Copy', 'Facebook', 'Download QR code', 'Who can see it', 'Everyone', 'Followers first for 3 days', 'Link only', 'A seat opened on Ridge Traverse']],
-    ['run', ['Host dashboard', 'Confirmed guests', 'Payments to confirm', 'Holds awaiting payment', 'March 2027', 'Money', 'Manifest', 'Check-in', 'Fully paid', 'Part paid', 'New proof', 'Add guest', 'Scan a pass']],
-]);
-
-it('draws the site menu as a signed-in joiner sees it', function (string $role, string $key, ?string $current) {
+it('shows each wide step as one card with nothing worded like a control', function (string $role) {
     $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
-    $nav = $xpath->query("//*[@data-tour='panel']//*[@data-tour-step='{$key}']//*[contains(@class, 'tour-web-nav')]")->item(0);
 
-    // layouts/site: Explore and Hosts, then Your trips and Log out; only Explore or Hosts is ever marked as the page
-    expect(Str::squish($nav->textContent))->toBe('joinr.ph Explore Hosts Your trips Log out')
-        ->and(array_map(fn (DOMNode $item) => trim($item->textContent), iterator_to_array($xpath->query(".//*[contains(@class, 'is-on')]", $nav))))
-        ->toBe($current ? [$current] : []);
-})->with([['joiner', 'find', 'Explore'], ['joiner', 'book', null], ['joiner', 'day', null], ['joiner', 'map', null], ['host', 'page', null]]);
+    foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
+        expect($xpath->query("//*[@data-tour='panel']//*[@data-tour-step='{$key}']//*[@data-tour-drawing]/*[contains(concat(' ', @class, ' '), ' tour-show-card ')]")->length)->toBe(1);
 
-it('lists on each drawn trip card what a real card could: up to three things, then how many more', function () {
-    $xpath = tourXPath(Volt::test('pages.auth.register')->html());
-    $rows = $xpath->query("//*[@data-tour='panel']//*[@data-tour-step='find']//*[contains(@class, 'tour-web-chips')]");
-    expect($rows->length)->toBe(3);
+        $words = drawnText($role, $key);
 
-    foreach ($rows as $row) {
-        $chips = array_map(fn (DOMNode $chip) => Str::squish($chip->textContent), iterator_to_array($xpath->query('./span', $row)));
-        $more = preg_grep('/^\+\d+ more$/', $chips);
-        $listed = count($chips) - count($more);
-
-        // components/trip-card takes three, and says "+N more" only past all three
-        expect($listed)->toBeLessThanOrEqual(3);
-
-        if ($more) {
-            expect($listed)->toBe(3);
+        // what buttons, menus and fields are called on the real pages
+        foreach (['Follow', 'Search destinations', 'All provinces', 'All trip types', 'Log out', 'Submit payment', 'Edit', 'Remove', 'Publish trip', 'Apply', 'Copy', 'Share your map', 'Add guest', 'Scan a pass', 'Calendar', 'Money'] as $label) {
+            expect(preg_match('/\b'.preg_quote($label, '/').'\b/', $words))->toBe(0, "{$role} {$key} shows '{$label}'");
         }
     }
+
+    expect($xpath->query("//*[contains(@class, 'tour-web')]")->length)->toBe(0)
+        // the phone keeps its own drawings
+        ->and($xpath->query("//*[@data-tour='cards' or @data-tour='trays']//*[contains(@class, 'tour-show')]")->length)->toBe(0);
+})->with(['joiner', 'host']);
+
+it('writes each card in the app\'s own words', function (string $role, string $key, array $words) {
+    expect(drawnText($role, $key))->toContain(...$words);
+})->with([
+    'find' => ['joiner', 'find', ['Explore trips', 'Ridge Traverse', 'Island Weekend', 'Twin Falls Hike', 'PHP 1,800', 'per person']],
+    'book' => ['joiner', 'book', ['Island Weekend · 2 seats · Sat 20 Mar', 'PHP 7,800', 'Paid straight to your host', 'Request sent', "You're confirmed", "You're all set"]],
+    'day' => ['joiner', 'day', ['joinr.ph check-in pass', 'Ana Santos', 'Trip', 'Departs', 'Host', 'Meet at', 'Show this to Trail Crew at the meeting point']],
+]);
+
+it('draws the pass with a code no camera can read', function () {
+    // 7 by 7 squares: the smallest real QR code is 21 by 21
+    expect(tourXPath(Volt::test('pages.auth.register')->html())
+        ->query("//*[@data-tour='panel']//*[contains(@class, 'tour-show-code')]/*")->length)->toBe(49);
 });
