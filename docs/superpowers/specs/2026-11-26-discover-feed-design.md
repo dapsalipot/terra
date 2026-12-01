@@ -1,7 +1,7 @@
 # Discover — Design
 
 **Date:** 2026-11-26
-**Status:** Awaiting approval
+**Status:** Replaced by `2026-12-02-discover-design.md`. Never approved.
 **Scope:** A TikTok-style vertical feed of photos from host organizers, each one tap from booking. Second of two projects; it ranks with the province data from "Your Philippines" when that exists.
 
 ## Intent

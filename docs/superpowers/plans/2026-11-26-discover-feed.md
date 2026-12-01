@@ -1,5 +1,7 @@
 # Discover Implementation Plan
 
+> **Out of date. Do not build from this.** Replaced by `docs/superpowers/specs/2026-12-02-discover-design.md`; a new plan follows its approval.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A page of full-screen host photos that scrolls endlessly, favours places the traveler has not been to, and puts a Book button on every card.
