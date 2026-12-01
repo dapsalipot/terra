@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Provinces;
 use App\Support\SignupTour;
 use Illuminate\Support\Str;
 use Livewire\Volt\Volt;
@@ -142,11 +143,11 @@ it('draws each step as an example picture with nothing to click', function (stri
             $figures = $xpath->query("//*[@data-tour='{$placement}']//*[@data-tour-step='{$key}']//figure[@data-tour-screen='{$role}-{$key}']");
             expect($figures->length)->toBe(1);
 
-            $drawing = $xpath->query('./*[@data-tour-drawing and @aria-hidden="true"]', $figures->item(0));
+            $drawing = $xpath->query('.//*[@data-tour-drawing and @aria-hidden="true"]', $figures->item(0));
             expect($drawing->length)->toBe(1)
                 ->and($xpath->query('.//*[self::a or self::button or self::input or self::select or self::textarea or @tabindex]', $drawing->item(0))->length)->toBe(0)
                 // the label sits outside the hidden drawing
-                ->and($xpath->query('./*[not(@aria-hidden) and normalize-space()="Example"]', $figures->item(0))->length)->toBe(1);
+                ->and($xpath->query('.//*[not(*) and normalize-space()="Example" and not(ancestor-or-self::*[@aria-hidden="true"])]', $figures->item(0))->length)->toBe(1);
         }
     }
 })->with(['joiner', 'host']);
@@ -226,3 +227,47 @@ it('draws a tray for each step: a closed modal dialog named by the step, with Cl
             ->and($xpath->query('.//a[@href="#signup-form"][contains(., "Register Now")]', $tray)->length)->toBe(1);
     }
 })->with(['joiner', 'host']);
+
+const WEB_PAGES = [
+    'joiner' => ['find' => 'joinr.ph/trips', 'book' => 'joinr.ph/r/your-booking', 'day' => 'joinr.ph/my-trips', 'map' => 'joinr.ph/my-map'],
+    'host' => ['page' => 'joinr.ph/yourname', 'post' => 'joinr.ph/host/trips/create', 'seats' => 'joinr.ph/host/trips', 'run' => 'joinr.ph/host'],
+];
+
+/** The words drawn on one wide step's page. */
+function drawnText(string $role, string $key): string
+{
+    $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
+
+    return Str::squish($xpath->query("//*[@data-tour='panel']//*[@data-tour-step='{$key}']//*[@data-tour-drawing]")->item(0)->textContent);
+}
+
+it('draws every wide step as a website page in a browser frame', function (string $role) {
+    $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
+
+    foreach (WEB_PAGES[$role] as $key => $address) {
+        $bar = $xpath->query("//*[@data-tour='panel']//*[@data-tour-step='{$key}']//*[@data-tour-drawing and @aria-hidden='true']/*[contains(@class, 'tour-web-bar')]/span");
+        expect($bar->length)->toBe(1)->and(trim($bar->item(0)->textContent))->toBe($address);
+    }
+
+    // the phone keeps its own drawings
+    expect($xpath->query("//*[@data-tour='cards' or @data-tour='trays']//*[contains(@class, 'tour-web')]")->length)->toBe(0);
+})->with(['joiner', 'host']);
+
+it('draws Find as Explore draws its trips', function () {
+    $words = drawnText('joiner', 'find');
+
+    expect($words)->toContain('Explore trips', 'Search destinations', 'All provinces', 'All trip types', 'Ridge Traverse',
+        'Island Weekend', 'Twin Falls Hike', 'PHP 1,800 / person', 'No reviews yet', '@trailcrew', 'Follow')
+        // the app shows this badge only at 4 seats or fewer
+        ->and(substr_count($words, 'spots left'))->toBe(1)
+        ->and(preg_match('/\b[1-4] spots left/', $words))->toBe(1);
+});
+
+it('counts the example map\'s provinces as the picture colours them', function () {
+    // each coloured shape is one province; the framed dot belongs to Palawan
+    $coloured = preg_match_all('/<path d="[^"]+" fill="#(7E2D13|C9603A|ECA98C)"/', file_get_contents(public_path('images/ph-map-teaser.svg')));
+
+    expect($coloured)->toBe(7)
+        ->and(drawnText('joiner', 'map'))->toContain($coloured.' of '.count(Provinces::keys()).' provinces',
+            'Not visited', '5 or more trips', 'Palawan', '3 trips', 'Share your map');
+});

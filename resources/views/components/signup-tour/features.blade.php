@@ -1,8 +1,8 @@
-@props(['step'])
+@props(['step', 'listClass' => 'space-y-1.5'])
 
 {{-- A step's features, and for a Premium part, what is free. The words take the colour of the tour around them. --}}
 <div {{ $attributes }}>
-    <ul class="space-y-1.5" data-tour-features>
+    <ul class="{{ $listClass }}" data-tour-features>
         @foreach($step['features'] as $feature)
             <li class="flex gap-2"><x-icon.check class="mt-0.5 h-4 w-4 shrink-0" />{{ $feature }}</li>
         @endforeach

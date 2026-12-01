@@ -71,16 +71,18 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
 }; ?>
 
 {{-- Both columns are drawn here: the photo column follows the Joiner or Host choice, and the guest layout is drawn only
-     once, so it could not. Below 1024px the first screen shows the features, and the form is the second screen. --}}
-<div class="min-h-screen lg:grid lg:grid-cols-2">
+     once, so it could not. Below 1024px the first screen shows the features, and the form is the second screen. On wide
+     screens the photo column is the wider one: the tour's drawings get the room, and the form keeps its own width. --}}
+<div class="min-h-screen lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
     {{-- The role comes from the browser and is only checked when the form is sent, so the tour, like the headings below,
          treats anything but host as joining. --}}
     @php($side = $role === 'host' ? 'host' : 'joiner')
     @php($line = $side === 'host' ? 'List trips to 3 places free. joinr.ph takes no cut.' : 'Free to sign up. Keep every trip in one place.')
     <x-signup-tour.intro :role="$side" :line="$line" />
 
-    <x-auth.photo-panel veil="bg-ink/75" padding="p-8 [@media(min-height:760px)]:p-12">
-        <p class="mt-5 text-3xl font-semibold leading-tight tracking-tight text-cream xl:text-4xl">Join ka na</p>
+    <x-auth.photo-panel veil="bg-ink/75" padding="px-[clamp(20px,2.2vw,36px)] py-[clamp(18px,2.8vh,32px)]">
+        {{-- Pulled up beside the logo, and only as wide as its words so that it never lies over it. --}}
+        <p data-tour-hello class="mx-auto -mt-[clamp(20px,3.6vh,40px)] w-fit text-[clamp(26px,4.4vh,44px)] font-semibold leading-[1.08] tracking-tight text-cream">Join ka na</p>
         <x-signup-tour.panel :role="$side" />
     </x-auth.photo-panel>
 

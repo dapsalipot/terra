@@ -111,36 +111,187 @@ class SignupTourFlowTest extends DuskTestCase
         }
     }
 
-    public function test_every_step_fits_a_short_laptop(): void
+    /** What is cut off or out of place in the shown wide step; [] when nothing is. */
+    private const CUT_OFF = <<<'JS'
+    const step = [...document.querySelectorAll('[data-tour=panel] [role=tabpanel]')].find((el) => el.getClientRects().length);
+    const stage = step.querySelector('.tour-web-stage').getBoundingClientRect();
+    const frame = step.querySelector('.tour-web-window').getBoundingClientRect();
+    const page = step.querySelector('.tour-web-page');
+    const bad = [];
+    if (frame.left < stage.left - 1 || frame.right > stage.right + 1 || frame.top < stage.top - 1 || frame.bottom > stage.bottom + 1) bad.push('window outside its stage');
+    if (step.querySelector('[data-tour-title]').getBoundingClientRect().top < stage.bottom - 1) bad.push('the title over the stage');
+    for (const el of step.querySelectorAll('*')) {
+        if (el instanceof SVGElement || el.closest('.tour-web-art') || !el.getClientRects().length) continue;
+        const style = getComputedStyle(el);
+        if (style.overflow !== 'visible' && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) bad.push(`cut inside ${el.className}`);
+        if (page === el || !page.contains(el) || style.position === 'absolute' || style.display === 'inline') continue;
+        const [own, box] = [el.getBoundingClientRect(), el.parentElement.getBoundingClientRect()];
+        if (own.bottom > box.bottom + 1 || own.right > box.right + 1) bad.push(`${el.className || el.tagName} past its box`);
+    }
+    for (const photo of page.querySelectorAll('.tour-web-photo')) {
+        const [badges, words] = [photo.querySelector('.top'), photo.querySelector('.over')];
+        if (badges && words && badges.getBoundingClientRect().bottom > words.getBoundingClientRect().top) bad.push('a badge on the words');
+    }
+    return bad;
+    JS;
+
+    /** The step area, the tabs, and the form beside them. */
+    private const STEP_AREA = <<<'JS'
+    const area = document.querySelector('[data-tour-steps]');
+    return {
+        tabs: [...document.querySelectorAll('[role=tab]')].every((t) => t.getBoundingClientRect().right <= innerWidth && t.getBoundingClientRect().bottom <= innerHeight),
+        below: area.getBoundingClientRect().bottom - innerHeight,
+        hidden: area.scrollHeight - area.clientHeight,
+        wide: area.scrollWidth - area.clientWidth,
+        scrolls: ['auto', 'scroll'].includes(getComputedStyle(area).overflowY),
+        form: Math.round(document.querySelector('#signup-form > div').getBoundingClientRect().width),
+    };
+    JS;
+
+    /** The shown step's drawn window, and the size of the first feature under it. */
+    private const SHOWN_WINDOW = <<<'JS'
+    const step = [...document.querySelectorAll('[data-tour=panel] [role=tabpanel]')].find((el) => el.getClientRects().length);
+    const frame = step.querySelector('.tour-web-window').getBoundingClientRect();
+    return { width: frame.width, height: frame.height, words: parseFloat(getComputedStyle(step.querySelector('[data-tour-features] li')).fontSize) };
+    JS;
+
+    /** What Safari before 16 sees: it drops the rules that need container units. */
+    private const NO_CONTAINER_UNITS = <<<'JS'
+    let dropped = 0;
+    const drop = (owner) => {
+        for (let i = owner.cssRules.length - 1; i >= 0; i--) {
+            const rule = owner.cssRules[i];
+            if (rule instanceof CSSSupportsRule && rule.conditionText.includes('cqw')) { owner.deleteRule(i); dropped++; }
+            else if (rule.cssRules?.length) drop(rule);
+        }
+    };
+    for (const sheet of document.styleSheets) drop(sheet);
+    return dropped;
+    JS;
+
+    /** Every wide step of both sides in turn, shown, with the fonts in. $prepare runs once on each page. */
+    private function eachStep(Browser $browser, Closure $check, ?Closure $prepare = null): void
+    {
+        foreach (['joiner', 'host'] as $role) {
+            $browser->visit("/register?role={$role}")->waitFor('[data-tour=panel]')->waitUntil('document.fonts.status === "loaded"');
+            $prepare?->__invoke();
+
+            foreach (SignupTour::STEPS[$role] as $step) {
+                $this->pickStep($browser, $step['key']);
+                $check("{$role} {$step['key']}");
+            }
+        }
+    }
+
+    public function test_every_step_fits_with_nothing_cut_off(): void
     {
         $this->browse(function (Browser $browser) {
             // width, height, may the step area scroll
-            foreach ([[1366, 650, false], [1024, 650, true]] as [$width, $height, $mayScroll]) {
-                $this->onScreen($browser, $width, $height, false, function () use ($browser, $width, $mayScroll) {
-                    foreach (['joiner', 'host'] as $role) {
-                        $browser->visit("/register?role={$role}")->waitFor('[data-tour=panel]')->waitUntil('document.fonts.status === "loaded"');
+            foreach ([[1920, 1080, false], [1440, 900, false], [1366, 650, false], [1024, 700, false], [1024, 650, true]] as [$width, $height, $mayScroll]) {
+                $this->onScreen($browser, $width, $height, false, function () use ($browser, $width, $height, $mayScroll) {
+                    $this->eachStep($browser, function (string $step) use ($browser, $width, $height, $mayScroll) {
+                        $fit = $browser->script(self::STEP_AREA)[0];
+                        $where = "{$step} at {$width}x{$height}";
 
-                        foreach (SignupTour::STEPS[$role] as $step) {
-                            $fit = $this->pickStep($browser, $step['key'])->script(<<<'JS'
-                                const area = document.querySelector('[data-tour-steps]');
-                                return {
-                                    tabs: [...document.querySelectorAll('[role=tab]')].every((t) => t.getBoundingClientRect().right <= innerWidth && t.getBoundingClientRect().bottom <= innerHeight),
-                                    below: area.getBoundingClientRect().bottom - innerHeight,
-                                    hidden: area.scrollHeight - area.clientHeight,
-                                    wide: area.scrollWidth - area.clientWidth,
-                                    scrolls: ['auto', 'scroll'].includes(getComputedStyle(area).overflowY),
-                                };
-                            JS)[0];
-                            $where = "{$role} {$step['key']} at {$width}px";
-
-                            $this->assertTrue($fit['tabs'], "{$where}: a tab is off the screen");
-                            $this->assertLessThanOrEqual(1, $fit['below'], "{$where}: the steps run off the screen");
-                            $this->assertLessThanOrEqual(1, $fit['wide'], "{$where}: too wide");
-                            $this->assertTrue($fit['hidden'] <= 1 || ($mayScroll && $fit['scrolls']), "{$where}: {$fit['hidden']}px cut off");
-                        }
-                    }
+                        $this->assertTrue($fit['tabs'], "{$where}: a tab is off the screen");
+                        $this->assertLessThanOrEqual(1, $fit['below'], "{$where}: the steps run off the screen");
+                        $this->assertLessThanOrEqual(1, $fit['wide'], "{$where}: too wide");
+                        $this->assertTrue($fit['hidden'] <= 1 || ($mayScroll && $fit['scrolls']), "{$where}: {$fit['hidden']}px cut off");
+                        $this->assertSame([], $browser->script(self::CUT_OFF)[0], $where);
+                        $this->assertSame(384, $fit['form'], "{$where}: the form's width");
+                    });
                 });
             }
+        });
+    }
+
+    public function test_a_short_or_zoomed_window_scrolls_the_card(): void
+    {
+        $this->browse(function (Browser $browser) {
+            // a small laptop's window zoomed in
+            $this->onScreen($browser, 1280, 560, false, function () use ($browser) {
+                $this->eachStep($browser, function (string $where) use ($browser) {
+                    $fit = $browser->script(self::STEP_AREA)[0];
+
+                    $this->assertSame([], $browser->script(self::CUT_OFF)[0], $where);
+                    $this->assertLessThanOrEqual(1, $fit['wide'], "{$where}: too wide");
+                    $this->assertTrue($fit['hidden'] <= 1 || $fit['scrolls'], "{$where}: {$fit['hidden']}px cut off");
+                    $this->assertGreaterThanOrEqual(215, $browser->script(self::SHOWN_WINDOW)[0]['height'], "{$where}: the drawing is squashed");
+                    $this->assertSame(384, $fit['form'], "{$where}: the form's width");
+                });
+            });
+        });
+    }
+
+    public function test_a_larger_text_size_grows_the_card_without_cutting_it(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 1366, 650, false, function () use ($browser) {
+                $this->eachStep($browser, function (string $where) use ($browser) {
+                    $fit = $browser->script(self::STEP_AREA)[0];
+
+                    // the canary: the card's words did grow
+                    $this->assertGreaterThanOrEqual(15, $browser->script(self::SHOWN_WINDOW)[0]['words'], "{$where}: the features ignore the text size");
+                    $this->assertSame([], $browser->script(self::CUT_OFF)[0], $where);
+                    $this->assertLessThanOrEqual(1, $fit['wide'], "{$where}: too wide");
+                    $this->assertTrue($fit['hidden'] <= 1 || $fit['scrolls'], "{$where}: {$fit['hidden']}px cut off");
+                }, fn () => $browser->script("document.documentElement.style.fontSize = '20px'"));
+            });
+        });
+    }
+
+    public function test_without_container_units_the_window_still_fits(): void
+    {
+        $this->browse(function (Browser $browser) {
+            foreach ([[1440, 900], [1366, 650]] as [$width, $height]) {
+                $this->onScreen($browser, $width, $height, false, function () use ($browser, $width) {
+                    $this->eachStep($browser, function (string $step) use ($browser, $width) {
+                        $where = "{$step} at {$width}px";
+
+                        $this->assertEqualsWithDelta(440, $browser->script(self::SHOWN_WINDOW)[0]['width'], 2, "{$where}: not the fixed size");
+                        $this->assertSame([], $browser->script(self::CUT_OFF)[0], $where);
+                    }, fn () => $this->assertGreaterThan(0, $browser->script(self::NO_CONTAINER_UNITS)[0], 'nothing was dropped'));
+                });
+            }
+        });
+    }
+
+    public function test_join_ka_na_never_covers_the_logo(): void
+    {
+        $this->browse(function (Browser $browser) {
+            foreach ([[1024, 650], [1280, 560], [1920, 1080]] as [$width, $height]) {
+                $this->onScreen($browser, $width, $height, false, function () use ($browser, $width) {
+                    $browser->visit('/register')->waitFor('[data-tour-hello]')->waitUntil('document.fonts.status === "loaded"');
+                    $seen = $browser->script(<<<'JS'
+                        const logo = document.querySelector('[data-photo-panel] a');
+                        const [l, h] = [logo.getBoundingClientRect(), document.querySelector('[data-tour-hello]').getBoundingClientRect()];
+                        return {
+                            apart: h.left >= l.right || h.right <= l.left || h.top >= l.bottom || h.bottom <= l.top,
+                            onTop: logo.contains(document.elementFromPoint(l.left + l.width / 2, l.top + l.height / 2)),
+                            home: new URL(logo.href).pathname,
+                        };
+                    JS)[0];
+
+                    $this->assertTrue($seen['apart'], "at {$width}px: Join ka na lies over the logo");
+                    $this->assertTrue($seen['onTop'], "at {$width}px: something covers the logo");
+                    $this->assertSame('/', $seen['home']);
+                });
+            }
+        });
+    }
+
+    public function test_a_window_widened_from_phone_width_sizes_the_drawing(): void
+    {
+        $this->browse(function (Browser $browser) {
+            // a tablet turned on its side
+            $this->onScreen($browser, 810, 1080, true, function () use ($browser) {
+                $browser->visit('/register')->waitFor('@register-now');
+                (new ChromeDevToolsDriver($browser->driver))->execute('Emulation.setDeviceMetricsOverride', ['width' => 1280, 'height' => 800, 'deviceScaleFactor' => 1, 'mobile' => false]);
+                $browser->waitFor('@tour-tab-find')->pause(500);
+
+                $this->assertSame([], $browser->script(self::CUT_OFF)[0]);
+                $this->assertGreaterThan(500, $browser->script(self::SHOWN_WINDOW)[0]['width']);
+            });
         });
     }
 
