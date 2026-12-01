@@ -255,6 +255,12 @@ class SignupTourFlowTest extends DuskTestCase
         $this->assertSame(0, User::count());
     }
 
+    /** On a phone, opens the "What hosts get" line that holds the rows. */
+    private function openTour(Browser $browser): Browser
+    {
+        return $browser->click('[dusk=tour-bar] > summary')->waitFor('@tour-rows');
+    }
+
     /** Taps a phone row by its name, and waits for it to open. */
     private function tapRow(Browser $browser, string $key): Browser
     {
@@ -267,29 +273,64 @@ class SignupTourFlowTest extends DuskTestCase
         return $browser->script("return [...document.querySelectorAll('[data-tour=rows] > details[open]')].map((row) => row.dataset.tourStep)")[0];
     }
 
-    public function test_the_closed_rows_keep_the_name_box_on_the_first_screen(): void
+    public function test_the_closed_tour_keeps_the_whole_form_on_the_first_screen(): void
     {
         $this->browse(function (Browser $browser) {
             $this->onScreen($browser, 390, 844, true, function () use ($browser) {
                 foreach (['joiner', 'host'] as $role) {
-                    $browser->visit("/register?role={$role}")->waitFor('@tour-rows')->waitUntil('document.fonts.status === "loaded"');
-                    [$rows, $name] = $browser->script("return [document.querySelector('[dusk=tour-rows]').offsetHeight, document.querySelector('#name').getBoundingClientRect().bottom]")[0];
+                    $browser->visit("/register?role={$role}")->waitFor('@tour-bar')->waitUntil('document.fonts.status === "loaded"')
+                        ->assertSeeIn('@tour-bar', "What {$role}s get")->assertMissing('@tour-rows');
+                    [$bar, $button] = $browser->script("return [document.querySelector('[dusk=tour-bar]').offsetHeight, document.querySelector('[dusk=register-submit]').getBoundingClientRect().bottom]")[0];
 
-                    $this->assertSame([], $this->openRows($browser), "{$role}: the rows start closed");
-                    $this->assertLessThanOrEqual(260, $rows, "{$role}: the closed rows are too tall");
-                    $this->assertLessThanOrEqual(844, $name, "{$role}: the Name box is below the first screen");
+                    $this->assertLessThanOrEqual(52, $bar, "{$role}: the closed line is too tall");
+                    $this->assertLessThanOrEqual(844, $button, "{$role}: the form runs below the first screen");
                 }
             });
         });
     }
 
+    public function test_the_phone_header_is_small_and_centred_and_the_wide_one_stays(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/register?role=host')->waitFor('@tour-bar')->waitUntil('document.fonts.status === "loaded"');
+                $seen = $browser->script(self::HEADER)[0];
+
+                foreach ($seen['offCentre'] as $part => $pixels) {
+                    $this->assertLessThanOrEqual(2, abs($pixels), "the {$part} is off centre");
+                }
+
+                $this->assertLessThanOrEqual(125, $seen['choiceTop'], 'the header is too tall');
+                // a slim switch: the cards' descriptions stay off the phone, and either half still picks its side
+                $browser->assertDontSee('Find and reserve trips')
+                    ->click('label:has(input[value=joiner])')->waitForText('Create your joiner account')
+                    ->assertScript("document.querySelector('input[value=joiner]').checked", true);
+            });
+
+            $browser->resize(1440, 900)->visit('/register')->waitFor('@tour-tab-find')->assertSee('Find and reserve trips')
+                ->assertScript("['start', 'left'].includes(getComputedStyle(document.querySelector('h1')).textAlign)", true)
+                ->resize(1920, 1080);
+        });
+    }
+
+    /** Where the phone header's parts sit across the screen, and how far down the Joiner or Host choice starts. */
+    private const HEADER = <<<'JS'
+    const off = (node) => { const range = document.createRange(); range.selectNodeContents(node); const box = range.getBoundingClientRect(); return (box.left + box.right) / 2 - innerWidth / 2; };
+    const column = document.querySelector('form').closest('.bg-canvas');
+    return {
+        offCentre: { logo: off(column.querySelector('a .wordmark')), title: off(column.querySelector('h1')), line: off(column.querySelector('h1 + p')), question: off(column.querySelector('legend')) },
+        choiceTop: column.querySelector('legend + div').getBoundingClientRect().top + scrollY,
+    };
+    JS;
+
     public function test_a_tap_keeps_one_row_open_and_its_name_on_screen(): void
     {
         $this->browse(function (Browser $browser) {
             $this->onScreen($browser, 390, 844, true, function () use ($browser) {
-                $browser->visit('/register')->waitFor('@tour-rows')->assertMissing('@tour-tab-find')->pause(7000);
+                $browser->visit('/register')->waitFor('@tour-bar')->assertMissing('@tour-tab-find')->pause(7000)->assertMissing('@tour-rows');
                 $this->assertSame([], $this->openRows($browser), 'nothing opens by itself');
 
+                $this->openTour($browser);
                 $this->tapRow($browser, 'book');
                 // As in a browser without scroll anchoring, stop this one holding the page still. Then tap the next row with its
                 // name at the top of the screen, so the row closing above would carry the name off it. The room added below
@@ -307,8 +348,8 @@ class SignupTourFlowTest extends DuskTestCase
                 $this->tapRow($browser, 'book')->waitUntil("document.querySelectorAll('[data-tour=rows] > details[open]').length === 1");
                 $this->assertSame(['book'], $this->openRows($browser));
 
-                // the other side's rows start closed
-                $browser->click('input[value=host]')->waitFor('@tour-row-page');
+                // the other side starts closed, line and rows
+                $browser->click('label:has(input[value=host])')->waitForTextIn('@tour-bar', 'What hosts get')->assertMissing('@tour-rows');
                 $this->assertSame([], $this->openRows($browser));
             });
         });
@@ -318,11 +359,13 @@ class SignupTourFlowTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser) {
             $this->onScreen($browser, 390, 844, true, function () use ($browser) {
-                $browser->visit('/register?role=host')->waitFor('@tour-rows');
+                $browser->visit('/register?role=host')->waitFor('@tour-bar');
+                $this->openTour($browser);
                 $this->tapRow($browser, 'seats')
                     ->type('#name', 'Ridgeline')->type('#email', 'ridge@example.com')
                     ->type('#password', 'password123')->type('#password_confirmation', 'password124')
-                    ->click('@register-submit')->waitForText('does not match')->assertInputValue('#email', 'ridge@example.com');
+                    ->click('@register-submit')->waitForText('does not match')->assertInputValue('#email', 'ridge@example.com')
+                    ->assertVisible('@tour-rows');
                 $this->assertSame(['seats'], $this->openRows($browser));
             });
         });
@@ -335,7 +378,9 @@ class SignupTourFlowTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             $this->onScreen($browser, 320, 640, true, function () use ($browser) {
                 foreach (['joiner', 'host'] as $role) {
-                    $browser->visit("/register?role={$role}")->waitFor('@tour-rows')->assertScript('window.innerWidth', 320);
+                    $browser->visit("/register?role={$role}")->waitFor('@tour-bar')->assertScript('window.innerWidth', 320)
+                        ->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth', 0);
+                    $this->openTour($browser);
 
                     foreach (SignupTour::STEPS[$role] as $step) {
                         // the page stays put sideways, and the card cuts off nothing in the open row
@@ -357,6 +402,7 @@ class SignupTourFlowTest extends DuskTestCase
 
                     if ($phone) {
                         // with the map row open, whose credit is the one thing in a screen that Tab may reach
+                        $this->openTour($browser);
                         $this->tapRow($browser, 'map');
                     }
 
@@ -368,7 +414,7 @@ class SignupTourFlowTest extends DuskTestCase
                         $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::TAB);
                         $stops[] = $browser->script(<<<'JS'
                             const el = document.activeElement;
-                            return { id: el.id, tag: el.tagName, panel: !!el.closest('[data-tour=panel]'), rows: !!el.closest('[data-tour=rows]'),
+                            return { id: el.id, tag: el.tagName, panel: !!el.closest('[data-tour=panel]'), rows: !!el.closest('[data-tour-bar]'),
                                      drawing: !!el.closest('[data-tour-drawing]'), google: !!el.closest('[dusk^=social-]') };
                         JS)[0];
                     } while (end($stops)['id'] !== 'name' && count($stops) < 12);
@@ -390,7 +436,8 @@ class SignupTourFlowTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser) {
             $this->onScreen($browser, 390, 844, true, function () use ($browser) {
-                $browser->visit('/register')->waitFor('@tour-rows');
+                $browser->visit('/register')->waitFor('@tour-bar');
+                $this->openTour($browser);
                 $this->tapRow($browser, 'map');
                 // down at the foot of the form, where Log in is, with the open row's name well above the screen
                 $browser->script('window.sameDocument = true; window.scrollTo(0, document.documentElement.scrollHeight)');

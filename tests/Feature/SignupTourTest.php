@@ -185,3 +185,13 @@ it('draws each side\'s rows closed, each with its one line, as a group of their 
             ->and(trim($xpath->query('./summary//*[@data-tour-summary]', $row)->item(0)->textContent))->toBe($lines[$i]);
     }
 })->with([['joiner', JOINER_LINES], ['host', HOST_LINES]]);
+
+it('gathers the phone rows behind one closed line that says whose they are', function (string $role) {
+    $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
+    $bar = $xpath->query('//details[@data-tour-bar]');
+
+    expect($bar->length)->toBe(1)
+        ->and($bar->item(0)->hasAttribute('open'))->toBeFalse()
+        ->and(Str::squish($xpath->query('./summary', $bar->item(0))->item(0)->textContent))->toBe("What {$role}s get")
+        ->and($xpath->query(".//*[@data-tour='rows']/details[@data-tour-step]", $bar->item(0))->length)->toBe(4);
+})->with(['joiner', 'host']);

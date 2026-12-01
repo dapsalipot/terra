@@ -83,24 +83,25 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
         <x-signup-tour.panel :role="$side" />
     </x-auth.photo-panel>
 
-    <x-auth.form-column>
-        <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{{ $role === 'host' ? 'Create your host account' : 'Create your joiner account' }}</h1>
-        <p class="mt-1 text-sm text-ink/65">{{ $role === 'host' ? 'List trips to 3 places free. joinr.ph takes no cut.' : 'Free to sign up. Keep every trip in one place.' }}</p>
+    <x-auth.form-column compact>
+        <h1 class="text-center text-[19px] font-semibold leading-6 tracking-tight lg:text-left lg:text-3xl">{{ $role === 'host' ? 'Create your host account' : 'Create your joiner account' }}</h1>
+        <p class="text-center text-xs text-ink/65 lg:mt-1 lg:text-left lg:text-sm">{{ $role === 'host' ? 'List trips to 3 places free. joinr.ph takes no cut.' : 'Free to sign up. Keep every trip in one place.' }}</p>
 
-        <form wire:submit="register" class="mt-5">
+        <form wire:submit="register" class="mt-2 lg:mt-5">
             {{-- Asked first: it is chosen once and decides the rest of the form. No field takes focus on load, so a
                  phone does not open its keyboard over this choice. --}}
             <fieldset>
-                <legend class="text-sm font-medium text-ink/70">I'm signing up as a <span class="font-normal">(you can't switch later)</span></legend>
-                <div class="mt-2 grid grid-cols-2 gap-3">
+                <legend class="w-full text-center text-xs font-medium text-ink/70 lg:text-left lg:text-sm">I'm signing up as a <span class="font-normal">(you can't switch later)</span></legend>
+                {{-- On a phone, one slim Joiner or Host switch, with the radios kept for keyboard and screen readers. --}}
+                <div class="mt-1.5 grid grid-cols-2 max-lg:gap-1 max-lg:rounded-full max-lg:border max-lg:border-ink/15 max-lg:bg-surface max-lg:p-[3px] lg:mt-2 lg:gap-3">
                     @foreach(['joiner' => ['Joiner', 'Find and reserve trips', 'mountain'], 'host' => ['Host', 'Post to 3 places free, get paid directly', 'calendar']] as $value => [$title, $about, $icon])
-                        <label class="flex cursor-pointer flex-col rounded-2xl border border-ink/15 bg-surface px-3.5 py-3 transition-colors hover:border-ink/35 has-[:checked]:border-pine has-[:checked]:ring-1 has-[:checked]:ring-pine">
-                            <span class="flex items-center gap-2">
-                                <x-dynamic-component :component="'icon.'.$icon" class="h-5 w-5 shrink-0 text-terra" />
+                        <label class="group/side flex cursor-pointer flex-col transition-colors max-lg:min-h-[44px] max-lg:justify-center max-lg:rounded-full max-lg:px-3 max-lg:has-[:checked]:bg-pine max-lg:has-[:checked]:text-cream max-lg:has-[:focus-visible]:ring-2 max-lg:has-[:focus-visible]:ring-moss max-lg:has-[:focus-visible]:ring-offset-2 lg:rounded-2xl lg:border lg:border-ink/15 lg:bg-surface lg:px-3.5 lg:py-3 lg:hover:border-ink/35 lg:has-[:checked]:border-pine lg:has-[:checked]:ring-1 lg:has-[:checked]:ring-pine">
+                            <span class="flex items-center gap-2 max-lg:justify-center">
+                                <x-dynamic-component :component="'icon.'.$icon" class="h-5 w-5 shrink-0 text-terra max-lg:group-has-[:checked]/side:text-cream" />
                                 <span class="text-sm font-semibold">{{ $title }}</span>
-                                <input type="radio" wire:model.live="role" value="{{ $value }}" class="ml-auto h-4 w-4 border-ink/35 text-pine focus:ring-moss">
+                                <input type="radio" wire:model.live="role" value="{{ $value }}" class="border-ink/35 text-pine focus:ring-moss max-lg:sr-only lg:ml-auto lg:h-4 lg:w-4">
                             </span>
-                            <span class="mt-1 text-xs leading-snug text-ink/65">{{ $about }}</span>
+                            <span class="mt-1 text-xs leading-snug text-ink/65 max-lg:hidden">{{ $about }}</span>
                         </label>
                     @endforeach
                 </div>
@@ -115,7 +116,7 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
                 <x-social-auth label="or use your email" :divider-after="true" />
             @endif
 
-            <div class="mt-4 space-y-3.5">
+            <div class="mt-3 space-y-3.5 lg:mt-4">
                 <div>
                     <x-input-label for="name" :value="__('Name')" />
                     <x-text-input wire:model="name" id="name" class="block mt-1 w-full" type="text" name="name" required autocomplete="name" />

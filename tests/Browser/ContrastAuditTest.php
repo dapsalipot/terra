@@ -225,7 +225,7 @@ JS;
             $browser->resize(390, 844);
 
             foreach (['joiner', 'host'] as $role) {
-                $browser->visit("/register?role={$role}")->waitFor('@tour-rows');
+                $browser->visit("/register?role={$role}")->waitFor('@tour-bar')->click('[dusk=tour-bar] > summary')->waitFor('@tour-rows');
 
                 foreach (SignupTour::STEPS[$role] as $step) {
                     $browser->click("[dusk=tour-row-{$step['key']}] > summary")->waitFor("[dusk=tour-row-{$step['key']}][open]")->pause(500);
