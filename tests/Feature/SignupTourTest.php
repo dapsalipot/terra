@@ -130,7 +130,7 @@ it('leaves the log-in page as it was, and gives the sign-up panel to the tour', 
         ->assertSee('Reserve a seat with a local host')
         ->assertDontSee('data-tour', false);
 
-    $this->get('/register')->assertSee('Join ka na')
+    $this->get('/register')->assertSee('data-tour="panel"', false)
         ->assertDontSee('Reserve a seat with a local host')
         ->assertDontSee('Hikes, islands and everywhere between');
 });

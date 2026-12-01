@@ -81,8 +81,6 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
     <x-signup-tour.intro :role="$side" :line="$line" />
 
     <x-auth.photo-panel veil="bg-ink/75" padding="px-[clamp(20px,2.2vw,36px)] py-[clamp(18px,2.8vh,32px)]">
-        {{-- Pulled up beside the logo, and only as wide as its words so that it never lies over it. --}}
-        <p data-tour-hello class="mx-auto -mt-[clamp(20px,3.6vh,40px)] w-fit text-[clamp(26px,4.4vh,44px)] font-semibold leading-[1.08] tracking-tight text-cream">Join ka na</p>
         <x-signup-tour.panel :role="$side" />
     </x-auth.photo-panel>
 

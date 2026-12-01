@@ -8,8 +8,7 @@
      its first step. --}}
 <section data-signup-intro dusk="signup-intro" class="signup-intro mx-auto flex w-full max-w-md flex-col px-4 pt-2.5 lg:hidden">
     <a href="{{ route('home') }}" class="inline-flex self-center"><x-wordmark size="sm" /></a>
-    <p data-intro-hello class="mt-1.5 text-center text-[32px] font-semibold leading-[38px] tracking-tight [@media(max-height:720px)]:mt-0.5 [@media(max-height:720px)]:text-[26px] [@media(max-height:720px)]:leading-[31px]">Join ka na</p>
-    <p class="text-center text-[13.5px] leading-[19px] text-ink/65">{{ $line }}</p>
+    <p class="mt-1.5 text-center text-[13.5px] leading-[19px] text-ink/65 [@media(max-height:720px)]:mt-0.5">{{ $line }}</p>
     <fieldset class="mt-1.5 [@media(max-height:720px)]:mt-0.5">
         <legend class="sr-only">I'm signing up as a</legend>
         <x-signup-tour.role-switch name="intro-role" :about="false" />

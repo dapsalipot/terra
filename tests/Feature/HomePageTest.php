@@ -89,17 +89,17 @@ function homeHero(string $html): string
 }
 
 // "joiner" is an everyday word here, like "traveller": a label for a person, not an idea to sell.
-it('greets with Join ka na on the first screen, in plain words', function () {
+it('says what the site is for on the first screen, in plain words', function () {
     expect(homeHero($this->get('/')->assertOk()->getContent()))
-        ->toContain('Join ka na')
+        ->toContain('Find your next group trip')
         ->toContain('Join a departure led by a local host. Pick a trip, reserve a seat, and show up.')
         ->not->toContain('Be a joiner');
 });
 
-// No carpool wording, and the greeting that Join ka na replaced is gone.
-it('never says carpool or the old greeting', function (string $page) {
-    expect($this->get($page)->assertOk()->getContent())->not->toMatch('/carpool|sama ka/i');
-})->with(['/', '/register', '/register?role=host', '/login']);
+// No carpool wording, and neither greeting the site used to open with.
+it('never says carpool or an old greeting', function (string $page) {
+    expect($this->get($page)->assertOk()->getContent())->not->toMatch('/carpool|sama\s+ka|join\s+ka\s+na/i');
+})->with(['/', '/register', '/register?role=host', '/login', '/forgot-password']);
 
 it('puts creating an account and hosting a trip on the first screen for a guest', function () {
     expect(homeHero($this->get('/')->assertOk()->getContent()))

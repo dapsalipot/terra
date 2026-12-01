@@ -48,8 +48,8 @@ class SignupTourFlowTest extends DuskTestCase
 
                 foreach (SignupTour::STEPS[$role] as $step) {
                     $seen = $this->pickStep($browser, $step['key'])->script(self::WORST_CASE)[0];
-                    // the canary: it read at least the four tabs, "Join ka na", the title and every feature
-                    $this->assertGreaterThanOrEqual(count($step['features']) + 6, $seen['checked']);
+                    // the canary: it read at least the four tabs, the title and every feature
+                    $this->assertGreaterThanOrEqual(count($step['features']) + 5, $seen['checked']);
                     $this->assertSame([], $seen['failures'], "{$role} {$step['key']}");
                 }
             }
@@ -341,23 +341,23 @@ class SignupTourFlowTest extends DuskTestCase
         });
     }
 
-    public function test_join_ka_na_never_covers_the_logo(): void
+    public function test_the_tour_stays_clear_of_the_logo(): void
     {
         $this->browse(function (Browser $browser) {
             foreach ([[1024, 650], [1280, 560], [1920, 1080]] as [$width, $height]) {
                 $this->onScreen($browser, $width, $height, false, function () use ($browser, $width) {
-                    $browser->visit('/register')->waitFor('[data-tour-hello]')->waitUntil('document.fonts.status === "loaded"');
+                    $browser->visit('/register')->waitFor('[data-tour=panel]')->waitUntil('document.fonts.status === "loaded"');
                     $seen = $browser->script(<<<'JS'
                         const logo = document.querySelector('[data-photo-panel] a');
-                        const [l, h] = [logo.getBoundingClientRect(), document.querySelector('[data-tour-hello]').getBoundingClientRect()];
+                        const l = logo.getBoundingClientRect();
                         return {
-                            apart: h.left >= l.right || h.right <= l.left || h.top >= l.bottom || h.bottom <= l.top,
+                            gap: document.querySelector('[data-tour=panel] [role=tablist]').getBoundingClientRect().top - l.bottom,
                             onTop: logo.contains(document.elementFromPoint(l.left + l.width / 2, l.top + l.height / 2)),
                             home: new URL(logo.href).pathname,
                         };
                     JS)[0];
 
-                    $this->assertTrue($seen['apart'], "at {$width}px: Join ka na lies over the logo");
+                    $this->assertGreaterThanOrEqual(12, $seen['gap'], "at {$width}px: the tabs crowd the logo");
                     $this->assertTrue($seen['onTop'], "at {$width}px: something covers the logo");
                     $this->assertSame('/', $seen['home']);
                 });

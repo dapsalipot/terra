@@ -1,4 +1,6 @@
-@props(['veil' => 'bg-gradient-to-t from-ink/90 via-ink/40 to-ink/45', 'padding' => 'p-12'])
+{{-- The default veil darkens its middle on short windows, where the log-in headline reaches up to the clouds. The top
+     colour is said again there, because Tailwind's via- resets it to clear. --}}
+@props(['veil' => 'bg-gradient-to-t from-ink/90 via-ink/40 to-ink/45 [@media(max-height:640px)]:via-ink/60 [@media(max-height:640px)]:to-ink/45', 'padding' => 'p-12'])
 
 {{-- The sign-in pages' photo column: the home page's photo, so signing in reads as the next step from it. It stays in
      view while a long form scrolls. The contrast audit skips text over a picture, so words here are checked another way:

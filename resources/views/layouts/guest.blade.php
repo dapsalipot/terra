@@ -19,8 +19,7 @@
             <div class="min-h-screen lg:grid lg:grid-cols-2">
                 <x-auth.photo-panel>
                     <div class="mt-auto">
-                        <h1 class="tracking-tight font-semibold text-4xl text-cream leading-tight">Join ka na</h1>
-                        <p class="text-cream mt-3 max-w-sm">Hikes, islands and everywhere between, led by people who know the way.</p>
+                        <h1 class="max-w-md text-balance text-3xl font-semibold leading-tight tracking-tight text-cream">Hikes, islands and everywhere between, led by people who know the way.</h1>
                         <ul class="mt-6 space-y-3 text-sm font-medium text-cream">
                             @foreach(['Reserve a seat with a local host', 'Keep your bookings and mark them on your Philippines map', 'List trips to 3 places free, and joinr.ph takes no cut'] as $point)
                                 <li class="flex items-center gap-3"><x-icon.check class="h-5 w-5 shrink-0" />{{ $point }}</li>

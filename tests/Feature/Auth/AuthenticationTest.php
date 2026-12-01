@@ -8,8 +8,11 @@ test('login screen can be rendered', function () {
 
     $response
         ->assertOk()
-        ->assertSeeText('Join ka na')
         ->assertSeeVolt('pages.auth.login');
+
+    // The photo panel's line is the page's one heading.
+    expect($response->getContent())->toMatch('/<h1[^>]*>\s*Hikes, islands and everywhere between/')
+        ->and(substr_count($response->getContent(), '<h1'))->toBe(1);
 });
 
 test('users can authenticate using the login screen', function () {
