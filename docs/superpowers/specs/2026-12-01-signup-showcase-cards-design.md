@@ -1,6 +1,6 @@
 # Wide sign-up: words on the photo, one simple card per step
 
-2026-12-01. Waiting for approval. Not built. For wide screens it replaces `2026-12-01-desktop-signup-one-card-design.md`.
+2026-12-01. Approved the same day. Not built yet. For wide screens it replaces `2026-12-01-desktop-signup-one-card-design.md`.
 
 ## Why
 
