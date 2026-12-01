@@ -26,7 +26,9 @@
 
 <a href="#host-main" class="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:top-3 focus:left-3 focus:rounded-full focus:bg-cream focus:text-pine focus:px-4 focus:py-2 focus:text-sm focus:font-semibold">Skip to content</a>
 
-<div class="min-h-screen md:grid md:grid-cols-[248px_1fr]" x-data="{ more: false }" @keydown.escape.window="more = false">
+{{-- The More menu is a phone's: from md up it is hidden, so it closes there, or its focus trap would keep the keyboard. --}}
+<div class="min-h-screen md:grid md:grid-cols-[248px_1fr]" x-data="{ more: false }" @keydown.escape.window="more = false"
+     x-on:resize.window="if (window.innerWidth >= 768) more = false">
 
     {{-- ══ DESKTOP SIDEBAR ══ --}}
     <aside class="hidden md:flex flex-col bg-pine text-cream/90 sticky top-0 h-screen">
@@ -100,12 +102,15 @@
     <div x-show="more" x-cloak class="md:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="More" dusk="more-sheet">
         <div x-show="more" x-transition.opacity.duration.200ms @click="more = false" class="absolute inset-0 bg-ink/50"></div>
 
-        {{-- Drag the sheet down to dismiss it, as every native sheet allows. --}}
+        {{-- Drag the sheet down to dismiss it, as every native sheet allows. x-trap keeps the keyboard in the menu, hides the
+             page behind from screen readers, and gives the focus back to More on closing. It starts once the menu is on
+             screen ($nextTick waits for the slide-up to show it), so the focus can move to the first link. --}}
         <div x-show="more"
-             x-effect="if (more) $nextTick(() => $el.querySelector('nav a')?.focus({ preventScroll: true }))"
+             x-effect="if (more) $nextTick(() => onScreen = more); else onScreen = false"
+             x-trap.inert="onScreen"
              x-transition:enter="transition ease-out duration-300" x-transition:enter-start="translate-y-full" x-transition:enter-end="translate-y-0"
              x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-full"
-             x-data="{ dy: 0, y0: null }"
+             x-data="{ dy: 0, y0: null, onScreen: false }"
              @touchstart.passive="y0 = $event.touches[0].clientY"
              @touchmove.passive="if (y0 !== null) dy = Math.max(0, $event.touches[0].clientY - y0)"
              @touchend="if (dy > 90) more = false; dy = 0; y0 = null"

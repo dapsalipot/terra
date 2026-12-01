@@ -6,6 +6,7 @@ use App\Models\HostProfile;
 use App\Models\Place;
 use App\Models\Trip;
 use App\Models\User;
+use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
@@ -41,6 +42,65 @@ class MobileNavTest extends DuskTestCase
                 ->waitForText('Meetup points')
                 ->clickLink('Meetup points')
                 ->waitForText('Save the spots you use often');
+        });
+    }
+
+    /** Slows every screen frame, as a busy or slow phone does. Alpine shows an element on a later frame. */
+    private const SLOW_FRAMES = <<<'JS'
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => setTimeout(() => frame(callback), 60);
+    JS;
+
+    public function test_the_more_menu_keeps_the_keyboard_inside_and_gives_it_back(): void
+    {
+        $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);
+        HostProfile::factory()->for($host)->create();
+
+        $this->browse(function (Browser $browser) use ($host) {
+            $inMenu = "document.querySelector('[dusk=more-sheet]').contains(document.activeElement)";
+            $onMore = "document.activeElement.getAttribute('dusk') === 'tab-more'";
+            $press = fn (string $key) => $browser->driver->switchTo()->activeElement()->sendKeys($key);
+
+            $browser->loginAs($host)->resize(390, 844)->visit('/host')->waitFor('@tab-more')->script(self::SLOW_FRAMES);
+            $browser->click('@tab-more')->waitFor('@more-sheet')->waitUntil($inMenu, 3);
+
+            // Tab goes round inside the menu, however often it is pressed
+            foreach (range(1, 8) as $tab) {
+                $press(WebDriverKeys::TAB);
+                $browser->assertScript($inMenu, true);
+            }
+
+            // closing it, by Escape or by a tap outside, gives the focus back to More
+            $press(WebDriverKeys::ESCAPE);
+            $browser->waitUntilMissing('@more-sheet')->waitUntil($onMore, 3)
+                ->click('@tab-more')->waitFor('@more-sheet')->waitUntil($inMenu, 3)
+                ->script('document.elementFromPoint(20, 20).click()');
+            $browser->waitUntilMissing('@more-sheet')->waitUntil($onMore, 3);
+
+            // The browser is shared with the tests that follow.
+            $browser->logout()->resize(1920, 1080);
+        });
+    }
+
+    public function test_the_more_menu_lets_go_when_the_window_grows_past_it(): void
+    {
+        $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);
+        HostProfile::factory()->for($host)->create();
+
+        $this->browse(function (Browser $browser) use ($host) {
+            $browser->loginAs($host)->resize(600, 844)->visit('/host')->waitFor('@tab-more')
+                ->click('@tab-more')->waitFor('@more-sheet')
+                ->waitUntil("document.querySelector('[dusk=more-sheet]').contains(document.activeElement)", 3)
+                // a tablet turned sideways: the menu is hidden from here up, so it must not keep the keyboard
+                ->resize(1440, 900)->waitUntilMissing('@more-sheet')->pause(300);
+
+            foreach (range(1, 3) as $tab) {
+                $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::TAB);
+            }
+
+            $browser->assertScript("document.activeElement !== document.body && document.activeElement.getClientRects().length > 0 && ! document.querySelector('[dusk=more-sheet]').contains(document.activeElement)", true)
+                ->assertScript("document.querySelector('[aria-hidden=true] main') === null", true)
+                ->logout()->resize(1920, 1080);
         });
     }
 
