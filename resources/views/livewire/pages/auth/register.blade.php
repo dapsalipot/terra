@@ -71,46 +71,32 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
 }; ?>
 
 {{-- Both columns are drawn here: the photo column follows the Joiner or Host choice, and the guest layout is drawn only
-     once, so it could not. --}}
+     once, so it could not. Below 1024px the first screen shows the features, and the form is the second screen. --}}
 <div class="min-h-screen lg:grid lg:grid-cols-2">
     {{-- The role comes from the browser and is only checked when the form is sent, so the tour, like the headings below,
          treats anything but host as joining. --}}
     @php($side = $role === 'host' ? 'host' : 'joiner')
+    @php($line = $side === 'host' ? 'List trips to 3 places free. joinr.ph takes no cut.' : 'Free to sign up. Keep every trip in one place.')
+    <x-signup-tour.intro :role="$side" :line="$line" />
+
     <x-auth.photo-panel veil="bg-ink/75" padding="p-8 [@media(min-height:760px)]:p-12">
         <p class="mt-5 text-3xl font-semibold leading-tight tracking-tight text-cream xl:text-4xl">Join ka na</p>
         <x-signup-tour.panel :role="$side" />
     </x-auth.photo-panel>
 
-    <x-auth.form-column compact>
-        <h1 class="text-center text-[19px] font-semibold leading-6 tracking-tight lg:text-left lg:text-3xl">{{ $role === 'host' ? 'Create your host account' : 'Create your joiner account' }}</h1>
-        <p class="text-center text-xs text-ink/65 lg:mt-1 lg:text-left lg:text-sm">{{ $role === 'host' ? 'List trips to 3 places free. joinr.ph takes no cut.' : 'Free to sign up. Keep every trip in one place.' }}</p>
+    <x-auth.form-column compact id="signup-form">
+        <h1 tabindex="-1" class="text-center text-[22px] font-semibold leading-7 tracking-tight focus:outline-none lg:text-left lg:text-3xl">{{ $role === 'host' ? 'Create your host account' : 'Create your joiner account' }}</h1>
+        {{-- Below 1024px this line is on the first screen. --}}
+        <p class="text-center text-xs text-ink/65 max-lg:hidden lg:mt-1 lg:text-left lg:text-sm">{{ $line }}</p>
 
-        <form wire:submit="register" class="mt-2 lg:mt-5">
+        <form wire:submit="register" class="mt-3.5 lg:mt-5">
             {{-- Asked first: it is chosen once and decides the rest of the form. No field takes focus on load, so a
                  phone does not open its keyboard over this choice. --}}
             <fieldset>
                 <legend class="w-full text-center text-xs font-medium text-ink/70 lg:text-left lg:text-sm">I'm signing up as a <span class="font-normal">(you can't switch later)</span></legend>
-                {{-- On a phone, one slim Joiner or Host switch. Each radio sits just before the half it draws, which follows it with
-                     peer styles: unlike :has(), those reach every browser, so the chosen side always shows. The shared name makes
-                     the two one group, so the arrow keys move between them. --}}
-                <div class="mt-1.5 grid grid-cols-2 max-lg:gap-1 max-lg:rounded-full max-lg:border max-lg:border-ink/15 max-lg:bg-surface max-lg:p-[3px] lg:mt-2 lg:gap-3">
-                    @foreach(['joiner' => ['Joiner', 'Find and reserve trips', 'mountain'], 'host' => ['Host', 'Post to 3 places free, get paid directly', 'calendar']] as $value => [$title, $about, $icon])
-                        <label class="relative flex cursor-pointer flex-col lg:rounded-2xl lg:border lg:border-ink/15 lg:bg-surface lg:px-3.5 lg:py-3 lg:transition-colors lg:hover:border-ink/35 lg:has-[:checked]:border-pine lg:has-[:checked]:ring-1 lg:has-[:checked]:ring-pine">
-                            <input type="radio" name="role" wire:model.live="role" value="{{ $value }}" class="peer border-ink/35 text-pine focus:ring-moss max-lg:sr-only lg:absolute lg:right-3.5 lg:top-3.5 lg:h-4 lg:w-4">
-                            <span class="flex flex-col max-lg:min-h-[44px] max-lg:justify-center max-lg:rounded-full max-lg:px-3 max-lg:transition-colors max-lg:peer-checked:bg-pine max-lg:peer-checked:text-cream max-lg:peer-focus-visible:ring-2 max-lg:peer-focus-visible:ring-moss max-lg:peer-focus-visible:ring-offset-2 max-lg:peer-checked:[&_svg]:text-cream">
-                                <span class="flex items-center gap-2 max-lg:justify-center">
-                                    <x-dynamic-component :component="'icon.'.$icon" class="h-5 w-5 shrink-0 text-terra" />
-                                    <span class="text-sm font-semibold">{{ $title }}</span>
-                                </span>
-                                <span class="mt-1 text-xs leading-snug text-ink/65 max-lg:hidden">{{ $about }}</span>
-                            </span>
-                        </label>
-                    @endforeach
-                </div>
+                <x-signup-tour.role-switch name="role" />
                 <x-input-error :messages="$errors->get('role')" class="mt-2" />
             </fieldset>
-
-            <x-signup-tour.rows :role="$side" />
 
             {{-- Both sides: the button takes the side picked above along to Google. --}}
             <x-social-auth label="or use your email" :divider-after="true" action="continueWith" />

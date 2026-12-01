@@ -498,3 +498,10 @@ body {
 .site-nav.is-over .wordmark { color: #F7F4EC; }
 .site-nav.is-over .nav-cta { background: #F7F4EC; color: #2C3826; }
 @media (prefers-reduced-motion: reduce) { .site-nav.is-overlay { transition: none; } }
+
+/* ── sign-up's first screen (components/signup-tour/intro.blade.php) ─────────
+   At least the visible screen tall, with a drawing that grows with it. svh leaves the browser's own bars out;
+   a browser that doesn't know it keeps the line before. */
+.signup-intro { min-height: 100vh; min-height: 100svh; }
+.signup-intro-drawing { font-size: 12px; font-size: clamp(10px, 1.7svh, 15.5px); }
+

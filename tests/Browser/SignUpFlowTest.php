@@ -25,7 +25,7 @@ class SignUpFlowTest extends DuskTestCase
                 ->click('@show-password')
                 ->assertAttribute('#password', 'type', 'text')
                 // Choosing a side redraws the form. What was typed, and the switch, have to survive it.
-                ->click('input[value=host]')
+                ->click('input[name=role][value=host]')
                 ->waitForText('Create your host account')
                 ->assertAttribute('#password', 'type', 'text')
                 ->assertInputValue('#password', 'password123')

@@ -93,26 +93,25 @@ function tourLists(string $html, string $placement): array
     return $lists;
 }
 
-it('lists the picked side\'s features and none of the other\'s, in the panel and under the choice', function () {
+it('lists the picked side\'s features and none of the other\'s, in the wide panel', function () {
     $page = Volt::test('pages.auth.register');
 
     foreach ([['joiner', JOINER_TOUR], ['host', HOST_TOUR], ['joiner', JOINER_TOUR]] as [$role, $expected]) {
         $html = $page->set('role', $role)->html();
-        expect(tourLists($html, 'panel'))->toBe($expected)
-            ->and(tourLists($html, 'rows'))->toBe($expected);
+        expect(tourLists($html, 'panel'))->toBe($expected);
     }
 });
 
 it('opens on the host tour from a host sign-up link', function () {
     $html = $this->get('/register?role=host')->assertOk()->getContent();
 
-    expect(tourLists($html, 'panel'))->toBe(HOST_TOUR)->and(tourLists($html, 'rows'))->toBe(HOST_TOUR);
+    expect(tourLists($html, 'panel'))->toBe(HOST_TOUR);
 });
 
 it('tags only the Premium parts, and says what is free', function (string $role, string $key, string $says) {
     $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
 
-    foreach (['panel', 'rows'] as $placement) {
+    foreach (['panel'] as $placement) {
         $tagged = $xpath->query("//*[@data-tour='{$placement}']//*[@data-tour-step][.//*[@data-tour-premium]]");
         expect($tagged->length)->toBe(1)->and($tagged->item(0)->getAttribute('data-tour-step'))->toBe($key);
 
@@ -137,7 +136,7 @@ it('leaves the log-in page as it was, and gives the sign-up panel to the tour', 
 it('draws each step as an example picture with nothing to click', function (string $role) {
     $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
 
-    foreach (['panel', 'rows'] as $placement) {
+    foreach (['panel', 'cards'] as $placement) {
         foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
             $figures = $xpath->query("//*[@data-tour='{$placement}']//*[@data-tour-step='{$key}']//figure[@data-tour-screen='{$role}-{$key}']");
             expect($figures->length)->toBe(1);
@@ -161,37 +160,50 @@ it('adds no new picture, and credits the example map where it shows it', functio
         expect($img->getAttribute('src'))->toEndWith('images/ph-map-teaser.svg');
     }
 
-    foreach (['panel', 'rows'] as $placement) {
+    foreach (['panel', 'cards'] as $placement) {
         $map = "//*[@data-tour='{$placement}']//*[@data-tour-step='map']";
         expect($joiner->query("{$map}//img")->length)->toBeGreaterThan(0)
             ->and($joiner->query("{$map}//figcaption[contains(., 'NAMRIA, PSA and OCHA via geoBoundaries')]//a[@href='https://creativecommons.org/licenses/by/3.0/igo/']")->length)->toBe(1);
     }
 });
 
-// The one line on each closed row, from the phone design, in the steps' order.
+// The one line on each step's card, from the phone design, in the steps' order.
 const JOINER_LINES = ['Search trips and follow hosts', 'Reserve, pay your host, send proof', 'QR pass, group chat, calendar', 'Your latest trips on a map, to share'];
 
 const HOST_LINES = ['Your link, photos and followers', 'Stops, prices and dates', 'Share links and a waitlist', 'Payments, check-in and chat'];
 
-it('draws each side\'s rows closed, each with its one line, as a group of their own', function (string $role, array $lines) {
+it('shows each step on the first screen with its one line and a button for all its features', function (string $role, array $lines) {
     $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
-    $rows = $xpath->query("//*[@data-tour='rows']/details[@data-tour-step]");
+    $cards = $xpath->query("//*[@data-tour='cards']//*[@role='tabpanel'][@data-tour-step]");
 
-    expect($rows->length)->toBe(4);
+    expect($cards->length)->toBe(4)
+        ->and($xpath->query("//*[@data-tour='cards']//ul[@data-tour-features]")->length)->toBe(0);
 
-    foreach ($rows as $i => $row) {
-        expect($row->hasAttribute('open'))->toBeFalse()
-            ->and($row->getAttribute('name'))->toBe("signup-tour-{$role}")
-            ->and(trim($xpath->query('./summary//*[@data-tour-summary]', $row)->item(0)->textContent))->toBe($lines[$i]);
+    foreach ($cards as $i => $card) {
+        $more = $xpath->query(".//button[starts-with(normalize-space(), 'See all features')]", $card);
+
+        expect(trim($xpath->query('.//*[@data-tour-summary]', $card)->item(0)->textContent))->toBe($lines[$i])
+            ->and($more->length)->toBe(1)
+            ->and($more->item(0)->getAttribute('aria-haspopup'))->toBe('dialog');
     }
 })->with([['joiner', JOINER_LINES], ['host', HOST_LINES]]);
 
-it('gathers the phone rows behind one closed line that says whose they are', function (string $role) {
-    $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
-    $bar = $xpath->query('//details[@data-tour-bar]');
+it('puts the phone\'s first screen before the form, with Register Now leading to it', function () {
+    $html = $this->get('/register?role=host')->assertOk()->getContent();
+    $xpath = tourXPath($html);
 
-    expect($bar->length)->toBe(1)
-        ->and($bar->item(0)->hasAttribute('open'))->toBeFalse()
-        ->and(Str::squish($xpath->query('./summary', $bar->item(0))->item(0)->textContent))->toBe("What {$role}s get")
-        ->and($xpath->query(".//*[@data-tour='rows']/details[@data-tour-step]", $bar->item(0))->length)->toBe(4);
-})->with(['joiner', 'host']);
+    expect(strpos($html, 'data-signup-intro'))->toBeLessThan(strpos($html, 'id="signup-form"'))
+        ->and($xpath->query('//*[@data-signup-intro]//a[@dusk="register-now"][@href="#signup-form"]')->length)->toBe(1)
+        ->and($xpath->query('//*[@id="signup-form"]//h1[@tabindex="-1"]')->length)->toBe(1)
+        ->and($xpath->query("//*[@data-tour='rows' or @data-tour-bar]")->length)->toBe(0);
+
+    // two radio groups on the page, one choice
+    foreach (['role', 'intro-role'] as $name) {
+        $radios = $xpath->query("//input[@type='radio'][@name='{$name}']");
+        expect($radios->length)->toBe(2);
+
+        foreach ($radios as $radio) {
+            expect($radio->getAttribute('wire:model.live'))->toBe('role');
+        }
+    }
+});

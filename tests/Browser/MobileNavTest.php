@@ -75,8 +75,8 @@ class MobileNavTest extends DuskTestCase
                 ->waitFor('@nav-host')
                 ->click('@nav-host')
                 ->waitForLocation('/register')
-                ->waitFor('input[value=host]')
-                ->assertScript("return document.querySelector('input[value=host]').checked", true);
+                ->waitFor('input[name=role][value=host]')
+                ->assertScript("return document.querySelector('input[name=role][value=host]').checked", true);
         });
     }
 

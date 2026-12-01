@@ -87,40 +87,28 @@ export const signupTour = (count) => {
 };
 
 /**
- * The phone tour's rows. The browser opens and closes them, and their shared name closes the others. This covers browsers
- * that ignore the name, and keeps in sight a row the person opens.
+ * The first screen of sign-up below 1024px: one step at a time, picked with its tab. Nothing moves by itself.
  */
-export const signupRows = () => {
-    // The row whose name was just tapped, or pressed from the keyboard. A row can also open without either, as when Back
-    // puts the saved page back, or find-in-page opens it, and then the page stays where it is.
-    let tapped = null;
+export const signupIntro = (count) => ({
+    step: 0,
+    count,
 
-    return {
-        tap(row) {
-            tapped = row;
-        },
+    /** Shows a step, going round from either end. */
+    pick(index) {
+        this.step = (index + this.count) % this.count;
+    },
 
-        opened(row) {
-            const byHand = tapped === row;
+    /** The same from the keyboard, which takes the focus along to the step's tab. */
+    go(index) {
+        this.pick(index);
+        this.$root.querySelectorAll('[role=tab]')[this.step].focus();
+    },
 
-            if (byHand) {
-                tapped = null;
-            }
-
-            if (! row.open) {
-                return;
-            }
-
-            row.parentElement.querySelectorAll(':scope > details[open]').forEach((other) => {
-                if (other !== row) {
-                    other.open = false;
-                }
-            });
-
-            if (byHand) {
-                // A row closing above moves this one up, and not every browser holds the page still, so bring its name back.
-                row.querySelector('summary').scrollIntoView({ block: 'nearest' });
-            }
-        },
-    };
-};
+    /** Register Now: down to the form, adding no step to the Back button, with the focus on the form's heading. */
+    toForm() {
+        const form = document.getElementById('signup-form');
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        form.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+        form.querySelector('h1').focus({ preventScroll: true });
+    },
+});
