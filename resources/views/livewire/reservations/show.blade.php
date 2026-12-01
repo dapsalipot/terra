@@ -834,14 +834,16 @@
             the text behind it showed through the labels. Opaque surface, `max-w-3xl`, and the
             gender picker wraps into a grid instead of fighting for one line.
         --}}
-        <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6" dusk="edit-modal">
+        <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6" dusk="edit-modal"
+             role="dialog" aria-modal="true" aria-labelledby="edit-traveller-title"
+             x-data x-trap.inert="true" x-on:keydown.escape.window="$wire.closeModal()">
             <div class="absolute inset-0 bg-ink/50" wire:click="closeModal"></div>
             <div class="relative bg-surface w-full h-full sm:h-auto sm:max-h-[calc(100dvh-3rem)]
                         sm:rounded-2xl sm:border sm:border-ink/10 sm:shadow-2xl sm:max-w-3xl
                         flex flex-col overflow-hidden">
                 <div class="flex items-center justify-between gap-4 px-5 sm:px-7 py-4 border-b border-ink/8 shrink-0">
                     <div class="min-w-0">
-                        <h3 class="font-semibold text-lg leading-tight">Edit traveller</h3>
+                        <h3 id="edit-traveller-title" class="font-semibold text-lg leading-tight">Edit traveller</h3>
                         <p class="text-sm text-ink/65">Your host needs the name and birthday exactly as they appear on an ID.</p>
                     </div>
                     <button type="button" wire:click="closeModal" class="text-ink/65 hover:text-ink/70 p-2 -m-2 rounded-lg hover:bg-ink/5 transition-colors shrink-0" aria-label="Close">
@@ -959,7 +961,9 @@
     @endif
 
     @if($removingId)
-        <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" dusk="remove-confirm-modal">
+        <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" dusk="remove-confirm-modal"
+             role="dialog" aria-modal="true" aria-labelledby="remove-traveller-title"
+             x-data x-trap.inert="true" x-on:keydown.escape.window="$wire.cancelRemove()">
             <div class="absolute inset-0 bg-ink/50" wire:click="cancelRemove"></div>
             <div class="relative bg-surface w-full sm:rounded-2xl sm:border sm:border-ink/10 sm:shadow-2xl sm:max-w-md flex flex-col">
                 <div class="p-5 sm:p-6">
@@ -968,7 +972,7 @@
                             <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                         </div>
                         <div>
-                            <h3 class="font-semibold text-base">Remove traveller</h3>
+                            <h3 id="remove-traveller-title" class="font-semibold text-base">Remove traveller</h3>
                             <p class="text-sm text-ink/65">This action cannot be undone.</p>
                         </div>
                     </div>

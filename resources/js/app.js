@@ -7,6 +7,11 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('shareMap', shareMap);
     window.Alpine.data('signupTour', signupTour);
     window.Alpine.data('signupIntro', signupIntro);
+
+    // For a pop-up's focus trap. x-show shows an element on the next frame, but x-trap starts 15ms after it is told to,
+    // so on a slow frame it would start on a pop-up still hidden and leave the focus on the page behind. $afterShow runs
+    // its callback two frames on, when the pop-up is on screen.
+    window.Alpine.magic('afterShow', () => (callback) => requestAnimationFrame(() => requestAnimationFrame(callback)));
 });
 
 // Numbers that count up the first time they scroll into view. Without JS the real figure is already in the markup.

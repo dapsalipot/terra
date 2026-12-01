@@ -946,13 +946,14 @@
 @if($dayOpen && $selectedDate !== '' && $selectedBookings->isEmpty())
     @php($sheetDate = \Illuminate\Support\Carbon::parse($selectedDate))
     <div
-        x-data="{ shown: false }"
+        x-data="{ shown: false, held: false }"
         x-init="$nextTick(() => shown = true)"
         {{-- Livewire inserts this element already "open", so an x-show that starts true would
              never animate. Flipping shown on the next tick gives the enter transition something
              to transition from. Leaving runs the reverse first, then tells the server. --}}
         x-on:keydown.escape.window="shown = false; setTimeout(() => $wire.closeDay(), 150)"
-        x-effect="document.body.classList.toggle('overflow-hidden', shown)"
+        x-effect="document.body.classList.toggle('overflow-hidden', shown); shown ? $afterShow(() => held = shown) : held = false"
+        x-trap.inert="held"
         x-on:livewire:navigating.window="document.body.classList.remove('overflow-hidden')"
         class="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
         role="dialog" aria-modal="true" aria-labelledby="day-sheet-title" dusk="cal-free-panel">

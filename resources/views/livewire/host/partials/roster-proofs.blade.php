@@ -5,9 +5,11 @@
      as text, not only inside the image. --}}
 @if($proofsFor)
     @php($proofBooking = $reservations->firstWhere('id', $proofsFor) ?? $openBooking)
-    <div class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-6"
-         role="dialog" aria-modal="true" aria-label="Payment proofs" dusk="proof-modal"
-         x-data x-on:keydown.escape.window="$wire.closeProofs()">
+    <div class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-6 focus:outline-none"
+         role="dialog" aria-modal="true" aria-label="Payment proofs" dusk="proof-modal" tabindex="-1"
+         {{-- Escape stops here, so it does not also close the booking panel underneath. tabindex keeps the focus here after
+              a click on the text, such as a reference number, so Escape still reaches it. --}}
+         x-data x-trap.inert="true" x-on:keydown.escape.stop="$wire.closeProofs()">
         <div class="absolute inset-0 bg-ink/50 backdrop-blur-[2px]" wire:click="closeProofs" aria-hidden="true"></div>
 
         <div class="relative w-full sm:max-w-lg max-h-[85dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-surface">

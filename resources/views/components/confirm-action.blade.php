@@ -40,7 +40,7 @@
     $labelId = 'confirm-'.\Illuminate\Support\Str::random(8);
 @endphp
 
-<div x-data="{ open: false }" class="contents">
+<div x-data="{ open: false, held: false }" class="contents">
     <button type="button" x-on:click="open = true" {{ $attributes }}>{{ $slot }}</button>
 
     <template x-teleport="body">
@@ -53,12 +53,17 @@
             the stuck inline style rather than guessing. The entrance is a CSS keyframe instead
             (see .confirm-pop in app.css), which replays on its own every time display flips.
         --}}
-        <div x-show="open" x-cloak
-             x-on:keydown.escape.window="open = false"
+        {{-- x-trap takes the focus into the box (to Cancel or a link above it, never to the button that does the thing),
+             keeps Tab there and gives the focus back on closing. Escape is answered here and stops here, so it does not
+             also close the panel underneath; tabindex keeps the focus in the box after a click on its text, so Escape
+             still reaches it. --}}
+        <div x-show="open" x-cloak tabindex="-1"
+             x-trap.inert="held"
+             x-on:keydown.escape.stop="open = false"
              {{-- Toggling both ways, so closing the dialog gives the page its scroll back. --}}
-             x-effect="document.body.classList.toggle('overflow-hidden', open)"
+             x-effect="document.body.classList.toggle('overflow-hidden', open); open ? $afterShow(() => held = open) : held = false"
              x-on:livewire:navigating.window="document.body.classList.remove('overflow-hidden')"
-             class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center"
+             class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center focus:outline-none"
              role="dialog" aria-modal="true" aria-labelledby="{{ $labelId }}">
 
             <div x-on:click="open = false"
@@ -97,9 +102,8 @@
                             class="rounded-full border border-ink/20 px-5 min-h-[44px] text-sm font-semibold hover:border-ink/40 transition-colors">
                         {{ $cancelLabel }}
                     </button>
-                    {{-- x-ref + $nextTick focus: opening straight onto the confirm button would
-                         make Enter-after-click destructive, so focus lands here only once the
-                         dialog is actually on screen and the user has had to look at it. --}}
+                    {{-- Cancel comes first in the box, so the focus never opens on this button: Enter pressed twice
+                         must not confirm. --}}
                     {{-- Hook derived from the trigger's own, so "confirm-25" gates "confirm-25-yes".
                          Several of these modals can be in the DOM at once — one per row — and a
                          shared hook would let a test click a hidden one belonging to another row. --}}

@@ -155,9 +155,7 @@ export const signupIntro = (count) => {
         openTray(index, button) {
             opener = button;
             this.tray = index;
-            // Alpine shows the tray on the next frame, and x-trap starts 15ms after it is told to. Telling it two frames on,
-            // when the tray is on screen, keeps a slow frame from leaving the focus on the page behind.
-            requestAnimationFrame(() => requestAnimationFrame(() => (this.trapped = this.tray)));
+            this.$afterShow(() => (this.trapped = this.tray));
         },
 
         /** Takes any tray down, and lets x-trap go of it. */

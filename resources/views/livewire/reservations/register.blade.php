@@ -798,7 +798,7 @@
             have to press again. Validation is the gate; this button's job is to run it and say
             plainly what is missing.
         --}}
-        <button wire:click="review" wire:loading.attr="disabled" wire:target="review" dusk="submit-registration"
+        <button wire:click="review" wire:loading.attr="disabled" wire:target="review" dusk="submit-registration" id="review-booking"
                 class="w-full rounded-full bg-pine text-cream py-4 font-semibold text-base hover:bg-pine/90
                        disabled:opacity-60 transition-colors">
             <span wire:loading.remove wire:target="review">Review booking · {{ $money($payableNow) }}</span>
@@ -821,7 +821,11 @@
     --}}
     @if($showReview)
         <div class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center"
-             x-data x-on:keydown.escape.window="$wire.closeReview()"
+             {{-- As the sheet goes it gives the page its scroll back, and the focus back to the button that opened it. That
+                  button is disabled while the booking is checked, and a disabled button drops the focus, so x-trap cannot
+                  give it back by itself (noreturn). --}}
+             x-data="{ destroy() { document.body.classList.remove('overflow-hidden'); requestAnimationFrame(() => document.getElementById('review-booking')?.focus({ preventScroll: true })) } }"
+             x-trap.inert.noreturn="true" x-on:keydown.escape.window="$wire.closeReview()"
              x-init="document.body.classList.add('overflow-hidden')"
              x-on:livewire:navigating.window="document.body.classList.remove('overflow-hidden')"
              role="dialog" aria-modal="true" aria-labelledby="review-title" dusk="review-sheet">
