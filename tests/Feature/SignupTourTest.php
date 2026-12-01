@@ -138,7 +138,7 @@ it('leaves the log-in page as it was, and gives the sign-up panel to the tour', 
 it('draws each step as an example picture with nothing to click', function (string $role) {
     $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
 
-    foreach (['panel', 'cards', 'trays'] as $placement) {
+    foreach (['panel', 'cards'] as $placement) {
         foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
             $figures = $xpath->query("//*[@data-tour='{$placement}']//*[@data-tour-step='{$key}']//figure[@data-tour-screen='{$role}-{$key}']");
             expect($figures->length)->toBe(1);
@@ -150,6 +150,9 @@ it('draws each step as an example picture with nothing to click', function (stri
                 ->and($xpath->query('.//*[not(*) and normalize-space()="Example" and not(ancestor-or-self::*[@aria-hidden="true"])]', $figures->item(0))->length)->toBe(1);
         }
     }
+
+    // a tray opens over its step, so it needs no picture of its own
+    expect($xpath->query("//*[@data-tour='trays']//figure")->length)->toBe(0);
 })->with(['joiner', 'host']);
 
 it('adds no new picture, and credits the example map where it shows it', function () {
@@ -162,7 +165,7 @@ it('adds no new picture, and credits the example map where it shows it', functio
         expect($img->getAttribute('src'))->toEndWith('images/ph-map-teaser.svg');
     }
 
-    foreach (['panel', 'cards', 'trays'] as $placement) {
+    foreach (['panel', 'cards'] as $placement) {
         $map = "//*[@data-tour='{$placement}']//*[@data-tour-step='map']";
         expect($joiner->query("{$map}//img")->length)->toBeGreaterThan(0)
             ->and($joiner->query("{$map}//figcaption[contains(., 'NAMRIA, PSA and OCHA via geoBoundaries')]//a[@href='https://creativecommons.org/licenses/by/3.0/igo/']")->length)->toBe(1);
@@ -174,12 +177,14 @@ const JOINER_LINES = ['Search trips and follow hosts', 'Reserve, pay your host, 
 
 const HOST_LINES = ['Your link, photos and followers', 'Stops, prices and dates', 'Share links and a waitlist', 'Payments, check-in and chat'];
 
-it('shows each step on the first screen with its one line and a button for all its features', function (string $role, array $lines) {
-    $xpath = tourXPath(Volt::test('pages.auth.register')->set('role', $role)->html());
+it('shows each step on the first screen with its one line, its features and a button for them', function (string $role, array $lines, array $tour) {
+    $html = Volt::test('pages.auth.register')->set('role', $role)->html();
+    $xpath = tourXPath($html);
     $cards = $xpath->query("//*[@data-tour='cards']//*[@role='tabpanel'][@data-tour-step]");
 
+    // which of them show is the screen's height to decide (SignupTourFlowTest)
     expect($cards->length)->toBe(4)
-        ->and($xpath->query("//*[@data-tour='cards']//ul[@data-tour-features]")->length)->toBe(0);
+        ->and(tourLists($html, 'cards'))->toBe($tour);
 
     foreach ($cards as $i => $card) {
         $more = $xpath->query(".//button[starts-with(normalize-space(), 'See all features')]", $card);
@@ -188,7 +193,14 @@ it('shows each step on the first screen with its one line and a button for all i
             ->and($more->length)->toBe(1)
             ->and($more->item(0)->getAttribute('aria-haspopup'))->toBe('dialog');
     }
-})->with([['joiner', JOINER_LINES], ['host', HOST_LINES]]);
+})->with([['joiner', JOINER_LINES, JOINER_TOUR], ['host', HOST_LINES, HOST_TOUR]]);
+
+it('puts the phone\'s first screen on the photo, under a flat shade', function () {
+    $xpath = tourXPath($this->get('/register')->assertOk()->getContent());
+
+    expect($xpath->query("//*[@data-signup-intro]/img[contains(@src, 'images/stock/pulag-climb.jpg')]")->length)->toBe(1)
+        ->and($xpath->query('//*[@data-signup-intro]/*[@data-photo-veil]')->length)->toBe(1);
+});
 
 it('puts the phone\'s first screen before the form, with Register Now leading to it', function () {
     $html = $this->get('/register?role=host')->assertOk()->getContent();
@@ -259,8 +271,9 @@ it('shows each wide step as one card with nothing worded like a control', functi
     }
 
     expect($xpath->query("//*[contains(@class, 'tour-web')]")->length)->toBe(0)
-        // the phone keeps its own drawings
-        ->and($xpath->query("//*[@data-tour='cards' or @data-tour='trays']//*[contains(@class, 'tour-show')]")->length)->toBe(0);
+        // the phone shows the same cards, one a step, and its trays draw nothing
+        ->and($xpath->query("//*[@data-tour='cards']//*[@data-tour-drawing]/*[contains(concat(' ', @class, ' '), ' tour-show-card ')]")->length)->toBe(4)
+        ->and($xpath->query("//*[@data-tour='trays']//*[contains(@class, 'tour-show')]")->length)->toBe(0);
 })->with(['joiner', 'host']);
 
 it('writes each card in the app\'s own words', function (string $role, string $key, array $words) {

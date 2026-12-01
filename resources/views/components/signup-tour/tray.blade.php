@@ -33,11 +33,9 @@
             </div>
         </div>
 
+        {{-- No picture: the step's card is on the screen the tray lies over. --}}
         <div data-tray-body class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-3">
-            <div class="mx-auto mt-1 w-full max-w-[16.25rem] text-[12px] [@media(max-height:720px)]:max-w-[14.5rem] [@media(max-height:720px)]:text-[10.5px]">
-                <x-dynamic-component :component="'signup-tour.screens.'.$role.'-'.$key" />
-            </div>
-            <x-signup-tour.features :step="$step" class="mt-3 text-[13.5px] leading-snug text-ink/75 [@media(max-height:720px)]:mt-2 [@media(max-height:720px)]:text-[13px]" />
+            <x-signup-tour.features :step="$step" class="mt-1 text-[13.5px] leading-snug text-ink/75 [@media(max-height:720px)]:text-[13px]" />
         </div>
 
         <div class="shrink-0 border-t border-ink/10 px-5 pb-[max(14px,env(safe-area-inset-bottom))] pt-2.5">

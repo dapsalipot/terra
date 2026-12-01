@@ -137,6 +137,8 @@ class HomeFeaturesTest extends DuskTestCase
         const [c, stage, section] = [at(card), at(card.closest('.tour-show-stage')), at(card.closest('section'))];
         if (c.left < stage.left - 1 || c.right > stage.right + 1 || c.top < stage.top - 1 || c.bottom > stage.bottom + 1) bad.push(`${card.className} outside its stage`);
         if (stage.left < section.left - 1 || stage.right > section.right + 1) bad.push(`${card.className}: its stage is wider than the section`);
+        // a card whose letters came out at 0px still has a box inside its stage, so its size is checked too
+        if (c.width < 150 || c.height < 110) bad.push(`${card.className} is ${Math.round(c.width)}x${Math.round(c.height)}, too small to see`);
     }
     return { shown: cards.length, bad, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     JS;

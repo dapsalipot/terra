@@ -503,25 +503,22 @@ body {
 @media (prefers-reduced-motion: no-preference) { html:has([data-home]) { scroll-behavior: smooth; } }
 
 /* ── sign-up's first screen (components/signup-tour/intro.blade.php) ─────────
-   At least the visible screen tall, with a drawing that grows with it. svh leaves the browser's own bars out;
-   a browser that doesn't know it keeps the line before. */
+   On the photo, at least the visible screen tall. svh leaves the browser's own bars out; a browser that doesn't know it
+   keeps the line before. The step's card takes what its words leave, never under 9rem. Without container units (Safari
+   before 16) its letters follow the screen's width, and the stage takes the card's height. */
 .signup-intro { min-height: 100vh; min-height: 100svh; }
-.signup-intro-drawing { font-size: 12px; font-size: clamp(10px, 1.7svh, 15.5px); }
+[data-signup-intro] .tour-show { width: 100%; }
+[data-signup-intro] .tour-show-stage { flex: none; min-height: 0; }
+[data-signup-intro] .tour-show-scene { font-size: min(10.5px, calc((100vw - 32px) / 31)); }
+@supports (width: 1cqw) {
+    [data-signup-intro] .tour-show { flex: 1 1 0%; max-height: 18rem; }
+    [data-signup-intro] .tour-show-stage { flex: 1 1 0%; min-height: 9rem; }
+    [data-signup-intro] .tour-show-scene { font-size: min(calc(96cqw / var(--w)), calc(100cqh / var(--h)), 17px); }
+}
 
-/* The shortest screens: an iPhone SE or 8 shows about 375x548 between Safari's bars, and a small Android phone about
-   360x560. The drawing shrinks, and the dots and the card's title (its tab already names the step, and the title is still
-   read aloud) give way, so that the card's button stays above Register Now. These are more specific than the
-   max-height:720px classes in the markup, so they win over them. */
+/* The shortest screens (an iPhone SE shows about 375x548 between Safari's bars, a small Android phone about 360x560):
+   the foot closes up so the step's button stays above Register Now. */
 @media (max-height: 659px) {
-    [data-signup-intro] [role="tab"] { gap: 2px; padding-top: 3px; padding-bottom: 3px; }
-    [data-signup-intro] [role="tab"] > span { width: 22px; height: 22px; border-radius: 7px; }
-    [data-signup-intro] [role="tab"] svg { width: 12px; height: 12px; }
-    [data-signup-intro] [role="tabpanel"] { padding-top: 6px; padding-bottom: 6px; }
-    [data-signup-intro] .signup-intro-drawing { font-size: 8px; font-size: clamp(8px, 1.5svh, 10px); }
-    [data-signup-intro] [role="tabpanel"] [data-tour-title] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    [data-signup-intro] [role="tabpanel"] [data-tour-summary] { margin-top: 6px; }
-    [data-signup-intro] [role="tabpanel"] button { margin-top: 4px; }
-    [data-signup-intro] [data-intro-dots] { display: none; }
     [data-signup-intro] [data-intro-foot] { padding-top: 6px; padding-bottom: 6px; }
     [data-signup-intro] [data-intro-foot] p { margin-top: 2px; }
 }

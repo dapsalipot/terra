@@ -121,7 +121,7 @@ const backdrop = el => {
 // Everything painted as a picture, measured once up front.
 const pictures = [];
 document.querySelectorAll('body *').forEach(e => {
-  if (['IMG','VIDEO','CANVAS','PICTURE'].includes(e.tagName) || getComputedStyle(e).backgroundImage !== 'none') pictures.push(e.getBoundingClientRect());
+  if (['IMG','VIDEO','CANVAS','PICTURE'].includes(e.tagName) || getComputedStyle(e).backgroundImage !== 'none') pictures.push({el: e, box: e.getBoundingClientRect()});
 });
 
 const out = [];
@@ -144,9 +144,12 @@ document.querySelectorAll('body *').forEach(el => {
 
   // Text over a photograph (or a gradient laid on one) has no flat colour behind it to measure.
   // Compared by rectangle rather than by what is under the point, so text below the fold is
-  // judged the same way as text in view.
+  // judged the same way as text in view. A dialog lies over the page, so inside one only the
+  // pictures it holds count: the sign-up tray lies over the first screen's photo, which is
+  // not behind its words.
   const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
-  if (pictures.some(r => cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom)) return;
+  const dialog = el.closest('[role=dialog]');
+  if (pictures.some(({el: picture, box: r}) => (!dialog || dialog.contains(picture)) && cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom)) return;
 
   const size = parseFloat(cs.fontSize), bold = parseInt(cs.fontWeight) >= 700;
   // A star, a dot or a dash is a graphic rather than something to read, and graphics need 3:1.

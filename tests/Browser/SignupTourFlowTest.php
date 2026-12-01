@@ -452,6 +452,33 @@ class SignupTourFlowTest extends DuskTestCase
 
     private const SHOWN_CARDS = "[...document.querySelectorAll('[data-tour=cards] [role=tabpanel]')].filter((card) => card.getClientRects().length).map((card) => card.dataset.tourStep).join()";
 
+    /** The shown step on the phone's first screen: what is cut off or overlapping, and what of it shows. */
+    private const INTRO_LAYOUT = <<<'JS'
+    const panel = [...document.querySelectorAll('[data-tour=cards] [role=tabpanel]')].find((el) => el.getClientRects().length);
+    const box = (el) => el.getBoundingClientRect();
+    const bad = [];
+    const [stage, card] = ['.tour-show-stage', '.tour-show-card'].map((s) => box(panel.querySelector(s)));
+    if (card.left < stage.left - 1 || card.right > stage.right + 1 || card.top < stage.top - 1 || card.bottom > stage.bottom + 1) bad.push('the card outside its stage');
+    // a card whose letters came out at 0px still has a box inside its stage, so its size is checked too
+    if (card.width < 150 || card.height < 110) bad.push(`the card is ${Math.round(card.width)}x${Math.round(card.height)}, too small to see`);
+    let floor = box(document.querySelector('[data-signup-intro] [role=tablist]')).bottom;
+    for (const selector of ['.tour-show-stage', '.tour-show-note', '[data-tour-title]', '[data-tour-summary]', '[data-tour-features]', '[data-tour-premium]', 'button']) {
+        const el = panel.querySelector(selector);
+        if (!el || !el.getClientRects().length) continue;
+        if (box(el).top < floor - 1) bad.push(`${selector} overlaps what is above it`);
+        floor = box(el).bottom;
+    }
+    if (document.documentElement.scrollWidth > document.documentElement.clientWidth) bad.push('scrolls sideways');
+    const shows = (s) => !!panel.querySelector(s)?.getClientRects().length;
+    return {
+        bad,
+        underFoot: floor > box(document.querySelector('[data-intro-foot]')).top + 1,
+        listed: [...panel.querySelectorAll('[data-tour-features] li')].filter((li) => li.getClientRects().length).length,
+        summary: shows('[data-tour-summary]'),
+        button: shows('button'),
+    };
+    JS;
+
     /** Whether the element is wholly on screen with nothing over its middle. */
     private function inSight(Browser $browser, string $dusk): bool
     {
@@ -468,20 +495,34 @@ class SignupTourFlowTest extends DuskTestCase
     public function test_every_step_s_first_screen_fits_with_register_now_in_sight(): void
     {
         $this->browse(function (Browser $browser) {
-            // 375x548 is what an iPhone SE or 8 shows between Safari's bars, 360x560 a small Android phone in Chrome
-            foreach ([[390, 844], [375, 667], [375, 548], [360, 560]] as [$width, $height]) {
+            // 375x548 is what an iPhone SE or 8 shows between Safari's bars, 360x560 a small Android phone in Chrome. At
+            // 760px tall the features join the card; from 700px, short of that, the summary does.
+            foreach ([[390, 844], [376, 900], [375, 760], [375, 700], [375, 667], [375, 548], [360, 560]] as [$width, $height]) {
                 $this->onScreen($browser, $width, $height, true, function () use ($browser, $width, $height) {
                     foreach (['joiner', 'host'] as $role) {
                         $browser->visit("/register?role={$role}")->waitFor('@register-now')->waitUntil('document.fonts.status === "loaded"');
 
-                        foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
+                        foreach (SignupTour::STEPS[$role] as ['key' => $key, 'features' => $features]) {
                             $this->pickCard($browser, $key);
                             $screen = $browser->script("return document.querySelector('[data-signup-intro]').offsetHeight")[0];
+                            $shown = $browser->script(self::INTRO_LAYOUT)[0];
                             $where = "{$role} {$key} at {$width}x{$height}";
+                            $count = count($features);
+                            // a tall phone shows a short list whole, with nothing more for a button to open
+                            $button = ! ($height >= 760 && $count <= 4);
 
                             $this->assertLessThanOrEqual($height + 1, $screen, "{$where}: the first screen is {$screen}px");
                             $this->assertTrue($this->inSight($browser, 'register-now'), "{$where}: Register Now is out of sight");
-                            $this->assertTrue($this->inSight($browser, "intro-more-{$key}"), "{$where}: the card's button is out of sight");
+                            $this->assertSame([], $shown['bad'], $where);
+                            $this->assertFalse($shown['underFoot'], "{$where}: the words run into Register Now");
+                            $this->assertSame($height >= 760 ? ($count <= 4 ? $count : 3) : 0, $shown['listed'], "{$where}: the features listed");
+                            $this->assertSame($height >= 700 && $height < 760, $shown['summary'], "{$where}: the summary");
+                            $this->assertSame($button, $shown['button'], "{$where}: the button");
+
+                            if ($button) {
+                                $this->assertTrue($this->inSight($browser, "intro-more-{$key}"), "{$where}: the card's button is out of sight");
+                            }
+
                             $this->assertSame([], $browser->script("return [...document.querySelectorAll('[data-signup-intro] [role=tab], [dusk=register-now], [dusk=intro-more-{$key}]')].filter((el) => el.getClientRects().length && el.offsetHeight < 44).map((el) => el.getAttribute('dusk'))")[0], "{$where}: a button under 44px");
                         }
                     }
@@ -537,7 +578,8 @@ class SignupTourFlowTest extends DuskTestCase
     public function test_the_card_opens_a_tray_with_all_the_step_s_features(): void
     {
         $this->browse(function (Browser $browser) {
-            foreach ([[390, 844], [375, 667]] as [$width, $height]) {
+            // under 760px tall every step has its button
+            foreach ([[375, 700], [375, 667]] as [$width, $height]) {
                 $this->onScreen($browser, $width, $height, true, function () use ($browser) {
                     foreach (['joiner', 'host'] as $role) {
                         $browser->visit("/register?role={$role}")->waitFor('@register-now')->waitUntil('document.fonts.status === "loaded"');
@@ -607,12 +649,13 @@ class SignupTourFlowTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser) {
             $this->onScreen($browser, 390, 844, true, function () use ($browser) {
-                $browser->visit('/register')->waitFor('@register-now')->script(self::SLOW_FRAMES);
-                $browser->script("document.querySelector('[dusk=intro-more-find]').click()");
-                $browser->waitFor('@tray-find')->waitUntil("document.querySelector('[dusk=tray-find]').contains(document.activeElement)", 3)
+                // Book keeps its button on any screen: its list is too long to show whole
+                $this->pickCard($browser->visit('/register')->waitFor('@register-now'), 'book')->script(self::SLOW_FRAMES);
+                $browser->script("document.querySelector('[dusk=intro-more-book]').click()");
+                $browser->waitFor('@tray-book')->waitUntil("document.querySelector('[dusk=tray-book]').contains(document.activeElement)", 3)
                     ->assertScript('document.documentElement.style.overflow', 'hidden')
-                    ->click('@tray-close-find');
-                $this->trayGone($browser)->waitUntil("document.activeElement.getAttribute('dusk') === 'intro-more-find'");
+                    ->click('@tray-close-book');
+                $this->trayGone($browser)->waitUntil("document.activeElement.getAttribute('dusk') === 'intro-more-book'");
             });
         });
     }
@@ -633,7 +676,7 @@ class SignupTourFlowTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             $this->onScreen($browser, 810, 1080, true, function () use ($browser) {
                 $browser->visit('/register')->waitFor('@register-now');
-                $this->openTray($browser, 'find');
+                $this->openTray($browser, 'book');
                 (new ChromeDevToolsDriver($browser->driver))->execute('Emulation.setDeviceMetricsOverride', ['width' => 1080, 'height' => 810, 'deviceScaleFactor' => 1, 'mobile' => true]);
                 $this->trayGone($browser)->waitFor('@tour-tab-find');
             });
@@ -645,7 +688,7 @@ class SignupTourFlowTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             $this->onScreen($browser, 390, 844, true, function () use ($browser) {
                 $browser->visit('/register')->waitFor('@register-now');
-                $this->openTray($browser, 'find')->script("window.Livewire.navigate('/login')");
+                $this->openTray($browser, 'book')->script("window.Livewire.navigate('/login')");
                 $browser->waitForLocation('/login')->pause(500)
                     ->assertScript("getComputedStyle(document.documentElement).overflow !== 'hidden' && getComputedStyle(document.body).overflow !== 'hidden'", true);
             });
@@ -658,11 +701,18 @@ class SignupTourFlowTest extends DuskTestCase
             $this->onScreen($browser, 667, 375, true, function () use ($browser) {
                 $browser->visit('/register?role=host')->waitFor('@register-now')->waitUntil('document.fonts.status === "loaded"');
                 $this->assertTrue($this->inSight($browser, 'register-now'));
+
+                // the screen may scroll, but nothing may overlap
+                foreach (SignupTour::STEPS['host'] as ['key' => $key]) {
+                    $this->pickCard($browser, $key);
+                    $this->assertSame([], $browser->script(self::INTRO_LAYOUT)[0]['bad'], $key);
+                }
+
                 $this->pickCard($browser, 'run')->script("document.querySelector('[dusk=intro-more-run]').click()");
                 $browser->waitFor('@tray-run')->pause(500);
                 $this->assertTrue($this->inSight($browser, 'tray-register-now-run'));
-                // the list scrolls above the button rather than pushing it off
-                $browser->assertScript("(() => { const middle = document.querySelector('[dusk=tray-run] [data-tray-body]'); return middle.scrollHeight > middle.clientHeight })()", true);
+                // the list stays above the button rather than pushing it off
+                $browser->assertScript("document.querySelector('[dusk=tray-run] [data-tray-body]').getBoundingClientRect().bottom <= document.querySelector('[dusk=tray-register-now-run]').getBoundingClientRect().top + 1", true);
             });
         });
     }
@@ -740,7 +790,8 @@ class SignupTourFlowTest extends DuskTestCase
             $this->onScreen($browser, 320, 640, true, function () use ($browser) {
                 foreach (['joiner', 'host'] as $role) {
                     $browser->visit("/register?role={$role}")->waitFor('@register-now')->assertScript('window.innerWidth', 320)
-                        ->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth', 0);
+                        ->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth', 0)
+                        ->assertScript("[...document.querySelectorAll('[data-signup-intro] [role=tab]')].filter((tab) => tab.scrollWidth > tab.clientWidth + 1).map((tab) => tab.textContent.trim()).join()", '');
 
                     foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
                         $browser->script("document.querySelector('[dusk=intro-tab-{$key}]').click()");
@@ -761,7 +812,7 @@ class SignupTourFlowTest extends DuskTestCase
     public function test_tabbing_from_the_choice_to_the_name_skips_the_pictures(): void
     {
         $this->browse(function (Browser $browser) {
-            foreach ([[390, 844, true], [1440, 900, false]] as [$width, $height, $phone]) {
+            foreach ([[375, 667, true], [1440, 900, false]] as [$width, $height, $phone]) {
                 $this->onScreen($browser, $width, $height, $phone, function () use ($browser, $phone) {
                     $browser->visit('/register')->waitFor('input[name=role][value=host]');
 
@@ -855,16 +906,17 @@ class SignupTourFlowTest extends DuskTestCase
             $this->onScreen($browser, 390, 844, true, function () use ($browser) {
                 $browser->visit('/register?role=host')->waitFor('@register-now');
                 $this->assertGreaterThan(0, $browser->script(self::NO_HAS)[0], 'nothing was dropped');
-                // whether any part of each half of one switch is filled pine
-                $filled = fn (string $group, string $chosen, string $other) => $browser->script("return ['{$chosen}', '{$other}'].map((side) => { const half = document.querySelector('input[name={$group}][value=' + side + ']').closest('label'); return [half, ...half.querySelectorAll('span')].some((part) => getComputedStyle(part).backgroundColor === 'rgb(44, 56, 38)'); })")[0];
+                // each switch fills its chosen half: cream on the first screen's photo, pine on the form
+                $fills = ['intro-role' => 'rgb(247, 244, 236)', 'role' => 'rgb(44, 56, 38)'];
+                $filled = fn (string $group, string $chosen, string $other) => $browser->script("return ['{$chosen}', '{$other}'].map((side) => { const half = document.querySelector('input[name={$group}][value=' + side + ']').closest('label'); return [half, ...half.querySelectorAll('span')].some((part) => getComputedStyle(part).backgroundColor === '{$fills[$group]}'); })")[0];
 
-                foreach (['intro-role', 'role'] as $group) {
+                foreach (array_keys($fills) as $group) {
                     $this->assertSame([true, false], $filled($group, 'host', 'joiner'), "{$group}: the chosen half is not shown");
                 }
 
                 $browser->click('label:has(input[name=intro-role][value=joiner])')->waitForText('Create your joiner account');
 
-                foreach (['intro-role', 'role'] as $group) {
+                foreach (array_keys($fills) as $group) {
                     $this->assertSame([true, false], $filled($group, 'joiner', 'host'), "{$group}: switching does not move the fill");
                 }
             });
@@ -879,6 +931,63 @@ class SignupTourFlowTest extends DuskTestCase
                     ->keys('input[name=role][value=joiner]', '{arrow_right}')->waitForText('Create your host account')
                     ->assertScript("document.querySelector('input[name=role][value=host]').checked", true)
                     ->assertScript("document.querySelector('input[name=intro-role][value=host]').checked", true);
+            });
+        });
+    }
+
+    public function test_the_first_screen_reads_clearly_whatever_the_photo_behind_it(): void
+    {
+        $this->browse(function (Browser $browser) {
+            foreach ([[390, 844], [375, 667]] as [$width, $height]) {
+                $this->onScreen($browser, $width, $height, true, function () use ($browser, $width) {
+                    foreach (['joiner', 'host'] as $role) {
+                        $browser->visit("/register?role={$role}")->waitFor('@register-now')->waitUntil('document.fonts.status === "loaded"');
+
+                        foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
+                            $seen = $this->worstCaseOverPhoto($this->pickCard($browser, $key), '[data-signup-intro]');
+                            // the canary: it read at least the line, the switch, the tabs and Register Now
+                            $this->assertGreaterThanOrEqual(8, $seen['checked'], "{$role} {$key} at {$width}px");
+                            $this->assertSame([], $seen['failures'], "{$role} {$key} at {$width}px");
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    public function test_without_container_units_the_first_screen_still_fits(): void
+    {
+        $this->browse(function (Browser $browser) {
+            foreach ([[375, 667], [360, 560]] as [$width, $height]) {
+                $this->onScreen($browser, $width, $height, true, function () use ($browser, $width) {
+                    foreach (['joiner', 'host'] as $role) {
+                        $browser->visit("/register?role={$role}")->waitFor('@register-now')->waitUntil('document.fonts.status === "loaded"');
+                        $this->assertGreaterThan(0, $browser->script(self::NO_CONTAINER_UNITS)[0], 'nothing was dropped');
+
+                        foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
+                            $this->pickCard($browser, $key);
+                            $this->assertSame([], $browser->script(self::INTRO_LAYOUT)[0]['bad'], "{$role} {$key} at {$width}px");
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    public function test_a_larger_text_size_never_cuts_the_first_screen(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 375, 667, true, function () use ($browser) {
+                foreach (['joiner', 'host'] as $role) {
+                    $browser->visit("/register?role={$role}")->waitFor('@register-now')->waitUntil('document.fonts.status === "loaded"')
+                        ->script("document.documentElement.style.fontSize = '20px'");
+
+                    foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
+                        $this->pickCard($browser, $key);
+                        $this->assertSame([], $browser->script(self::INTRO_LAYOUT)[0]['bad'], "{$role} {$key}");
+                        $this->assertTrue($this->inSight($browser, 'register-now'), "{$role} {$key}: Register Now is out of reach");
+                    }
+                }
             });
         });
     }
