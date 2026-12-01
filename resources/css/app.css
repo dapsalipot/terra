@@ -505,11 +505,14 @@ body {
 /* ── sign-up's first screen (components/signup-tour/intro.blade.php) ─────────
    On the photo, at least the visible screen tall. svh leaves the browser's own bars out; a browser that doesn't know it
    keeps the line before. The step's card takes what its words leave, never under 9rem. Without container units (Safari
-   before 16) its letters follow the screen's width, and the stage takes the card's height. */
+   before 16) its letters follow the screen's width, and on a short screen its height, so the step's button stays above
+   Register Now; never under 7px, as a phone held sideways scrolls anyway. The stage takes the card's height. */
 .signup-intro { min-height: 100vh; min-height: 100svh; }
 [data-signup-intro] .tour-show { width: 100%; }
 [data-signup-intro] .tour-show-stage { flex: none; min-height: 0; }
-[data-signup-intro] .tour-show-scene { font-size: min(10.5px, calc((100vw - 32px) / 31)); }
+[data-signup-intro] .tour-show-scene { font-size: min(10.5px, calc((100vw - 32px) / 31), max(7px, calc((100vh - 390px) / 22))); }
+/* Safari 15.4 and 15.x know svh but not container units, and their vh counts the space behind Safari's bars */
+[data-signup-intro] .tour-show-scene { font-size: min(10.5px, calc((100vw - 32px) / 31), max(7px, calc((100svh - 390px) / 22))); }
 @supports (width: 1cqw) {
     [data-signup-intro] .tour-show { flex: 1 1 0%; max-height: 18rem; }
     [data-signup-intro] .tour-show-stage { flex: 1 1 0%; min-height: 9rem; }

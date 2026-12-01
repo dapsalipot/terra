@@ -958,7 +958,8 @@ class SignupTourFlowTest extends DuskTestCase
     public function test_without_container_units_the_first_screen_still_fits(): void
     {
         $this->browse(function (Browser $browser) {
-            foreach ([[375, 667], [360, 560]] as [$width, $height]) {
+            // 375x548 is what an iPhone SE or 8 shows between Safari's bars, and Safari before 16 is what has no units
+            foreach ([[375, 667], [375, 548], [360, 560]] as [$width, $height]) {
                 $this->onScreen($browser, $width, $height, true, function () use ($browser, $width) {
                     foreach (['joiner', 'host'] as $role) {
                         $browser->visit("/register?role={$role}")->waitFor('@register-now')->waitUntil('document.fonts.status === "loaded"');
@@ -966,7 +967,9 @@ class SignupTourFlowTest extends DuskTestCase
 
                         foreach (SignupTour::STEPS[$role] as ['key' => $key]) {
                             $this->pickCard($browser, $key);
-                            $this->assertSame([], $browser->script(self::INTRO_LAYOUT)[0]['bad'], "{$role} {$key} at {$width}px");
+                            $shown = $browser->script(self::INTRO_LAYOUT)[0];
+                            $this->assertSame([], $shown['bad'], "{$role} {$key} at {$width}px");
+                            $this->assertFalse($shown['underFoot'], "{$role} {$key} at {$width}px: the words run into Register Now");
                         }
                     }
                 });
