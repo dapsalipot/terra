@@ -1,6 +1,6 @@
 # Wide sign-up: words on the photo, one simple card per step
 
-2026-12-01. Approved the same day. Not built yet. For wide screens it replaces `2026-12-01-desktop-signup-one-card-design.md`.
+2026-12-01. Approved and built the same day. For wide screens it replaces `2026-12-01-desktop-signup-one-card-design.md`.
 
 ## Why
 
@@ -44,7 +44,7 @@ It keeps its width (1.35 to the form's 1), photo and dark shade. The big cream c
 5. the step's title, and its one-line summary on screens at least 760px tall;
 6. the full feature list in two columns, then the Premium note where there is one.
 
-The four steps of a side share their rows (CSS subgrid), so the card stands on the same line and the title stays put from step to step. Steps not shown are made invisible rather than removed. Without subgrid (Safari before 16) the title may move a little.
+The four steps of a side share their rows (CSS subgrid), so the card stands on the same line and the title stays put from step to step. Steps not shown are made invisible rather than removed. Without subgrid (Safari before 16, Chrome before 117) the title moves between steps, by up to about 80px on a very short window.
 
 ### The cards
 
@@ -77,7 +77,7 @@ The eight website pages, the browser frame, their styles and the tests about the
 - The words on the photo pass WCAG AA against the lightest the photo could be behind the shade.
 - "Join ka na" never covers the logo.
 
-A mock-up on the real page met these at 1440×900, 1366×650 and 1024×700. At 1280×560 it scrolls. 1920×1080, larger text and the older-browser cases are not mocked.
+The build's browser tests check these. Real Safari and Firefox were not tried; older browsers are imitated in Chrome.
 
 ## Calls made here, to check
 
