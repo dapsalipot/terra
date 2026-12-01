@@ -285,3 +285,12 @@ it('draws Trip day with a pass no camera can read', function () {
     // 7 by 7 squares: the smallest real QR code is 21 by 21
     expect($xpath->query("//*[@data-tour='panel']//*[@data-tour-step='day']//*[contains(@class, 'tour-web-code')]/*")->length)->toBe(49);
 });
+
+it('draws the host\'s pages in the app\'s own words', function (string $key, array $words) {
+    expect(drawnText('host', $key))->toContain(...$words);
+})->with([
+    ['page', ['@yourname', 'Beginner friendly', 'Sunrise chasers', 'Small groups', 'Trips led', 'Guests', 'Followers', 'Reviews', 'Rating', 'Follow', 'Sunrise at the top']],
+    ['post', ['Review & publish', "Where you're going", '2. Twin Falls', 'Major climb', "What's included", 'The trip', 'Logistics', 'Departures', 'Pickup points', 'pinned', 'Publish trip']],
+    ['seats', ['My trips', '12 of 12', 'Full', 'Share', 'Copy', 'Facebook', 'Download QR code', 'Who can see it', 'Everyone', 'Followers first for 3 days', 'Link only', 'A seat opened on Ridge Traverse']],
+    ['run', ['Host dashboard', 'Confirmed guests', 'Payments to confirm', 'Holds awaiting payment', 'March 2027', 'Money', 'Manifest', 'Check-in', 'Fully paid', 'Part paid', 'New proof', 'Add guest', 'Scan a pass']],
+]);

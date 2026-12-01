@@ -720,3 +720,106 @@ body {
 .tour-web-pinned { padding: .35em .7em .4em; background: rgba(168, 118, 31, .1); box-shadow: 0 0 0 1px rgba(168, 118, 31, .35); }
 .tour-web-page .tour-web-pinned small { display: flex; align-items: center; gap: .3em; font-size: .6em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7F5B1C; }
 .tour-web-pinned > span { display: block; font-size: .78em; }
+
+/* pieces the host's pages share */
+.tour-web-btn.is-pine { border-color: #2C3826; background: #2C3826; color: #F7F4EC; }
+.tour-web-buttons { display: flex; flex: none; gap: .4em; }
+.tour-web-badge { padding: .08em .55em; border-radius: 99px; font-size: .7em; font-weight: 700; white-space: nowrap; }
+.tour-web-badge.is-moss { background: rgba(94, 107, 68, .16); color: #2C3826; }
+.tour-web-badge.is-amber { background: rgba(168, 118, 31, .16); color: #7F5B1C; }
+.tour-web-badge.is-terra { background: rgba(188, 75, 38, .13); color: #9D4223; }
+.tour-web-badge.is-ink { background: rgba(31, 28, 21, .08); }
+
+/* Your page: a host's public page */
+.tour-web-profile { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.tour-web-cover { flex: 0 0 4em; background: linear-gradient(120deg, var(--accent) 0%, var(--accent-soft) 100%); }
+.tour-web-split.is-identity { flex: none; align-items: flex-end; margin-top: -2em; padding: 0 1.2em; }
+.tour-web-cols.is-profile { grid-template-columns: 1.35fr 1fr; padding: .45em 1.2em 1em; }
+.tour-web-face { display: grid; flex: none; place-items: center; width: 3.4em; height: 3.4em; border: .18em solid #FBF9F4; border-radius: .85em; background: #2C3826; font-size: 1.2em; font-weight: 600; color: #F7F4EC; }
+.tour-web-name { display: block; font-size: 1.55em; line-height: 1.15; letter-spacing: -.02em; }
+.tour-web-tagline { display: block; font-size: .96em; color: var(--accent-text); }
+.tour-web-vibes { display: flex; flex-wrap: wrap; gap: .35em; }
+.tour-web-vibes > span { padding: .25em .7em; border-radius: 99px; background: var(--accent-soft); font-size: .68em; font-weight: 700; color: var(--accent-text); }
+.tour-web-stats { display: flex; justify-content: space-between; gap: .5em; }
+.tour-web-stats b { display: block; font-size: 1.15em; line-height: 1.15; }
+.tour-web-page .tour-web-stats small { font-size: .58em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.tour-web-next { display: flex; flex-direction: column; gap: .25em; margin-top: auto; padding: .4em .7em .45em; }
+.tour-web-next > b { font-size: .8em; }
+.tour-web-next > span { display: flex; align-items: center; gap: .7em; padding-top: .25em; border-top: 1px solid rgba(31, 28, 21, .09); }
+.tour-web-next .day { flex: none; text-align: center; line-height: 1; }
+.tour-web-next .day b { display: block; font-size: 1em; }
+.tour-web-page .tour-web-next .day small { font-size: .56em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.tour-web-next .what { flex: 1; min-width: 0; }
+.tour-web-next .what b, .tour-web-next .cost b { display: block; font-size: .76em; white-space: nowrap; }
+.tour-web-page .tour-web-next small { font-size: .64em; }
+.tour-web-next .cost { flex: none; text-align: right; }
+.tour-web-page .tour-web-next small.is-few { font-weight: 700; color: #9D4223; }
+.tour-web-post { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.tour-web-post .tour-web-art { flex: 1; height: auto; min-height: 5em; }
+.tour-web-post > span { padding: .5em .75em; font-size: .8em; }
+
+/* Post: the trip form's "Review & publish" */
+.tour-web-body.is-review { gap: .55em; padding: .65em 1.1em .8em; }
+.tour-web-cols.is-review { grid-template-columns: 1fr 1fr; gap: .7em; }
+.tour-web-sec { display: flex; flex: 1 1 auto; flex-direction: column; overflow: hidden; border: 1px solid rgba(31, 28, 21, .12); border-radius: .8em; background: #fff; }
+.tour-web-sechead { display: flex; align-items: center; justify-content: space-between; gap: .5em; padding: .28em .7em; border-bottom: 1px solid rgba(31, 28, 21, .08); background: #F7F4EC; }
+.tour-web-sechead b { font-size: .86em; white-space: nowrap; }
+.tour-web-sechead em { display: inline-flex; flex: none; align-items: center; gap: .25em; padding: .1em .6em; border: 1px solid rgba(31, 28, 21, .18); border-radius: 99px; background: #fff; font-size: .62em; font-weight: 700; }
+.tour-web-sec > div { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: .14em; padding: .35em .7em .45em; font-size: .78em; color: rgba(31, 28, 21, .74); }
+.tour-web-sec > div b { color: #1F1C15; }
+.tour-web-sec p { flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tour-web-sec p.is-stop { margin-top: .35em; }
+.tour-web-sec b.is-title { font-size: 1.22em; }
+.tour-web-summary { display: flex; gap: 1.4em; }
+.tour-web-page .tour-web-summary small { font-size: .78em; letter-spacing: .05em; text-transform: uppercase; }
+.tour-web-summary b { display: block; white-space: nowrap; }
+.tour-web-page .tour-web-sec small.is-label { font-size: .86em; font-weight: 700; }
+.tour-web-sec i.is-pinned { font-weight: 600; color: #4F5D39; }
+.tour-web-included { display: flex; flex-wrap: wrap; gap: .35em; }
+.tour-web-included > span { display: inline-flex; align-items: center; gap: .3em; padding: .24em .7em; border-radius: 99px; background: rgba(94, 107, 68, .14); font-weight: 600; color: #1F1C15; }
+
+/* Fill seats: My trips, sharing, who can see it and the waitlist's email */
+.tour-web-body.is-seats { gap: .5em; }
+.tour-web-listing { display: flex; flex: none; flex-direction: column; gap: .35em; padding: .5em .75em .55em; }
+.tour-web-listfacts { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: .8em; }
+.tour-web-page .tour-web-listfacts small { font-size: .62em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.tour-web-listfacts b { display: block; font-size: .82em; white-space: nowrap; }
+.tour-web-listfacts b i { font-size: .8em; font-weight: 500; color: rgba(31, 28, 21, .66); }
+.tour-web-listfacts .tour-web-badge { margin-left: .3em; }
+.tour-web-meter { display: block; height: .35em; margin-top: .3em; border-radius: 99px; background: #BC4B26; }
+.tour-web-cols.is-seats { grid-template-columns: 1fr 1fr; gap: .7em; }
+.tour-web-share { display: flex; flex-direction: column; gap: .3em; padding: .55em .75em .3em; }
+.tour-web-share > .tour-web-btn { align-self: flex-start; }
+.tour-web-share > small { font-size: .66em; font-weight: 600; }
+.tour-web-linkrow { display: flex; align-items: center; gap: .4em; }
+.tour-web-linkrow > span { flex: 1; overflow: hidden; padding: .42em .6em; border: 1px solid rgba(31, 28, 21, .16); border-radius: .55em; background: #F7F4EC; font-family: ui-monospace, Menlo, monospace; font-size: .66em; white-space: nowrap; }
+.tour-web-way { display: flex; flex: 1; align-items: center; padding: .1em; border-top: 1px solid rgba(31, 28, 21, .08); font-size: .76em; font-weight: 600; }
+
+.tour-web-visibility { display: flex; flex: none; flex-direction: column; gap: .25em; }
+.tour-web-visibility .tour-web-select { flex: 1; justify-content: space-between; height: 2.3em; }
+.tour-web-visibility .tour-web-btn { padding-top: .4em; padding-bottom: .4em; font-size: .76em; }
+.tour-web-menu { display: block; padding: .2em; border-radius: .75em; background: #fff; box-shadow: 0 .9em 1.6em -.9em rgba(31, 28, 21, .45), 0 0 0 1px rgba(31, 28, 21, .12); }
+.tour-web-menu > span { display: flex; align-items: center; justify-content: space-between; gap: .4em; padding: .3em .65em; border-radius: .55em; font-size: .76em; font-weight: 600; }
+.tour-web-menu > .is-chosen { background: rgba(94, 107, 68, .14); color: #2C3826; }
+.tour-web-cols.is-seats > .tour-web-stack { justify-content: space-between; }
+.tour-web-mail { display: flex; flex: none; flex-direction: column; padding: .45em .75em; background: rgba(94, 107, 68, .12); box-shadow: 0 0 0 1px rgba(94, 107, 68, .3); }
+.tour-web-page .tour-web-mail small { font-size: .66em; }
+.tour-web-page .tour-web-mail small:first-child { font-size: .6em; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #4F5D39; }
+.tour-web-mail b { display: block; font-size: .82em; }
+
+/* Run it: the host dashboard's counts and calendar, and one departure's bookings */
+.tour-web-body.is-run { gap: .6em; }
+.tour-web-counts { display: grid; flex: none; grid-template-columns: repeat(3, 1fr); gap: .6em; }
+.tour-web-counts > span { padding: .4em .7em .45em; }
+.tour-web-counts > .is-waiting { background: #F8E7E0; box-shadow: 0 0 0 1px rgba(188, 75, 38, .3); }
+.tour-web-page .tour-web-counts small { font-size: .62em; white-space: nowrap; }
+.tour-web-page .tour-web-counts small:first-child { font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.tour-web-counts b { display: block; font-size: 1.35em; font-weight: 700; line-height: 1.15; }
+.tour-web-cols.is-run { grid-template-columns: 1.15fr 1fr; gap: .7em; }
+.tour-web-cal .tour-web-split > b { font-size: .8em; white-space: nowrap; }
+.tour-web-roster { display: flex; flex-direction: column; gap: .3em; min-height: 0; padding: .45em .65em .55em; }
+.tour-web-roster > .tour-web-switch { align-self: flex-start; }
+.tour-web-booker { display: flex; flex: 0 1 2.7em; align-items: center; gap: .35em; min-height: 1.7em; border-top: 1px solid rgba(31, 28, 21, .09); }
+.tour-web-booker > b { margin-right: auto; font-size: .78em; white-space: nowrap; }
+.tour-web-roster > .tour-web-buttons { margin-top: auto; }
+.tour-web-roster > .tour-web-buttons > .tour-web-btn { flex: 1; font-size: .74em; }
