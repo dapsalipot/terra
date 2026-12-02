@@ -106,6 +106,20 @@ for (let i = 0; i < data.length; i += 4) if (data[i] !== 44 || data[i + 1] !== 5
 return Math.abs(right - expected) < 14;
 JS;
 
+    /** The lowest row, below the place and its region on the photo look, that holds any of its light letters. */
+    private const LOWEST_WORDS = <<<'JS'
+const c = document.querySelector('[dusk=card-canvas]').getContext('2d');
+const { data, width } = c.getImageData(80, 1550, 920, 370);
+let lowest = 0;
+for (let y = 0; y < 370; y++) {
+    for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        if (data[i] >= 200 && data[i + 1] >= 195 && data[i + 2] >= 180) { lowest = 1550 + y; break; }
+    }
+}
+return lowest;
+JS;
+
     /**
      * Draws the poster with a title and a name that end in a long run of emoji, a little longer each time, and gives back every
      * text drawn that ends in half a character. Every string measures 10px for each UTF-16 unit: whether a broken half of an
@@ -395,6 +409,29 @@ JS;
                 $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
 
                 $this->assertSame([], $browser->driver->executeAsyncScript(self::EMOJI_SWEEP), 'a cut left half an emoji');
+            });
+        });
+    }
+
+    public function test_a_bare_trip_ends_its_photo_look_under_the_place_not_at_the_foot(): void
+    {
+        [$host, $trip] = $this->hostWithTrip();
+        [$bareHost, $bare] = $this->hostWithTrip(false, [], 'Bare Host');
+        [$white] = $this->photos();
+
+        $this->browse(function (Browser $browser) use ($host, $trip, $bareHost, $bare, $white) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip, $bareHost, $bare, $white) {
+                $browser->loginAs($bareHost)->visit("/t/{$bare->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+                $this->tap($browser, 'card-style-photo');
+                $browser->attach('@card-photo', $white)->waitFor('[data-card-ready="photo"]');
+                $this->assertLessThan(1700, $browser->script(self::LOWEST_WORDS)[0], 'a trip with no figures strands its last line at the foot');
+
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+                $this->tap($browser, 'card-style-photo');
+                $browser->attach('@card-photo', $white)->waitFor('[data-card-ready="photo"]');
+                $this->assertGreaterThan(1790, $browser->script(self::LOWEST_WORDS)[0], 'a trip with figures keeps its last line at the foot');
             });
         });
     }

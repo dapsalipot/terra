@@ -199,7 +199,8 @@ function paintPhoto(ctx, card, photo) {
     write(ctx, card.place, 80, 1440, { size: 150, weight: 700, color: '#fff' });
     write(ctx, card.where, 80, 1512, { size: 54, weight: 500, color: FOOT });
     if (card.figures.length) writeFigures(ctx, card.figures, { x: 80, y: 1620, width: WIDTH - 160, color: '#fff', muted: FOOT, size: 92 });
-    write(ctx, card.line, 80, 1820, { size: 42, color: FOOT });
+    // With no figures, this line takes their place under the place instead of standing alone at the very foot.
+    write(ctx, card.line, 80, card.figures.length ? 1820 : 1620, { size: 42, color: FOOT });
 }
 
 function paintAskForPhoto(ctx) {
