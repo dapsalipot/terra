@@ -116,6 +116,47 @@ class DiscoverFlowTest extends DuskTestCase
         });
     }
 
+    public function test_the_photo_dots_stay_put_while_swiping(): void
+    {
+        [$joiner, , $posts] = $this->feedFor(1);
+        $posts[0]->images()->create(['path' => 'posts/dusk-demo.jpg', 'position' => 1]);
+
+        $this->browse(function (Browser $browser) use ($joiner) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $joiner) {
+                $browser->loginAs($joiner)->visit('/discover')->waitFor('@discover');
+
+                $dots = "document.querySelector('[data-discover] section[dusk^=\"screen-\"] i').parentElement";
+                $left = fn () => round($browser->script("return {$dots}.getBoundingClientRect().left")[0]);
+                $before = $left();
+
+                $browser->script("const strip = document.querySelector('[data-discover] section[dusk^=\"screen-\"] img').parentElement; strip.scrollLeft = strip.clientWidth;");
+                // the second dot becomes the long one, and the row stays where it was
+                $browser->waitUntil("{$dots}.children[1].getBoundingClientRect().width > 12");
+
+                $this->assertEqualsWithDelta($before, $left(), 1, 'the dots moved with the photos');
+            });
+        });
+    }
+
+    public function test_a_long_trip_title_is_held_to_two_lines(): void
+    {
+        Storage::disk('public')->put('posts/dusk-demo.jpg', file_get_contents(public_path('images/stock/pulag-summit.jpg')));
+        $host = User::factory()->create(['role' => 'host', 'handle' => 'long-title-host']);
+        HostProfile::factory()->for($host)->create();
+        $trip = Trip::factory()->published()->create(['host_id' => $host->id, 'title' => str_repeat('Long ', 24), 'cover_photo' => 'posts/dusk-demo.jpg']);
+        TripDeparture::factory()->create(['trip_id' => $trip->id]);
+
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 320, 568, true, function () use ($browser) {
+                $browser->visit('/discover')->waitFor('@discover')->waitUntil('document.fonts.status === "loaded"');
+
+                $title = $browser->script("return document.querySelector('[data-discover] section[dusk^=\"screen-trip-\"] p.text-xl').getBoundingClientRect().height")[0];
+
+                $this->assertLessThanOrEqual(52, $title, 'the title runs past two lines');
+            });
+        });
+    }
+
     public function test_a_320px_phone_fits_a_screen(): void
     {
         [$joiner] = $this->feedFor(1, str_repeat('A very long caption about a climb. ', 60));

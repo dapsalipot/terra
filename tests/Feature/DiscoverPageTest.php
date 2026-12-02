@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Discover;
+use App\Livewire\Discover\ReviewsPanel;
 use App\Models\HostProfile;
 use App\Models\Review;
 use App\Models\Trip;
@@ -76,21 +77,10 @@ it('says there is nothing yet, with a way to Explore', function () {
         ->assertSee(route('trips.index'), false);
 });
 
-it('opens the reviews panel and closes it again', function () {
-    $trip = discoverTrip();
-    discoverPost($trip);
-    Review::factory()->create(['reviewable_type' => Trip::class, 'reviewable_id' => $trip->id, 'body' => 'Lovely climb']);
+it('carries a reviews panel that loads on its own, so opening it does not redraw the feed', function () {
+    discoverPost(discoverTrip());
 
-    $page = Livewire::test(Discover::class)->assertDontSee('Lovely climb');
-
-    $page->call('openReviews', $trip->host_id)
-        ->assertSet('reviewsHostId', $trip->host_id)
-        ->assertSee('Lovely climb');
-
-    $page->call('closeReviews')->assertSet('reviewsHostId', null)->assertDontSee('Lovely climb');
-
-    $stranger = User::factory()->create(['role' => 'host']);
-    $page->call('openReviews', $stranger->id)->assertStatus(404);
+    $this->get('/discover')->assertOk()->assertSeeLivewire(ReviewsPanel::class)->assertDontSee('written reviews');
 });
 
 it('puts Discover on the phone bar in place of Hosts, and in the top bar and footer', function () {
