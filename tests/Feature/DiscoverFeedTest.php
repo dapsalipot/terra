@@ -227,6 +227,57 @@ it('drops a post whose tagged date is full or past, and lets a sibling date appe
     expect(discoverKeys(DiscoverFeed::next(null)))->toBe(['trip-'.$sibling->id]);
 });
 
+it('does not show a trip a second time in a visit when its soonest date changes', function () {
+    $group = (string) Str::uuid();
+    $host = User::factory()->create(['role' => 'host', 'handle' => 'moving']);
+    $sooner = discoverTrip(['trip_group_id' => $group], $host);
+    $later = discoverTrip(['trip_group_id' => $group], $host);
+    $sooner->departures()->update(['starts_at' => now()->addWeeks(2), 'ends_at' => now()->addWeeks(2)->addDays(2)]);
+    $later->departures()->update(['starts_at' => now()->addWeeks(6), 'ends_at' => now()->addWeeks(6)->addDays(2)]);
+
+    $first = DiscoverFeed::next(null, [], 1);
+    expect(discoverKeys($first))->toBe(['trip-'.$sooner->id]);
+
+    // the date that was shown fills during the visit, so the other date is now the soonest
+    $sooner->departures()->update(['status' => 'full']);
+
+    expect(DiscoverFeed::next(null, discoverKeys($first)))->toBe([]);
+});
+
+it('does not show a trip as a photo screen after a post about it was shown', function () {
+    $group = (string) Str::uuid();
+    $host = User::factory()->create(['role' => 'host', 'handle' => 'postedfirst']);
+    $tagged = discoverTrip(['trip_group_id' => $group], $host);
+    discoverTrip(['trip_group_id' => $group], $host);
+    $post = discoverPost($tagged);
+
+    $first = DiscoverFeed::next(null);
+    expect(discoverKeys($first))->toBe(['post-'.$post->id]);
+
+    // the post's date fills, so the post drops out and the other date would qualify as a photo screen
+    $tagged->departures()->update(['status' => 'full']);
+
+    expect(DiscoverFeed::next(null, discoverKeys($first)))->toBe([]);
+});
+
+it('leaves out a post whose host does not own the trip it is tagged to', function () {
+    $trip = discoverTrip();
+    $stranger = User::factory()->create(['role' => 'host', 'handle' => 'stranger']);
+    $post = discoverPost($trip, ['host_id' => $stranger->id]);
+
+    expect(discoverKeys(DiscoverFeed::next(null)))->not->toContain('post-'.$post->id);
+});
+
+it('treats every booking that holds a seat as a booking', function (string $status) {
+    $joiner = discoverJoiner();
+    $trip = discoverTrip();
+    expect(discoverKeys(DiscoverFeed::next($joiner)))->toContain('trip-'.$trip->id);
+
+    discoverBook($joiner, $trip, $status);
+
+    expect(discoverKeys(DiscoverFeed::next($joiner)))->not->toContain('trip-'.$trip->id);
+})->with(['pending', 'awaiting_payment', 'payment_submitted', 'confirmed']);
+
 it('hands out batches with no repeats and ends cleanly', function () {
     $joiner = discoverJoiner();
     $posts = collect(range(1, 5))->map(fn ($n) => discoverPost(discoverTrip(), ['created_at' => now()->subDays($n)]));

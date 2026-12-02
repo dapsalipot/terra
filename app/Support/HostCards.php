@@ -41,8 +41,31 @@ class HostCards
             ->map->first()
             ->all();
 
-        // Reviews of the host themselves plus reviews left on any of their trips, which is the same set
-        // the host page lists.
+        $reviews = self::reviewCounts($ids);
+
+        $following = $viewer
+            ? DB::table('follows')->where('follower_id', $viewer->id)->whereIn('host_id', $ids)->pluck('host_id')
+                ->mapWithKeys(fn ($id) => [$id => true])->all()
+            : [];
+
+        return compact('next', 'reviews', 'following');
+    }
+
+    /**
+     * How many written reviews stand behind each host: reviews of the host themselves plus reviews left on any of their
+     * trips, which is the same set the host page lists. Two queries, whatever the number of hosts.
+     *
+     * @param  iterable<int>  $ids  host user ids
+     * @return array<int, int> host id => count, with a 0 for a host who has none
+     */
+    public static function reviewCounts(iterable $ids): array
+    {
+        $ids = collect($ids)->unique()->values();
+
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
         $direct = Review::visible()->whereNotNull('body')
             ->where('reviewable_type', User::class)->whereIn('reviewable_id', $ids)
             ->groupBy('reviewable_id')->select('reviewable_id', DB::raw('count(*) as total'))
@@ -55,13 +78,6 @@ class HostCards
             ->groupBy('trips.host_id')->select('trips.host_id', DB::raw('count(*) as total'))
             ->pluck('total', 'trips.host_id');
 
-        $reviews = $ids->mapWithKeys(fn ($id) => [$id => (int) ($direct[$id] ?? 0) + (int) ($viaTrips[$id] ?? 0)])->all();
-
-        $following = $viewer
-            ? DB::table('follows')->where('follower_id', $viewer->id)->whereIn('host_id', $ids)->pluck('host_id')
-                ->mapWithKeys(fn ($id) => [$id => true])->all()
-            : [];
-
-        return compact('next', 'reviews', 'following');
+        return $ids->mapWithKeys(fn ($id) => [$id => (int) ($direct[$id] ?? 0) + (int) ($viaTrips[$id] ?? 0)])->all();
     }
 }

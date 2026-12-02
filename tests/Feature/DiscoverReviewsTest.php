@@ -5,7 +5,9 @@ use App\Models\Review;
 use App\Models\Trip;
 use App\Models\User;
 use App\Support\DiscoverReviews;
+use App\Support\HostCards;
 use App\Support\Visibility;
+use Illuminate\Support\Facades\DB;
 
 function reviewsHost(array $profile = [], ?string $handle = 'reviewed'): User
 {
@@ -91,4 +93,22 @@ it('has no rating or link when there is none, and gives them when there are', fu
 
     expect(DiscoverReviews::for($quiet, null))->toMatchArray(['rating' => null, 'count' => 0, 'host_url' => null, 'shown' => []])
         ->and(DiscoverReviews::for($liked, null))->toMatchArray(['rating' => '4.7', 'host_url' => route('hosts.show', $liked)]);
+});
+
+it('counts written reviews per host with no more than two queries', function () {
+    $a = discoverTrip();
+    $b = discoverTrip();
+    $quiet = reviewsHost([], handle: 'quiet-host');
+    Review::factory()->create(['reviewable_type' => User::class, 'reviewable_id' => $a->host_id, 'body' => 'About the host']);
+    tripReview($a, ['body' => 'About the trip']);
+    tripReview($a, ['body' => 'Hidden', 'hidden_at' => now()]);
+    tripReview($a, ['body' => null]);
+    tripReview($b, ['body' => 'Another host']);
+
+    DB::enableQueryLog();
+    $counts = HostCards::reviewCounts([$a->host_id, $b->host_id, $quiet->id]);
+    $queries = count(DB::getQueryLog());
+
+    expect($counts)->toBe([$a->host_id => 2, $b->host_id => 1, $quiet->id => 0])
+        ->and($queries)->toBe(2);
 });

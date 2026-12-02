@@ -42,7 +42,7 @@ class DiscoverReviews
 
         return [
             'rating' => $rating !== null ? number_format((float) $rating, 1) : null,
-            'count' => (int) (HostCards::extras([$host->id], $viewer)['reviews'][$host->id] ?? 0),
+            'count' => (int) (HostCards::reviewCounts([$host->id])[$host->id] ?? 0),
             'host_url' => filled($host->handle) ? route('hosts.show', $host) : null,
             'shown' => $reviews->map(fn (Review $review) => [
                 'name' => $review->joiner->name,

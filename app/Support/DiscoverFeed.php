@@ -40,7 +40,10 @@ class DiscoverFeed
         $bookedPlaces = $booked->flatMap(fn (Trip $trip) => HostPlaceLimit::placesOf($trip))->unique()->all();
 
         $posts = self::posts($viewer, $bookedGroups);
-        $trips = self::trips($viewer, $bookedGroups, $posts->map(fn (Post $post) => self::groupOf($post->trip))->unique()->all());
+        $trips = self::trips($viewer, $bookedGroups, [
+            ...$posts->map(fn (Post $post) => self::groupOf($post->trip))->unique()->all(),
+            ...self::seenGroups($seen),
+        ]);
 
         $entries = array_merge(
             self::ordered($posts->map(fn (Post $post) => self::entry('post-'.$post->id, 'post', $post->trip, $post))->all(), $viewer, $follows, $bookedPlaces),
@@ -48,9 +51,27 @@ class DiscoverFeed
         );
 
         $batch = array_slice(array_values(array_filter($entries, fn (array $entry) => ! in_array($entry['key'], $seen, true))), 0, $size);
-        $reviews = HostCards::extras(array_column($batch, 'host_id'), $viewer)['reviews'];
+        $reviews = HostCards::reviewCounts(array_column($batch, 'host_id'));
 
         return array_map(fn (array $entry) => self::screen($entry, $reviews), $batch);
+    }
+
+    /**
+     * The groups of dates the keys already handed out showed. A trip's screen is keyed by the date it showed, and that can
+     * change while the visitor scrolls (the date fills, or leaves), so the group is what says it has been shown.
+     *
+     * @param  list<string>  $seen
+     * @return list<string>
+     */
+    private static function seenGroups(array $seen): array
+    {
+        $ids = fn (string $kind) => collect($seen)->filter(fn (string $key) => str_starts_with($key, $kind.'-'))
+            ->map(fn (string $key) => (int) substr($key, strlen($kind) + 1))->all();
+
+        $tripIds = [...$ids('trip'), ...($ids('post') ? Post::whereIn('id', $ids('post'))->pluck('trip_id')->filter()->all() : [])];
+
+        return $tripIds === [] ? [] : Trip::whereIn('id', $tripIds)->get(['id', 'trip_group_id'])
+            ->map(fn (Trip $trip) => self::groupOf($trip))->unique()->values()->all();
     }
 
     /** The trips the viewer holds a booking on, past ones included. */
@@ -76,7 +97,7 @@ class DiscoverFeed
             ->where('type', 'update')
             ->where('in_discover', true)
             ->whereHas('images')
-            ->whereHas('trip', fn ($trip) => $trip->listedFor($viewer)->whereHas('openDepartures'))
+            ->whereHas('trip', fn ($trip) => $trip->listedFor($viewer)->whereHas('openDepartures')->whereColumn('trips.host_id', 'posts.host_id'))
             ->with(['images', 'trip.host.hostProfile', 'trip.place', 'trip.destinations', 'trip.openDepartures'])
             ->orderByDesc('created_at')->orderByDesc('id')
             ->limit(self::CAP)
