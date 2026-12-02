@@ -21,6 +21,7 @@
         <a href="{{ route('home') }}"><x-wordmark /></a>
         <div class="hidden md:flex gap-6 ml-3 text-sm font-semibold">
             <a href="{{ route('trips.index') }}" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('trips.*')]) @if(request()->routeIs('trips.*')) aria-current="page" @endif>Explore</a>
+            <a href="{{ route('discover') }}" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('discover')]) @if(request()->routeIs('discover')) aria-current="page" @endif>Discover</a>
             <a href="{{ route('hosts.index') }}" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('hosts.*')]) @if(request()->routeIs('hosts.*')) aria-current="page" @endif>Hosts</a>
         </div>
         <div class="ml-auto flex items-center gap-2 md:gap-4">
@@ -44,6 +45,7 @@
     <main id="main">{{ $slot }}</main>
     <x-notice />
 
+    @if($footer ?? true)
     <footer class="mt-20 border-t border-ink/10 bg-sand/60">
         <div class="mx-auto grid max-w-7xl gap-10 px-6 py-12 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div>
@@ -55,6 +57,7 @@
                 <h2 class="font-semibold">Explore</h2>
                 <ul class="mt-3 space-y-2 text-ink/70">
                     <li><a href="{{ route('trips.index') }}" class="hover:text-ink hover:underline underline-offset-4">All trips</a></li>
+                    <li><a href="{{ route('discover') }}" class="hover:text-ink hover:underline underline-offset-4">Discover</a></li>
                     @foreach(\App\Support\PlaceCategories::CATALOG as $key => $category)
                         <li><a href="{{ route('trips.index', ['category' => $key]) }}" class="hover:text-ink hover:underline underline-offset-4">{{ $category[0] }} trips</a></li>
                     @endforeach
@@ -96,6 +99,7 @@
             <p class="mx-auto max-w-7xl px-6 py-5 text-sm text-ink/65">&copy; {{ date('Y') }} joinr.ph</p>
         </div>
     </footer>
+    @endif
 
     @if($showTabbar)
         @php($me = auth()->user())
@@ -103,7 +107,7 @@
             [
                 ['label' => 'Home', 'href' => route('home'), 'icon' => 'home', 'active' => request()->routeIs('home'), 'dusk' => 'tab-home'],
                 ['label' => 'Explore', 'href' => route('trips.index'), 'icon' => 'compass', 'active' => request()->routeIs('trips.*'), 'dusk' => 'tab-explore'],
-                ['label' => 'Hosts', 'href' => route('hosts.index'), 'icon' => 'users', 'active' => request()->routeIs('hosts.*'), 'dusk' => 'tab-hosts'],
+                ['label' => 'Discover', 'href' => route('discover'), 'icon' => 'discover', 'active' => request()->routeIs('discover'), 'dusk' => 'tab-discover'],
             ],
             ! $me
                 ? [['label' => 'Log in', 'href' => route('login'), 'icon' => 'login', 'active' => false, 'dusk' => 'tab-login']]

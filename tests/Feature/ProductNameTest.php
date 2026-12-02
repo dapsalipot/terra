@@ -63,6 +63,7 @@ it('shows the old name on nothing a person opens or is sent', function () {
         'home page' => $page(route('home')),
         'Explore' => $page(route('trips.index')),
         'Hosts' => $page(route('hosts.index')),
+        'Discover' => $page(route('discover')),
         'login page' => $page(route('login')),
         'trip page' => $page(route('trips.show', $trip)),
         'host page' => $page(route('hosts.handle', $host)),

@@ -22,7 +22,7 @@ class Handles
      */
     public const RESERVED = [
         'about', 'admin', 'api', 'assets', 'blog', 'broadcasting', 'build', 'contact',
-        'css', 'dashboard', 'docs', 'explore', 'faq', 'forgot-password', 'help', 'home',
+        'css', 'dashboard', 'discover', 'docs', 'explore', 'faq', 'forgot-password', 'help', 'home',
         'host', 'hosts', 'images', 'img', 'joinr', 'joinrph', 'js', 'legal', 'live', 'livewire', 'login',
         'logout', 'me', 'my-map', 'new', 'password', 'peeps', 'photos', 'press', 'pricing',
         'privacy', 'profile', 'register', 'reset-password', 'reservations', 'root',
