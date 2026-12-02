@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Reservation;
+use App\Models\Trip;
 use Illuminate\Support\Collection;
 
 /**
@@ -51,29 +52,19 @@ class TrailStats
 
             $days += $r->departure->spanDays();
 
-            foreach ($trip->hikeDetails as $hike) {
-                if (filled($hike->elevation_gain_m)) {
-                    $ascent += (int) $hike->elevation_gain_m;
-                    $sawAscent = true;
-                }
+            $trail = self::forTrip($trip);
 
-                if (filled($hike->distance_km)) {
-                    $distance += (float) $hike->distance_km;
-                    $sawDistance = true;
-                }
+            $ascent += $trail['ascent'] ?? 0;
+            $distance += $trail['distance'] ?? 0;
+            $hours += $trail['hours'] ?? 0;
+            // The highest point stood on, not a sum: adding two summits together produces a
+            // number that corresponds to nothing on earth.
+            $peak = max($peak, $trail['peak'] ?? 0);
 
-                if (filled($hike->duration_hours)) {
-                    $hours += (float) $hike->duration_hours;
-                    $sawHours = true;
-                }
-
-                // The highest point stood on, not a sum: adding two summits together produces a
-                // number that corresponds to nothing on earth.
-                if (filled($hike->masl)) {
-                    $peak = max($peak, (int) $hike->masl);
-                    $sawPeak = true;
-                }
-            }
+            $sawAscent = $sawAscent || $trail['ascent'] !== null;
+            $sawDistance = $sawDistance || $trail['distance'] !== null;
+            $sawHours = $sawHours || $trail['hours'] !== null;
+            $sawPeak = $sawPeak || $trail['peak'] !== null;
 
             $inclusions = $inclusions->merge($trip->inclusions ?? []);
         }
@@ -87,6 +78,29 @@ class TrailStats
             'peak' => $sawPeak ? $peak : null,
             // Distinct and capped: this is a texture line under the numbers, not a manifest.
             'inclusions' => $inclusions->filter()->unique()->values(),
+        ];
+    }
+
+    /**
+     * One trip's trail figures, from the stops of its route. Ascent, distance and hours add up over the stops; a summit
+     * is the highest point and a difficulty the hardest stop, never a sum. Each is null when no stop has it, so a trip
+     * is never credited with a figure its host did not give.
+     *
+     * @return array{ascent: int|null, distance: float|null, hours: float|null, peak: int|null, difficulty: int|null}
+     */
+    public static function forTrip(Trip $trip): array
+    {
+        [$ascent, $distance, $hours, $peak, $difficulty] = array_map(
+            fn (string $column) => $trip->hikeDetails->pluck($column)->filter(fn ($value) => filled($value)),
+            ['elevation_gain_m', 'distance_km', 'duration_hours', 'masl', 'difficulty'],
+        );
+
+        return [
+            'ascent' => $ascent->isEmpty() ? null : $ascent->sum(fn ($metres) => (int) $metres),
+            'distance' => $distance->isEmpty() ? null : $distance->sum(fn ($km) => (float) $km),
+            'hours' => $hours->isEmpty() ? null : $hours->sum(fn ($h) => (float) $h),
+            'peak' => $peak->isEmpty() ? null : $peak->max(fn ($metres) => (int) $metres),
+            'difficulty' => $difficulty->isEmpty() ? null : $difficulty->max(fn ($grade) => (int) $grade),
         ];
     }
 
