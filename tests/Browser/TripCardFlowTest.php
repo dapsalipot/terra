@@ -168,6 +168,56 @@ JS;
         });
     }
 
+    public function test_a_photo_that_loads_late_never_replaces_a_later_pick(): void
+    {
+        [$host, $trip] = $this->hostWithTrip();
+        [$white, $broken, $red] = $this->photos();
+
+        $this->browse(function (Browser $browser) use ($host, $trip, $white, $broken, $red) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip, $white, $broken, $red) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+                $this->holdPhotos($browser);
+
+                // Three photos are picked one after another, the red one last, and finish the other way round: red, then white, then the one that cannot be opened.
+                $this->tap($browser, 'card-style-photo');
+                $browser->attach('@card-photo', $white)->attach('@card-photo', $broken)->attach('@card-photo', $red);
+
+                $this->finishPhoto($browser, 2)->waitFor('[data-card-ready="photo"]')
+                    ->assertScript($this->redAtTop(), true);
+
+                $this->finishPhoto($browser, 0)->waitFor('[data-card-ready="photo"]')
+                    ->assertScript($this->redAtTop(), true);
+
+                $this->finishPhoto($browser, 1)->waitFor('[data-card-ready="photo"]')
+                    ->assertDontSee("That picture couldn't be opened")
+                    ->assertScript($this->redAtTop(), true);
+            });
+        });
+    }
+
+    public function test_choosing_the_poster_while_a_photo_loads_keeps_the_poster(): void
+    {
+        [$host, $trip] = $this->hostWithTrip();
+        [$white] = $this->photos();
+
+        $this->browse(function (Browser $browser) use ($host, $trip, $white) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip, $white) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+                $this->holdPhotos($browser);
+
+                $this->tap($browser, 'card-style-photo');
+                $browser->attach('@card-photo', $white);
+                $this->tap($browser, 'card-style-poster')->waitFor('[data-card-ready="poster"]');
+
+                $this->finishPhoto($browser, 0)->waitFor('[data-card-ready]')
+                    ->assertPresent('[data-card-ready="poster"]')
+                    ->assertScript($this->pixel(5, 5), self::PINE);
+            });
+        });
+    }
+
     public function test_the_trips_own_photo_is_offered_only_when_the_host_uploaded_one(): void
     {
         Storage::disk('public')->put('trips/dusk-card.jpg', file_get_contents(public_path('images/stock/pulag-summit.jpg')));
@@ -387,15 +437,47 @@ JS.' })()['.$part.']';
         return [$host, $trip];
     }
 
-    /** @return array{0: string, 1: string} a pure white photo, the worst case under words, and a file no browser opens */
+    /** @return array{0: string, 1: string, 2: string} a pure white photo, the worst case under words, a file no browser opens, and a plain red photo */
     private function photos(): array
     {
         File::ensureDirectoryExists($dir = storage_path('framework/testing/share'));
         $image = imagecreatetruecolor(1200, 1600);
         imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
         imagepng($image, $white = "{$dir}/white.png");
+        imagefill($image, 0, 0, imagecolorallocate($image, 200, 30, 30));
+        imagepng($image, $red = "{$dir}/red.png");
         file_put_contents($broken = "{$dir}/broken.jpg", 'not a picture');
 
-        return [$white, $broken];
+        return [$white, $broken, $red];
+    }
+
+    /** Makes every photo the page reads wait until `finishPhoto` says so, the way a slow connection or a big file would. */
+    private function holdPhotos(Browser $browser): void
+    {
+        $browser->script(<<<'JS'
+window.held = [];
+const decode = HTMLImageElement.prototype.decode;
+HTMLImageElement.prototype.decode = function () {
+    return new Promise((resolve, reject) => {
+        const held = { done: false, release: () => decode.call(this).then(resolve, reject).finally(() => { held.done = true; }) };
+        window.held.push(held);
+    });
+};
+JS);
+    }
+
+    /** Lets the nth photo the page was asked to read (counting from 0) finish, and waits until the page has dealt with it. */
+    private function finishPhoto(Browser $browser, int $nth): Browser
+    {
+        $browser->waitUsing(5, 100, fn () => $browser->script("return !! window.held[{$nth}]")[0]);
+        $browser->script("window.held[{$nth}].release()");
+
+        return $browser->waitUsing(5, 100, fn () => $browser->script("return window.held[{$nth}].done")[0]);
+    }
+
+    /** Whether the picture's top middle is the red photo (a white one is nearly white there, the poster pine). */
+    private function redAtTop(): string
+    {
+        return '(() => { const [r, g, b] = '.self::CANVAS.'.getContext("2d").getImageData(540, 20, 1, 1).data; return r > 100 && g < 80 && b < 80; })()';
     }
 }

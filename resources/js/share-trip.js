@@ -246,6 +246,7 @@ export default function shareTrip(card) {
     let photo = null;
     let file = null;
     let turn = 0;
+    let pick = 0;
 
     return {
         style: 'poster',
@@ -261,6 +262,7 @@ export default function shareTrip(card) {
         choose(style) {
             if (style === 'sticker' && ! card.premium) return;
 
+            pick++; // a photo still being read no longer decides the look
             this.style = style;
             this.error = '';
             this.draw();
@@ -331,6 +333,7 @@ export default function shareTrip(card) {
 
         /** Reads the picture at `src`, then draws the photo look with it. */
         async show(src, failure) {
+            const mine = ++pick; // a later pick, or a later choice of look, overtakes this one
             const image = new Image();
             // A cover on another host has to say that it may be drawn, or the canvas could not be saved.
             if (! src.startsWith('blob:')) image.crossOrigin = 'anonymous';
@@ -339,12 +342,14 @@ export default function shareTrip(card) {
             try {
                 await image.decode();
             } catch {
-                this.error = failure;
+                if (mine === pick) this.error = failure;
 
                 return;
             } finally {
                 if (src.startsWith('blob:')) URL.revokeObjectURL(src);
             }
+
+            if (mine !== pick) return;
 
             photo = image;
             this.error = '';
