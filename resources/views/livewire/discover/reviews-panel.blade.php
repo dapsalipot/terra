@@ -1,5 +1,5 @@
 {{-- The reviews that slide up over Discover. The page's own state decides whether it is open; this loads whose reviews it shows. --}}
-<div x-show="reviews" x-cloak class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Reviews" dusk="reviews-panel">
+<div x-show="reviews" x-cloak class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="reviews-title" dusk="reviews-panel">
     <div x-show="reviews" x-transition.opacity.duration.200ms @click="close()" class="absolute inset-0 bg-ink/50"></div>
 
     {{-- x-trap keeps the keyboard inside, hides the feed from screen readers and gives the focus back to the star on closing.
@@ -12,7 +12,7 @@
          class="absolute inset-x-0 bottom-0 flex max-h-[76%] flex-col rounded-t-[22px] bg-canvas text-ink shadow-[0_-20px_60px_-20px_rgba(31,28,21,.5)] md:mx-auto md:mb-3.5 md:max-w-[420px] md:rounded-b-[20px]">
         <header class="flex items-center justify-between gap-2 border-b border-ink/10 py-2 pl-5 pr-2">
             <div class="min-w-0">
-                <h2 class="truncate text-[17px] font-semibold">{{ $host?->name ?? 'Reviews' }}</h2>
+                <h2 id="reviews-title" class="truncate text-[17px] font-semibold">{{ $host?->name ?? 'Reviews' }}</h2>
                 @if($reviews)
                     <p class="text-sm text-ink/70">
                         @if($reviews['rating'])<b class="font-semibold text-amber-deep">★ {{ $reviews['rating'] }}</b> · @endif{{ $reviews['count'] }} written {{ \Illuminate\Support\Str::plural('review', $reviews['count']) }}

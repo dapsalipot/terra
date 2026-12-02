@@ -83,6 +83,19 @@ it('carries a reviews panel that loads on its own, so opening it does not redraw
     $this->get('/discover')->assertOk()->assertSeeLivewire(ReviewsPanel::class)->assertDontSee('written reviews');
 });
 
+it('names the photo strip of a screen with several photos, and gives it buttons', function () {
+    $many = discoverPost(discoverTrip());
+    $many->images()->create(['path' => 'posts/second.jpg', 'position' => 1]);
+    discoverPost(discoverTrip());
+
+    $html = $this->get('/discover')->assertOk()->getContent();
+
+    // one screen has two photos, the other one: only the first is a group of photos with buttons
+    expect(substr_count($html, 'aria-label="Photos, 2 in all"'))->toBe(1)
+        ->and(substr_count($html, 'aria-label="Previous photo"'))->toBe(1)
+        ->and(substr_count($html, 'aria-label="Next photo"'))->toBe(1);
+});
+
 it('puts Discover on the phone bar in place of Hosts, and in the top bar and footer', function () {
     $home = $this->get('/')->assertOk()
         ->assertSee('dusk="tab-discover"', false)

@@ -138,6 +138,30 @@ class DiscoverFlowTest extends DuskTestCase
         });
     }
 
+    public function test_a_mouse_can_step_through_the_photos_on_a_wide_screen_and_a_phone_swipes(): void
+    {
+        [$joiner, , $posts] = $this->feedFor(1);
+        $posts[0]->images()->create(['path' => 'posts/dusk-demo.jpg', 'position' => 1]);
+        $strip = "document.querySelector('[data-discover] section[dusk^=\"screen-\"] img').parentElement";
+
+        $this->browse(function (Browser $browser) use ($joiner, $strip) {
+            $this->onScreen($browser, 1280, 800, false, function () use ($browser, $joiner, $strip) {
+                $browser->loginAs($joiner)->visit('/discover')->waitFor('@discover')
+                    ->assertVisible('@photo-next')->assertMissing('@photo-prev')
+                    ->click('@photo-next')
+                    ->waitUntil("{$strip}.scrollLeft >= {$strip}.clientWidth - 2")
+                    ->assertVisible('@photo-prev')->assertMissing('@photo-next')
+                    ->click('@photo-prev')
+                    ->waitUntil("{$strip}.scrollLeft < 2");
+            });
+
+            // a phone has its thumb, so no buttons
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/discover')->waitFor('@discover')->assertMissing('@photo-next')->assertMissing('@photo-prev');
+            });
+        });
+    }
+
     public function test_a_long_trip_title_is_held_to_two_lines(): void
     {
         Storage::disk('public')->put('posts/dusk-demo.jpg', file_get_contents(public_path('images/stock/pulag-summit.jpg')));

@@ -43,3 +43,13 @@ it('refuses a user who is not a host', function () {
 
     Livewire::test(ReviewsPanel::class)->dispatch('open-reviews', hostId: $joiner->id)->assertStatus(404);
 });
+
+it('names the panel after the host', function () {
+    $trip = discoverTrip();
+
+    Livewire::test(ReviewsPanel::class)
+        ->dispatch('open-reviews', hostId: $trip->host_id)
+        ->assertSeeHtml('aria-labelledby="reviews-title"')
+        ->assertSeeHtml('id="reviews-title"')
+        ->assertDontSeeHtml('aria-label="Reviews"');
+});

@@ -29,16 +29,22 @@
                      @if(! $done && $loop->index === count($screens) - 3) x-intersect.once="$wire.loadMore()" @endif
                      class="relative h-full snap-start snap-always overflow-hidden bg-ink">
 
-                {{-- the photos, swiped sideways when there are several; the dots stay put above the strip that scrolls --}}
-                <div x-data="{ at: 0 }" class="absolute inset-0">
-                    <div x-on:scroll.passive="at = Math.round($el.scrollLeft / $el.clientWidth)"
-                         class="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {{-- the photos, swiped sideways when there are several; the dots stay put above the strip that scrolls. A mouse
+                     cannot swipe, so a wide screen has buttons, and the strip takes the arrow keys once Tab has reached it. --}}
+                @php($many = count($screen['photos']) > 1)
+                <div x-data="{ at: 0, go(direction) { $refs.strip.scrollBy({ left: direction * $refs.strip.clientWidth, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }" class="absolute inset-0">
+                    <div x-ref="strip" x-on:scroll.passive="at = Math.round($el.scrollLeft / $el.clientWidth)"
+                         @if($many) tabindex="0" role="group" aria-label="Photos, {{ count($screen['photos']) }} in all" @endif
+                         class="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cream [&::-webkit-scrollbar]:hidden">
                         @foreach($screen['photos'] as $n => $url)
                             <img src="{{ $url }}" alt="{{ $alt }}" class="h-full w-full shrink-0 snap-center object-cover"
                                  @if($loop->parent->first && $n === 0) fetchpriority="high" @else loading="lazy" @endif>
                         @endforeach
                     </div>
-                    @if(count($screen['photos']) > 1)
+                    @if($many)
+                        @php($arrow = 'absolute top-[38%] hidden h-11 w-11 place-items-center rounded-full border-[1.5px] border-cream/60 bg-ink/65 text-2xl leading-none text-cream md:grid')
+                        <button type="button" dusk="photo-prev" aria-label="Previous photo" x-show="at > 0" x-cloak @click="go(-1)" class="{{ $arrow }} left-3">‹</button>
+                        <button type="button" dusk="photo-next" aria-label="Next photo" x-show="at < {{ count($screen['photos']) - 1 }}" x-cloak @click="go(1)" class="{{ $arrow }} right-3">›</button>
                         <div class="pointer-events-none absolute inset-x-0 top-[78px] flex justify-center gap-1.5" aria-hidden="true">
                             @foreach($screen['photos'] as $n => $url)
                                 <i :class="at === {{ $n }} ? 'w-[18px] bg-cream' : 'w-1.5 bg-cream/55'" class="h-1.5 rounded-full transition-all"></i>
