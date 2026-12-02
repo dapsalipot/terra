@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\RegistrationService;
 use App\Services\WaitlistService;
 use App\Support\PageMeta;
+use App\Support\PhoneNumber;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -164,6 +165,8 @@ class Register extends Component
                 'last_name' => $last,
                 'birthday' => $user->birthday?->format('Y-m-d') ?? '',
                 'gender' => $user->gender ?? '',
+                'emergency_contact_name' => $user->emergency_contact_name ?? '',
+                'emergency_contact_phone' => $user->emergency_contact_phone ?? '',
             ]);
         }
 
@@ -697,7 +700,7 @@ class Register extends Component
             'middle_name' => trim($this->contact['middle_name']) ?: null,
             'last_name' => trim($this->contact['last_name']),
             'email' => strtolower(trim($this->contact['email'])),
-            'phone' => $this->normalisePhone($this->contact['phone']),
+            'phone' => PhoneNumber::normalise($this->contact['phone']),
         ];
     }
 
@@ -725,25 +728,13 @@ class Register extends Component
                 'birthday' => ($p['birthday'] ?? '') ?: null,
                 'gender' => ($p['gender'] ?? '') ?: null,
                 'email' => $email,
-                'phone' => ($p['phone'] ?? '') ? $this->normalisePhone($p['phone']) : null,
+                'phone' => ($p['phone'] ?? '') ? PhoneNumber::normalise($p['phone']) : null,
                 'emergency_contact_name' => trim($p['emergency_contact_name'] ?? '') ?: null,
                 'emergency_contact_phone' => ($p['emergency_contact_phone'] ?? '')
-                    ? $this->normalisePhone($p['emergency_contact_phone'])
+                    ? PhoneNumber::normalise($p['emergency_contact_phone'])
                     : null,
             ];
         })->all();
-    }
-
-    /** Store one shape: 09xxxxxxxxx and +639xxxxxxxxx both become 09xxxxxxxxx. */
-    private function normalisePhone(string $raw): string
-    {
-        $digits = preg_replace('/\D+/', '', $raw);
-
-        if (str_starts_with($digits, '63') && strlen($digits) === 12) {
-            return '0'.substr($digits, 2);
-        }
-
-        return $digits;
     }
 
     private function draftKey(): string

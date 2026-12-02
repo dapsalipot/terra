@@ -225,6 +225,13 @@ class RegistrationService
             'gender' => $ownSeat['gender'] ?? null,
         ];
 
+        // A contact is a name and a number together, so it is only taken when the profile has neither: half of one
+        // beside half of another would ring the wrong person.
+        if (blank($user->emergency_contact_name) && blank($user->emergency_contact_phone)) {
+            $candidates['emergency_contact_name'] = $ownSeat['emergency_contact_name'] ?? null;
+            $candidates['emergency_contact_phone'] = $ownSeat['emergency_contact_phone'] ?? null;
+        }
+
         $fill = collect($candidates)
             ->filter(fn ($value, $key) => filled($value) && blank($user->{$key}))
             ->all();

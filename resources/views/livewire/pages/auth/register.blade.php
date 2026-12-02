@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Services\SocialAuthService;
+use App\Support\JoinerDetails;
 use App\Support\SocialProviders;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,10 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
     public string $role = 'joiner';
     public string $password = '';
     public string $password_confirmation = '';
+    // A joiner may add these now or leave them for their first booking. See App\Support\JoinerDetails.
+    public string $gender = '';
+    public string $emergency_contact_name = '';
+    public string $emergency_contact_phone = '';
 
     /** A shared link can ask for either role (the landing page links organisers here); anything else means joining. */
     public function mount(): void
@@ -39,12 +44,16 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'role' => ['required', 'in:joiner,host'],
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
-        ]);
+            // Only a joiner is asked for them, so a host who typed some and then switched sides is not held to them.
+            ...($this->role === 'host' ? [] : JoinerDetails::rules()),
+        ], JoinerDetails::messages());
 
         $validated['password'] = Hash::make($validated['password']);
 
         if ($validated['role'] === 'host') {
             $validated['handle'] = User::uniqueHandle($validated['name']);
+        } else {
+            $validated = [...$validated, ...JoinerDetails::clean($validated)];
         }
 
         event(new Registered($user = User::create($validated)));
@@ -138,6 +147,21 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
                     </div>
                 </div>
             </div>
+
+            {{-- Closed, so the form stays short: a joiner can say these now, or leave them for their first booking, which asks
+                 anyway. wire:ignore.self stops the form's own updates from shutting it again while it is filled in. --}}
+            @if($role !== 'host')
+                <details wire:ignore.self dusk="signup-more" class="group mt-3.5 rounded-2xl border border-ink/10 bg-surface lg:mt-4">
+                    <summary class="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-moss [&::-webkit-details-marker]:hidden">
+                        <span>Emergency contact and gender <span class="font-normal text-ink/65">· optional</span></span>
+                        <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </summary>
+                    <div class="px-4 pb-4">
+                        <p class="text-xs text-ink/65">A booking fills these in for you, so you only type them once. A host sees them only for a trip you book.</p>
+                        <x-booking-details-fields class="mt-4" />
+                    </div>
+                </details>
+            @endif
 
             <button type="submit" wire:loading.attr="disabled" wire:target="register" dusk="register-submit"
                     class="mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-terra px-6 font-semibold text-cream transition hover:bg-terra-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-moss focus-visible:ring-offset-2 active:scale-[.99] disabled:opacity-70">

@@ -37,6 +37,8 @@ class User extends Authenticatable
         'phone',
         'birthday',
         'gender',
+        'emergency_contact_name',
+        'emergency_contact_phone',
     ];
 
     /**

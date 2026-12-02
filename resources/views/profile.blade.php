@@ -10,6 +10,15 @@
                 </div>
             </section>
 
+            {{-- Joiners only: a host does not book, so there is nothing for these to fill in. --}}
+            @if(auth()->user()->role === 'joiner')
+                <section class="rounded-2xl border border-ink/8 bg-surface p-6 sm:p-8">
+                    <div class="max-w-xl">
+                        <livewire:profile.update-booking-details-form />
+                    </div>
+                </section>
+            @endif
+
             <section class="rounded-2xl border border-ink/8 bg-surface p-6 sm:p-8">
                 <div class="max-w-xl">
                     <livewire:profile.update-password-form />

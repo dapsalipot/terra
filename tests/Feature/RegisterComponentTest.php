@@ -429,6 +429,23 @@ it('pre-fills a signed-in joiner from their profile', function () {
         ->assertSet('participants.0.birthday', '1998-04-02');
 });
 
+it('pre-fills the emergency contact they saved on their account', function () {
+    $joiner = User::factory()->create([
+        'role' => 'joiner', 'first_name' => 'Ada', 'last_name' => 'Reyes', 'gender' => 'female',
+        'emergency_contact_name' => 'Rosa Reyes', 'emergency_contact_phone' => '09171112222',
+    ]);
+
+    Livewire::actingAs($joiner)
+        ->test(Register::class, ['trip' => $this->trip])
+        ->assertSet('participants.0.gender', 'female')
+        ->assertSet('participants.0.emergency_contact_name', 'Rosa Reyes')
+        ->assertSet('participants.0.emergency_contact_phone', '09171112222')
+        // Seat 1 is theirs only while they are going: booking for someone else clears their own contact with the rest.
+        ->set('bookerIsTraveling', false)
+        ->assertSet('participants.0.emergency_contact_name', '')
+        ->assertSet('participants.0.emergency_contact_phone', '');
+});
+
 it('refuses a departure that has already left', function () {
     $this->departure->update(['starts_at' => now()->subDay(), 'ends_at' => now()->subDay()]);
 

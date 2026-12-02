@@ -144,6 +144,35 @@ it('attaches directly for a signed-in joiner and fills only their blank profile 
  * One seat in the departure, so this also pins the order: whoever took the last seat has to hear
  * about their own booking, not that the trip is full.
  */
+it('fills a blank emergency contact on the profile from the booker\'s own seat, as a pair, and keeps one that is saved', function () {
+    $seat = ['first_name' => 'Ada', 'last_name' => 'Reyes', 'birthday' => '1998-04-02', 'gender' => 'female',
+        'emergency_contact_name' => 'Rosa Reyes', 'emergency_contact_phone' => '09171112222'];
+
+    $blank = User::factory()->create(['role' => 'joiner', 'emergency_contact_name' => null, 'emergency_contact_phone' => null]);
+    $saved = User::factory()->create(['role' => 'joiner', 'emergency_contact_name' => 'Lito Cruz', 'emergency_contact_phone' => '09175550000']);
+    // A name with no number is half a contact: the seat's contact is not mixed into it.
+    $half = User::factory()->create(['role' => 'joiner', 'emergency_contact_name' => 'Lito Cruz', 'emergency_contact_phone' => null]);
+
+    foreach ([$blank, $saved, $half] as $actor) {
+        $this->svc->register($this->departure, regData(['actor' => $actor, 'participants' => [$seat]]));
+    }
+
+    expect($blank->refresh())->emergency_contact_name->toBe('Rosa Reyes')->emergency_contact_phone->toBe('09171112222')
+        ->and($saved->refresh())->emergency_contact_name->toBe('Lito Cruz')->emergency_contact_phone->toBe('09175550000')
+        ->and($half->refresh())->emergency_contact_name->toBe('Lito Cruz')->emergency_contact_phone->toBeNull();
+});
+
+it('leaves the profile\'s contact alone when the booker is not travelling', function () {
+    $actor = User::factory()->create(['role' => 'joiner', 'emergency_contact_name' => null, 'emergency_contact_phone' => null]);
+
+    $this->svc->register($this->departure, regData([
+        'actor' => $actor, 'booker_is_traveling' => false,
+        'participants' => [['first_name' => 'Ben', 'last_name' => 'Cruz', 'emergency_contact_name' => 'Lito Cruz', 'emergency_contact_phone' => '09175550000']],
+    ]));
+
+    expect($actor->refresh())->emergency_contact_name->toBeNull()->emergency_contact_phone->toBeNull();
+});
+
 it('never gives a signed-in joiner a second live booking', function () {
     $departure = TripDeparture::factory()->create(['capacity' => 1]);
     $actor = User::factory()->create(['role' => 'joiner']);
