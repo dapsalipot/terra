@@ -1,36 +1,10 @@
 // Share your map: story pictures (1080 × 1920) of a traveler's own map, drawn here in their browser from the outlines
 // the map on the page already shows. A photo they add is read on the device and never uploaded.
 
-const WIDTH = 1080;
-const HEIGHT = 1920;
+import { CREAM, HEIGHT, INK, PINE, WIDTH, download as saveFile, drawSign, fileFrom, loadType, send as shareFile, shadow, write, writeMark, writeWord } from './story-art';
+
 const VIEW = { width: 523, height: 900 }; // the map's viewBox (App\Support\Provinces::VIEWBOX)
-const PINE = '#2C3826';
-const CREAM = '#F7F4EC';
-const INK = '#1F1C15';
-const TERRA = '#BC4B26';
 const LAND = '#56633f'; // a province not visited, on the pine poster
-// The signpost from components/wordmark.blade.php, a post and a notched board in a 96 square.
-const POST = 'M45 40h6a3 3 0 0 1 3 3v46a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3V43a3 3 0 0 1 3-3Z';
-const BOARD = 'M15 14H81A5 5 0 0 1 86 19V24L81 28.5L86 33V43A5 5 0 0 1 81 48H15A5 5 0 0 1 10 43V37L15 32.5L10 28V19A5 5 0 0 1 15 14Z';
-
-const type = (size, weight = 400, family = 'Geist') => `${weight} ${size}px ${family}, sans-serif`;
-
-// A canvas draws with whatever font has loaded, so the brand's are loaded first.
-const loadType = () => Promise.all([type(40), type(40, 600), type(40, 700), type(40, 600, 'Fredoka')].map((font) => document.fonts.load(font)));
-
-/** Text no wider than `max`, shrinking from `size` until it fits. */
-function write(ctx, text, x, y, { size, weight = 400, color, align = 'left', max = WIDTH - 160 }) {
-    let fitted = size;
-    ctx.font = type(fitted, weight);
-    while (fitted > 12 && ctx.measureText(text).width > max) {
-        fitted -= 2;
-        ctx.font = type(fitted, weight);
-    }
-    ctx.fillStyle = color;
-    ctx.textAlign = align;
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText(text, x, y);
-}
 
 /** "6 of 82 provinces", the count big and the rest beside it. */
 function writeSummary(ctx, summary, x, y) {
@@ -49,40 +23,6 @@ function writeStats(ctx, stats, { x, y, width, color, muted, align = 'left' }) {
         write(ctx, label.toUpperCase(), left, top, { size: 36, weight: 600, color: muted, align, max: column - 20 });
         write(ctx, value, left, top + 70, { size: 66, weight: 700, color, align, max: column - 20 });
     });
-}
-
-function drawSign(ctx, x, y, size, post) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(size / 96, size / 96);
-    ctx.fillStyle = post;
-    ctx.fill(new Path2D(POST));
-    ctx.fillStyle = TERRA;
-    ctx.fill(new Path2D(BOARD));
-    ctx.restore();
-}
-
-/** "joinr.ph" in the logo's type from `x`, with ".ph" in terracotta. Returns its width. */
-function writeWord(ctx, x, y, size, color, baseline = 'middle') {
-    ctx.font = type(size, 600, 'Fredoka');
-    ctx.textAlign = 'left';
-    ctx.textBaseline = baseline;
-    const joinr = ctx.measureText('joinr').width;
-    ctx.fillStyle = color;
-    ctx.fillText('joinr', x, y);
-    ctx.fillStyle = TERRA;
-    ctx.fillText('.ph', x + joinr, y);
-
-    return joinr + ctx.measureText('.ph').width;
-}
-
-/** The signpost and the word, the sign `size` tall and centred on `y`; centred on `x` too when `centred`. */
-function writeMark(ctx, x, y, size, color, centred = false) {
-    ctx.font = type(size * 0.9, 600, 'Fredoka');
-    const gap = size * 0.15;
-    const left = centred ? x - (size + gap + ctx.measureText('joinr.ph').width) / 2 : x;
-    drawSign(ctx, left, y - size / 2, size, color);
-    writeWord(ctx, left + size + gap, y, size * 0.9, color);
 }
 
 /** Diagonal stripes for a province only older trips reached, like the map's (components/province-map.blade.php). */
@@ -132,11 +72,6 @@ function drawMap(ctx, data, { x, y, height, empty, outline }) {
     });
 
     ctx.restore();
-}
-
-function shadow(ctx) {
-    ctx.shadowColor = 'rgba(0, 0, 0, .45)';
-    ctx.shadowBlur = 24;
 }
 
 /** A see-through map with a soft shadow: drawn apart, then laid down whole, so provinces do not shade each other. */
@@ -268,35 +203,21 @@ export default function shareMap(data) {
             PAINT[style](ctx, data, photo);
 
             // The file is made now, so that sharing can answer the tap straight away.
-            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-            if (mine !== turn || ! blob) return;
+            const made = await fileFrom(canvas, `joinr-philippines-${style}.png`);
+            if (mine !== turn || ! made) return;
 
-            file = new File([blob], `joinr-philippines-${style}.png`, { type: 'image/png' });
+            file = made;
             this.ready = true;
         },
 
         send() {
             if (! file) return;
 
-            if (navigator.canShare?.({ files: [file] })) {
-                // No await before this: the browser only lets a tap open the share menu.
-                navigator.share({ files: [file] }).catch((error) => {
-                    if (error.name !== 'AbortError') this.download();
-                });
-
-                return;
-            }
-
-            this.download();
+            shareFile(file, () => this.download());
         },
 
         download() {
-            const url = URL.createObjectURL(file);
-            const link = Object.assign(document.createElement('a'), { href: url, download: file.name });
-            document.body.append(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            saveFile(file);
         },
 
         async pickPhoto(event) {
