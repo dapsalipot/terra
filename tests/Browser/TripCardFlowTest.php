@@ -4,6 +4,7 @@ namespace Tests\Browser;
 
 use App\Models\HostProfile;
 use App\Models\Place;
+use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
@@ -313,6 +314,25 @@ JS;
 
                 $this->tap($browser, 'card-style-photo')->attach('@card-photo', $white)->waitFor('[data-card-ready="photo"]');
                 $browser->assertScript('cardErrors.length', 0);
+            });
+        });
+    }
+
+    public function test_a_guest_opens_their_finished_booking_and_gets_the_poster(): void
+    {
+        [, $trip] = $this->hostWithTrip();
+        $trip->departure->update(['status' => 'completed', 'starts_at' => '2026-11-14', 'ends_at' => '2026-11-14']);
+        $booking = Reservation::factory()->confirmed()->create(['trip_departure_id' => $trip->departure->id, 'joiner_id' => null, 'contact_first_name' => 'Mika', 'party_size' => 2]);
+
+        $this->browse(function (Browser $browser) use ($booking, $trip) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $booking, $trip) {
+                $browser->visit("/r/{$booking->public_token}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]')
+                    ->assertScript(self::CANVAS.'.width', 1080)
+                    ->assertScript(self::CANVAS.'.height', 1920)
+                    ->assertScript($this->pixel(5, 5), self::PINE)
+                    ->assertScript('document.querySelector("[dusk=card-style-sticker]").disabled', true)
+                    ->assertAttribute('[data-card-ready]', 'data-card-file', "joinr-{$trip->slug}-poster.png");
             });
         });
     }

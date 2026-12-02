@@ -79,6 +79,13 @@
                 {{ $host->name }} is reviewing your request. You'll pay once your seat is granted.
             @endif
         </p>
+
+        {{-- Once the trip has run, a picture of it to post. Whoever holds the booking link may make one, signed in or not. --}}
+        @if(\App\Support\TripCard::joinerMay($reservation))
+            <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <x-trip-card-panel :card="\App\Support\TripCard::data($trip, auth()->user(), 'joiner', $reservation)" />
+            </div>
+        @endif
     </header>
 
     {{-- The trip rail. Full-height and pinned from xl, stacked above the content below that. --}}

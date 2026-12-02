@@ -26,7 +26,7 @@ class TripCard
     public static function data(Trip $trip, ?User $viewer, string $as, ?Reservation $booking = null): array
     {
         $place = $trip->place;
-        $departure = $trip->departure;
+        $departure = $booking?->departure ?? $trip->departure;
         $joiners = $departure ? (int) $departure->reservations()->where('status', 'confirmed')->sum('party_size') : 0;
         $trail = self::trailFigures($trip);
         $figures = [...$trail, ...self::tripFigures($departure, $joiners)];

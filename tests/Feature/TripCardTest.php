@@ -223,3 +223,13 @@ it('lets a joiner have a card only from a confirmed booking on a trip that has r
         ->and(TripCard::joinerMay(Reservation::factory()->confirmed()->create(['trip_departure_id' => $open->id])))->toBeFalse()
         ->and(TripCard::joinerMay(null))->toBeFalse();
 });
+
+it("draws a joiner's card from the date they were booked on, when the trip has run on more than one", function () {
+    $trip = cardTrip();
+    cardSeats($trip, 3);
+    $later = TripDeparture::factory()->create(['trip_id' => $trip->id, 'starts_at' => '2027-02-06', 'ends_at' => '2027-02-06', 'status' => 'completed']);
+    $booking = Reservation::factory()->confirmed()->create(['trip_departure_id' => $later->id, 'party_size' => 2, 'joiner_id' => null, 'contact_first_name' => 'Mika']);
+
+    expect(TripCard::data($trip, null, 'joiner', $booking))->toMatchArray(['date' => '6 FEB 2027', 'top' => 'MIKA · 6 FEB 2027', 'joiners' => 2])
+        ->and(TripCard::data($trip, $trip->host, 'host'))->toMatchArray(['date' => '14 DEC 2026', 'joiners' => 3]);
+});
