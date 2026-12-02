@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\File;
 
 it('says what is free wherever it says free', function () {
-    $this->get('/')->assertSee('Free to sign up. List trips to 3 places free.')->assertSee('List trips to 3 places free, fill your seats')
+    $this->get('/')->assertSee('Sign up for free.')->assertSee('List trips to 3 places free, fill your seats')
         ->assertSee('Free is trips to 3 places at a time, with any number of dates; Premium is any number of places.')
         // a free map stripes older trips, so a trip marks a province rather than always colouring it in
         ->assertSee('Every trip you finish marks a province on your own map');

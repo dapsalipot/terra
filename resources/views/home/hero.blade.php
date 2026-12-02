@@ -62,8 +62,10 @@
             {{-- From 640px up it has its own shade, because on tall screens this line lands on bright cloud. On a phone
                  the darker foot carries it, so it is plain words and not one more rounded box. --}}
             <p class="mx-auto mt-3 w-fit max-w-full rounded-2xl bg-ink/45 px-4 py-1.5 text-sm font-medium text-cream backdrop-blur max-sm:mt-3.5 max-sm:rounded-none max-sm:bg-transparent max-sm:p-0 max-sm:text-[13.5px] max-sm:leading-[19px] max-sm:backdrop-blur-none max-sm:[text-shadow:0_1px_8px_rgba(31,28,21,.9)]">
-                <span class="block sm:inline">{{ $heroViewer ? 'Post your next trip in a few minutes.' : 'Free to sign up. List trips to 3 places free.' }}</span>
-                <span class="block sm:inline">joinr.ph takes no cut.</span>
+                <span class="block sm:inline">{{ $heroViewer ? 'Post your next trip in a few minutes.' : 'Sign up for free.' }}</span>
+                @if($heroViewer)
+                    <span class="block sm:inline">joinr.ph takes no cut.</span>
+                @endif
             </p>
         </div>
     @endif

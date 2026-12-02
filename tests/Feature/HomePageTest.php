@@ -108,7 +108,7 @@ it('puts creating an account and hosting a trip on the first screen for a guest'
         ->toContain('Create an account')
         ->toContain('href="'.route('register', ['role' => 'host']).'"')
         ->toContain('Host your Trips')
-        ->toContain('joinr.ph takes no cut');
+        ->toContain('Sign up for free.');
 });
 
 it('offers a host their next trip on the hero, not an account they already have', function () {
