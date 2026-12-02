@@ -47,7 +47,7 @@
 
                 {{-- dark at the top for the bar and at the foot for the words; the contrast audit skips text over a picture, so
                      this is measured by hand --}}
-                <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(31,28,21,.62)_0,rgba(31,28,21,0)_24%,rgba(31,28,21,0)_44%,rgba(31,28,21,.62)_66%,rgba(31,28,21,.94)_100%)]" aria-hidden="true"></div>
+                <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(31,28,21,.85)_0,rgba(31,28,21,.65)_10%,rgba(31,28,21,0)_30%,rgba(31,28,21,0)_44%,rgba(31,28,21,.7)_64%,rgba(31,28,21,.95)_100%)]" aria-hidden="true"></div>
 
                 {{-- the host's picture, and the button that slides their reviews up --}}
                 <div class="absolute bottom-[196px] right-3 flex flex-col items-center gap-4 text-center">
@@ -78,9 +78,9 @@
                 {{-- the words, the trip and booking --}}
                 <div class="absolute inset-x-4 bottom-3.5 flex flex-col gap-2">
                     @if($host['url'])
-                        <a href="{{ $host['url'] }}" wire:navigate dusk="screen-host" class="inline-flex min-h-[44px] items-center self-start text-[15px] font-semibold">{{ $host['name'] }}</a>
+                        <a href="{{ $host['url'] }}" wire:navigate dusk="screen-host" class="inline-flex min-h-[44px] max-w-[calc(100%-4rem)] items-center self-start text-[15px] font-semibold"><span class="truncate">{{ $host['name'] }}</span></a>
                     @else
-                        <p class="text-[15px] font-semibold">{{ $host['name'] }}</p>
+                        <p class="max-w-[calc(100%-4rem)] truncate text-[15px] font-semibold">{{ $host['name'] }}</p>
                     @endif
 
                     @if($post)

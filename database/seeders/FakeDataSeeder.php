@@ -116,6 +116,9 @@ class FakeDataSeeder extends Seeder
         // So the map has something to show.
         $this->demoTraveler();
 
+        // And Discover: photos, tagged posts and written reviews.
+        $this->call(DiscoverDemoSeeder::class);
+
         $this->command?->info(sprintf(
             'Seeded %d hosts, %d joiners, %d trips, %d departures, %d bookings.',
             $this->hosts, $this->joiners, Trip::count(), TripDeparture::count(), Reservation::count()
