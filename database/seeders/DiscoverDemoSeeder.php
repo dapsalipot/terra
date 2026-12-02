@@ -55,7 +55,7 @@ class DiscoverDemoSeeder extends Seeder
         foreach ($trips->take(14) as $i => $trip) {
             $trip->update(['cover_photo' => 'demo/'.self::PICTURES[$i % count(self::PICTURES)].'.jpg']);
 
-            if ($i % 2 === 0) {
+            if ($i % 2 === 0 && $trip->photos()->doesntExist()) {
                 foreach ([1, 2] as $n) {
                     TripPhoto::create(['trip_id' => $trip->id, 'path' => 'demo/'.self::PICTURES[($i + $n) % count(self::PICTURES)].'.jpg', 'position' => $n - 1]);
                 }
