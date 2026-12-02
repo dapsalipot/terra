@@ -3,7 +3,9 @@
 use App\Livewire\Host\Trips\Create;
 use App\Models\HostProfile;
 use App\Models\Place;
+use App\Models\Post;
 use App\Models\Trip;
+use App\Models\TripDeparture;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
@@ -145,4 +147,25 @@ function saveTripEdit(Trip $trip, array $set = []): Testable
     }
 
     return $form->call('publish')->assertHasNoErrors();
+}
+
+/** A published trip with one open future date and an uploaded cover: what Discover can show. */
+function discoverTrip(array $attributes = [], ?User $host = null): Trip
+{
+    $host ??= User::factory()->create(['role' => 'host', 'handle' => 'h'.Str::lower(Str::random(8))]);
+    $host->hostProfile ?? HostProfile::factory()->for($host)->create();
+
+    $trip = Trip::factory()->published()->create($attributes + ['host_id' => $host->id, 'cover_photo' => 'trips/'.Str::random(8).'.jpg']);
+    TripDeparture::factory()->create(['trip_id' => $trip->id]);
+
+    return $trip;
+}
+
+/** A wall post with one photo, about `$trip`, switched on for Discover. */
+function discoverPost(Trip $trip, array $attributes = []): Post
+{
+    $post = Post::factory()->create($attributes + ['host_id' => $trip->host_id, 'trip_id' => $trip->id, 'in_discover' => true]);
+    $post->images()->create(['path' => 'posts/'.Str::random(8).'.jpg', 'position' => 0]);
+
+    return $post;
 }
