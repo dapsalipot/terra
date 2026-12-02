@@ -1,7 +1,7 @@
 # Trip story cards: a picture of a trip to post
 
 **Date:** 2026-12-02
-**Status:** Awaiting approval
+**Status:** Approved 2026-12-02.
 
 ## Why
 
