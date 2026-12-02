@@ -89,13 +89,14 @@ it('keeps a host\'s own unlisted trips out of Explore and Home, and on their own
     $link = visibilityTrip($host, 'link');
     $own = route('hosts.handle', $host);
 
-    // The host is signed in for every request below. Explore and Home are where trips are found, and a host finds
-    // their own there like anyone else does: the one everyone can find, and not the two they chose to hold back.
+    // Home is for someone who is not signed in, so it is looked at as a guest.
+    $this->get('/')->assertOk()->assertSee($open->title)->assertDontSee($early->title)->assertDontSee($link->title);
+
+    // The host is signed in for every request below. Explore is where trips are found, and a host finds their own
+    // there like anyone else does: the one everyone can find, and not the two they chose to hold back.
     $this->actingAs($host);
 
-    foreach (['/trips', '/'] as $page) {
-        $this->get($page)->assertOk()->assertSee($open->title)->assertDontSee($early->title)->assertDontSee($link->title);
-    }
+    $this->get('/trips')->assertOk()->assertSee($open->title)->assertDontSee($early->title)->assertDontSee($link->title);
 
     // Their own page is where all of them are, so that choosing to hold a trip back does not lose it.
     $this->get($own)->assertSee($open->title)->assertSee($early->title)->assertSee($link->title);

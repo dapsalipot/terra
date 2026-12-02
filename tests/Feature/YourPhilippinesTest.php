@@ -146,28 +146,6 @@ it('names each province with its count and deepens its fill with every trip, up 
     'many' => [11, 'province is-visited level-5', 'Abra, 11 trips'],
 ]);
 
-it('shades the home map from the same five colours, deeper with every trip', function () {
-    $traveler = mapTraveler();
-    $traveler->turnPremiumOn(); // so that every trip counts
-    foreach (['palawan' => 5, 'benguet' => 3, 'cebu' => 1] as $province => $trips) {
-        foreach (range(1, $trips) as $i) {
-            mapTrip($traveler, $province, "{$province} {$i}", daysAgo: 10 + $i);
-        }
-    }
-
-    $home = mapDom($this->actingAs($traveler)->get(route('home'))->getContent());
-    $outlines = array_column(Provinces::paths(), 'd', 'key');
-    $fills = [];
-    foreach ($home->query('//section[@dusk="home-map"]//path') as $path) {
-        $fills[array_search($path->getAttribute('d'), $outlines, true)] = $path->getAttribute('style');
-    }
-
-    expect($fills['palawan'])->toBe('fill: var(--map-5)')
-        ->and($fills['benguet'])->toBe('fill: var(--map-3)')
-        ->and($fills['cebu'])->toBe('fill: var(--map-1)')
-        ->and($fills['abra'])->toBe('fill: var(--map-empty)');
-});
-
 it('makes every province, and nothing else in the map, a button the keyboard reaches', function () {
     $html = Blade::render('<x-province-map :counts="[]" />');
 

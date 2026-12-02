@@ -47,7 +47,7 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
-test('dashboard routes joiners to their trips and hosts to their console', function () {
+test('dashboard routes joiners to their trips, hosts to their console and admins to theirs', function () {
     // Joiners used to be bounced to the marketplace, which left their bookings reachable only
     // through the /r/{token} link they were told to save.
     $joiner = User::factory()->create(['role' => 'joiner']);
@@ -55,6 +55,10 @@ test('dashboard routes joiners to their trips and hosts to their console', funct
 
     $host = User::factory()->create(['role' => 'host']);
     $this->actingAs($host)->get('/dashboard')->assertRedirect(route('host.dashboard'));
+
+    // Home sends a signed-in account here, so an admin needs somewhere that is theirs too.
+    $admin = User::factory()->create(['role' => 'admin']);
+    $this->actingAs($admin)->get('/dashboard')->assertRedirect(route('admin.dashboard'));
 });
 
 test('an unverified account can still reach its own trips', function () {

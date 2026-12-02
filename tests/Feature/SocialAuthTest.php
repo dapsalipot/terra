@@ -130,10 +130,13 @@ it('signs an existing joiner who chose Host into their own account, and says why
     User::factory()->create(['email' => 'ada@example.com', 'role' => 'joiner']);
     pressGoogleAs('host');
 
-    comeBackFromGoogle()->assertSessionHas('notice', "You already have a joiner account with this email, so you're signed in to it. An account can't switch sides.");
+    // Straight to the joiner's own page: a hop through home or /dashboard would use the notice up on the way.
+    comeBackFromGoogle()
+        ->assertRedirect(route('my.trips'))
+        ->assertSessionHas('notice', "You already have a joiner account with this email, so you're signed in to it. An account can't switch sides.");
 
     expect(User::sole()->role)->toBe('joiner');
-    $this->get('/')->assertSee("An account can't switch sides.");
+    $this->get(route('my.trips'))->assertSee("An account can't switch sides.");
 });
 
 it('says nothing extra to someone whose account is already on the chosen side', function () {

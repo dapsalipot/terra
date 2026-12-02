@@ -3,6 +3,7 @@
 use App\Models\HostProfile;
 use App\Models\Trip;
 use App\Models\User;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Livewire\Volt\Volt;
 
@@ -23,19 +24,29 @@ it('gives a guest tabs that end in a way to log in', function () {
         ->assertDontSee('dusk="tab-trips"', false);
 });
 
+// Home is their dashboard once they have an account, so the bar leads with that and has no Home of its own.
 it('gives a joiner their trips and their account instead', function () {
     $this->actingAs(User::factory()->create(['role' => 'joiner']))
-        ->get('/')
+        ->get('/trips')
         ->assertSee('dusk="tab-trips"', false)
         ->assertSee('dusk="tab-account"', false)
-        ->assertDontSee('dusk="tab-login"', false);
+        ->assertDontSee('dusk="tab-login"', false)
+        ->assertDontSee('dusk="tab-home"', false);
 });
 
 it('sends a host back to the console from the public site', function () {
     $this->actingAs(tabbarHost())
-        ->get('/')
+        ->get('/trips')
         ->assertSee('dusk="tab-dashboard"', false)
-        ->assertDontSee('dusk="tab-trips"', false);
+        ->assertDontSee('dusk="tab-trips"', false)
+        ->assertDontSee('dusk="tab-home"', false);
+});
+
+it('leads a signed-in bar with their dashboard, where Home sits for a guest', function () {
+    $first = fn (string $html) => preg_match('/dusk="(tab-[a-z]+)"/', Str::after($html, 'data-tabbar="site"'), $m) ? $m[1] : null;
+
+    expect($first($this->get('/trips')->getContent()))->toBe('tab-home')
+        ->and($first($this->actingAs(User::factory()->create(['role' => 'joiner']))->get('/trips')->getContent()))->toBe('tab-trips');
 });
 
 it('marks the tab for the page you are on', function () {

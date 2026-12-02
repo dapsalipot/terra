@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Services\SocialAuthService;
 use App\Support\SocialProviders;
 use Illuminate\Support\Facades\Auth;
@@ -65,7 +64,8 @@ class SocialAuthController extends Controller
             request()->session()->regenerate();   // fresh id on privilege change
         }
 
-        $response = redirect()->intended($this->home($user));
+        // Straight to their own page, not through home: a redirect hop would use up the notice below.
+        $response = redirect()->intended(route($user->homeRoute()));
 
         // Someone who chose one side on sign-up but already had an account on the other gets that account, and is told.
         if (! $actor && $side && ! $user->wasRecentlyCreated && $user->role !== $side) {
@@ -73,11 +73,5 @@ class SocialAuthController extends Controller
         }
 
         return $response;
-    }
-
-    /** Hosts belong in the console; everyone else lands on the marketplace. */
-    private function home(User $user): string
-    {
-        return $user->isHost() ? route('host.dashboard') : route('home');
     }
 }

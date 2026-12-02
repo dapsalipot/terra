@@ -111,59 +111,15 @@ it('puts creating an account and hosting a trip on the first screen for a guest'
         ->toContain('Sign up for free.');
 });
 
-it('offers a host their next trip on the hero, not an account they already have', function () {
-    $this->actingAs(homeHost());
-
-    expect(homeHero($this->get('/')->assertOk()->getContent()))
-        ->toContain('href="'.route('host.trips.create').'"')
-        ->toContain('Create a trip')
-        ->not->toContain('Create an account')
-        ->not->toContain('Host your Trips');
-});
-
-it('keeps both off the hero for a joiner, who has an account and chose that side', function () {
-    $this->actingAs(User::factory()->create(['role' => 'joiner']));
-
-    expect(homeHero($this->get('/')->assertOk()->getContent()))
-        ->toContain('role="search"')
-        ->not->toContain('dusk="hero-cta"')
-        ->not->toContain('Create an account')
-        ->not->toContain('Host your Trips')
-        ->not->toContain('href="#joiners"')
-        ->not->toContain('href="#hosts"');
-});
-
 it('offers a guest what each account gets, beside its sign-up button', function () {
     expect(homeHero($this->get('/')->assertOk()->getContent()))
         ->toContain('href="#joiners"')->toContain('For Joiners')
         ->toContain('href="#hosts"')->toContain('For Hosts');
 });
 
-it('offers a signed-in host only what hosts get', function () {
-    $this->actingAs(homeHost());
-
-    expect(homeHero($this->get('/')->assertOk()->getContent()))
-        ->toContain('href="#hosts"')->toContain('For Hosts')->not->toContain('href="#joiners"');
+it('has a section for each hero link to land on', function () {
+    $this->get('/')->assertOk()->assertSee('id="joiners"', false)->assertSee('id="hosts"', false);
 });
-
-it('has a section for each hero link to land on', function (?string $role, array $there, array $gone) {
-    if ($role) {
-        $this->actingAs($role === 'host' ? homeHost() : User::factory()->create(['role' => $role]));
-    }
-
-    $page = $this->get('/')->assertOk();
-
-    foreach ($there as $id) {
-        $page->assertSee("id=\"{$id}\"", false);
-    }
-    foreach ($gone as $id) {
-        $page->assertDontSee("id=\"{$id}\"", false);
-    }
-})->with([
-    'a guest' => [null, ['joiners', 'hosts'], []],
-    'a host' => ['host', ['joiners', 'hosts'], []],
-    'a joiner' => ['joiner', ['joiners'], ['hosts']],
-]);
 
 it('keeps real trips above the places while there are only a few', function () {
     homeTrips(homeHost(), 'hike', 3);
@@ -179,14 +135,6 @@ it('keeps places and the map below the real trips, and counts again once there a
     $this->get('/')->assertOk()
         ->assertSeeInOrder(['dusk="home-hero"', 'dusk="departing-soon"', 'dusk="destinations"', 'dusk="home-map"'], false)
         ->assertSeeText('open trips');
-});
-
-it('shows a joiner their own map rather than an example', function () {
-    $this->actingAs(User::factory()->create(['role' => 'joiner']))->get('/')->assertOk()
-        ->assertSeeText('Your map is waiting.')
-        ->assertSee('aria-label="Your map: 0 of 82 provinces filled"', false)
-        ->assertSee(route('my.map'), false)
-        ->assertDontSeeText('Example map.');
 });
 
 it('ignores the design preview anywhere but a local machine', function () {
@@ -297,30 +245,15 @@ it('tells organisers they can host for free, and sends them to host registration
         ->assertSee(route('register', ['role' => 'host']), false);
 });
 
-it('keeps the hosting pitch away from a joiner, who chose a side', function () {
-    $this->actingAs(User::factory()->create(['role' => 'joiner']))
-        ->get('/')
-        ->assertOk()
-        ->assertDontSeeText('Host your Trips on joinr.ph')
-        ->assertDontSeeText('Create your next trip')
-        ->assertSee('data-home-steps="joiner"', false)
-        ->assertDontSee('data-home-steps="host"', false);
-});
-
-it('offers a host their next trip instead of the sign-up pitch', function () {
-    $this->actingAs(User::factory()->create(['role' => 'host', 'handle' => 'ridgeline']))
-        ->get('/')
-        ->assertOk()
-        ->assertSeeText('Create your next trip')
-        ->assertSee(route('host.trips.create'), false)
-        ->assertDontSeeText('Host your Trips on joinr.ph')
-        ->assertDontSeeText('Create your host account')
-        ->assertSee('data-home-steps="host"', false);
-});
-
 it('has no em-dashes anywhere in the page copy', function () {
     // The page is meant to read as plain sentences; a dash standing in for a comma is the habit to keep out.
     homeTrips(homeHost(), 'hike', 2);
 
     expect(strip_tags($this->get('/')->getContent()))->not->toContain('—');
 });
+
+// Home is the way in for someone who is not signed in. A signed-in account is sent on to /dashboard, which picks the
+// page that is theirs (AuthenticationTest), so nothing on this page is written for a viewer who has an account.
+it('takes a signed-in joiner, host or admin from home to their own dashboard', function (string $role) {
+    $this->actingAs(User::factory()->create(['role' => $role]))->get('/')->assertRedirect(route('dashboard'));
+})->with(['joiner', 'host', 'admin']);

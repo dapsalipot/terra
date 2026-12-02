@@ -35,40 +35,31 @@
     @endif
 
     {{-- Sign-up and hosting, out loud on the first screen: two solid buttons set apart from the see-through type
-         chips, each over a link down the page to what its side gets. Role is picked at sign-up and never switched, so
-         a host is offered only their next trip, and a joiner, who has an account and chose that side, is offered
-         neither. --}}
-    @php($heroViewer = auth()->user())
-    @if(! $heroViewer || $heroViewer->role === 'host')
-        @php($cta = 'inline-flex min-h-[56px] w-full items-center justify-center whitespace-nowrap rounded-full px-3 text-[15px] font-semibold shadow-lg shadow-ink/30 transition active:scale-[.98] max-[359px]:px-1 max-[359px]:text-[13.5px] md:px-8 md:text-base')
-        @php($more = 'inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-cream/60 bg-ink/55 px-2 text-[13.5px] font-semibold text-cream backdrop-blur transition hover:bg-ink/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-cream md:min-h-[48px] md:gap-2 md:text-[15px]')
-        @php($pairs = $heroViewer
-            ? [[route('host.trips.create'), 'Create a trip', 'bg-terra text-cream hover:bg-terra-deep', 'hosts', 'For Hosts']]
-            : [
-                [route('register'), 'Create an account', 'bg-terra text-cream hover:bg-terra-deep', 'joiners', 'For Joiners'],
-                [route('register', ['role' => 'host']), 'Host your Trips', 'bg-cream text-ink hover:bg-surface', 'hosts', 'For Hosts'],
-            ])
-        <div class="mt-[18px] w-full max-w-md max-sm:mt-[clamp(28px,8svh,56px)] md:mt-14" data-hero-actions dusk="hero-cta">
-            <div class="flex flex-wrap justify-center gap-3 max-[359px]:gap-2">
-                @foreach($pairs as [$href, $label, $look, $section, $words])
-                    <div class="flex flex-1 basis-36 flex-col gap-2 max-[359px]:basis-0 md:min-w-[13rem] md:flex-none md:gap-2.5">
-                        <a href="{{ $href }}" class="{{ $cta }} {{ $look }}">{{ $label }}</a>
-                        <a href="#{{ $section }}" class="{{ $more }}" dusk="hero-{{ $section }}">{{ $words }}
-                            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                        </a>
-                    </div>
-                @endforeach
-            </div>
-            {{-- From 640px up it has its own shade, because on tall screens this line lands on bright cloud. On a phone
-                 the darker foot carries it, so it is plain words and not one more rounded box. --}}
-            <p class="mx-auto mt-3 w-fit max-w-full rounded-2xl bg-ink/45 px-4 py-1.5 text-sm font-medium text-cream backdrop-blur max-sm:mt-3.5 max-sm:rounded-none max-sm:bg-transparent max-sm:p-0 max-sm:text-[13.5px] max-sm:leading-[19px] max-sm:backdrop-blur-none max-sm:[text-shadow:0_1px_8px_rgba(31,28,21,.9)]">
-                <span class="block sm:inline">{{ $heroViewer ? 'Post your next trip in a few minutes.' : 'Sign up for free.' }}</span>
-                @if($heroViewer)
-                    <span class="block sm:inline">joinr.ph takes no cut.</span>
-                @endif
-            </p>
+         chips, each over a link down the page to what its side gets. This page is for someone without an account: anyone
+         with one is sent on to their own dashboard before it loads. --}}
+    @php($cta = 'inline-flex min-h-[56px] w-full items-center justify-center whitespace-nowrap rounded-full px-3 text-[15px] font-semibold shadow-lg shadow-ink/30 transition active:scale-[.98] max-[359px]:px-1 max-[359px]:text-[13.5px] md:px-8 md:text-base')
+    @php($more = 'inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-cream/60 bg-ink/55 px-2 text-[13.5px] font-semibold text-cream backdrop-blur transition hover:bg-ink/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-cream md:min-h-[48px] md:gap-2 md:text-[15px]')
+    @php($pairs = [
+        [route('register'), 'Create an account', 'bg-terra text-cream hover:bg-terra-deep', 'joiners', 'For Joiners'],
+        [route('register', ['role' => 'host']), 'Host your Trips', 'bg-cream text-ink hover:bg-surface', 'hosts', 'For Hosts'],
+    ])
+    <div class="mt-[18px] w-full max-w-md max-sm:mt-[clamp(28px,8svh,56px)] md:mt-14" data-hero-actions dusk="hero-cta">
+        <div class="flex flex-wrap justify-center gap-3 max-[359px]:gap-2">
+            @foreach($pairs as [$href, $label, $look, $section, $words])
+                <div class="flex flex-1 basis-36 flex-col gap-2 max-[359px]:basis-0 md:min-w-[13rem] md:flex-none md:gap-2.5">
+                    <a href="{{ $href }}" class="{{ $cta }} {{ $look }}">{{ $label }}</a>
+                    <a href="#{{ $section }}" class="{{ $more }}" dusk="hero-{{ $section }}">{{ $words }}
+                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </a>
+                </div>
+            @endforeach
         </div>
-    @endif
+        {{-- From 640px up it has its own shade, because on tall screens this line lands on bright cloud. On a phone
+             the darker foot carries it, so it is plain words and not one more rounded box. --}}
+        <p class="mx-auto mt-3 w-fit max-w-full rounded-2xl bg-ink/45 px-4 py-1.5 text-sm font-medium text-cream backdrop-blur max-sm:mt-3.5 max-sm:rounded-none max-sm:bg-transparent max-sm:p-0 max-sm:text-[13.5px] max-sm:leading-[19px] max-sm:backdrop-blur-none max-sm:[text-shadow:0_1px_8px_rgba(31,28,21,.9)]">
+            <span class="block sm:inline">Sign up for free.</span>
+        </p>
+    </div>
 
     <a href="#below-hero" data-hero-cue class="absolute bottom-[5.5rem] left-1/2 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-2 whitespace-nowrap text-sm font-semibold text-cream [text-shadow:0_1px_10px_rgba(31,28,21,.7)] md:bottom-6">
         Where to next?

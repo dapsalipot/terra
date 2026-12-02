@@ -2,8 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 
-// Public marketplace (joinr.ph 01)
-Route::get('/', \App\Livewire\Home::class)->name('home');
+// Public marketplace (joinr.ph 01). Home is the way in for someone who is not signed in; a joiner or host who is goes
+// to their own dashboard instead (`guest` sends them to the `dashboard` route below, which picks by role).
+Route::get('/', \App\Livewire\Home::class)->middleware('guest')->name('home');
 Route::get('/trips', \App\Livewire\Trips\Index::class)->name('trips.index');
 Route::get('/t/{trip:slug}', \App\Livewire\Trips\Show::class)->name('trips.show');
 // This throttle covers loading the page and nothing else. Booking is a Livewire action, sent to
@@ -16,10 +17,9 @@ Route::get('/@{user:handle}', \App\Livewire\Hosts\Show::class)->name('hosts.show
 
 // After login/registration, route by role instead of the stock Breeze dashboard. Hosts get the
 // console; joiners get their own trips, which until now had no home at all — their bookings were
-// reachable only through the /r/{token} link they were told to save.
-Route::get('dashboard', function () {
-    return redirect()->route(auth()->user()?->isHost() ? 'host.dashboard' : 'my.trips');
-})->middleware(['auth'])->name('dashboard');
+// reachable only through the /r/{token} link they were told to save. Admins get the admin console.
+Route::get('dashboard', fn () => redirect()->route(auth()->user()->homeRoute()))
+    ->middleware(['auth'])->name('dashboard');
 
 // A joiner's own trips. Their own URL rather than a bare /dashboard, so it can be linked and
 // bookmarked like anything else on the site.

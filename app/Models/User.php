@@ -171,6 +171,16 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    /** The page that is this account's own home: what home, the logo and a fresh sign-in all lead to. */
+    public function homeRoute(): string
+    {
+        return match (true) {
+            $this->isAdmin() => 'admin.dashboard',
+            $this->isHost() => 'host.dashboard',
+            default => 'my.trips',
+        };
+    }
+
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;

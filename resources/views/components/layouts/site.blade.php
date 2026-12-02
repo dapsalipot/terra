@@ -103,20 +103,21 @@
 
     @if($showTabbar)
         @php($me = auth()->user())
+        {{-- Home is the dashboard once there is an account, so the first tab is that (Trips or Dashboard) and Home is not
+             there to lead to the same page twice. --}}
         @php($tabs = array_merge(
+            $me
+                ? [$me->isHost()
+                    ? ['label' => 'Dashboard', 'href' => route('host.dashboard'), 'icon' => 'grid', 'active' => false, 'dusk' => 'tab-dashboard']
+                    : ['label' => 'Trips', 'href' => route('my.trips'), 'icon' => 'map', 'active' => request()->routeIs('my.trips', 'my.map', 'reservations.*', 'chat.*'), 'dusk' => 'tab-trips']]
+                : [['label' => 'Home', 'href' => route('home'), 'icon' => 'home', 'active' => request()->routeIs('home'), 'dusk' => 'tab-home']],
             [
-                ['label' => 'Home', 'href' => route('home'), 'icon' => 'home', 'active' => request()->routeIs('home'), 'dusk' => 'tab-home'],
                 ['label' => 'Explore', 'href' => route('trips.index'), 'icon' => 'compass', 'active' => request()->routeIs('trips.*'), 'dusk' => 'tab-explore'],
                 ['label' => 'Discover', 'href' => route('discover'), 'icon' => 'discover', 'active' => request()->routeIs('discover'), 'dusk' => 'tab-discover'],
             ],
-            ! $me
-                ? [['label' => 'Log in', 'href' => route('login'), 'icon' => 'login', 'active' => false, 'dusk' => 'tab-login']]
-                : [
-                    $me->isHost()
-                        ? ['label' => 'Dashboard', 'href' => route('host.dashboard'), 'icon' => 'grid', 'active' => false, 'dusk' => 'tab-dashboard']
-                        : ['label' => 'Trips', 'href' => route('my.trips'), 'icon' => 'map', 'active' => request()->routeIs('my.trips', 'my.map', 'reservations.*', 'chat.*'), 'dusk' => 'tab-trips'],
-                    ['label' => 'Account', 'href' => route('profile'), 'icon' => 'user', 'active' => request()->routeIs('profile'), 'dusk' => 'tab-account'],
-                ],
+            $me
+                ? [['label' => 'Account', 'href' => route('profile'), 'icon' => 'user', 'active' => request()->routeIs('profile'), 'dusk' => 'tab-account']]
+                : [['label' => 'Log in', 'href' => route('login'), 'icon' => 'login', 'active' => false, 'dusk' => 'tab-login']],
         ))
         <x-tabbar :tabs="$tabs" tone="light" name="site" label="Main" />
     @endif

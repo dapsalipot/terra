@@ -57,7 +57,7 @@
                 <span class="grid place-items-center w-9 h-9 rounded-full bg-cream/15 font-semibold text-sm shrink-0">{{ strtoupper(substr($u?->name ?? 'H', 0, 1)) }}</span>
                 <span class="min-w-0 flex-1">
                     <span class="block text-sm font-semibold text-cream truncate">{{ $u?->name }}</span>
-                    <a href="{{ route('home') }}" class="block text-[11px] text-cream/60 hover:text-cream">View public site ↗</a>
+                    <a href="{{ route('trips.index') }}" class="block text-[11px] text-cream/60 hover:text-cream">View public site ↗</a>
                 </span>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
@@ -77,7 +77,7 @@
                 <x-wordmark tone="dark" size="sm" />
                 <span class="text-[10px] font-semibold uppercase tracking-widest text-cream/70 mt-0.5">Host</span>
             </a>
-            <a href="{{ route('home') }}" class="ml-auto inline-flex items-center h-11 px-3 -mr-2 rounded-xl text-sm font-semibold text-cream/80 hover:text-cream hover:bg-cream/10">View site</a>
+            <a href="{{ route('trips.index') }}" class="ml-auto inline-flex items-center h-11 px-3 -mr-2 rounded-xl text-sm font-semibold text-cream/80 hover:text-cream hover:bg-cream/10">View site</a>
         </div>
 
         {{-- No width cap: the console is a working tool, and a capped main left a dead
@@ -126,7 +126,7 @@
                         {!! $label !!}
                     </a>
                 @endforeach
-                <a href="{{ route('home') }}" class="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] font-semibold active:bg-ink/5">
+                <a href="{{ route('trips.index') }}" class="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] font-semibold active:bg-ink/5">
                     <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2 12 4.6l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19z"/></svg>
                     View public site
                 </a>

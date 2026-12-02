@@ -62,11 +62,9 @@ it('spends the three on different Philippine trips', function () {
 });
 
 it('never sends a free joiner the older trips', function () {
-    foreach ([route('my.map'), route('home')] as $url) {
-        $page = $this->actingAs($this->joiner)->get($url)->assertOk();
-        foreach (['Old Pulag Dawn', 'Old Ariel Point', 'Old Nido Hop', 'Old Mayon Walk'] as $title) {
-            $page->assertDontSee($title);
-        }
+    $page = $this->actingAs($this->joiner)->get(route('my.map'))->assertOk();
+    foreach (['Old Pulag Dawn', 'Old Ariel Point', 'Old Nido Hop', 'Old Mayon Walk'] as $title) {
+        $page->assertDontSee($title);
     }
 
     Livewire::actingAs($this->joiner)->test(Map::class)
@@ -74,7 +72,7 @@ it('never sends a free joiner the older trips', function () {
         ->call('select', 'aklan')->assertSee('Boracay Break')->assertSee('1 earlier trip with Premium')->assertDontSee('Old Ariel Point');
 });
 
-it('says what is locked on the map page and the home page', function () {
+it('says what is locked on the map page', function () {
     $page = $this->actingAs($this->joiner)->get(route('my.map'))
         ->assertSeeText('6 of 82 provinces, 3 locked')
         ->assertSee('aria-label="Benguet, locked, from an earlier trip"', false)
@@ -84,8 +82,4 @@ it('says what is locked on the map page and the home page', function () {
     @$dom->loadHTML('<?xml encoding="utf-8">'.$page->getContent());
     $row = (new DOMXPath($dom))->query("//li[@data-list-province='benguet']")->item(0);
     expect(preg_replace('/\s+/', ' ', trim($row->textContent)))->toBe('Benguet Locked');
-
-    $this->actingAs($this->joiner)->get(route('home'))
-        ->assertSee('aria-label="Your map: 6 of 82 provinces, 3 locked"', false)
-        ->assertSeeText('6 of 82 provinces, 3 locked.');
 });

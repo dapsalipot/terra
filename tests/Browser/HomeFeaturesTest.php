@@ -2,9 +2,6 @@
 
 namespace Tests\Browser;
 
-use App\Models\HostProfile;
-use App\Models\Trip;
-use App\Models\User;
 use App\Support\SignupTour;
 use Facebook\WebDriver\Chrome\ChromeDevToolsDriver;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -322,27 +319,6 @@ class HomeFeaturesTest extends DuskTestCase
                             ->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth', 0);
                     }
                 }
-            });
-        });
-    }
-
-    // Following a host re-renders the whole home page; the tabs must not notice.
-    public function test_following_a_host_keeps_the_picked_step(): void
-    {
-        $host = User::factory()->create(['role' => 'host', 'handle' => 'ridgeline', 'name' => 'Ridgeline Club']);
-        HostProfile::factory()->for($host)->create();
-        Trip::factory()->published()->create(['host_id' => $host->id]);
-        $joiner = User::factory()->create(['role' => 'joiner']);
-
-        $this->browse(function (Browser $browser) use ($host, $joiner) {
-            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $joiner) {
-                $follow = "document.querySelector('[dusk=card-follow-{$host->id}]')";
-                $browser->loginAs($joiner)->visit('/')->waitFor('@home-tab-book');
-                $this->pickHomeStep($browser, 'joiner', 'book')->script("{$follow}.click()");
-                $browser->waitUntil("{$follow}.getAttribute('aria-pressed') === 'true'")->pause(300)
-                    ->assertScript($this->shownPanels('joiner'), 'book')
-                    ->assertAttribute('@home-tab-book', 'aria-selected', 'true');
-                $this->pickHomeStep($browser, 'joiner', 'day')->logout();
             });
         });
     }
