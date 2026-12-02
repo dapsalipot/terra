@@ -106,6 +106,41 @@ for (let i = 0; i < data.length; i += 4) if (data[i] !== 44 || data[i + 1] !== 5
 return Math.abs(right - expected) < 14;
 JS;
 
+    /**
+     * Draws the poster with a title and a name that end in a long run of emoji, a little longer each time, and gives back every
+     * text drawn that ends in half a character. Every string measures 10px for each UTF-16 unit: whether a broken half of an
+     * emoji is wider or narrower than the whole of it depends on the fonts of the device, and the cut must be whole on any.
+     */
+    private const EMOJI_SWEEP = <<<'JS'
+const done = arguments[arguments.length - 1];
+const base = (0, eval)(document.querySelector('[x-data^=shareTrip]').getAttribute('x-data').slice('shareTrip('.length, -1));
+const drawn = [];
+const fillText = CanvasRenderingContext2D.prototype.fillText;
+const measureText = CanvasRenderingContext2D.prototype.measureText;
+CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) { drawn.push(text); return fillText.call(this, text, ...rest); };
+CanvasRenderingContext2D.prototype.measureText = (text) => ({ width: text.length * 10 });
+
+(async () => {
+    for (const emoji of ['🌄', '👨‍👩‍👧']) {
+        for (let k = 1; k <= 6; k++) {
+            const card = { ...base, title: `${'Wx '.repeat(40)}${'i'.repeat(k)} ${emoji.repeat(40)}`, top: `HOSTED BY ${'I'.repeat(k)}${emoji.repeat(40)} · 14 DEC 2026` };
+            const copy = document.createElement('div');
+            copy.setAttribute('x-data', `shareTrip(${JSON.stringify(card)})`);
+            copy.innerHTML = '<canvas x-ref="canvas"></canvas>';
+            document.body.append(copy);
+            await new Promise((resolve) => setTimeout(resolve));
+            if (! copy._x_dataStack) Alpine.initTree(copy);
+            await Alpine.$data(copy).draw();
+            copy.remove();
+        }
+    }
+
+    CanvasRenderingContext2D.prototype.fillText = fillText;
+    CanvasRenderingContext2D.prototype.measureText = measureText;
+    done(drawn.filter((text) => /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]|\u200D…/.test(text)).map((text) => JSON.stringify(text)));
+})();
+JS;
+
     public function test_a_free_host_gets_the_poster_and_the_photo_look(): void
     {
         [$host, $trip] = $this->hostWithTrip();
@@ -347,6 +382,19 @@ JS;
                 // Even asked for outright, the picture stays what it was.
                 $browser->script('Alpine.$data(document.querySelector("[x-data^=shareTrip]")).choose("sticker")');
                 $browser->assertScript(self::CANVAS.'.width', 1080)->assertPresent('[data-card-ready="poster"]');
+            });
+        });
+    }
+
+    public function test_a_name_or_title_cut_short_never_ends_in_half_an_emoji(): void
+    {
+        [$host, $trip] = $this->hostWithTrip();
+
+        $this->browse(function (Browser $browser) use ($host, $trip) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+
+                $this->assertSame([], $browser->driver->executeAsyncScript(self::EMOJI_SWEEP), 'a cut left half an emoji');
             });
         });
     }

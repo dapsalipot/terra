@@ -68,13 +68,22 @@ function wrap(ctx, text, max) {
     return [...lines, line];
 }
 
+const LETTERS = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
+
+/** `text` without its last character as a person sees it, so a cut never leaves half an emoji, or a family of them with a joiner dangling. */
+function dropLast(text) {
+    const letters = LETTERS ? Array.from(LETTERS.segment(text), ({ segment }) => segment) : Array.from(text);
+
+    return letters.slice(0, -1).join('');
+}
+
 /** `text` in at most `count` lines no wider than `max`, in the font the canvas has now. What does not fit ends the last line with an ellipsis. */
 function fitLines(ctx, text, max, count) {
     const lines = wrap(ctx, text, max);
     if (lines.length <= count) return lines;
 
     let last = lines.slice(count - 1).join(' ');
-    while (last.length > 1 && ctx.measureText(`${last}…`).width > max) last = last.slice(0, -1).trimEnd();
+    while (last.length > 1 && ctx.measureText(`${last}…`).width > max) last = dropLast(last).trimEnd();
 
     return [...lines.slice(0, count - 1), `${last}…`];
 }
@@ -83,7 +92,7 @@ function fitLines(ctx, text, max, count) {
 function clip(ctx, lead, tail, { size, weight, spacing = 0, max = WIDTH - 160 }) {
     ctx.font = type(size - 4, weight);
     if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
-    while (lead.length > 1 && ctx.measureText(`${lead}${tail}`).width > max) lead = `${lead.slice(0, -2).trimEnd()}…`;
+    while (lead.length > 1 && ctx.measureText(`${lead}${tail}`).width > max) lead = `${dropLast(dropLast(lead)).trimEnd()}…`; // the ellipsis of the last cut, and a letter
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
 
     return `${lead}${tail}`;
