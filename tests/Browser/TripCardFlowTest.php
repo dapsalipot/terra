@@ -12,12 +12,14 @@ use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Dusk\Browser;
+use Tests\Browser\Concerns\WatchesSharing;
 use Tests\DuskTestCase;
 
 /** The trip pictures drawn in a real browser: who gets which, how they come out, and that a photo never leaves. */
 class TripCardFlowTest extends DuskTestCase
 {
     use DatabaseTruncation;
+    use WatchesSharing;
 
     private const CANVAS = 'document.querySelector("[dusk=card-canvas]")';
 
@@ -148,6 +150,7 @@ JS;
             $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip, $white, $broken) {
                 $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
                 $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+                $this->watchRequests($browser);
 
                 // Before a photo is picked it asks for one, and there is nothing to share yet.
                 $this->tap($browser, 'card-style-photo')->waitUntilMissing('[data-card-ready]')
@@ -157,10 +160,10 @@ JS;
                     ->assertAttribute('[data-card-ready]', 'data-card-file', "joinr-{$trip->slug}-photo.png");
                 $this->assertGreaterThanOrEqual(4.5, $browser->script(self::LOWEST_CONTRAST)[0]);
 
-                $browser->assertScript('performance.getEntriesByType("resource").filter((e) => e.name.includes("upload-file")).length', 0)
-                    ->attach('@card-photo', $broken)
+                $browser->attach('@card-photo', $broken)
                     ->waitForText("That picture couldn't be opened. Try another one.")
                     ->assertPresent('[data-card-ready="photo"]');
+                $this->assertNothingSent($browser);
             });
         });
     }
