@@ -237,6 +237,33 @@
                         @error('postBody')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                         @error('postImages.*')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
 
+                        {{-- A post can be about one of the host's open trips. A photo post about one is shown in Discover unless the host
+                             switches that off, or the trip is link-only, which Discover never shows. --}}
+                        @if($this->taggableTrips->isNotEmpty())
+                            <div class="mt-3">
+                                <label for="post-trip" class="block text-sm font-semibold text-ink/70">Tag a trip</label>
+                                <select id="post-trip" wire:model.live="postTripId" dusk="post-trip"
+                                        class="mt-1 w-full rounded-xl border-ink/15 text-sm focus:border-moss focus:ring-moss">
+                                    <option value="">No trip</option>
+                                    @foreach($this->taggableTrips as $taggable)
+                                        <option value="{{ $taggable->id }}">{{ $taggable->title }} · {{ $taggable->openDepartures->first()->starts_at->format('M j') }}</option>
+                                    @endforeach
+                                </select>
+                                @error('postTripId')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
+
+                                @if($postTripId && $postImages)
+                                    @if($this->taggableTrips->firstWhere('id', $postTripId)?->visibility === \App\Support\Visibility::LINK)
+                                        <p class="mt-2 text-sm text-ink/70">Link-only trips stay out of Discover.</p>
+                                    @else
+                                        <label class="mt-2 inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold">
+                                            <input type="checkbox" wire:model="postInDiscover" dusk="post-in-discover" class="rounded border-ink/25 text-moss focus:ring-moss">
+                                            Show in Discover
+                                        </label>
+                                    @endif
+                                @endif
+                            </div>
+                        @endif
+
                         <div class="flex items-center gap-3 mt-3">
                             <label class="inline-flex items-center gap-2 text-sm font-semibold text-ink/65 hover:text-ink cursor-pointer">
                                 <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-6.5 8"/></svg>

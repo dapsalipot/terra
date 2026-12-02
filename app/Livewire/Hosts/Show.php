@@ -8,8 +8,11 @@ use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
 use App\Support\PageMeta;
+use App\Support\Visibility;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -24,6 +27,12 @@ class Show extends Component
 
     /** @var array uploaded files for a single multi-image post */
     public $postImages = [];
+
+    /** The trip a new post is about, when the host tags one. */
+    public ?int $postTripId = null;
+
+    /** Whether a photo post about that trip also goes to Discover. */
+    public bool $postInDiscover = true;
 
     #[Url(as: 'tab')]
     public string $tab = 'trips';
@@ -70,6 +79,18 @@ class Show extends Component
         $this->postImages = array_values($this->postImages);
     }
 
+    /** The host's own published trips with a date still open, soonest first: the ones a post can be tagged to. */
+    public function getTaggableTripsProperty(): Collection
+    {
+        return Trip::where('host_id', $this->user->id)
+            ->published()
+            ->whereHas('openDepartures')
+            ->with('openDepartures')
+            ->get()
+            ->sortBy(fn (Trip $trip) => $trip->openDepartures->first()->starts_at)
+            ->values();
+    }
+
     public function publishPost(): void
     {
         abort_unless($this->isOwner, 403);
@@ -78,19 +99,26 @@ class Show extends Component
             'postBody' => ['required', 'string', 'max:2000'],
             'postImages' => ['nullable', 'array', 'max:10'],
             'postImages.*' => ['image', 'max:8192'],
-        ]);
+            'postTripId' => ['nullable', 'integer', Rule::in($this->taggableTrips->modelKeys())],
+        ], ['postTripId.in' => 'Pick one of your open trips.']);
+
+        $trip = $this->postTripId ? $this->taggableTrips->firstWhere('id', $this->postTripId) : null;
 
         $post = Post::create([
             'host_id' => $this->user->id,
             'type' => 'update',
             'body' => $this->postBody,
+            'trip_id' => $trip?->id,
+            // Discover shows a photo post about a trip the host chose to share; a link-only trip stays out of it.
+            'in_discover' => $trip !== null && $this->postImages !== [] && $this->postInDiscover && $trip->visibility !== Visibility::LINK,
         ]);
 
         foreach (array_values($this->postImages) as $i => $file) {
             $post->images()->create(['path' => $file->store('posts', 'public'), 'position' => $i]);
         }
 
-        $this->reset(['postBody', 'postImages']);
+        $this->reset(['postBody', 'postImages', 'postTripId']);
+        $this->postInDiscover = true;
         $this->tab = 'wall';
         $this->user->refresh();
     }

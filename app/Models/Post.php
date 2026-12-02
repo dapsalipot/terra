@@ -11,6 +11,11 @@ class Post extends Model
 
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return ['in_discover' => 'boolean'];
+    }
+
     public function host()
     {
         return $this->belongsTo(User::class, 'host_id');
