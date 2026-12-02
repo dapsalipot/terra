@@ -1,0 +1,20 @@
+@props([
+    'options',        // key => label
+    'counts' => [],   // key => how many are in it
+    'current',
+])
+
+{{-- Which of a list to see, as chips with the size of each, so "Suspended 1" can be read without opening it. --}}
+<div role="group" aria-label="Show" class="flex flex-wrap gap-2">
+    @foreach($options as $key => $label)
+        @php($on = $current === $key)
+        <button type="button" wire:click="$set('filter', '{{ $key }}')" aria-pressed="{{ $on ? 'true' : 'false' }}" dusk="filter-{{ $key }}"
+                class="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60
+                       {{ $on ? 'border-pine bg-pine text-cream' : 'border-ink/15 bg-surface hover:border-ink/35' }}">
+            {{ $label }}
+            @isset($counts[$key])
+                <span class="tabular-nums {{ $on ? 'text-cream/80' : 'text-ink/65' }}">{{ number_format($counts[$key]) }}</span>
+            @endisset
+        </button>
+    @endforeach
+</div>

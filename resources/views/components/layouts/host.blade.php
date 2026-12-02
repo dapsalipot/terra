@@ -95,52 +95,14 @@
         ['label' => 'Your page', 'href' => route('host.profile'), 'icon' => 'user', 'active' => request()->routeIs('host.profile'), 'dusk' => 'tab-page'],
         ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => request()->routeIs('host.meetup-presets', 'profile'), 'dusk' => 'tab-more'],
     ])
-    @php($more = collect($nav)->filter(fn ($n) => in_array($n[0], ['host.meetup-presets', 'hosts.show', 'profile'], true)))
+    @php($moreLinks = collect($nav)
+        ->filter(fn ($n) => in_array($n[0], ['host.meetup-presets', 'hosts.show', 'profile'], true))
+        ->map(fn ($n) => ['href' => $n[3] ? route($n[0], $n[3]) : route($n[0]), 'label' => $n[1], 'icon' => $n[2]])
+        ->all())
 
     <x-tabbar :tabs="$tabs" tone="dark" name="host" label="Host" />
 
-    <div x-show="more" x-cloak class="md:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="More" dusk="more-sheet">
-        <div x-show="more" x-transition.opacity.duration.200ms @click="more = false" class="absolute inset-0 bg-ink/50"></div>
-
-        {{-- Drag the sheet down to dismiss it, as every native sheet allows. x-trap keeps the keyboard in the menu, hides the
-             page behind from screen readers, and gives the focus back to More on closing. It starts once the menu is on
-             screen ($nextTick waits for the slide-up to show it), so the focus can move to the first link. --}}
-        <div x-show="more"
-             x-effect="if (more) $nextTick(() => onScreen = more); else onScreen = false"
-             x-trap.inert="onScreen"
-             x-transition:enter="transition ease-out duration-300" x-transition:enter-start="translate-y-full" x-transition:enter-end="translate-y-0"
-             x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-full"
-             x-data="{ dy: 0, y0: null, onScreen: false }"
-             @touchstart.passive="y0 = $event.touches[0].clientY"
-             @touchmove.passive="if (y0 !== null) dy = Math.max(0, $event.touches[0].clientY - y0)"
-             @touchend="if (dy > 90) more = false; dy = 0; y0 = null"
-             :style="dy ? `transform: translateY(${dy}px); transition: none` : ''"
-             class="absolute inset-x-0 bottom-0 rounded-t-3xl bg-canvas text-ink shadow-[0_-20px_60px_-20px_rgba(31,28,21,.5)] pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <div class="pt-3 pb-2 grid place-items-center"><span class="h-1 w-10 rounded-full bg-ink/20"></span></div>
-
-            <nav class="px-3" aria-label="More">
-                @foreach($more as [$route, $label, $path, $param])
-                    <a href="{{ $param ? route($route, $param) : route($route) }}" wire:navigate @click="more = false"
-                       class="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] font-semibold active:bg-ink/5">
-                        <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg>
-                        {!! $label !!}
-                    </a>
-                @endforeach
-                <a href="{{ route('trips.index') }}" class="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] font-semibold active:bg-ink/5">
-                    <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2 12 4.6l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19z"/></svg>
-                    View public site
-                </a>
-            </nav>
-
-            <form method="POST" action="{{ route('logout') }}" class="px-3 mt-1 pt-1 border-t border-ink/8">
-                @csrf
-                <button class="flex items-center gap-3 w-full px-3 min-h-[52px] rounded-xl text-[15px] font-semibold text-terra-deep active:bg-terra/5" dusk="more-logout">
-                    <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 12h9M16 8l4 4-4 4"/></svg>
-                    Log out
-                </button>
-            </form>
-        </div>
-    </div>
+    <x-more-sheet :links="$moreLinks" />
 </div>
 
 @livewireScripts

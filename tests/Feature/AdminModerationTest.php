@@ -38,7 +38,7 @@ it('takes a trip out of discovery without touching its bookings', function () {
     $host = moderatedHost();
     $trip = Trip::factory()->published()->create(['host_id' => $host->id, 'title' => 'Pulag hike']);
 
-    Livewire::actingAs(admin())->test(Dashboard::class)
+    Livewire::actingAs(admin())->test(Dashboard::class)->set('tab', 'trips')
         ->assertSeeHtml('dusk="unpublish-'.$trip->id.'"')
         ->call('unpublish', $trip->id);
 

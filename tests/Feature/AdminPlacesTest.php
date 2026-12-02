@@ -22,7 +22,7 @@ it('lists host-added places with who added them and the trips using them', funct
     $builtIn = Place::factory()->inProvince('benguet')->create();
     Trip::factory()->create(['place_id' => $ulap->id]);
 
-    Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->call('setTab', 'places')
+    Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->set('tab', 'places')
         ->assertSeeHtml('dusk="admin-place-'.$ulap->id.'"')->assertDontSeeHtml('dusk="admin-place-'.$builtIn->id.'"')
         ->assertSee($ulap->addedBy->name)->assertSee('1 trip');
 });
@@ -30,7 +30,7 @@ it('lists host-added places with who added them and the trips using them', funct
 it('lets staff rename a place and move it, broad names included, then merge and delete', function () {
     [$ulap, $ugo, $spare] = [addedPlace('Mt. Ulap'), addedPlace('Mt. Ugo'), addedPlace('Mt. Kupapey')];
 
-    Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->call('setTab', 'places')
+    Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->set('tab', 'places')
         ->call('editPlace', $ulap->id)
         ->set('placeName', 'Benguet mountains')->set('placeProvince', 'ifugao')->set('placeCategory', 'city')
         ->call('savePlace')->assertHasNoErrors()

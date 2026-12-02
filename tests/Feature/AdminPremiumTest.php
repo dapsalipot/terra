@@ -10,7 +10,7 @@ beforeEach(function () {
     $this->on = User::factory()->create(['role' => 'host', 'name' => 'Premium Host']);
     $this->on->turnPremiumOn();
     $this->other = User::factory()->create(['role' => 'joiner', 'name' => 'Other Person', 'email' => 'other@example.test']);
-    $this->desk = Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->call('setTab', 'premium');
+    $this->desk = Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->set('tab', 'premium');
 });
 
 it('lists who asked or has Premium, with totals', function () {
@@ -42,7 +42,7 @@ it('switches Premium off', function () {
     expect($this->on->fresh()->isPremium())->toBeFalse();
 });
 
-it('shows whether each account is on, until when, ended or off', function () {
+it('shows whether each account is on, until when, ended, waiting or off', function () {
     $this->on->turnPremiumOn(now('Asia/Manila')->addWeek()->toDateString());
     $ended = User::factory()->create(['role' => 'joiner']);
     $ended->turnPremiumOn(now('Asia/Manila')->subDay()->toDateString());
@@ -50,7 +50,10 @@ it('shows whether each account is on, until when, ended or off', function () {
     $this->desk->call('$refresh')
         ->assertSee('On until '.now('Asia/Manila')->addWeek()->format('j M Y'))
         ->assertSee('Ended '.now('Asia/Manila')->subDay()->format('j M Y'))
-        ->assertSee('Off')->assertSee('Never asked');
+        ->assertSee('Waiting')->assertSee('Never asked');
+
+    // An account that never asked is simply off, and only shows when it is looked for.
+    $this->desk->set('search', 'other@example.test')->assertSee('Other Person')->assertSee('Off');
 });
 
 it('never switches Premium on for staff', function () {

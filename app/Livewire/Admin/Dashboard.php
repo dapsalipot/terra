@@ -10,8 +10,8 @@ use App\Models\User;
 use App\Services\ModerationService;
 use App\Services\PlaceService;
 use App\Support\Premium;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -19,9 +19,9 @@ use Livewire\WithPagination;
 /**
  * The moderator's desk.
  *
- * One page rather than a section, because the platform is small and the three things staff
- * actually need — take a trip out of discovery, suspend a host, hide a review — are three
- * buttons, not three screens.
+ * One component rather than a screen per list, because the platform is small and the things staff actually need —
+ * take a trip out of discovery, suspend a host, hide a review — are buttons, not workflows. The admin layout's
+ * sidebar and tab bar move between its sections as links, so every section and filter has an address of its own.
  */
 class Dashboard extends Component
 {
@@ -31,9 +31,25 @@ class Dashboard extends Component
     public string $search = '';
 
     #[Url]
-    public string $tab = 'trips';   // trips | hosts | reviews | places | premium
+    public string $tab = 'overview';   // overview | trips | hosts | reviews | places | premium
 
-    public const TABS = ['trips' => 'Trips', 'hosts' => 'Hosts', 'reviews' => 'Reviews', 'places' => 'Places', 'premium' => 'Premium'];
+    /** One of FILTERS[$tab]: the lists are narrowed by status, as well as by what is typed in the search. */
+    #[Url]
+    public string $filter = 'all';
+
+    /** Only this host's trips, when someone follows "N trips" from a host's row. A string only until tidy() has looked at it: an address can hold anything. */
+    #[Url]
+    public int|string|null $host = null;
+
+    public const TABS = ['overview' => 'Overview', 'trips' => 'Trips', 'hosts' => 'Hosts', 'reviews' => 'Reviews', 'places' => 'Places', 'premium' => 'Premium'];
+
+    public const FILTERS = [
+        'trips' => ['all' => 'All', 'live' => 'Live', 'down' => 'Taken down'],
+        'hosts' => ['all' => 'All', 'active' => 'Active', 'suspended' => 'Suspended'],
+        'reviews' => ['all' => 'All', 'visible' => 'Visible', 'hidden' => 'Hidden'],
+        'places' => ['all' => 'All', 'unused' => 'Unused'],
+        'premium' => ['all' => 'Asked or on', 'waiting' => 'Waiting', 'on' => 'On now', 'ended' => 'Ended'],
+    ];
 
     /** @var array<int, string> user id => the end date typed for them, '' for none */
     public array $premiumUntil = [];
@@ -50,17 +66,53 @@ class Dashboard extends Component
     /** @var array<int, string> place id => the id picked for it to be merged into */
     public array $mergeInto = [];
 
-    public function setTab(string $tab): void
+    public function mount(): void
     {
-        // Each tab is its own list; carrying page 3 across from another one lands on nothing.
-        $this->resetPage();
+        $this->tidy();
+    }
 
-        $this->tab = isset(self::TABS[$tab]) ? $tab : 'trips';
+    /** Each section is its own list, so what was searched, filtered and paged in the last one stays behind. */
+    public function updatedTab(): void
+    {
+        $this->reset('search', 'filter', 'host');
+        $this->resetPage();
+        $this->tidy();
+    }
+
+    public function updatedFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedHost(): void
+    {
+        $this->resetPage();
     }
 
     public function updatedSearch(): void
     {
         $this->resetPage();
+    }
+
+    /** Back to the whole list: the empty state's way out of a search or a filter that matched nothing. */
+    public function clear(): void
+    {
+        $this->reset('search', 'filter', 'host');
+        $this->resetPage();
+    }
+
+    /** An address can say anything; only a section and one of its filters count. */
+    private function tidy(): void
+    {
+        if (! isset(self::TABS[$this->tab])) {
+            $this->tab = 'overview';
+        }
+
+        if (! isset(self::FILTERS[$this->tab][$this->filter])) {
+            $this->filter = 'all';
+        }
+
+        $this->host = ctype_digit((string) $this->host) ? (int) $this->host : null;
     }
 
     public function unpublish(int $tripId, ModerationService $moderation): void
@@ -177,62 +229,174 @@ class Dashboard extends Component
     public function render()
     {
         $term = trim($this->search);
-        $like = '%'.str_replace('%', '\%', $term).'%';
 
-        $places = $this->tab !== 'places' ? new LengthAwarePaginator([], 0, 25) : Place::query()
+        $data = match ($this->tab) {
+            'trips' => $this->trips($term),
+            'hosts' => $this->hosts($term),
+            'reviews' => $this->reviews($term),
+            'places' => $this->places($term),
+            'premium' => $this->premium($term),
+            default => $this->overview(),
+        };
+
+        return view('livewire.admin.dashboard', $data)
+            ->layout('components.layouts.admin', ['title' => 'joinr.ph · Admin', 'active' => $this->tab]);
+    }
+
+    /** What the search box matches, with the wildcard characters of what was typed taken literally. */
+    private function like(string $term): string
+    {
+        return '%'.str_replace('%', '\%', $term).'%';
+    }
+
+    private function trips(string $term): array
+    {
+        $ofHost = fn ($q) => $q->when($this->host, fn ($q, $host) => $q->where('host_id', $host));
+
+        return [
+            'rows' => Trip::query()
+                ->tap($ofHost)
+                ->when($this->filter === 'live', fn ($q) => $q->where('status', 'published'))
+                ->when($this->filter === 'down', fn ($q) => $q->where('status', 'archived'))
+                ->when($term !== '', fn ($q) => $q->where('title', 'like', $this->like($term)))
+                ->with(['host.hostProfile', 'place', 'departure'])
+                ->latest()
+                ->paginate(25),
+            'filterCounts' => [
+                'all' => Trip::query()->tap($ofHost)->count(),
+                'live' => Trip::query()->tap($ofHost)->where('status', 'published')->count(),
+                'down' => Trip::query()->tap($ofHost)->where('status', 'archived')->count(),
+            ],
+            'hostName' => $this->host ? User::whereKey($this->host)->value('name') : null,
+        ];
+    }
+
+    private function hosts(string $term): array
+    {
+        return [
+            'rows' => User::query()
+                ->where('role', 'host')
+                ->when($this->filter === 'active', fn ($q) => $q->whereNull('suspended_at'))
+                ->when($this->filter === 'suspended', fn ($q) => $q->whereNotNull('suspended_at'))
+                ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', $this->like($term))->orWhere('email', 'like', $this->like($term))))
+                ->withCount(['trips', 'trips as live_trips_count' => fn ($q) => $q->where('status', 'published')])
+                ->latest()
+                ->paginate(25),
+            'filterCounts' => [
+                'all' => User::where('role', 'host')->count(),
+                'active' => User::where('role', 'host')->whereNull('suspended_at')->count(),
+                'suspended' => User::where('role', 'host')->whereNotNull('suspended_at')->count(),
+            ],
+        ];
+    }
+
+    private function reviews(string $term): array
+    {
+        return [
+            'rows' => Review::query()
+                ->when($this->filter === 'visible', fn ($q) => $q->whereNull('hidden_at'))
+                ->when($this->filter === 'hidden', fn ($q) => $q->whereNotNull('hidden_at'))
+                ->when($term !== '', fn ($q) => $q->where('body', 'like', $this->like($term)))
+                ->with(['joiner', 'reviewable'])
+                ->latest()
+                ->paginate(25),
+            'filterCounts' => [
+                'all' => Review::count(),
+                'visible' => Review::whereNull('hidden_at')->count(),
+                'hidden' => Review::whereNotNull('hidden_at')->count(),
+            ],
+        ];
+    }
+
+    private function places(string $term): array
+    {
+        $added = Place::whereNotNull('added_at');
+
+        $rows = Place::query()
             ->whereNotNull('added_at')
-            ->when($term !== '', fn ($q) => $q->where('name', 'like', $like))
+            ->when($this->filter === 'unused', fn ($q) => $this->unused($q))
+            ->when($term !== '', fn ($q) => $q->where('name', 'like', $this->like($term)))
             ->with('addedBy')
             ->latest('added_at')
             ->latest('id')
             ->paginate(25);
 
-        // Accounts that asked for Premium or have it, newest request first; a search finds any account but staff's.
-        $premiumAccounts = $this->tab !== 'premium' ? new LengthAwarePaginator([], 0, 25) : User::query()
+        return [
+            'rows' => $rows,
+            'filterCounts' => ['all' => (clone $added)->count(), 'unused' => $this->unused(clone $added)->count()],
+            'placeTrips' => app(PlaceService::class)->tripCounts($rows->pluck('id')->all()),
+            // Where a duplicate can go: any other Philippine place with a province.
+            'mergeTargets' => Place::where('country', 'Philippines')->whereNotNull('province')->orderBy('name')->get(['id', 'name', 'province']),
+        ];
+    }
+
+    /** Places no trip uses, as its own or as a stop: the ones that can be deleted. */
+    private function unused($places)
+    {
+        return $places
+            ->whereNotExists(fn ($uses) => $uses->select(DB::raw(1))->from('trips')->whereColumn('trips.place_id', 'places.id'))
+            ->whereNotExists(fn ($uses) => $uses->select(DB::raw(1))->from('trip_destinations')->whereColumn('trip_destinations.place_id', 'places.id'));
+    }
+
+    /** Accounts that asked for Premium or have it, newest request first; a search finds any account but staff's. */
+    private function premium(string $term): array
+    {
+        $today = Premium::today();
+        $ended = fn ($q) => $q->whereNotNull('premium_since')->whereNotNull('premium_until')->whereDate('premium_until', '<', $today);
+
+        $rows = User::query()
             ->where('role', '!=', 'admin')
+            ->when($this->filter === 'waiting', fn ($q) => $q->whereNotNull('premium_asked_at')->whereNull('premium_since'))
+            ->when($this->filter === 'on', fn ($q) => $q->premiumNow())
+            ->when($this->filter === 'ended', $ended)
             ->when($term !== '',
-                fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like)),
-                fn ($q) => $q->where(fn ($w) => $w->whereNotNull('premium_asked_at')->orWhereNotNull('premium_since')))
+                fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', $this->like($term))->orWhere('email', 'like', $this->like($term))),
+                fn ($q) => $this->filter === 'all'
+                    ? $q->where(fn ($w) => $w->whereNotNull('premium_asked_at')->orWhereNotNull('premium_since'))
+                    : $q)
             ->orderByRaw('premium_asked_at IS NULL')
             ->orderByDesc('premium_asked_at')
             ->orderBy('name')
             ->paginate(25);
 
-        return view('livewire.admin.dashboard', [
+        return [
+            'rows' => $rows,
+            'filterCounts' => [
+                'all' => User::where('role', '!=', 'admin')->where(fn ($w) => $w->whereNotNull('premium_asked_at')->orWhereNotNull('premium_since'))->count(),
+                'waiting' => User::whereNotNull('premium_asked_at')->whereNull('premium_since')->count(),
+                'on' => User::premiumNow()->count(),
+                'ended' => User::query()->tap($ended)->count(),
+            ],
+            'premiumTotals' => ['asked' => User::whereNotNull('premium_asked_at')->count(), 'on' => User::premiumNow()->count()],
+        ];
+    }
+
+    private function overview(): array
+    {
+        $week = now()->subDays(7);
+
+        return [
             'counts' => [
                 'trips' => Trip::where('status', 'published')->count(),
+                'tripsNew' => Trip::where('status', 'published')->where('created_at', '>=', $week)->count(),
                 'hosts' => User::where('role', 'host')->count(),
+                'hostsNew' => User::where('role', 'host')->where('created_at', '>=', $week)->count(),
                 'joiners' => User::where('role', 'joiner')->count(),
+                'joinersNew' => User::where('role', 'joiner')->where('created_at', '>=', $week)->count(),
                 'bookings' => Reservation::whereNot('status', 'cancelled')->count(),
-                'suspended' => User::whereNotNull('suspended_at')->count(),
-                'hidden' => Review::whereNotNull('hidden_at')->count(),
+                'bookingsNew' => Reservation::whereNot('status', 'cancelled')->where('created_at', '>=', $week)->count(),
             ],
-            'trips' => $this->tab !== 'trips' ? new LengthAwarePaginator([], 0, 25) : Trip::query()
-                ->when($term !== '', fn ($q) => $q->where('title', 'like', $like))
-                ->with('host')
-                ->latest()
-                ->paginate(25),
-            'hosts' => $this->tab !== 'hosts' ? new LengthAwarePaginator([], 0, 25) : User::query()
-                ->where('role', 'host')
-                ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like)))
-                ->withCount('trips')
-                ->latest()
-                ->paginate(25),
-            'reviews' => $this->tab !== 'reviews' ? new LengthAwarePaginator([], 0, 25) : Review::query()
-                ->when($term !== '', fn ($q) => $q->where('body', 'like', $like))
-                ->with('joiner')
-                ->latest()
-                ->paginate(25),
-            'premiumAccounts' => $premiumAccounts,
-            'premiumTotals' => $this->tab === 'premium'
-                ? ['asked' => User::whereNotNull('premium_asked_at')->count(), 'on' => User::premiumNow()->count()]
-                : null,
-            'places' => $places,
-            'placeTrips' => $this->tab === 'places' ? app(PlaceService::class)->tripCounts($places->pluck('id')->all()) : [],
-            // Where a duplicate can go: any other Philippine place with a province.
-            'mergeTargets' => $this->tab === 'places'
-                ? Place::where('country', 'Philippines')->whereNotNull('province')->orderBy('name')->get(['id', 'name', 'province'])
-                : collect(),
-        ])->layout('components.layouts.site', ['title' => 'joinr.ph · Admin', 'tabbar' => false]);
+            // What is waiting on staff, and what they have set aside: each is a link to the list it counts.
+            'desk' => [
+                'premium' => User::whereNotNull('premium_asked_at')->whereNull('premium_since')->count(),
+                'suspended' => User::whereNotNull('suspended_at')->count(),
+                'down' => Trip::where('status', 'archived')->count(),
+                'hidden' => Review::whereNotNull('hidden_at')->count(),
+                'places' => Place::whereNotNull('added_at')->count(),
+            ],
+            'latestTrips' => Trip::with('host')->latest()->limit(5)->get(),
+            'latestHosts' => User::where('role', 'host')->latest()->limit(5)->get(),
+            'latestReviews' => Review::with(['joiner', 'reviewable'])->latest()->limit(5)->get(),
+        ];
     }
 }

@@ -62,13 +62,11 @@ it('pages each admin tab on its own', function () {
     $host = User::factory()->create(['role' => 'host', 'handle' => 'ridgeline']);
     Trip::factory()->count(30)->published()->create(['host_id' => $host->id]);
 
-    $page = Livewire::actingAs($admin)->test(Dashboard::class);
+    $page = Livewire::actingAs($admin)->test(Dashboard::class)->set('tab', 'trips');
 
-    expect($page->viewData('trips')->total())->toBe(30)
-        ->and($page->viewData('trips')->count())->toBe(25)
-        // an unselected tab still hands the view something a pager can be called on
-        ->and($page->viewData('hosts')->total())->toBe(0);
+    expect($page->viewData('rows')->total())->toBe(30)
+        ->and($page->viewData('rows')->count())->toBe(25);
 
     // switching tab starts at the top of the new list
-    $page->call('setPage', 2)->call('setTab', 'hosts')->assertSet('paginators.page', 1);
+    $page->call('setPage', 2)->set('tab', 'hosts')->assertSet('paginators.page', 1);
 });

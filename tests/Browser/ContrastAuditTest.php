@@ -7,6 +7,7 @@ use App\Models\PaymentSubmission;
 use App\Models\Place;
 use App\Models\Reservation;
 use App\Models\ReservationParticipant;
+use App\Models\Review;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\TripDraft;
@@ -489,18 +490,27 @@ JS;
         $w = $this->world();
         $admin = User::factory()->create(['role' => 'admin', 'name' => 'Moderator']);
         Place::factory()->inProvince('benguet')->create(['name' => 'Mt. Kupapey', 'added_by' => $w['host']->id, 'added_at' => now()]);
-        // One account for each badge on the Premium tab: off, on, on until a date, and ended.
+        // One account for each badge on the Premium tab: waiting, on, on until a date, ended and off.
         $w['joiner']->noteAskedForPremium();
         $w['host']->turnPremiumOn();
         User::factory()->create(['role' => 'joiner'])->turnPremiumOn(now()->addMonth()->toDateString());
         User::factory()->create(['role' => 'joiner'])->turnPremiumOn(now()->subWeek()->toDateString());
 
+        // Every state a row can be in, so the overview's desk and each list draw all their colours: a trip taken
+        // down, a suspended host, and reviews that are low, high and hidden.
+        Trip::factory()->create(['host_id' => $w['host']->id, 'status' => 'archived', 'title' => 'Old Traverse']);
+        User::factory()->create(['role' => 'host', 'name' => 'Quiet Host'])->forceFill(['suspended_at' => now()])->save();
+        foreach ([[2, 'Late and disorganised', now()], [5, 'Sunrise was worth it', null], [4, null, null]] as [$rating, $body, $hidden]) {
+            Review::create(['joiner_id' => User::factory()->create()->id, 'reviewable_type' => Trip::class, 'reviewable_id' => $w['trip']->id,
+                'rating' => $rating, 'body' => $body, 'hidden_at' => $hidden]);
+        }
+
         $this->browse(function (Browser $browser) use ($admin) {
             $browser->loginAs($admin);
 
             $this->assertClean($this->audit($browser, [
-                'admin' => '/admin', 'admin hosts' => '/admin?tab=hosts', 'admin places' => '/admin?tab=places',
-                'admin premium' => '/admin?tab=premium',
+                'admin' => '/admin', 'admin trips' => '/admin?tab=trips', 'admin hosts' => '/admin?tab=hosts',
+                'admin reviews' => '/admin?tab=reviews', 'admin places' => '/admin?tab=places', 'admin premium' => '/admin?tab=premium',
             ]));
         });
     }

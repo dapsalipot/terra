@@ -240,6 +240,20 @@ body {
     .host-ui     { background-image: none; }
 }
 
+/* ── CONSOLE CONTROLS ─────────────────────────────────────────────────────────
+   Every action on a row in a console list: 44px to tap, and one shape, so a row of them reads as a row of buttons and
+   not as a scatter of small different ones. Primary is the one thing a row is for; danger is for what cannot be
+   taken back lightly. */
+@layer components {
+    .con-btn {
+        @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-ink/15 bg-surface px-4
+               text-sm font-semibold text-ink transition-colors hover:border-ink/35
+               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60;
+    }
+    .con-btn-primary { @apply border-pine bg-pine text-cream hover:border-pine hover:bg-pine/90; }
+    .con-btn-danger { @apply text-terra-deep hover:border-terra/40 hover:bg-terra/5; }
+}
+
 /* Confirmation dialog entrance.
 
    A CSS keyframe rather than x-transition: Alpine's transitions do not survive x-teleport, and

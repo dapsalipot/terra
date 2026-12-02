@@ -73,7 +73,7 @@ class AdminConsoleFlowTest extends DuskTestCase
                 ->waitForText('Mount Pulag Traverse');
 
             $browser->loginAs($admin)
-                ->visit('/admin')
+                ->visit('/admin?tab=trips')
                 ->waitForText('Mount Pulag Traverse')
                 ->click('@unpublish-'.$trip->id)
                 ->waitForText('Take this trip out of discovery?')
@@ -99,11 +99,33 @@ class AdminConsoleFlowTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($admin) {
             $browser->loginAs($admin)
-                ->visit('/admin')
+                ->visit('/admin?tab=trips')
                 ->waitForText('Batulao Loop')
                 ->type('@admin-search', 'Pulag')
                 ->waitUntilMissingText('Batulao Loop')
                 ->assertSee('Mount Pulag Traverse');
+        });
+    }
+
+    public function test_the_overview_opens_the_list_it_counts_and_a_decision_says_what_it_did(): void
+    {
+        $trip = $this->publishedTrip('Mount Pulag Traverse', 'ridgeline');
+        $trip->forceFill(['status' => 'archived'])->save();
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->browse(function (Browser $browser) use ($admin, $trip) {
+            // The number on the overview is a way in, not a dead end, and the sidebar link and the
+            // address both say where it went.
+            $browser->loginAs($admin)
+                ->visit('/admin')
+                ->waitForText('On your desk')
+                ->clickLink('Trips taken out of discovery')
+                ->waitFor('@republish-'.$trip->id)
+                ->assertSee('Mount Pulag Traverse')
+                ->assertQueryStringHas('filter', 'down')
+                ->click('@republish-'.$trip->id)
+                // The toast is the only sign the click did anything once the row has left the list.
+                ->waitForText('Trip is public again.');
         });
     }
 

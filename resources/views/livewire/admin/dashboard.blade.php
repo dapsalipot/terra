@@ -1,185 +1,94 @@
-<div class="w-full px-5 sm:px-8 2xl:px-12 py-8">
-    <div class="mb-7">
-        <h1 class="tracking-tight font-semibold text-3xl">Admin</h1>
-        <p class="text-ink/65">Merging or deleting a place cannot be undone. Everything else here can.</p>
-    </div>
+<div class="mx-auto w-full max-w-6xl">
+    @if($tab === 'overview')
+        @include('livewire.admin.partials.overview')
+    @else
+        @php
+            // [title, what it is for, the search box's hint, what an empty list says (nothing matched, nothing yet, what comes next), the empty list's icon]
+            [$title, $about, $hint, $empty, $icon] = [
+                'trips' => ['Trips', 'Every trip on joinr.ph. Taking one out of discovery hides it from the public; its bookings and their pages are untouched.', 'Search trips by title',
+                    ['No trips match that', 'No trips yet', 'A trip appears here as soon as a host publishes it.'], 'M9 5 4.5 7v12L9 17l6 2 4.5-2V5L15 7zM9 5v12M15 7v12'],
+                'hosts' => ['Hosts', 'Everyone who runs trips. Suspending a host takes their trips out of discovery; joiners already booked keep their pages.', 'Search by name or email',
+                    ['No hosts match that', 'No hosts yet', 'Hosts appear here when they sign up.'], 'M9 11.6a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.4 19.6c0-3.1 2.5-5 5.6-5s5.6 1.9 5.6 5M15.6 5.4a3 3 0 0 1 0 6M17.4 14.9c2 .5 3.2 2.1 3.2 4.7'],
+                'reviews' => ['Reviews', 'What joiners wrote. A hidden review stops showing and stops counting toward the rating; its words are kept.', 'Search review text',
+                    ['No reviews match that', 'No reviews yet', 'Reviews appear here as joiners write them after a trip.'], 'm12 4.4 2.3 4.8 5.3.7-3.9 3.7 1 5.2-4.7-2.6-4.7 2.6 1-5.2-3.9-3.7 5.3-.7z'],
+                'places' => ['Places', 'Places that hosts added while writing a trip. Fix a name or province, merge a duplicate into the right place, or delete one that nothing uses. Merging and deleting cannot be undone.', 'Search places',
+                    ['No places match that', 'No places added yet', 'When a host adds a place while writing a trip, it appears here to rename, merge or delete.'], 'M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z'],
+                'premium' => ['Premium', 'Premium is arranged by email. Switch it on here once it is agreed, with an end date if there is one.', 'Find any account by name or email',
+                    ['No account matches that', 'No one has asked for Premium yet', 'Search by name or email to switch it on for any account.'], 'M12 3.8l1.9 5.3 5.3 1.9-5.3 1.9L12 18.2l-1.9-5.3L4.8 11l5.3-1.9z'],
+            ][$tab];
 
-    {{-- The shape of the platform, in six numbers. --}}
-    <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 mb-8">
-        @foreach([
-            ['Trips live', $counts['trips'], 'ink'],
-            ['Hosts', $counts['hosts'], 'ink'],
-            ['Joiners', $counts['joiners'], 'ink'],
-            ['Bookings', $counts['bookings'], 'ink'],
-            ['Suspended', $counts['suspended'], $counts['suspended'] ? 'terra' : 'ink'],
-            ['Hidden reviews', $counts['hidden'], $counts['hidden'] ? 'amber' : 'ink'],
-        ] as [$label, $value, $tone])
-            <div class="rounded-2xl border border-ink/10 bg-surface p-4">
-                <p class="text-[10px] uppercase tracking-[0.09em] text-ink/65 font-semibold">{{ $label }}</p>
-                <p class="tracking-tight font-bold text-2xl tabular-nums mt-1 {{ $tone === 'terra' ? 'text-terra' : ($tone === 'amber' ? 'text-amber' : '') }}">{{ number_format($value) }}</p>
-            </div>
-        @endforeach
-    </div>
+            // What an empty list says when it was narrowed by a chip alone: nothing needs doing, which is good news, not a failed search.
+            $quiet = [
+                'trips' => ['live' => ['No trips are live', 'Nothing is showing in discovery right now.'], 'down' => ['Nothing is taken down', 'Every trip is live.']],
+                'hosts' => ['suspended' => ['No one is suspended', 'Every host can publish trips.']],
+                'reviews' => ['hidden' => ['No review is hidden', 'Every review is showing.']],
+                'places' => ['unused' => ['Every place is in use', 'Each one has a trip.']],
+                'premium' => [
+                    'waiting' => ['Nobody is waiting', 'Every request has an answer.'],
+                    'on' => ['No one has Premium now', 'Switch it on from a request.'],
+                    'ended' => ['No Premium has ended', 'Ended Premium shows up here.'],
+                ],
+            ][$tab][$filter] ?? null;
 
-    <div class="flex flex-wrap items-center gap-3 mb-5">
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Section">
-            @foreach(\App\Livewire\Admin\Dashboard::TABS as $key => $label)
-                <button type="button" wire:click="setTab('{{ $key }}')" dusk="tab-{{ $key }}"
-                        aria-pressed="{{ $tab === $key ? 'true' : 'false' }}"
-                        class="rounded-full px-4 min-h-[44px] text-sm font-semibold border transition-colors
-                               {{ $tab === $key ? 'bg-pine text-cream border-pine' : 'border-ink/15 hover:border-ink/35' }}">
-                    {{ $label }}
-                </button>
+            $narrowed = trim($search) !== '' || $filter !== 'all' || $host;
+
+            [$emptyTitle, $emptyBody, $emptyIcon] = match (true) {
+                $quiet !== null && trim($search) === '' && ! $host => [...$quiet, 'm5 12.5 4.5 4.5L19 7.5'],
+                (bool) $narrowed => [$empty[0], 'Try another word, or show everything.', $icon],
+                default => [$empty[1], $empty[2], $icon],
+            };
+        @endphp
+
+        <x-admin.head :title="$title">
+            {{ $about }}
+            @isset($premiumTotals)
+                <span class="whitespace-nowrap font-semibold text-ink/80">{{ $premiumTotals['asked'] }} asked · {{ $premiumTotals['on'] }} with Premium now</span>
+            @endisset
+        </x-admin.head>
+
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <x-admin.filters :options="\App\Livewire\Admin\Dashboard::FILTERS[$tab]" :counts="$filterCounts" :current="$filter" />
+            <x-admin.search :placeholder="$hint" />
+        </div>
+
+        @if($tab === 'trips' && $host)
+            <p class="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink/70">
+                Showing the trips of
+                <span class="inline-flex items-center gap-1 rounded-full bg-moss/[.12] py-1 pl-3 pr-1 font-semibold text-pine">
+                    {{ $hostName ?? 'a host that is gone' }}
+                    <button type="button" wire:click="$set('host', null)" aria-label="Show every host's trips" dusk="clear-host"
+                            class="grid h-9 w-9 place-items-center rounded-full hover:bg-pine/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
+                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </span>
+            </p>
+        @endif
+
+        @if($tab === 'places')
+            @foreach(['place', 'mergeInto'] as $key)
+                @error($key)<p class="mb-4 rounded-xl border border-terra/30 bg-terra/5 px-4 py-3 text-sm text-terra-deep" role="alert">{{ $message }}</p>@enderror
             @endforeach
-        </div>
+        @endif
 
-        <label class="relative flex-1 min-w-[14rem]">
-            <span class="sr-only">Search</span>
-            <input wire:model.live.debounce.300ms="search" type="search" dusk="admin-search"
-                   placeholder="{{ $tab === 'premium' ? 'Find any account by name or email' : 'Search '.strtolower(\App\Livewire\Admin\Dashboard::TABS[$tab]) }}"
-                   class="w-full rounded-full border border-ink/15 bg-surface px-4 min-h-[44px] focus:border-moss focus:ring-2 focus:ring-moss/25 transition-colors">
-        </label>
-    </div>
-
-    @if($premiumTotals)
-        <p class="mb-3 text-sm font-semibold text-ink/70">{{ $premiumTotals['asked'] }} asked · {{ $premiumTotals['on'] }} with Premium now</p>
-    @endif
-
-    @if($tab === 'places')
-        @foreach(['place', 'mergeInto'] as $key)
-            @error($key)<p class="mb-3 text-sm text-terra" role="alert">{{ $message }}</p>@enderror
-        @endforeach
-    @endif
-
-    <div class="rounded-2xl border border-ink/10 bg-surface overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <caption class="sr-only">{{ \App\Livewire\Admin\Dashboard::TABS[$tab] }}</caption>
-                <tbody>
-                    @if($tab === 'trips')
-                        @forelse($trips as $t)
-                            <tr class="border-t border-ink/8 first:border-t-0" dusk="admin-trip-{{ $t->id }}">
-                                <th scope="row" class="px-4 py-3.5 text-left font-normal">
-                                    <a href="{{ route('trips.show', $t) }}" class="font-semibold hover:underline">{{ $t->title }}</a>
-                                    <span class="block text-xs text-ink/65 mt-0.5">{{ $t->host?->name }}</span>
-                                </th>
-                                <td class="px-4 py-3.5">
-                                    <x-badge :tone="$t->status === 'published' ? 'moss' : ($t->status === 'archived' ? 'terra' : 'ink')">
-                                        {{ ucfirst($t->status) }}
-                                    </x-badge>
-                                </td>
-                                <td class="px-4 py-3.5 text-right">
-                                    @if($t->status === 'published')
-                                        <x-confirm-action
-                                            action="unpublish({{ $t->id }})"
-                                            title="Take this trip out of discovery?"
-                                            body="{{ $t->title }} stops appearing anywhere public. Existing bookings and their pages are untouched, and you can put it back."
-                                            confirm-label="Yes, unpublish"
-                                            cancel-label="Leave it"
-                                            tone="terra" icon="warning"
-                                            dusk="unpublish-{{ $t->id }}"
-                                            class="rounded-lg border border-ink/15 px-3 min-h-[36px] inline-flex items-center text-[13px] font-semibold text-terra hover:text-terra-deep hover:border-terra/30 transition-colors">Unpublish</x-confirm-action>
-                                    @elseif($t->status === 'archived')
-                                        <button wire:click="republish({{ $t->id }})" dusk="republish-{{ $t->id }}"
-                                                class="rounded-lg border border-ink/15 px-3 min-h-[36px] text-[13px] font-semibold hover:border-moss transition-colors">Republish</button>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td class="px-4 py-10 text-center text-ink/65">No trips match that.</td></tr>
-                        @endforelse
-
-                    @elseif($tab === 'hosts')
-                        @forelse($hosts as $h)
-                            <tr class="border-t border-ink/8 first:border-t-0" dusk="admin-host-{{ $h->id }}">
-                                <th scope="row" class="px-4 py-3.5 text-left font-normal">
-                                    <span class="font-semibold">{{ $h->name }}</span>
-                                    <span class="block text-xs text-ink/65 mt-0.5">{{ $h->email }} · {{ $h->trips_count }} {{ \Illuminate\Support\Str::plural('trip', $h->trips_count) }}</span>
-                                </th>
-                                <td class="px-4 py-3.5">
-                                    @if($h->isSuspended())
-                                        <x-badge tone="terra" dot>Suspended</x-badge>
-                                    @else
-                                        <x-badge tone="moss">Active</x-badge>
-                                    @endif
-                                </td>
-                                <td class="px-4 py-3.5 text-right">
-                                    @if($h->isSuspended())
-                                        <button wire:click="unsuspend({{ $h->id }})" dusk="unsuspend-{{ $h->id }}"
-                                                class="rounded-lg border border-ink/15 px-3 min-h-[36px] text-[13px] font-semibold hover:border-moss transition-colors">Lift suspension</button>
-                                    @else
-                                        <x-confirm-action
-                                            action="suspend({{ $h->id }})"
-                                            title="Suspend {{ $h->name }}?"
-                                            body="Their trips stop appearing publicly. Bookings already made stay reachable for the joiners on them — suspension is not deletion."
-                                            confirm-label="Yes, suspend"
-                                            cancel-label="Not yet"
-                                            tone="terra" icon="warning"
-                                            dusk="suspend-{{ $h->id }}"
-                                            class="rounded-lg border border-ink/15 px-3 min-h-[36px] inline-flex items-center text-[13px] font-semibold text-terra hover:text-terra-deep hover:border-terra/30 transition-colors">Suspend</x-confirm-action>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td class="px-4 py-10 text-center text-ink/65">No hosts match that.</td></tr>
-                        @endforelse
-
-                    @elseif($tab === 'places')
-                        @include('livewire.admin.partials.places-rows')
-
-                    @elseif($tab === 'premium')
-                        @include('livewire.admin.partials.premium-rows')
-
-                    @else
-                        @forelse($reviews as $rev)
-                            <tr class="border-t border-ink/8 first:border-t-0" dusk="admin-review-{{ $rev->id }}">
-                                <th scope="row" class="px-4 py-3.5 text-left font-normal max-w-md">
-                                    <span class="block text-ink/80">{{ \Illuminate\Support\Str::limit($rev->body ?: '(no words, rating only)', 140) }}</span>
-                                    <span class="block text-xs text-ink/65 mt-1">{{ $rev->joiner?->name ?? 'Unknown' }} · {{ $rev->rating }}★ · {{ $rev->created_at?->format('j M Y') }}</span>
-                                </th>
-                                <td class="px-4 py-3.5">
-                                    @if($rev->hidden_at)
-                                        <x-badge tone="amber" dot>Hidden</x-badge>
-                                    @else
-                                        <x-badge tone="moss">Visible</x-badge>
-                                    @endif
-                                </td>
-                                <td class="px-4 py-3.5 text-right">
-                                    @if($rev->hidden_at)
-                                        <button wire:click="unhideReview({{ $rev->id }})" dusk="unhide-{{ $rev->id }}"
-                                                class="rounded-lg border border-ink/15 px-3 min-h-[36px] text-[13px] font-semibold hover:border-moss transition-colors">Restore</button>
-                                    @else
-                                        <x-confirm-action
-                                            action="hideReview({{ $rev->id }})"
-                                            title="Hide this review?"
-                                            body="It stops showing publicly and stops counting toward the rating. The words are kept, and you can restore it."
-                                            confirm-label="Yes, hide it"
-                                            cancel-label="Leave it"
-                                            tone="terra" icon="warning"
-                                            dusk="hide-{{ $rev->id }}"
-                                            class="rounded-lg border border-ink/15 px-3 min-h-[36px] inline-flex items-center text-[13px] font-semibold text-terra hover:text-terra-deep hover:border-terra/30 transition-colors">Hide</x-confirm-action>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td class="px-4 py-10 text-center text-ink/65">No reviews match that.</td></tr>
-                        @endforelse
+        <div class="glass-card overflow-hidden" wire:loading.class="opacity-60" wire:target="search,filter,host,gotoPage,nextPage,previousPage">
+            @if($rows->isEmpty())
+                <x-admin.empty :icon="$emptyIcon" :title="$emptyTitle">
+                    {{ $emptyBody }}
+                    @if($narrowed)
+                        <x-slot:action>
+                            <button type="button" wire:click="clear" dusk="clear-filters" class="con-btn">Show everything</button>
+                        </x-slot:action>
                     @endif
-                </tbody>
-            </table>
+                </x-admin.empty>
+            @else
+                <ul class="divide-y divide-ink/8">
+                    @include('livewire.admin.partials.'.$tab.'-rows')
+                </ul>
+            @endif
         </div>
-    </div>
 
-    @php
-        $rows = match ($tab) {
-            'trips' => $trips,
-            'hosts' => $hosts,
-            'places' => $places,
-            'premium' => $premiumAccounts,
-            default => $reviews,
-        };
-    @endphp
-    @if($rows->hasPages())
-        <div class="mt-6">{{ $rows->links() }}</div>
+        @if($rows->hasPages())
+            <div class="mt-6">{{ $rows->links() }}</div>
+        @endif
     @endif
 </div>
