@@ -1,0 +1,258 @@
+<?php
+
+namespace Tests\Browser;
+
+use App\Models\HostProfile;
+use App\Models\Place;
+use App\Models\Trip;
+use App\Models\TripDeparture;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Dusk\Browser;
+use Tests\DuskTestCase;
+
+/** The trip pictures drawn in a real browser: who gets which, how they come out, and that a photo never leaves. */
+class TripCardFlowTest extends DuskTestCase
+{
+    use DatabaseTruncation;
+
+    private const CANVAS = 'document.querySelector("[dusk=card-canvas]")';
+
+    private const PINE = '44,56,38,255';
+
+    private const CREAM = '247,244,236,255';
+
+    /** The lowest contrast of the foot's dimmest words (#e6e1d2) against the picture at its left margin, where nothing is written. */
+    private const LOWEST_CONTRAST = <<<'JS'
+const c = document.querySelector('[dusk=card-canvas]').getContext('2d');
+const lum = (d) => [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+    const v = d[i] / 255;
+    return sum + weight * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+}, 0);
+return Math.min(...[1270, 1350, 1430, 1510, 1590, 1670, 1750, 1830, 1900].map(
+    (y) => (lum([230, 225, 210]) + 0.05) / (lum(c.getImageData(20, y, 1, 1).data) + 0.05),
+));
+JS;
+
+    /** How many pixels in the side margins of the top 1690 rows are anything but pine. */
+    private const STRAYS = <<<'JS'
+const c = document.querySelector('[dusk=card-canvas]').getContext('2d');
+let strays = 0;
+for (const x of [0, 1040]) {
+    const { data } = c.getImageData(x, 0, 40, 1690);
+    for (let i = 0; i < data.length; i += 4) if (data[i] !== 44 || data[i + 1] !== 56 || data[i + 2] !== 38 || data[i + 3] !== 255) strays++;
+}
+return strays;
+JS;
+
+    /** The tallest run of rows, between the place and the figures of the poster, that hold any cream: the height of the title's letters. */
+    private const TITLE_HEIGHT = <<<'JS'
+const c = document.querySelector('[dusk=card-canvas]').getContext('2d');
+const { data, width } = c.getImageData(80, 1150, 920, 250);
+let run = 0;
+let best = 0;
+for (let y = 0; y < 250; y++) {
+    let hit = false;
+    for (let x = 0; x < width && ! hit; x++) {
+        const i = (y * width + x) * 4;
+        hit = data[i] >= 240 && data[i + 1] >= 238 && data[i + 2] >= 228;
+    }
+    run = hit ? run + 1 : 0;
+    best = Math.max(best, run);
+}
+return best;
+JS;
+
+    /** How many rows around the photo look's caption hold any of its light letters: the height of its capitals. */
+    private const CAPTION_HEIGHT = <<<'JS'
+const c = document.querySelector('[dusk=card-canvas]').getContext('2d');
+const { data, width } = c.getImageData(80, 1250, 920, 60);
+let rows = 0;
+for (let y = 0; y < 60; y++) {
+    for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        if (data[i] >= 200 && data[i + 1] >= 195 && data[i + 2] >= 180) { rows++; break; }
+    }
+}
+return rows;
+JS;
+
+    public function test_a_free_host_gets_the_poster_and_the_photo_look(): void
+    {
+        [$host, $trip] = $this->hostWithTrip();
+
+        $this->browse(function (Browser $browser) use ($host, $trip) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]')
+                    ->assertScript(self::CANVAS.'.width', 1080)
+                    ->assertScript(self::CANVAS.'.height', 1920)
+                    ->assertScript($this->pixel(5, 5), self::PINE)
+                    ->assertScript($this->pixel(20, 1800), self::CREAM)
+                    ->assertScript('document.querySelector("[dusk=card-style-poster]").disabled', false)
+                    ->assertScript('document.querySelector("[dusk=card-style-photo]").disabled', false)
+                    ->assertScript('document.querySelector("[dusk=card-style-sticker]").disabled', true)
+                    ->assertScript('document.querySelector("[dusk=card-send]").disabled', false)
+                    ->assertAttribute('[data-card-ready]', 'data-card-file', "joinr-{$trip->slug}-poster.png");
+            });
+        });
+    }
+
+    public function test_a_premium_poster_ends_in_the_logo_alone(): void
+    {
+        [$host, $trip] = $this->hostWithTrip();
+        $host->turnPremiumOn();
+
+        $this->browse(function (Browser $browser) use ($host, $trip) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]')
+                    ->assertScript($this->pixel(20, 1800), self::PINE);
+            });
+        });
+    }
+
+    public function test_the_photo_look_reads_over_a_white_photo_and_the_photo_stays_on_the_device(): void
+    {
+        [$host, $trip] = $this->hostWithTrip();
+        [$white, $broken] = $this->photos();
+
+        $this->browse(function (Browser $browser) use ($host, $trip, $white, $broken) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip, $white, $broken) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+
+                // Before a photo is picked it asks for one, and there is nothing to share yet.
+                $this->tap($browser, 'card-style-photo')->waitUntilMissing('[data-card-ready]')
+                    ->assertScript('document.querySelector("[dusk=card-send]").disabled', true);
+
+                $browser->attach('@card-photo', $white)->waitFor('[data-card-ready="photo"]')
+                    ->assertAttribute('[data-card-ready]', 'data-card-file', "joinr-{$trip->slug}-photo.png");
+                $this->assertGreaterThanOrEqual(4.5, $browser->script(self::LOWEST_CONTRAST)[0]);
+
+                $browser->assertScript('performance.getEntriesByType("resource").filter((e) => e.name.includes("upload-file")).length', 0)
+                    ->attach('@card-photo', $broken)
+                    ->waitForText("That picture couldn't be opened. Try another one.")
+                    ->assertPresent('[data-card-ready="photo"]');
+            });
+        });
+    }
+
+    public function test_the_trips_own_photo_is_offered_only_when_the_host_uploaded_one(): void
+    {
+        Storage::disk('public')->put('trips/dusk-card.jpg', file_get_contents(public_path('images/stock/pulag-summit.jpg')));
+        [$host, $trip] = $this->hostWithTrip([], ['cover_photo' => 'trips/dusk-card.jpg']);
+        [$bareHost, $bare] = $this->hostWithTrip([], ['cover_photo' => null], 'Bare Host');
+
+        $this->browse(function (Browser $browser) use ($host, $trip, $bareHost, $bare) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip, $bareHost, $bare) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+                $this->tap($browser, 'card-style-photo')->waitFor('@card-cover');
+                $this->tap($browser, 'card-cover')->waitFor('[data-card-ready="photo"]')
+                    ->assertScript('document.querySelector("[dusk=card-send]").disabled', false);
+
+                $browser->loginAs($bareHost)->visit("/t/{$bare->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+                $this->tap($browser, 'card-style-photo')->waitFor('@card-photo')->assertMissing('@card-cover');
+            });
+        });
+    }
+
+    public function test_a_very_long_title_stays_inside_the_margins(): void
+    {
+        [$host, $trip] = $this->hostWithTrip([], ['title' => str_repeat('Long ', 24)]);
+
+        $this->browse(function (Browser $browser) use ($host, $trip) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+
+                $this->assertSame(0, $browser->script(self::STRAYS)[0], 'something is drawn in the side margins');
+            });
+        });
+    }
+
+    public function test_a_long_title_stays_readable_on_both_looks(): void
+    {
+        [$host, $trip] = $this->hostWithTrip([], ['title' => 'Mount Pulag Sunrise Climb With Overnight Camping']);
+        [$white] = $this->photos();
+
+        $this->browse(function (Browser $browser) use ($host, $trip, $white) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip, $white) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+                $this->assertGreaterThanOrEqual(40, $browser->script(self::TITLE_HEIGHT)[0], 'the poster shrank the title to fit one line');
+
+                $this->tap($browser, 'card-style-photo')->attach('@card-photo', $white)->waitFor('[data-card-ready="photo"]');
+                $this->assertGreaterThanOrEqual(24, $browser->script(self::CAPTION_HEIGHT)[0], 'the photo look shrank its caption to fit');
+            });
+        });
+    }
+
+    public function test_a_place_with_no_province_draws_without_an_outline_or_an_error(): void
+    {
+        $abroad = Place::factory()->create(['name' => 'Mount Fuji', 'country' => 'Japan']);
+        [$host, $trip] = $this->hostWithTrip([], ['title' => str_repeat('Long ', 24)], 'Ridgeline Club', $abroad);
+        [$white] = $this->photos();
+
+        $this->browse(function (Browser $browser) use ($host, $trip, $white) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip, $white) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $browser->script('window.cardErrors = []; addEventListener("error", (e) => cardErrors.push(e.message)); addEventListener("unhandledrejection", (e) => cardErrors.push(String(e.reason)));');
+
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+                $this->assertSame(0, $browser->script(self::STRAYS)[0], 'something is drawn in the side margins');
+
+                $this->tap($browser, 'card-style-photo')->attach('@card-photo', $white)->waitFor('[data-card-ready="photo"]');
+                $browser->assertScript('cardErrors.length', 0);
+            });
+        });
+    }
+
+    /** Tapped from the middle of the screen, since a phone's tab bar covers the foot of it. */
+    private function tap(Browser $browser, string $dusk): Browser
+    {
+        $browser->script("document.querySelector('[dusk=\"{$dusk}\"]').scrollIntoView({ block: 'center' })");
+
+        return $browser->click("@{$dusk}");
+    }
+
+    /** The picture's pixel at (x, y), as "r,g,b,a". */
+    private function pixel(int $x, int $y): string
+    {
+        return '[...'.self::CANVAS.".getContext(\"2d\").getImageData({$x}, {$y}, 1, 1).data].join()";
+    }
+
+    /**
+     * A host with a published one-day trip to Mount Pulag in Benguet, its stop carrying `$trail`.
+     *
+     * @return array{0: User, 1: Trip}
+     */
+    private function hostWithTrip(array $trail = [], array $attributes = [], string $name = 'Ridgeline Club', ?Place $place = null): array
+    {
+        $host = User::factory()->create(['role' => 'host', 'name' => $name]);
+        HostProfile::factory()->for($host)->create();
+        $place ??= Place::factory()->inProvince('benguet')->create(['name' => 'Mount Pulag']);
+        $trip = Trip::factory()->published()->create($attributes + ['host_id' => $host->id, 'title' => 'Pulag Sunrise Climb', 'place_id' => $place->id]);
+        $trip->syncDestinations([['place_id' => $place->id, 'days' => ['']]]);
+        $trip->destinations()->sole()->hikeDetail()->create($trail ?: ['masl' => 2922, 'distance_km' => 14.2, 'elevation_gain_m' => 1100, 'duration_hours' => 9, 'difficulty' => 4]);
+        TripDeparture::factory()->create(['trip_id' => $trip->id, 'starts_at' => '2026-12-14', 'ends_at' => '2026-12-14']);
+
+        return [$host, $trip];
+    }
+
+    /** @return array{0: string, 1: string} a pure white photo, the worst case under words, and a file no browser opens */
+    private function photos(): array
+    {
+        File::ensureDirectoryExists($dir = storage_path('framework/testing/share'));
+        $image = imagecreatetruecolor(1200, 1600);
+        imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
+        imagepng($image, $white = "{$dir}/white.png");
+        file_put_contents($broken = "{$dir}/broken.jpg", 'not a picture');
+
+        return [$white, $broken];
+    }
+}

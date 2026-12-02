@@ -38,10 +38,13 @@
          next thing they came to do. --}}
     @if(auth()->id() === $trip->host_id)
         <div class="border-b border-ink/10 bg-surface">
-            <div class="max-w-[1600px] mx-auto px-6 lg:px-10 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-                <p class="text-sm text-ink/70">You host this trip. Share it so your group can join.</p>
+            <div class="max-w-[1600px] mx-auto px-6 lg:px-10 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <p class="mr-auto text-sm text-ink/70">You host this trip. Share it so your group can join.</p>
                 <x-share-panel :url="route('trips.show', $trip)" :title="$trip->title" :qr="route('host.trips.qr', $trip)"
                                :open="session('just_published') === $trip->id" />
+                @if(\App\Support\TripCard::hostMay(auth()->user(), $trip))
+                    <x-trip-card-panel :card="\App\Support\TripCard::data($trip, auth()->user(), 'host')" />
+                @endif
             </div>
         </div>
     @endif
