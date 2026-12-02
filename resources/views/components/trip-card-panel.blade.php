@@ -24,7 +24,8 @@
 
             <section id="card-panel" x-show="sharing" x-cloak aria-label="{{ $label }}" class="w-full basis-full rounded-3xl border border-ink/10 bg-canvas p-4 sm:p-6">
                 <div class="flex flex-col gap-5 md:flex-row md:items-start">
-                    <div class="mx-auto w-full max-w-[270px] shrink-0 overflow-hidden rounded-2xl md:mx-0">
+                    {{-- A story is tall and narrow, the sticker wide and small, so its preview is wider, on the checks that show it is see-through. --}}
+                    <div class="mx-auto w-full shrink-0 overflow-hidden rounded-2xl md:mx-0" x-bind:class="style === 'sticker' ? 'see-through max-w-[380px]' : 'max-w-[270px]'">
                         {{-- The picture itself, at its full size, scaled down to fit. --}}
                         <canvas x-ref="canvas" width="1080" height="1920" dusk="card-canvas" role="img" aria-label="Preview of your picture" class="block h-auto w-full"></canvas>
                     </div>
@@ -36,9 +37,27 @@
                                     class="{{ $chip }} border-ink/15 aria-pressed:border-pine aria-pressed:bg-pine aria-pressed:text-cream">Poster</button>
                             <button type="button" x-on:click="choose('photo')" x-bind:aria-pressed="style === 'photo'" dusk="card-style-photo"
                                     class="{{ $chip }} border-ink/15 aria-pressed:border-pine aria-pressed:bg-pine aria-pressed:text-cream">Over a photo</button>
-                            <button type="button" disabled dusk="card-style-sticker"
-                                    class="{{ $chip }} cursor-not-allowed border-dashed border-ink/25 text-ink/65">Stats sticker · Premium</button>
+                            @if($card['premium'])
+                                <button type="button" x-on:click="choose('sticker')" x-bind:aria-pressed="style === 'sticker'" dusk="card-style-sticker"
+                                        class="{{ $chip }} border-ink/15 aria-pressed:border-pine aria-pressed:bg-pine aria-pressed:text-cream">Stats sticker</button>
+                            @else
+                                <button type="button" disabled dusk="card-style-sticker"
+                                        class="{{ $chip }} cursor-not-allowed border-dashed border-ink/25 text-ink/65">Stats sticker · Premium</button>
+                            @endif
                         </div>
+
+                        @if($card['premium'])
+                            <div x-show="style === 'sticker'" x-cloak class="mt-4">
+                                <p id="card-tone-label" class="text-sm font-semibold text-ink/70">Words</p>
+                                <div role="group" aria-labelledby="card-tone-label" class="mt-2 flex flex-wrap gap-2">
+                                    <button type="button" x-on:click="chooseTone('light')" x-bind:aria-pressed="tone === 'light'" dusk="card-tone-light"
+                                            class="{{ $chip }} border-ink/15 aria-pressed:border-pine aria-pressed:bg-pine aria-pressed:text-cream">Light</button>
+                                    <button type="button" x-on:click="chooseTone('dark')" x-bind:aria-pressed="tone === 'dark'" dusk="card-tone-dark"
+                                            class="{{ $chip }} border-ink/15 aria-pressed:border-pine aria-pressed:bg-pine aria-pressed:text-cream">Dark</button>
+                                </div>
+                                <p class="mt-1.5 text-xs text-ink/65">Light words suit a dark photo, dark words a bright one. Nothing is drawn behind them.</p>
+                            </div>
+                        @endif
 
                         <div x-show="style === 'photo'" x-cloak class="mt-4">
                             <div class="flex flex-wrap gap-2">

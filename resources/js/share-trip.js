@@ -6,6 +6,7 @@ import { CREAM, HEIGHT, INK, PINE, TERRA, WIDTH, download as saveFile, drawSign,
 const MUTED = '#c9c5b6'; // quiet words on pine
 const SOFT = '#b8b4a4';
 const FOOT = '#e6e1d2'; // the dimmest words on the photo's dark foot
+const STICKER = { width: 760, height: 600 }; // a small picture of its own, not a story: its canvas takes this size for it
 
 /** A province's size and place in its own coordinates. A canvas path cannot say, so an SVG one is asked. */
 function boxOf(d) {
@@ -78,16 +79,11 @@ function fitLines(ctx, text, max, count) {
     return [...lines.slice(0, count - 1), `${last}…`];
 }
 
-/** "lead · tail" with the lead cut short, ending in an ellipsis, until the whole line fits at its full size and not smaller. */
-function clipLead(ctx, text, { size, weight, spacing }) {
-    const cut = text.lastIndexOf(' · ');
-    if (cut < 0) return text;
-
-    const tail = text.slice(cut);
-    let lead = text.slice(0, cut);
+/** `lead` and `tail` as one line, the lead cut short and ended with an ellipsis until the line fits `max` at its full size and not smaller. */
+function clip(ctx, lead, tail, { size, weight, spacing = 0, max = WIDTH - 160 }) {
     ctx.font = type(size, weight);
     if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
-    while (lead.length > 1 && ctx.measureText(`${lead}${tail}`).width > WIDTH - 160) lead = `${lead.slice(0, -2).trimEnd()}…`;
+    while (lead.length > 1 && ctx.measureText(`${lead}${tail}`).width > max) lead = `${lead.slice(0, -2).trimEnd()}…`;
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
 
     return `${lead}${tail}`;
@@ -128,7 +124,10 @@ function paintPoster(ctx, card) {
     ctx.fillStyle = PINE;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-    write(ctx, clipLead(ctx, card.top, { size: 40, weight: 600, spacing: 4 }), 80, 140, { size: 40, weight: 600, color: MUTED, spacing: 4 });
+    // The host or the joiner's name is the part that gives way, never the date after it.
+    const dot = card.top.lastIndexOf(' · ');
+    const top = dot < 0 ? card.top : clip(ctx, card.top.slice(0, dot), card.top.slice(dot), { size: 40, weight: 600, spacing: 4 });
+    write(ctx, top, 80, 140, { size: 40, weight: 600, color: MUTED, spacing: 4 });
 
     // Under the province the title takes two lines at most, and a second one is made room for by a smaller province.
     ctx.font = type(56, 600);
@@ -186,7 +185,7 @@ function paintPhoto(ctx, card, photo) {
     }
     ctx.restore();
 
-    write(ctx, clipLead(ctx, `${card.title.toUpperCase()} · ${card.date}`, { size: 38, weight: 600, spacing: 3 }), 80, 1296, { size: 38, weight: 600, color: FOOT, spacing: 3 });
+    write(ctx, clip(ctx, card.title.toUpperCase(), ` · ${card.date}`, { size: 38, weight: 600, spacing: 3 }), 80, 1296, { size: 38, weight: 600, color: FOOT, spacing: 3 });
     write(ctx, card.place, 80, 1440, { size: 150, weight: 700, color: '#fff' });
     write(ctx, card.where, 80, 1512, { size: 54, weight: 500, color: FOOT });
     if (card.figures.length) writeFigures(ctx, card.figures, { x: 80, y: 1620, width: WIDTH - 160, color: '#fff', muted: FOOT, size: 92 });
@@ -199,7 +198,47 @@ function paintAskForPhoto(ctx) {
     write(ctx, 'Pick a photo to start', WIDTH / 2, HEIGHT / 2, { size: 64, weight: 600, color: CREAM, align: 'center' });
 }
 
-const PAINT = { poster: paintPoster, photo: paintPhoto };
+/** The compact sticker has nothing behind it: all centred, white words with a soft shadow, or dark words with a white glow. */
+function paintSticker(ctx, card, tone) {
+    const light = tone === 'light';
+    const main = light ? '#fff' : INK;
+    const quiet = light ? '#f0ede4' : '#3a3628';
+    const x = STICKER.width / 2;
+    const figures = card.figures;
+    const higher = figures.length ? 0 : 73; // with no figures, the words sit in the middle of the sticker
+    const lower = figures.length ? 0 : -174; // and the date and the logo close up on them
+    // Written twice, so that the shadow is deep enough for small words on a photo that is not the tone's best friend.
+    const say = (text, y, { at = x, ...options }) => [0, 1].forEach(() => write(ctx, text, at, y, { align: 'center', max: STICKER.width - 80, ...options }));
+
+    ctx.shadowColor = light ? 'rgba(0, 0, 0, .9)' : 'rgba(255, 255, 255, 1)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = light ? 1 : 0;
+
+    say(clip(ctx, card.title.toUpperCase(), '', { size: 30, weight: 600, spacing: 4, max: STICKER.width - 80 }), 78 + higher, { size: 30, weight: 600, color: quiet, spacing: 4 });
+    say(card.place, 176 + higher, { size: 104, weight: 700, color: main });
+    say(card.where, 232 + higher, { size: 40, weight: 500, color: quiet });
+
+    if (figures.length) {
+        ctx.strokeStyle = light ? 'rgba(255, 255, 255, .7)' : 'rgba(31, 28, 21, .6)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x - 60, 276);
+        ctx.lineTo(x + 60, 276);
+        ctx.stroke();
+
+        figures.forEach(({ label, value }, i) => {
+            const at = x + (i - (figures.length - 1) / 2) * 240;
+            say(label.toUpperCase(), 336, { size: 27, weight: 600, color: quiet, at, max: 220, spacing: 3 });
+            say(value, 404, { size: 62, weight: 700, color: main, at, max: 224 });
+        });
+    }
+
+    // The joiners are said here only if the figures above have not said them already.
+    const said = figures.some(({ label }) => label === 'With');
+    const joiners = card.joiners && ! said ? `${card.joiners} JOINER${card.joiners === 1 ? '' : 'S'}` : null;
+    say([card.date, joiners].filter(Boolean).join('  ·  '), 474 + lower + higher, { size: 28, weight: 600, color: quiet, spacing: 3 });
+    writeMark(ctx, x, 546 + lower + higher, 52, main, true);
+}
 
 export default function shareTrip(card) {
     // Alpine only has to know when a picture is ready, so the photo and the file stay out of its reactive state.
@@ -209,6 +248,7 @@ export default function shareTrip(card) {
 
     return {
         style: 'poster',
+        tone: 'light', // of the sticker's words
         ready: false,
         error: '',
         fileName: null,
@@ -218,14 +258,21 @@ export default function shareTrip(card) {
         },
 
         choose(style) {
+            if (style === 'sticker' && ! card.premium) return;
+
             this.style = style;
             this.error = '';
             this.draw();
         },
 
+        chooseTone(tone) {
+            this.tone = tone;
+            this.draw();
+        },
+
         async draw() {
             const mine = ++turn; // a later choice overtakes this one
-            const style = this.style;
+            const { style, tone } = this;
             this.ready = false;
             this.fileName = null;
             file = null;
@@ -233,9 +280,10 @@ export default function shareTrip(card) {
             await loadType();
             if (mine !== turn) return;
 
+            // Setting the size also empties the canvas, and the sticker is not the size of a story.
             const canvas = this.$refs.canvas;
+            [canvas.width, canvas.height] = style === 'sticker' ? [STICKER.width, STICKER.height] : [WIDTH, HEIGHT];
             const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
             if (style === 'photo' && ! photo) {
                 paintAskForPhoto(ctx);
@@ -243,7 +291,11 @@ export default function shareTrip(card) {
                 return;
             }
 
-            PAINT[style](ctx, card, photo);
+            ({
+                poster: () => paintPoster(ctx, card),
+                photo: () => paintPhoto(ctx, card, photo),
+                sticker: () => paintSticker(ctx, card, tone),
+            })[style]();
 
             // The file is made now, so that sharing can answer the tap straight away.
             const made = await fileFrom(canvas, `joinr-${card.slug}-${style}.png`);

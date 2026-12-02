@@ -192,6 +192,71 @@ JS;
         });
     }
 
+    public function test_premium_gets_a_small_see_through_sticker(): void
+    {
+        [$host, $trip] = $this->hostWithTrip();
+        $host->turnPremiumOn();
+
+        $this->browse(function (Browser $browser) use ($host, $trip) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+                $this->tap($browser, 'card-style-sticker')->waitFor('[data-card-ready="sticker"]')
+                    ->assertScript(self::CANVAS.'.width', 760)
+                    ->assertScript(self::CANVAS.'.height', 600)
+                    ->assertAttribute('[data-card-ready]', 'data-card-file', "joinr-{$trip->slug}-sticker.png")
+                    ->assertScript($this->solid(0).' > 5000', true);
+
+                foreach ([[5, 5], [755, 5], [5, 595], [755, 595]] as [$x, $y]) {
+                    $browser->assertScript(self::CANVAS.".getContext(\"2d\").getImageData({$x}, {$y}, 1, 1).data[3]", 0);
+                }
+
+                // Back to a story picture, it takes its own size again.
+                $this->tap($browser, 'card-style-poster')->waitFor('[data-card-ready="poster"]')
+                    ->assertScript(self::CANVAS.'.width', 1080)
+                    ->assertScript(self::CANVAS.'.height', 1920);
+            });
+        });
+    }
+
+    public function test_the_dark_tone_draws_dark_text(): void
+    {
+        [$host, $trip] = $this->hostWithTrip();
+        $host->turnPremiumOn();
+
+        $this->browse(function (Browser $browser) use ($host, $trip) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]')->assertMissing('@card-tone-dark');
+                $this->tap($browser, 'card-style-sticker')->waitFor('@card-tone-dark')->waitUntil($this->solid(1).' > 200');
+
+                $this->tap($browser, 'card-tone-dark')->waitUntil($this->solid(1).' < 100');
+                $this->tap($browser, 'card-tone-light')->waitUntil($this->solid(1).' > 200');
+            });
+        });
+    }
+
+    public function test_a_free_viewer_sees_the_sticker_locked_with_the_premium_note(): void
+    {
+        [$host, $trip] = $this->hostWithTrip();
+
+        $this->browse(function (Browser $browser) use ($host, $trip) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]')
+                    ->assertScript('document.querySelector("[dusk=card-style-sticker]").disabled', true)
+                    ->assertSeeIn('@card-style-sticker', 'Premium')
+                    ->assertSee('Premium adds the stats sticker.')
+                    ->assertMissing('@card-tone-light')
+                    ->assertMissing('@card-tone-dark');
+
+                // Even asked for outright, the picture stays what it was.
+                $browser->script('Alpine.$data(document.querySelector("[x-data^=shareTrip]")).choose("sticker")');
+                $browser->assertScript(self::CANVAS.'.width', 1080)->assertPresent('[data-card-ready="poster"]');
+            });
+        });
+    }
+
     public function test_a_place_with_no_province_draws_without_an_outline_or_an_error(): void
     {
         $abroad = Place::factory()->create(['name' => 'Mount Fuji', 'country' => 'Japan']);
@@ -218,6 +283,19 @@ JS;
         $browser->script("document.querySelector('[dusk=\"{$dusk}\"]').scrollIntoView({ block: 'center' })");
 
         return $browser->click("@{$dusk}");
+    }
+
+    /** How many pixels of the picture are nearly solid (0), and their mean red (1), as a JS expression. */
+    private function solid(int $part): string
+    {
+        return '(() => { '.<<<'JS'
+const c = document.querySelector('[dusk=card-canvas]');
+const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+let count = 0;
+let red = 0;
+for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200) { count++; red += data[i]; }
+return [count, count ? red / count : 255];
+JS.' })()['.$part.']';
     }
 
     /** The picture's pixel at (x, y), as "r,g,b,a". */
