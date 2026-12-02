@@ -242,7 +242,7 @@ it('sends the outlines once, not again with each province picked', function () {
 
         expect($carried($body))->toBe(0)
             ->and($body)->toContain('province-list') // and this is the response with the page in it
-            ->and(strlen($body))->toBeLessThan(64 * 1024); // the outlines alone are 116 KB
+            ->and(strlen($body))->toBeLessThan(96 * 1024); // the outlines alone are 116 KB; the page itself is about 64 KB
     }
 });
 

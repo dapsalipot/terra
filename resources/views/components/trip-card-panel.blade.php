@@ -78,6 +78,13 @@
                         <button type="button" x-on:click="send()" x-bind:disabled="! ready" dusk="card-send"
                                 class="mt-5 inline-flex min-h-[48px] items-center rounded-full bg-pine px-7 font-semibold text-cream transition-colors hover:bg-pine/90 disabled:cursor-not-allowed disabled:opacity-50">Share picture</button>
                         <p class="mt-2 text-xs text-ink/65">Opens your share menu where there is one, or saves the picture.</p>
+
+                        {{-- After a share that failed the tap is spent, and a browser may refuse a save nobody tapped for: this is the tap. --}}
+                        <div x-show="saveable" x-cloak class="mt-4">
+                            <p role="alert" class="text-sm font-semibold text-terra">Sharing didn't go through. You can save the picture instead.</p>
+                            <button type="button" x-on:click="download()" dusk="card-save"
+                                    class="mt-2 inline-flex min-h-[48px] items-center rounded-full border border-ink/20 px-7 font-semibold transition-colors hover:bg-ink/5">Save picture</button>
+                        </div>
                     </div>
                 </div>
             </section>

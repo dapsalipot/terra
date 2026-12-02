@@ -82,18 +82,22 @@ export async function fileFrom(canvas, name) {
     return blob ? new File([blob], name, { type: 'image/png' }) : null;
 }
 
-/** Opens the share menu with the file where there is one, otherwise (or if it fails) calls `fallback`, which saves it. Closing the menu is not a failure. */
-export function send(file, fallback) {
-    if (navigator.canShare?.({ files: [file] })) {
-        // No await before this: the browser only lets a tap open the share menu.
-        navigator.share({ files: [file] }).catch((error) => {
-            if (error.name !== 'AbortError') fallback();
-        });
+/**
+ * Opens the share menu with the file where there is one, otherwise calls `save` in the same tap. When the menu fails
+ * (closing it is not a failure) that tap is already spent, and a browser may refuse a save nobody tapped for, so `failed`
+ * is called instead, for the page to offer a button that saves.
+ */
+export function send(file, save, failed) {
+    if (! navigator.canShare?.({ files: [file] })) {
+        save();
 
         return;
     }
 
-    fallback();
+    // No await before this: the browser only lets a tap open the share menu.
+    navigator.share({ files: [file] }).catch((error) => {
+        if (error.name !== 'AbortError') failed();
+    });
 }
 
 export function download(file) {

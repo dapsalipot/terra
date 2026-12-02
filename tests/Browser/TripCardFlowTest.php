@@ -267,6 +267,42 @@ JS;
         });
     }
 
+    public function test_a_share_that_fails_offers_a_save_button_instead_of_saving_by_itself(): void
+    {
+        [$host, $trip] = $this->hostWithTrip();
+
+        $this->browse(function (Browser $browser) use ($host, $trip) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+                $file = "joinr-{$trip->slug}-poster.png";
+
+                // Closing the share menu is not a failure.
+                $this->stubShare($browser, 'cancel');
+                $this->tap($browser, 'card-send');
+                $this->waitForShareAnswer($browser);
+                $this->assertSaved($browser, []);
+                $this->waitForPaint($browser);
+                $browser->assertMissing('@card-save');
+
+                // When it fails, the tap that opened it is spent and a browser may refuse a save nobody tapped for: the viewer taps again.
+                $this->stubShare($browser, 'fail');
+                $this->tap($browser, 'card-send');
+                $this->waitForShareAnswer($browser);
+                $this->assertSaved($browser, []);
+                $this->tap($browser->waitFor('@card-save'), 'card-save');
+                $this->assertSaved($browser, [$file]);
+
+                // Where there is no share menu, the one tap saves, and the offer to save is gone.
+                $this->stubShare($browser, 'none');
+                $this->tap($browser, 'card-send');
+                $this->assertSaved($browser, [$file, $file]);
+                $this->waitForPaint($browser);
+                $browser->assertMissing('@card-save');
+            });
+        });
+    }
+
     public function test_the_trips_own_photo_is_offered_only_when_the_host_uploaded_one(): void
     {
         Storage::disk('public')->put('trips/dusk-card.jpg', file_get_contents(public_path('images/stock/pulag-summit.jpg')));

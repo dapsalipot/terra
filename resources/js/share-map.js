@@ -170,6 +170,7 @@ export default function shareMap(data) {
         style: 'poster',
         ready: false,
         error: '',
+        saveable: false, // after a share that failed, when saving is the viewer's next tap
 
         start() {
             if (! this.ready) this.draw();
@@ -185,6 +186,7 @@ export default function shareMap(data) {
             const mine = ++turn; // a later choice overtakes this one
             const style = this.style;
             this.ready = false;
+            this.saveable = false;
             file = null;
 
             await loadType();
@@ -213,7 +215,8 @@ export default function shareMap(data) {
         send() {
             if (! file) return;
 
-            shareFile(file, () => this.download());
+            this.saveable = false;
+            shareFile(file, () => this.download(), () => { this.saveable = true; });
         },
 
         download() {

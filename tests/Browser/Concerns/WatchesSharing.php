@@ -4,7 +4,7 @@ namespace Tests\Browser\Concerns;
 
 use Laravel\Dusk\Browser;
 
-/** Watches, in the browser, what leaves a page that makes a picture. */
+/** Watches, in the browser, what leaves a page that makes a picture, and stands in for the share menu a phone opens for it. */
 trait WatchesSharing
 {
     /** Notes every request the page makes from here on, to prove that a photo picked never leaves the device. */
@@ -30,5 +30,48 @@ return [...window.sent, ...loaded.map((entry) => `load ${entry.name}`)];
 JS)[0];
 
         $this->assertSame([], $sent, 'the page sent a request');
+    }
+
+    /**
+     * Stands in for the phone's share menu and notes each picture saved (a click on a download link) by its file name in
+     * `window.saved`. `$menu` is what the menu does: 'none' (there is none, as on most computers), 'cancel' (the viewer
+     * closes it) or 'fail' (it refuses, as one does once the tap that opened it has run out).
+     */
+    protected function stubShare(Browser $browser, string $menu): void
+    {
+        $browser->script(str_replace('__MENU__', $menu, <<<'JS'
+window.saved ??= [];
+window.shareAnswers = 0;
+HTMLAnchorElement.prototype.click = function () { if (this.download) window.saved.push(this.download); };
+const menu = '__MENU__';
+Object.defineProperty(navigator, 'canShare', { value: menu === 'none' ? undefined : () => true, configurable: true });
+Object.defineProperty(navigator, 'share', {
+    value: () => {
+        const answer = Promise.reject(new DOMException('stubbed', menu === 'cancel' ? 'AbortError' : 'NotAllowedError'));
+        answer.catch(() => {}).then(() => { window.shareAnswers++; });
+
+        return answer;
+    },
+    configurable: true,
+});
+JS));
+    }
+
+    /** Waits until the stubbed share menu has answered since `stubShare`. */
+    protected function waitForShareAnswer(Browser $browser): void
+    {
+        $browser->waitUsing(5, 100, fn () => $browser->script('return window.shareAnswers')[0] >= 1);
+    }
+
+    /** Waits two animation frames. Alpine shows and hides an `x-show` block on the next frame after the tap, not in it. */
+    protected function waitForPaint(Browser $browser): void
+    {
+        $browser->driver->executeAsyncScript('const done = arguments[arguments.length - 1]; requestAnimationFrame(() => requestAnimationFrame(() => done(true)));');
+    }
+
+    /** @param  list<string>  $names the files saved so far, in order */
+    protected function assertSaved(Browser $browser, array $names): void
+    {
+        $this->assertSame($names, $browser->script('return window.saved')[0], 'the pictures saved so far');
     }
 }

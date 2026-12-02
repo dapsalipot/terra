@@ -10,12 +10,14 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\File;
 use Laravel\Dusk\Browser;
+use Tests\Browser\Concerns\WatchesSharing;
 use Tests\DuskTestCase;
 
 /** The share pictures drawn in a real browser: who gets which, how they come out, and that a photo never leaves. */
 class SharePictureFlowTest extends DuskTestCase
 {
     use DatabaseTruncation;
+    use WatchesSharing;
 
     private const CANVAS = 'document.querySelector("[dusk=share-canvas]")';
 
@@ -77,6 +79,40 @@ JS;
                 ->attach('@share-photo', $broken)
                 ->waitForText("That picture couldn't be opened. Try another one.")
                 ->assertPresent('[data-share-ready="photo"]');
+        });
+    }
+
+    public function test_a_share_that_fails_offers_a_save_button_instead_of_saving_by_itself(): void
+    {
+        $joiner = $this->joinerWith(['cebu' => 2]);
+
+        $this->browse(function (Browser $browser) use ($joiner) {
+            $browser->loginAs($joiner)->resize(390, 844)->visit('/my-map')->waitFor('@share-open');
+            $this->tap($browser, 'share-open')->waitFor('[data-share-ready="poster"]');
+            $file = 'joinr-philippines-poster.png';
+
+            // Closing the share menu is not a failure.
+            $this->stubShare($browser, 'cancel');
+            $this->tap($browser, 'share-send');
+            $this->waitForShareAnswer($browser);
+            $this->assertSaved($browser, []);
+            $this->waitForPaint($browser);
+            $browser->assertMissing('@share-save');
+
+            // When it fails, the tap that opened it is spent and a browser may refuse a save nobody tapped for: the viewer taps again.
+            $this->stubShare($browser, 'fail');
+            $this->tap($browser, 'share-send');
+            $this->waitForShareAnswer($browser);
+            $this->assertSaved($browser, []);
+            $this->tap($browser->waitFor('@share-save'), 'share-save');
+            $this->assertSaved($browser, [$file]);
+
+            // Where there is no share menu, the one tap saves, and the offer to save is gone.
+            $this->stubShare($browser, 'none');
+            $this->tap($browser, 'share-send');
+            $this->assertSaved($browser, [$file, $file]);
+            $this->waitForPaint($browser);
+            $browser->assertMissing('@share-save');
         });
     }
 

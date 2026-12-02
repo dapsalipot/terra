@@ -264,6 +264,7 @@ export default function shareTrip(card) {
         ready: false,
         error: '',
         fileName: null,
+        saveable: false, // after a share that failed, when saving is the viewer's next tap
 
         start() {
             if (! this.ready) this.draw();
@@ -287,6 +288,7 @@ export default function shareTrip(card) {
             const mine = ++turn; // a later choice overtakes this one
             const { style, tone } = this;
             this.ready = false;
+            this.saveable = false;
             this.fileName = null;
             file = null;
 
@@ -322,7 +324,8 @@ export default function shareTrip(card) {
         send() {
             if (! file) return;
 
-            shareFile(file, () => this.download());
+            this.saveable = false;
+            shareFile(file, () => this.download(), () => { this.saveable = true; });
         },
 
         download() {
