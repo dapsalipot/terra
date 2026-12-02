@@ -79,6 +79,30 @@ for (let y = 0; y < 60; y++) {
 return rows;
 JS;
 
+    /** How many pixels, between the poster's title and its foot, are anything but pine. */
+    private const LOWER_POSTER = <<<'JS'
+const c = document.querySelector('[dusk=card-canvas]').getContext('2d');
+const { data } = c.getImageData(0, 1300, 1080, 390);
+let drawn = 0;
+for (let i = 0; i < data.length; i += 4) if (data[i] !== 44 || data[i + 1] !== 56 || data[i + 2] !== 38) drawn++;
+return drawn;
+JS;
+
+    /** Whether the poster's top line, __TEXT__, was drawn whole: its right end is where the whole text ends at the biggest size that fits. */
+    private const TOP_LINE_WHOLE = <<<'JS'
+const text = __TEXT__;
+const probe = document.createElement('canvas').getContext('2d');
+probe.letterSpacing = '4px';
+let size = 40;
+probe.font = `600 ${size}px Geist, sans-serif`;
+while (size > 12 && probe.measureText(text).width > 920) { size -= 2; probe.font = `600 ${size}px Geist, sans-serif`; }
+const expected = 80 + probe.measureText(text).width - 4;
+const { data } = document.querySelector('[dusk=card-canvas]').getContext('2d').getImageData(0, 90, 1080, 60);
+let right = 0;
+for (let i = 0; i < data.length; i += 4) if (data[i] !== 44 || data[i + 1] !== 56 || data[i + 2] !== 38) right = Math.max(right, (i / 4) % 1080);
+return Math.abs(right - expected) < 14;
+JS;
+
     public function test_a_free_host_gets_the_poster_and_the_photo_look(): void
     {
         [$host, $trip] = $this->hostWithTrip();
@@ -175,6 +199,22 @@ JS;
         });
     }
 
+    public function test_an_ordinary_host_name_is_not_cut_short_and_a_bare_trip_still_fills_the_poster(): void
+    {
+        [$host, $trip] = $this->hostWithTrip(false);
+
+        $this->browse(function (Browser $browser) use ($host, $trip) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $host, $trip) {
+                $browser->loginAs($host)->visit("/t/{$trip->slug}")->waitFor('@card-open');
+                $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]');
+
+                $line = 'HOSTED BY RIDGELINE CLUB · 14 DEC 2026';
+                $this->assertTrue($browser->script(str_replace('__TEXT__', json_encode($line, JSON_UNESCAPED_UNICODE), self::TOP_LINE_WHOLE))[0], 'the host name was cut short');
+                $this->assertGreaterThan(0, $browser->script(self::LOWER_POSTER)[0], 'a poster with no figures leaves its lower half empty');
+            });
+        });
+    }
+
     public function test_a_long_title_stays_readable_on_both_looks(): void
     {
         [$host, $trip] = $this->hostWithTrip([], ['title' => 'Mount Pulag Sunrise Climb With Overnight Camping']);
@@ -187,7 +227,7 @@ JS;
                 $this->assertGreaterThanOrEqual(40, $browser->script(self::TITLE_HEIGHT)[0], 'the poster shrank the title to fit one line');
 
                 $this->tap($browser, 'card-style-photo')->attach('@card-photo', $white)->waitFor('[data-card-ready="photo"]');
-                $this->assertGreaterThanOrEqual(24, $browser->script(self::CAPTION_HEIGHT)[0], 'the photo look shrank its caption to fit');
+                $this->assertGreaterThanOrEqual(22, $browser->script(self::CAPTION_HEIGHT)[0], 'the photo look shrank its caption to fit');
             });
         });
     }
@@ -305,18 +345,20 @@ JS.' })()['.$part.']';
     }
 
     /**
-     * A host with a published one-day trip to Mount Pulag in Benguet, its stop carrying `$trail`.
+     * A host with a published one-day trip to Mount Pulag in Benguet, its stop carrying `$trail` (none at all if false).
      *
      * @return array{0: User, 1: Trip}
      */
-    private function hostWithTrip(array $trail = [], array $attributes = [], string $name = 'Ridgeline Club', ?Place $place = null): array
+    private function hostWithTrip(array|false $trail = [], array $attributes = [], string $name = 'Ridgeline Club', ?Place $place = null): array
     {
         $host = User::factory()->create(['role' => 'host', 'name' => $name]);
         HostProfile::factory()->for($host)->create();
         $place ??= Place::factory()->inProvince('benguet')->create(['name' => 'Mount Pulag']);
         $trip = Trip::factory()->published()->create($attributes + ['host_id' => $host->id, 'title' => 'Pulag Sunrise Climb', 'place_id' => $place->id]);
         $trip->syncDestinations([['place_id' => $place->id, 'days' => ['']]]);
-        $trip->destinations()->sole()->hikeDetail()->create($trail ?: ['masl' => 2922, 'distance_km' => 14.2, 'elevation_gain_m' => 1100, 'duration_hours' => 9, 'difficulty' => 4]);
+        if ($trail !== false) {
+            $trip->destinations()->sole()->hikeDetail()->create($trail ?: ['masl' => 2922, 'distance_km' => 14.2, 'elevation_gain_m' => 1100, 'duration_hours' => 9, 'difficulty' => 4]);
+        }
         TripDeparture::factory()->create(['trip_id' => $trip->id, 'starts_at' => '2026-12-14', 'ends_at' => '2026-12-14']);
 
         return [$host, $trip];

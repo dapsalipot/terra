@@ -79,9 +79,9 @@ function fitLines(ctx, text, max, count) {
     return [...lines.slice(0, count - 1), `${last}…`];
 }
 
-/** `lead` and `tail` as one line, the lead cut short and ended with an ellipsis until the line fits `max` at its full size and not smaller. */
+/** `lead` and `tail` as one line, the lead cut short and ended with an ellipsis until the line fits `max` in type two steps (4px) smaller than `size`, the least that `write` will shrink it to before words give way. */
 function clip(ctx, lead, tail, { size, weight, spacing = 0, max = WIDTH - 160 }) {
-    ctx.font = type(size, weight);
+    ctx.font = type(size - 4, weight);
     if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
     while (lead.length > 1 && ctx.measureText(`${lead}${tail}`).width > max) lead = `${lead.slice(0, -2).trimEnd()}…`;
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
@@ -133,18 +133,19 @@ function paintPoster(ctx, card) {
     ctx.font = type(56, 600);
     const title = card.outline ? fitLines(ctx, card.title, WIDTH - 160, 2) : [];
     const lift = Math.max(0, title.length - 1) * 60;
+    const drop = card.figures.length ? 0 : 260; // with no figures, the province grows into their room and the words sit lower
 
     if (card.outline) {
-        drawOutline(ctx, card.outline, { x: 120, y: 190, width: 840, height: 800 - lift }, { fill: TERRA, stroke: CREAM, line: 7 });
+        drawOutline(ctx, card.outline, { x: 120, y: 190, width: 840, height: 800 - lift + drop }, { fill: TERRA, stroke: CREAM, line: 7 });
     } else {
-        writeTitle(ctx, card.title, { x: 80, y: 190, width: WIDTH - 160, height: 800 });
+        writeTitle(ctx, card.title, { x: 80, y: 190, width: WIDTH - 160, height: 800 + drop });
     }
 
-    write(ctx, card.place, 80, 1112 - lift, { size: card.trail ? 140 : 170, weight: 700, color: CREAM });
-    write(ctx, card.where, 80, 1182 - lift, { size: 52, weight: 500, color: MUTED });
+    write(ctx, card.place, 80, 1112 - lift + drop, { size: card.trail ? 140 : 170, weight: 700, color: CREAM });
+    write(ctx, card.where, 80, 1182 - lift + drop, { size: 52, weight: 500, color: MUTED });
 
-    title.forEach((line, i) => write(ctx, line, 80, 1272 - lift + i * 60, { size: 56, weight: 600, color: CREAM }));
-    if (card.as === 'joiner') write(ctx, `with ${card.host}`, 80, 1332, { size: 42, color: SOFT });
+    title.forEach((line, i) => write(ctx, line, 80, 1272 - lift + drop + i * 60, { size: 56, weight: 600, color: CREAM }));
+    if (card.as === 'joiner') write(ctx, `with ${card.host}`, 80, 1332 + drop, { size: 42, color: SOFT });
 
     if (card.figures.length) writeFigures(ctx, card.figures, { x: 80, y: 1400, width: WIDTH - 160, color: CREAM, muted: SOFT, size: 84 });
     if (card.more.length) writeFigures(ctx, card.more, { x: 80, y: 1574, width: WIDTH - 160, color: CREAM, muted: SOFT, size: 64 });
