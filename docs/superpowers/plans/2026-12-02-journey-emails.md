@@ -39,12 +39,12 @@
 
 **Files:**
 - Create: `app/Mail/HostRequestMail.php`, `resources/views/emails/booking-received.blade.php`, `resources/views/emails/host-new-request.blade.php`
-- Modify: `app/Mail/BookingMail.php`, `app/Services/BookingNotifier.php`, `app/Services/RegistrationService.php`, `resources/views/components/mail/layout.blade.php`, `resources/views/emails/payment-submitted.blade.php`, `tests/Pest.php` (the helpers below, and `use App\Models\Reservation;` in its import block)
+- Modify: `app/Mail/BookingMail.php`, `app/Services/BookingNotifier.php`, `app/Services/RegistrationService.php`, `app/Models/Reservation.php`, `resources/views/components/mail/layout.blade.php`, `resources/views/emails/payment-submitted.blade.php`, `tests/Pest.php` (the helpers below, and `use App\Models\Reservation;` in its import block)
 - Test: `tests/Feature/JourneyEmailsTest.php`; existing `BookingNotificationsTest`, `RegistrationServiceTest`, `RegisterComponentTest`, `GuestBookingAccessTest`, `MagicLinkFlowTest`, `CalendarInviteTest`, `ReservationStateMachineTest` must still pass
 
 **Interfaces:**
 - Produces, in `tests/Pest.php`: `journeyDeparture(array $departure = [], array $trip = []): TripDeparture` (host "Ridgeline Treks" with a PHP `HostProfile`; published trip "Pulag Sunrise Trek" at price 1500; capacity 10; `starts_at` a week out); `journeyBooking(array $booking = [], ?TripDeparture $departure = null): Reservation` (pending, one seat, a guest, contact "Maria Santos", `maria@example.com`, on `journeyDeparture()` unless given one); `journeyRegistration(array $overrides = []): array` (what `RegistrationService::register()` takes: Maria Santos, one seat, she is travelling, `create_account` false, no actor).
-- Produces: `BookingMail` subject templates take positional arguments `[1 => host name, 2 => trip title, 3 => refund amount in the host's currency, 4 => time left]`; the five existing subjects keep their words exactly. New kind `received` (`'Your request for %2$s is with %1$s'`, view `emails.booking-received`). New view data on every kind: `seats` (`"1 seat"`, `"2 seats"`) and `holdHours` (hours from `created_at` to `expires_at`, 24 when there is no `expires_at`).
+- Produces: `BookingMail` subject templates take positional arguments `[1 => host name, 2 => trip title, 3 => refund amount in the host's currency, 4 => time left]`; the five existing subjects keep their words exactly. New kind `received` (`'Your request for %2$s is with %1$s'`, view `emails.booking-received`). New view data on every kind: `seats` (`"1 seat"`, `"2 seats"`) and `holdHours`, from `Reservation::holdHours(): int` (whole hours from `created_at` to `expires_at`, 24 when there is no `expires_at`; the host email calls the same method).
 - Produces: `x-mail.layout` takes a `footer` prop, defaulting to today's line.
 - Produces: `HostRequestMail::__construct(public Reservation $reservation, public string $kind = 'new_request')` with subject "{joiner} asked to join {trip}" and view `emails.host-new-request`; `BookingNotifier::notifyHostOfRequest(Reservation $reservation): void`.
 - Produces: `RegistrationService::__construct(ReservationService $reservations, MagicLinkService $magicLinks, BookingNotifier $notifier = new BookingNotifier)`.
@@ -119,12 +119,12 @@ it('gives the payment-submitted email the host footer too', function () {
 
 **Files:**
 - Create: `resources/views/emails/host-request-lapsing.blade.php`
-- Modify: `resources/views/emails/hold-expiring.blade.php`, `app/Mail/BookingMail.php`, `app/Mail/HostRequestMail.php`, `app/Services/BookingNotifier.php`, `app/Services/ReservationService.php` (`remindExpiringHolds`, line ~428)
+- Modify: `resources/views/emails/hold-expiring.blade.php`, `app/Mail/BookingMail.php`, `app/Mail/HostRequestMail.php`, `app/Services/BookingNotifier.php`, `app/Services/ReservationService.php` (`remindExpiringHolds`, line ~428), `app/Models/Reservation.php`
 - Test: `tests/Feature/JourneyEmailsTest.php`; `BookingNotificationsTest` and `ReservationExpiryTest` must still pass
 
 **Interfaces:**
 - Consumes: Task 1's positional subjects, `HostRequestMail`, `toHost()`.
-- Produces: `expiring` subject `'Your request for %2$s lapses in about %4$s'`; `HostRequestMail` kind `lapsing` (subject "{joiner}'s request for {trip} lapses in about {remaining}", view `emails.host-request-lapsing`); `BookingNotifier::notifyHostLapsing(Reservation $reservation): void`.
+- Produces: `Reservation::holdLeft(): string` (time to `expires_at` in words: `diffForHumans` absolute, one part, "a short while" with no expiry; `BookingMail`'s inline copy of this moves onto it and `HostRequestMail` calls it); `expiring` subject `'Your request for %2$s lapses in about %4$s'`; `HostRequestMail` kind `lapsing` (subject "{joiner}'s request for {trip} lapses in about {remaining}", view `emails.host-request-lapsing`); `BookingNotifier::notifyHostLapsing(Reservation $reservation): void`.
 
 - [ ] **Step 1: Write the failing tests** (freeze the clock first: `$this->travelTo('2026-12-03 10:00:00')`; the booking is `journeyBooking(['expires_at' => now()->addHours(2)])`):
 
@@ -221,7 +221,8 @@ it('counts only the passes it has just issued', function () {
 });
 it('puts the balance in the email, with its date', function () {
     // price 1500, full_payment_due_at '2026-12-15 17:00:00': verifyPayment($r->fresh(), $host, 500.0)
-    // html has 'PHP 1,000 is still to pay.' and 'by 15 Dec'; markFullyPaid() instead has no 'still to pay'
+    // html has 'PHP 1,000 is still to pay.' and 'by 15 Dec'; markFullyPaid() instead has no 'still to pay';
+    // with full_payment_due_at null the line still says it and ends 'your booking page.' with no 'by'
 });
 it('sends nothing when no pass is newly issued', function () {
     // a booking with no participants (as RefundTest's paidBooking()): markFullyPaid() sends no mail
@@ -337,7 +338,7 @@ it('runs at 10:00 Manila time', function () { /* expression '0 10 * * *', timezo
 
 **Interfaces:**
 - Consumes: every kind from Tasks 1–6.
-- Produces: `BookingMail::kinds(): array` and `HostRequestMail::kinds(): array` (the kind names); route `GET /dev/mail`, name `dev.mail`, query `reservation` (an id), handled by `DevMailPreviewController::__invoke(Request $request)`: `abort_unless(app()->isLocal(), 404)`; lists the 20 newest reservations; for the chosen one (default the newest) shows each kind's subject, the address it would go to and its rendered HTML in a sandboxed `srcdoc` iframe. `pass_ready` is shown with 1 pass. `refunded` on a booking with no refund is rendered on an unsaved copy (`replicate()`, relations set) with sample figures and a visible "sample figures" note. It sends nothing and writes nothing.
+- Produces: `BookingMail::kinds(): array` and `HostRequestMail::kinds(): array` (the kind names); route `GET /dev/mail`, name `dev.mail`, query `reservation` (an id), handled by `DevMailPreviewController::__invoke(Request $request)`: `abort_unless(app()->isLocal(), 404)`; lists the 20 newest reservations; for the chosen one (default the newest) shows each kind's subject, the address it would go to and its rendered HTML in a sandboxed `srcdoc` iframe. `pass_ready` is shown with 1 pass. Where a booking has nothing to show, that email is rendered on an unsaved copy (`replicate()`, relations set) with a visible "sample figures" note beside it: `refunded` on a booking owed no refund (sample `refund_due` of 1500), `pass_ready` and `pre_trip` on one that owes nothing (the copy has no payments, so the whole price is due). It sends nothing and writes nothing.
 
 - [ ] **Step 1: Write the failing tests:**
 
@@ -352,10 +353,14 @@ it('writes nothing', function () {
     // pre_trip_sent_at, after_trip_sent_at and expiry_reminded_at still null, Reservation::count() unchanged
 });
 it('renders a note, not an error, with no bookings', function () { /* local, empty database: assertOk(), sees 'No bookings yet' */ });
-it('fills in a sample refund and says so', function () { /* a booking with no refund_due: page says 'sample figures'; the booking is unchanged */ });
+it('fills in sample figures where a booking has none, and says so', function () {
+    // a confirmed booking with no refund_due and nothing owing (fully_paid_at set): the page says 'sample figures',
+    // shows 'PHP 1,500 is still to pay' for pass_ready and pre_trip and 'has refunded PHP 1,500'; the booking row is unchanged
+});
 it('renders every kind for a guest booking and an account holder\'s', function () {
     // foreach BookingMail::kinds() × [journeyBooking(), journeyBooking(['joiner_id' => a joiner's id])]:
-    // (new BookingMail($r, $kind, null, 1))->render() is a non-empty string; likewise HostRequestMail::kinds()
+    // (new BookingMail($r, $kind, null, 1))->render() is a non-empty string without 'TRA-' (no pass code in any email);
+    // likewise HostRequestMail::kinds()
 });
 ```
 
