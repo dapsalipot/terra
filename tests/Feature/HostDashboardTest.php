@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\User;
 use App\Services\ModerationService;
+use App\Services\ReservationService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -423,4 +424,54 @@ it('marks a taken-down trip in Next up too, with no bar of seats filling', funct
         ->toContain('Gone Dark')->toContain('Taken down')->not->toContain('bg-moss');
     expect(calendarEntry($html, 'next-up-'.$live->departure->id))
         ->toContain('Still Up')->not->toContain('Taken down')->toContain('bg-moss');
+});
+
+it('marks a cancelled departure wherever the calendar draws it', function () {
+    $host = dashHost();
+    $day = now()->addDays(3);
+    $off = schedule($host, $day->toDateString(), [], 'Called Off');
+    $live = schedule($host, $day->toDateString(), [], 'Still Going');
+    app(ReservationService::class)->cancelDeparture($off->departure, 'Typhoon');
+
+    $html = Livewire::actingAs($host)->test(Dashboard::class)->html();
+
+    // the month grid, the phone's list under it, and the event list: grey, labelled, and never "10 left" or "Full"
+    foreach (['cal-departure-%d-'.$day->toDateString(), 'day-trip-%d', 'list-departure-%d'] as $entry) {
+        expect(calendarEntry($html, sprintf($entry, $off->departure->id)))
+            ->toContain('Called Off')->toContain('Cancelled')->not->toContain(' left')->not->toContain('bg-moss')->not->toContain('glass-moss');
+        expect(calendarEntry($html, sprintf($entry, $live->departure->id)))
+            ->toContain('Still Going')->not->toContain('Cancelled');
+    }
+
+    // a phone's grid has only dots, so the day's own label has to say it
+    expect($html)->toContain('aria-label="'.$day->format('j F').', 2 trips, 1 cancelled"');
+});
+
+it('names both reasons on a day that has a taken-down trip and a cancelled one', function () {
+    $host = dashHost();
+    $day = now()->addDays(3);
+    $down = schedule($host, $day->toDateString(), [], 'Gone Dark');
+    $off = schedule($host, $day->toDateString(), [], 'Called Off');
+    app(ModerationService::class)->unpublish($down);
+    app(ReservationService::class)->cancelDeparture($off->departure);
+
+    $html = Livewire::actingAs($host)->test(Dashboard::class)->html();
+
+    // which one is named first is the order the day lists them in, so only the words are pinned
+    preg_match('/aria-label="'.preg_quote($day->format('j F'), '/').'([^"]*)"/', $html, $label);
+    expect($label[1])->toContain(', 2 trips')->toContain('1 taken down')->toContain('1 cancelled');
+    expect(calendarEntry($html, 'cal-departure-'.$down->departure->id.'-'.$day->toDateString()))->toContain('Taken down')->not->toContain('Cancelled');
+});
+
+it('leaves a cancelled departure out of Next up, where there is nothing left to run', function () {
+    $host = dashHost();
+    $day = now()->addDays(3);
+    $off = schedule($host, $day->toDateString(), [], 'Called Off');
+    $live = schedule($host, $day->toDateString(), [], 'Still Going');
+    app(ReservationService::class)->cancelDeparture($off->departure, 'Typhoon');
+
+    $html = Livewire::actingAs($host)->test(Dashboard::class)->html();
+
+    expect(calendarEntry($html, 'next-up-'.$off->departure->id))->toBe('');
+    expect(calendarEntry($html, 'next-up-'.$live->departure->id))->toContain('Still Going');
 });

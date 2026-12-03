@@ -132,8 +132,10 @@ class Dashboard extends Component
                 ->whereIn('status', ['pending', 'awaiting_payment'])->count(),
             'confirmedGuests' => (int) Reservation::whereIn('trip_departure_id', $departureIds)
                 ->where('status', 'confirmed')->sum('party_size'),
+            // A called-off date has no booking left to run, so it is not "next". A taken-down trip stays: its bookings are still the host's.
             'nextUp' => TripDeparture::whereIn('trip_id', $tripIds)
                 ->where('starts_at', '>', now())
+                ->where('status', '!=', 'cancelled')
                 ->with('trip')
                 ->orderBy('starts_at')
                 ->take(3)

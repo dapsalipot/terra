@@ -152,7 +152,10 @@
                                 {{ $dep?->starts_at?->format('D j M Y') ?? 'No date' }}
                                 @if($dep?->ends_at) <span class="font-normal text-ink/65">→ {{ $dep->ends_at->format('j M') }}</span>@endif
                             </p>
-                            @if($dep)
+                            {{-- A called-off date neither ran nor is coming, so it says that instead of counting down. --}}
+                            @if($dep?->isCancelled())
+                                <x-badge tone="terra" class="mt-1">Cancelled</x-badge>
+                            @elseif($dep)
                                 <p class="text-sm mt-0.5 {{ $dep->starts_at->isPast() ? 'text-ink/65' : 'text-pine font-semibold' }}">
                                     {{ $dep->starts_at->isPast() ? 'Ran' : $dep->starts_at->diffForHumans() }}
                                 </p>

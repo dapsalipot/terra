@@ -55,6 +55,23 @@ class TripDeparture extends Model
         return max(0, $this->capacity - $this->heldCount());
     }
 
+    /** The host called this date off. Only ReservationService::cancelDeparture() writes it, and it releases every booking first. */
+    public function isCancelled(): bool
+    {
+        return $this->status === 'cancelled';
+    }
+
+    /**
+     * Why this date is not running, in the word a host's calendar puts on it; null while it is.
+     *
+     * Either way the date must not read as a trip filling up: it is drawn grey and labelled, with no "10 left". Taken
+     * down wins when both are true, because the trip is what the host can do nothing about. Reads the trip, so load it first.
+     */
+    public function offLabel(): ?string
+    {
+        return $this->trip->isTakenDown() ? 'Taken down' : ($this->isCancelled() ? 'Cancelled' : null);
+    }
+
     /**
      * Departures touching a window at any point, not only those starting inside it.
      *

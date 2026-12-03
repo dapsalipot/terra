@@ -11,6 +11,7 @@ use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDraft;
 use App\Models\User;
+use App\Services\ReservationService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -164,6 +165,23 @@ it('separates upcoming schedules from past ones', function () {
         ->assertSee('1 schedule')
         ->set('filter', 'all')
         ->assertSee('2 schedules');
+});
+
+it('says a schedule was cancelled on My trips instead of counting down to it', function () {
+    $this->freezeTime();
+    $host = scheduleHost();
+    $place = Place::factory()->create();
+    [$off, $live] = publishSchedules($host, $place, [now()->addWeek()->toDateString(), now()->addMonth()->toDateString()])->all();
+    $weekAway = $off->departure->starts_at->diffForHumans();
+
+    $page = Livewire::actingAs($host)->test(Index::class)->assertDontSee('Cancelled')->assertSee($weekAway);
+
+    app(ReservationService::class)->cancelDeparture($off->departure, 'Typhoon');
+
+    Livewire::actingAs($host)->test(Index::class)
+        ->assertSee('Cancelled')
+        ->assertDontSee($weekAway)
+        ->assertSee($live->departure->starts_at->diffForHumans());
 });
 
 it('shows a host only their own trips', function () {
