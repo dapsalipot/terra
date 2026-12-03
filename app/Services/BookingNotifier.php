@@ -51,7 +51,7 @@ class BookingNotifier
         }
     }
 
-    public function send(Reservation $reservation, string $kind, ?string $reason = null): void
+    public function send(Reservation $reservation, string $kind, ?string $reason = null, int $passes = 0): void
     {
         $to = $reservation->recipientEmail();
 
@@ -60,7 +60,7 @@ class BookingNotifier
         }
 
         try {
-            Mail::to($to)->send(new BookingMail($reservation, $kind, $reason));
+            Mail::to($to)->send(new BookingMail($reservation, $kind, $reason, $passes));
         } catch (\Throwable $e) {
             report($e);
         }

@@ -178,7 +178,8 @@ it('makes the demo traveler on its own, as on the dev site, and adds nothing the
     $traveler = (new FakeDataSeeder)->demoTraveler();
 
     // Mail is faked even when the method runs alone: these asserts only exist on the fake.
-    Mail::assertSent(BookingMail::class, 2);
+    // Two bookings, each confirmed (one email) and then marked fully paid for a named traveller (the pass-ready one).
+    Mail::assertSent(BookingMail::class, 4);
 
     $counts = fn () => [User::count(), Trip::count(), TripDeparture::count(), Reservation::count(), ReservationParticipant::count()];
     $first = $counts();

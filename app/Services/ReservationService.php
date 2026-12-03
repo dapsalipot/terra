@@ -241,7 +241,7 @@ class ReservationService
         // A traveller whose share is settled gets their pass, whether or not the rest of the
         // group has paid. Waiting for the whole booking would hold four people's passes hostage
         // to a fifth who has not sent theirs.
-        $this->passes->issueFor($reservation->fresh());
+        $this->issuePasses($reservation);
 
         return $reservation->fresh();
     }
@@ -265,7 +265,7 @@ class ReservationService
         // Issued here because this is the moment the seat stops being provisional. Existing
         // codes are left alone, so re-tagging a booking does not invalidate a pass already
         // saved to somebody's phone.
-        $this->passes->issueFor($reservation->fresh());
+        $this->issuePasses($reservation);
 
         return $reservation;
     }
@@ -481,6 +481,22 @@ class ReservationService
         }
 
         return $stale->count();
+    }
+
+    /**
+     * Issue the passes a payment has settled, and tell the joiner when some are new.
+     *
+     * Only the ones issued now are counted, so tapping "Accept payment" twice announces nothing the
+     * second time, and a group paying in two parts hears about each part's passes once.
+     */
+    private function issuePasses(Reservation $reservation): void
+    {
+        $fresh = $reservation->fresh();
+        $issued = $this->passes->issueFor($fresh);
+
+        if ($issued > 0) {
+            $this->notifier->send($fresh, 'pass_ready', null, $issued);
+        }
     }
 
     private function assertStatus(Reservation $reservation, array $allowed, string $action): void

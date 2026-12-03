@@ -30,6 +30,7 @@ class BookingMail extends Mailable
         'expiring' => ['Your request for %2$s lapses in about %4$s', 'emails.hold-expiring'],
         'confirmed' => ['%1$s confirmed your spot', 'emails.booking-confirmed'],
         'receipt' => ['%1$s has your receipt for %2$s', 'emails.receipt-received'],
+        'pass_ready' => ['Your pass for %2$s is ready', 'emails.pass-ready'],
         'rejected' => ['%1$s could not verify your payment', 'emails.payment-rejected'],
         'cancelled' => ['Your booking on %2$s was cancelled', 'emails.booking-cancelled'],
         'departure_cancelled' => ['%2$s has been cancelled', 'emails.departure-cancelled'],
@@ -40,6 +41,8 @@ class BookingMail extends Mailable
         public Reservation $reservation,
         public string $kind,
         public ?string $reason = null,
+        /** For `pass_ready`: how many passes this email announces. */
+        public int $passes = 0,
     ) {}
 
     public function build(): self
@@ -55,6 +58,10 @@ class BookingMail extends Mailable
         $fmt = fn (float $n) => $currency.' '.number_format($n);
 
         [$subject, $view] = self::KINDS[$this->kind] ?? self::KINDS['confirmed'];
+
+        if ($this->kind === 'pass_ready' && $this->passes > 1) {
+            $subject = 'Your passes for %2$s are ready';
+        }
 
         $remaining = $this->reservation->holdLeft();
 
@@ -72,6 +79,9 @@ class BookingMail extends Mailable
                 'due' => $money['due'] > 0 ? $fmt($money['due']) : 0,
                 'paid' => $paid > 0 ? $fmt($paid) : 0,
                 'reason' => $this->reason,
+                'passes' => $this->passes,
+                'passUrl' => route('reservations.pass', ['token' => $this->reservation->public_token]),
+                'dueBy' => $this->kind === 'pass_ready' ? $this->reservation->nextPaymentDue()?->format('j M') : null,
                 'receiptLine' => $this->kind === 'receipt' ? $this->receiptLine() : null,
                 'refund' => $fmt((float) $this->reservation->refund_due),
                 'refundedOn' => ($this->reservation->refunded_at ?? now())->format('j M Y'),

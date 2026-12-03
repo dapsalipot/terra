@@ -6,7 +6,9 @@ use App\Mail\HostRequestMail;
 use App\Mail\MagicLinkMail;
 use App\Mail\PaymentSubmittedMail;
 use App\Models\HostProfile;
+use App\Models\PaymentSubmission;
 use App\Models\Reservation;
+use App\Models\ReservationParticipant;
 use App\Models\User;
 use App\Services\RegistrationService;
 use App\Services\ReservationService;
@@ -338,4 +340,85 @@ it('names the refund in the host\'s own currency', function () {
 
         return $m->hasSubject('Ridgeline Treks has refunded USD 1,500');
     });
+});
+
+/*
+ * The pass. It is issued when the host records the money, and the joiner is told once for each batch
+ * of passes that really is new.
+ */
+
+it('tells a joiner their pass is ready, once', function () {
+    Mail::fake();
+    $booking = journeyBooking(['status' => 'confirmed']);
+    $host = $booking->departure->trip->host;
+    ReservationParticipant::factory()->for($booking)->create(['is_booker' => true]);
+    $service = app(ReservationService::class);
+
+    $service->markFullyPaid($booking->fresh(), $host);
+    $service->markFullyPaid($booking->fresh(), $host);
+
+    Mail::assertSent(BookingMail::class, 1);
+    Mail::assertSent(BookingMail::class, function ($m) use ($booking) {
+        $m->assertSeeInHtml('Ridgeline Treks recorded your payment — your check-in pass is ready.');
+        $m->assertSeeInHtml(route('reservations.pass', ['token' => $booking->public_token]));
+        $m->assertSeeInHtml('Screenshot or print it — the trailhead may have no signal.');
+        $m->assertDontSeeInHtml('TRA-');           // the code is on the page the button opens, never in the email
+        $m->assertDontSeeInHtml('still to pay');   // marked fully paid, so nothing is left
+
+        return $m->kind === 'pass_ready' && $m->hasTo('maria@example.com')
+            && $m->hasSubject('Your pass for Pulag Sunrise Trek is ready');
+    });
+});
+
+it('counts only the passes it has just issued', function () {
+    Mail::fake();
+    $booking = journeyBooking(['status' => 'confirmed', 'party_size' => 4]);
+    $host = $booking->departure->trip->host;
+    $travellers = ReservationParticipant::factory()->for($booking)->count(4)
+        ->sequence(fn ($sequence) => ['position' => $sequence->index])->create();
+    $service = app(ReservationService::class);
+
+    PaymentSubmission::factory()->for($booking)->create();
+    $service->verifyPayment($booking->fresh(), $host, 1500.0, [$travellers[0]->id, $travellers[1]->id]);
+    PaymentSubmission::factory()->for($booking)->create();
+    $service->verifyPayment($booking->fresh(), $host, 1500.0, [$travellers[2]->id, $travellers[3]->id]);
+
+    expect(Mail::sent(BookingMail::class)->pluck('passes')->all())->toBe([2, 2]);
+    Mail::assertSent(BookingMail::class, function ($m) {
+        $m->assertSeeInHtml('2 check-in passes are ready.');
+
+        return $m->kind === 'pass_ready' && $m->hasSubject('Your passes for Pulag Sunrise Trek are ready');
+    });
+});
+
+it('puts the balance in the email, with its date when the trip sets one', function (?string $deadline, string $line, ?string $never) {
+    Mail::fake();
+    $booking = journeyBooking(['status' => 'confirmed', 'full_payment_due_at' => $deadline]);
+    ReservationParticipant::factory()->for($booking)->create(['is_booker' => true]);
+    PaymentSubmission::factory()->for($booking)->create();
+
+    app(ReservationService::class)->verifyPayment($booking->fresh(), $booking->departure->trip->host, 500.0);
+
+    Mail::assertSent(BookingMail::class, function ($m) use ($line, $never) {
+        $m->assertSeeInHtml('PHP 1,000 is still to pay.');
+        $m->assertSeeInHtml($line);
+
+        if ($never) {
+            $m->assertDontSeeInHtml($never);
+        }
+
+        return $m->kind === 'pass_ready';
+    });
+})->with([
+    'a deadline' => ['2026-12-15 17:00:00', 'You can send it from your booking page by 15 Dec.', null],
+    'no deadline' => [null, 'You can send it from your booking page.', 'page by'],
+]);
+
+it('sends nothing when no pass is newly issued', function () {
+    Mail::fake();
+    $booking = journeyBooking(['status' => 'confirmed']);
+
+    app(ReservationService::class)->markFullyPaid($booking, $booking->departure->trip->host);
+
+    Mail::assertNothingSent();
 });
