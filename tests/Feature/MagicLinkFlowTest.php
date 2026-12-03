@@ -71,6 +71,81 @@ it('will not hand a booking to a link with no user attached', function () {
         ->and($reservation->fresh()->joiner_id)->toBeNull();
 });
 
+/*
+ * A signed-in joiner holds one live booking per departure, and registering enforces it. A guest booking reaching an
+ * account through a link is the other way in, so it keeps the rule: what would break it stays a guest booking, open by its
+ * own link.
+ */
+function guestBookingOn(TripDeparture $departure, array $attributes = []): Reservation
+{
+    return Reservation::factory()->for($departure, 'departure')->create($attributes + [
+        'joiner_id' => null, 'status' => 'pending', 'party_size' => 1, 'contact_email' => 'maria@example.com',
+    ]);
+}
+
+function attachLinkFor(User $user, Reservation $reservation): string
+{
+    return app(MagicLinkService::class)->issue('attach', [
+        'user_id' => $user->id, 'email' => 'maria@example.com', 'reservation_id' => $reservation->id,
+    ])['url'];
+}
+
+function liveSeatsOn(User $user, TripDeparture $departure): int
+{
+    return Reservation::where('joiner_id', $user->id)->where('trip_departure_id', $departure->id)
+        ->whereIn('status', Reservation::HOLDING)->count();
+}
+
+it('leaves a second live booking on a departure the account already holds as a guest booking', function () {
+    $user = User::factory()->create(['role' => 'joiner', 'email' => 'maria@example.com']);
+    $departure = TripDeparture::factory()->create();
+    guestBookingOn($departure, ['joiner_id' => $user->id, 'status' => 'confirmed']);
+    $duplicate = guestBookingOn($departure);
+    $elsewhere = guestBookingOn(TripDeparture::factory()->create());
+
+    // The link is for the duplicate, which is the one that must not attach; the rest still do.
+    $this->get(attachLinkFor($user, $duplicate))->assertRedirect(route('reservations.show', ['token' => $duplicate->public_token]));
+
+    expect($duplicate->fresh()->joiner_id)->toBeNull()
+        ->and($elsewhere->fresh()->joiner_id)->toBe($user->id)
+        ->and(liveSeatsOn($user, $departure))->toBe(1);
+});
+
+it('attaches one of two live guest bookings on the same departure, the one the link is for', function () {
+    $user = User::factory()->create(['role' => 'joiner', 'email' => 'maria@example.com']);
+    $departure = TripDeparture::factory()->create();
+    $first = guestBookingOn($departure);
+    $second = guestBookingOn($departure);
+
+    $this->get(attachLinkFor($user, $second));
+
+    expect($second->fresh()->joiner_id)->toBe($user->id)
+        ->and($first->fresh()->joiner_id)->toBeNull()
+        ->and(liveSeatsOn($user, $departure))->toBe(1);
+});
+
+it('still attaches a cancelled booking, which holds no seat, on a departure the account holds', function () {
+    $user = User::factory()->create(['role' => 'joiner', 'email' => 'maria@example.com']);
+    $departure = TripDeparture::factory()->create();
+    guestBookingOn($departure, ['joiner_id' => $user->id, 'status' => 'confirmed']);
+    $past = guestBookingOn($departure, ['status' => 'cancelled']);
+
+    $this->get(attachLinkFor($user, $past));
+
+    expect($past->fresh()->joiner_id)->toBe($user->id)
+        ->and(liveSeatsOn($user, $departure))->toBe(1);
+});
+
+it('does not take a booking from another account', function () {
+    $user = User::factory()->create(['role' => 'joiner', 'email' => 'maria@example.com']);
+    $someoneElse = User::factory()->create(['role' => 'joiner']);
+    $theirs = guestBookingOn(TripDeparture::factory()->create(), ['joiner_id' => $someoneElse->id]);
+
+    $this->get(attachLinkFor($user, $theirs));
+
+    expect($theirs->fresh()->joiner_id)->toBe($someoneElse->id);
+});
+
 it('emails a sign-in link on request', function () {
     Mail::fake();
     $user = User::factory()->create(['role' => 'joiner']);

@@ -45,17 +45,38 @@ class MagicLinkController extends Controller
      * Clicking a link we emailed proves control of that mailbox, which is exactly the claim every
      * one of those bookings needs. One link per booking would be noise, and leaving the rest
      * behind would send someone hunting for /r/ links they may never have saved.
+     *
+     * A joiner holds one live booking per departure, which registering enforces for someone signed in. This is
+     * the other way a booking reaches an account, so it keeps the rule: a live booking on a departure the account
+     * already holds is left as a guest booking, open by its own link. Of two live ones on the same departure, the
+     * one the link is for goes first. A booking that holds no seat (cancelled) breaks nothing and still comes along.
      */
     private function attachBookings(MagicLink $link): void
     {
-        $link->reservation?->update(['joiner_id' => $link->user->id]);
+        $user = $link->user;
 
-        if (blank($link->email)) {
-            return;
+        $held = Reservation::where('joiner_id', $user->id)->whereIn('status', Reservation::HOLDING)
+            ->pluck('trip_departure_id')->flip();
+
+        // Never one that already belongs to somebody: the link proves this mailbox, not their account.
+        $guests = Reservation::whereNull('joiner_id')
+            ->where(fn ($q) => $q->where('id', $link->reservation_id)
+                ->when(filled($link->email), fn ($w) => $w->orWhere('contact_email', $link->email)))
+            ->get()
+            ->sortBy(fn (Reservation $r) => [$r->id === $link->reservation_id ? 0 : 1, $r->id]);
+
+        foreach ($guests as $booking) {
+            $holdsSeat = in_array($booking->status, Reservation::HOLDING, true);
+
+            if ($holdsSeat && $held->has($booking->trip_departure_id)) {
+                continue;
+            }
+
+            $booking->update(['joiner_id' => $user->id]);
+
+            if ($holdsSeat) {
+                $held->put($booking->trip_departure_id, true);
+            }
         }
-
-        Reservation::whereNull('joiner_id')
-            ->where('contact_email', $link->email)
-            ->update(['joiner_id' => $link->user->id]);
     }
 }
