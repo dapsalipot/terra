@@ -12,6 +12,9 @@ use App\Models\ReservationParticipant;
 use App\Models\User;
 use App\Services\RegistrationService;
 use App\Services\ReservationService;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 
 /*
@@ -98,6 +101,29 @@ it('sends an account booker the booking email as well as the sign-in link', func
     'an address that already has one' => true,
 ]);
 
+it('sends the sign-in link once the booking is saved, not while its transaction is open', function (bool $addressHasAnAccount) {
+    // Not faked: the array driver sends for real, and the event shows how deep in a transaction each send was.
+    $levels = [];
+    Event::listen(MessageSending::class, function (MessageSending $sending) use (&$levels) {
+        $levels[$sending->message->getSubject()] = DB::transactionLevel();
+    });
+
+    if ($addressHasAnAccount) {
+        User::factory()->create(['email' => 'maria@example.com', 'role' => 'joiner']);
+    }
+    $outside = DB::transactionLevel();
+
+    app(RegistrationService::class)->register(journeyDeparture(), journeyRegistration(['create_account' => true]));
+
+    // A send inside it would hold the departure's row lock through a slow mail server, and would go out for a booking that then rolled back.
+    expect($levels)->toHaveKey('Your joinr.ph sign-in link')
+        ->and($levels['Your joinr.ph sign-in link'])->toBe($outside)
+        ->and(array_unique(array_values($levels)))->toBe([$outside]);
+})->with([
+    'a new account' => false,
+    'an address that already has one' => true,
+]);
+
 it('sends nothing for a walk-in the host adds', function () {
     Mail::fake();
 
@@ -122,6 +148,17 @@ it('does not let a mail failure undo a booking', function () {
     $result = app(RegistrationService::class)->register(journeyDeparture(), journeyRegistration());
 
     expect(Reservation::count())->toBe(1)
+        ->and($result->reservation->status)->toBe('pending');
+});
+
+it('does not let a failed sign-in link undo a booking or its new account', function () {
+    // The link, the booker's email and the host's are all tried after the commit, and all three throw.
+    Mail::shouldReceive('to')->times(3)->andThrow(new RuntimeException('smtp down'));
+
+    $result = app(RegistrationService::class)->register(journeyDeparture(), journeyRegistration(['create_account' => true]));
+
+    expect(Reservation::count())->toBe(1)
+        ->and(User::where('email', 'maria@example.com')->exists())->toBeTrue()
         ->and($result->reservation->status)->toBe('pending');
 });
 

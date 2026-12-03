@@ -197,20 +197,23 @@ class RegistrationService
     }
 
     /**
-     * Send a magic link without ever letting mail failure cost someone their booking.
+     * Send a magic link once the booking is saved, without ever letting a mail failure cost someone it.
      *
-     * This runs inside register()'s transaction, so an uncaught transport exception — a wrong
-     * SMTP host, a dead relay, a throttled provider — would roll back the reservation and the
-     * traveller rows along with it. The confirmation screen always shows a copyable link to the
-     * booking, so a failed send degrades the experience rather than destroying the record.
+     * Called from inside register()'s transaction, so the send waits for the commit: a booking that
+     * rolls back must not have told anyone, and a slow mail server must not hold the departure's row
+     * lock while other people try to book. A transport exception — a wrong SMTP host, a dead relay,
+     * a throttled provider — is caught and reported. The confirmation screen always shows a copyable
+     * link to the booking, so a failed send degrades the experience rather than destroying the record.
      */
     private function mailLink(string $to, string $url, string $name): void
     {
-        try {
-            Mail::to($to)->send(new MagicLinkMail($url, $name));
-        } catch (\Throwable $e) {
-            report($e);
-        }
+        DB::afterCommit(function () use ($to, $url, $name) {
+            try {
+                Mail::to($to)->send(new MagicLinkMail($url, $name));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     /**
