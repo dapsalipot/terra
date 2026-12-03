@@ -124,6 +124,10 @@ class ReservationService
         // refreshing the roster to find out that anything had arrived.
         $this->notifier->notifyHost($reservation);
 
+        // And the joiner hears it landed: a receipt sent from a phone at the trailhead is otherwise a
+        // tap into silence.
+        $this->notifier->send($reservation, 'receipt');
+
         return $submission;
     }
 
@@ -370,11 +374,20 @@ class ReservationService
      */
     public function markRefunded(Reservation $reservation, User $host, ?string $note = null): Reservation
     {
+        // Asked before the update, which is what makes the answer no.
+        $owed = $reservation->owesRefund();
+
         $reservation->update([
             'refunded_at' => now(),
             'refunded_by' => $host->id,
             'refund_note' => $note,
         ]);
+
+        // Only for money that was owed and is now said to be sent. A second tap, or one on a booking
+        // that was owed nothing, would tell the joiner about a refund that did not happen.
+        if ($owed) {
+            $this->notifier->send($reservation, 'refunded');
+        }
 
         return $reservation;
     }

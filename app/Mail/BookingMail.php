@@ -27,11 +27,13 @@ class BookingMail extends Mailable
      */
     private const KINDS = [
         'received' => ['Your request for %2$s is with %1$s', 'emails.booking-received'],
-        'confirmed' => ['%1$s confirmed your spot', 'emails.booking-confirmed'],
-        'rejected' => ['%1$s could not verify your payment', 'emails.payment-rejected'],
         'expiring' => ['Your request for %2$s lapses in about %4$s', 'emails.hold-expiring'],
-        'departure_cancelled' => ['%2$s has been cancelled', 'emails.departure-cancelled'],
+        'confirmed' => ['%1$s confirmed your spot', 'emails.booking-confirmed'],
+        'receipt' => ['%1$s has your receipt for %2$s', 'emails.receipt-received'],
+        'rejected' => ['%1$s could not verify your payment', 'emails.payment-rejected'],
         'cancelled' => ['Your booking on %2$s was cancelled', 'emails.booking-cancelled'],
+        'departure_cancelled' => ['%2$s has been cancelled', 'emails.departure-cancelled'],
+        'refunded' => ['%1$s has refunded %3$s', 'emails.refund-sent'],
     ];
 
     public function __construct(
@@ -70,6 +72,10 @@ class BookingMail extends Mailable
                 'due' => $money['due'] > 0 ? $fmt($money['due']) : 0,
                 'paid' => $paid > 0 ? $fmt($paid) : 0,
                 'reason' => $this->reason,
+                'receiptLine' => $this->kind === 'receipt' ? $this->receiptLine() : null,
+                'refund' => $fmt((float) $this->reservation->refund_due),
+                'refundedOn' => ($this->reservation->refunded_at ?? now())->format('j M Y'),
+                'refundNote' => $this->reservation->refund_note,
                 'remaining' => $remaining,
                 'url' => route('reservations.show', ['token' => $this->reservation->public_token]),
                 // For clients that do not act on the invite, and for someone who deleted it.
@@ -91,6 +97,22 @@ class BookingMail extends Mailable
         }
 
         return $mail;
+    }
+
+    /**
+     * What the joiner sent, from only what they entered: "GCash · reference 4821 7730 · sent 3 Dec 2026".
+     *
+     * A fresh query, not the loaded relation: this runs the moment after the receipt was saved.
+     */
+    private function receiptLine(): ?string
+    {
+        $payment = $this->reservation->latestPayment()->first();
+
+        return $payment === null ? null : implode(' · ', array_filter([
+            $payment->method,
+            $payment->reference_no ? 'reference '.$payment->reference_no : null,
+            'sent '.($payment->submitted_at ?? now())->format('j M Y'),
+        ]));
     }
 
     /** @return 'REQUEST'|'CANCEL'|null */

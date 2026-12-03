@@ -232,3 +232,110 @@ it('says seat in the nudge for a party of one and seats for more', function (int
     'one seat' => [1, '1 seat', '1 seats'],
     'two seats' => [2, '2 seats', null],
 ]);
+
+/*
+ * The two emails that answer something the joiner did or was owed: the receipt they sent, the refund
+ * the host says is on its way.
+ */
+
+it('tells a joiner their receipt is with the host', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-03 10:00:00');
+    $booking = journeyBooking(['status' => 'confirmed']);
+
+    app(ReservationService::class)->submitPayment($booking, ['method' => 'GCash', 'reference_no' => '4821 7730']);
+
+    Mail::assertSent(BookingMail::class, function ($m) {
+        $m->assertSeeInHtml('Your receipt is with Ridgeline Treks.');
+        $m->assertSeeInHtml('GCash · reference 4821 7730 · sent 3 Dec 2026');
+        $m->assertSeeInHtml('You will get your check-in pass as soon as they do');
+
+        return $m->kind === 'receipt' && $m->hasTo('maria@example.com')
+            && $m->hasSubject('Ridgeline Treks has your receipt for Pulag Sunrise Trek');
+    });
+    Mail::assertSent(PaymentSubmittedMail::class, 1);
+});
+
+it('leaves out what a receipt does not say', function (array $payment, string $line, ?string $never) {
+    Mail::fake();
+    $this->travelTo('2026-12-03 10:00:00');
+
+    app(ReservationService::class)->submitPayment(journeyBooking(['status' => 'confirmed']), $payment);
+
+    Mail::assertSent(BookingMail::class, function ($m) use ($line, $never) {
+        $m->assertSeeInHtml($line);
+
+        if ($never) {
+            $m->assertDontSeeInHtml($never);
+        }
+
+        return $m->kind === 'receipt';
+    });
+})->with([
+    'nothing entered' => [[], 'sent 3 Dec 2026', 'reference'],
+    'a method only' => [['method' => 'GCash'], 'GCash · sent 3 Dec 2026', 'reference'],
+    'a reference only' => [['reference_no' => '4821'], 'reference 4821 · sent 3 Dec 2026', 'GCash'],
+]);
+
+it('tells a joiner when the host has sent the refund, once', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-04 09:00:00');
+    $booking = journeyBooking(['status' => 'cancelled', 'refund_due' => 1500]);
+    $host = $booking->departure->trip->host;
+    $service = app(ReservationService::class);
+
+    $service->markRefunded($booking, $host, 'Sent by GCash to 0917 ••• 0001');
+    $service->markRefunded($booking->fresh(), $host);
+
+    Mail::assertSent(BookingMail::class, 1);
+    Mail::assertSent(BookingMail::class, function ($m) {
+        $m->assertSeeInHtml('Ridgeline Treks has refunded PHP 1,500.');
+        $m->assertSeeInHtml('Marked sent on 4 Dec 2026. It should be with you already.');
+        $m->assertSeeInHtml('Sent by GCash to 0917 ••• 0001');
+        $m->assertSeeInHtml('If it has not arrived, ask Ridgeline Treks');
+
+        return $m->kind === 'refunded' && $m->hasTo('maria@example.com')
+            && $m->hasSubject('Ridgeline Treks has refunded PHP 1,500');
+    });
+});
+
+it('says nothing about a refund that was not owed', function () {
+    Mail::fake();
+    $booking = journeyBooking(['status' => 'cancelled', 'refund_due' => null]);
+
+    app(ReservationService::class)->markRefunded($booking, $booking->departure->trip->host);
+
+    Mail::assertNothingSent();
+});
+
+it('leaves out the quote box when the host wrote no note', function (?string $note) {
+    Mail::fake();
+    $booking = journeyBooking(['status' => 'cancelled', 'refund_due' => 1500]);
+
+    app(ReservationService::class)->markRefunded($booking, $booking->departure->trip->host, $note);
+
+    Mail::assertSent(BookingMail::class, function ($m) {
+        $m->assertSeeInHtml('has refunded PHP 1,500.');
+        $m->assertDontSeeInHtml('border-left');
+
+        return true;
+    });
+})->with([
+    'no note' => [null],
+    'an empty note' => [''],
+    'a blank note' => ['   '],
+]);
+
+it('names the refund in the host\'s own currency', function () {
+    Mail::fake();
+    $booking = journeyBooking(['status' => 'cancelled', 'refund_due' => 1500]);
+    HostProfile::where('user_id', $booking->departure->trip->host_id)->update(['currency' => 'USD']);
+
+    app(ReservationService::class)->markRefunded($booking, $booking->departure->trip->host);
+
+    Mail::assertSent(BookingMail::class, function ($m) {
+        $m->assertSeeInHtml('Ridgeline Treks has refunded USD 1,500.');
+
+        return $m->hasSubject('Ridgeline Treks has refunded USD 1,500');
+    });
+});
