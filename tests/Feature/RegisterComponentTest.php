@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
+use function Livewire\invade;
+
 beforeEach(function () {
     $this->trip = Trip::factory()->create(['status' => 'published', 'price' => 3500]);
     $this->departure = TripDeparture::factory()->create([
@@ -433,6 +435,53 @@ it('registers a guest and sends them to their booking', function () {
     expect($reservation->joiner_id)->toBeNull()
         ->and($reservation->contact_email)->toBe('ada@example.com')
         ->and($reservation->participants)->toHaveCount(1);
+});
+
+/*
+ * Back from a booking restores the form as it was left, review sheet open and its Confirm button live, and that copy
+ * knows nothing of the booking its twin made. A joiner is caught by the live booking they hold. A guest has none to
+ * find (an address is never matched, so nobody can probe who has booked), so the form has to remember it booked.
+ */
+function guestFormAtReview(object $test): Testable
+{
+    return Livewire::test(Register::class, ['trip' => $test->trip])
+        ->set('contact.first_name', 'Ada')
+        ->set('contact.last_name', 'Reyes')
+        ->set('contact.email', 'ada@example.com')
+        ->set('contact.phone', '09171234567')
+        ->set('participants.0.birthday', '1998-04-02')
+        ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
+        ->set('participants.0.emergency_contact_phone', '09171112222')
+        ->set('createAccount', false)
+        ->call('review');
+}
+
+it('books a guest once when a form they already booked from is confirmed again', function () {
+    $form = guestFormAtReview($this);
+    $leftAs = invade($form)->lastState;     // the copy of the page the browser keeps, and puts back on Back
+
+    $form->call('submit')->assertRedirect();
+    $booking = Reservation::sole();
+
+    invade($form)->lastState = $leftAs;
+    $form->call('submit')->assertRedirect(route('reservations.show', ['token' => $booking->public_token]));
+
+    expect(Reservation::count())->toBe(1)
+        // The second try took nothing more from the booking limit.
+        ->and(RateLimiter::attempts('booking:email:'.sha1('ada@example.com')))->toBe(1);
+});
+
+it('lets a guest book again from the same form once the booking it made is cancelled', function () {
+    $form = guestFormAtReview($this);
+    $leftAs = invade($form)->lastState;
+
+    $form->call('submit');
+    Reservation::sole()->update(['status' => 'cancelled']);
+
+    invade($form)->lastState = $leftAs;
+    $form->call('submit')->assertRedirect();
+
+    expect(Reservation::count())->toBe(2);
 });
 
 it('mails the sign-in link and keeps no copy where the person booking could reach it', function () {

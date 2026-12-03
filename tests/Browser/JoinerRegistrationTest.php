@@ -96,6 +96,35 @@ class JoinerRegistrationTest extends DuskTestCase
         $this->assertSame('1998-04-02', Reservation::firstOrFail()->participants->first()->birthday?->format('Y-m-d'));
     }
 
+    public function test_going_back_to_a_booked_form_and_confirming_again_books_once(): void
+    {
+        $departure = $this->publishedDeparture();
+
+        $this->browse(function (Browser $browser) use ($departure) {
+            $browser->visit('/t/'.$departure->trip->slug.'/join')
+                ->waitForText('Join this trip')
+                ->type('@contact-first', 'Ada')
+                ->type('@contact-last', 'Reyes')
+                ->type('@contact-email', 'ada@example.com')
+                ->type('@contact-phone', '09171234567')
+                ->keys('@seat-0-birthday', '04', '02', '1998')
+                ->type('@seat-0-ec-name', 'Rosa Reyes')
+                ->type('@seat-0-ec-phone', '09171112222')
+                ->uncheck('@create-account')
+                ->click('@submit-registration')
+                ->waitFor('@confirm-booking')
+                ->click('@confirm-booking')
+                ->waitForText('Save this link')
+                // The form comes back as it was left, review sheet open and Confirm live.
+                ->back()
+                ->waitFor('@confirm-booking')
+                ->click('@confirm-booking')
+                ->waitForText('Save this link');
+        });
+
+        $this->assertSame(1, Reservation::count());
+    }
+
     public function test_leaving_the_toggle_on_creates_a_passwordless_account(): void
     {
         $departure = $this->publishedDeparture();

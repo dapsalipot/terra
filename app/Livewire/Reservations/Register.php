@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -54,6 +55,16 @@ class Register extends Component
      * you end up storing a file handle in a name column.
      */
     public array $ids = [];
+
+    /**
+     * Names this form until it books, so the same form confirmed twice books once.
+     *
+     * Back from the booking page puts the form up as it was left, review sheet open and Confirm live, and that copy of
+     * the page knows nothing of the booking its twin made. A joiner is caught by the live booking they hold. A guest
+     * has none to find, since an address is never matched (nobody can probe who has booked), so the form remembers.
+     */
+    #[Locked]
+    public string $attempt = '';
 
     public bool $createAccount = true;
 
@@ -106,6 +117,7 @@ class Register extends Component
         }
 
         $this->trip = $trip;
+        $this->attempt = (string) Str::uuid();
         $this->departure = $trip->departures()->firstOrFail();
         $this->participants = [self::BLANK_PARTICIPANT];
 
@@ -214,6 +226,17 @@ class Register extends Component
     private function openBooking(Reservation $booking)
     {
         return $this->redirectRoute('reservations.show', ['token' => $booking->public_token], navigate: true);
+    }
+
+    /**
+     * The booking this very form made, while it is still live. This session wrote it, so it is the visitor's own to see.
+     * A cancelled one is no reason to turn a second try away.
+     */
+    private function bookingMadeFromThisForm(): ?Reservation
+    {
+        $token = session('booked.'.$this->attempt);
+
+        return $token ? Reservation::where('public_token', $token)->whereIn('status', Reservation::HOLDING)->first() : null;
     }
 
     /**
@@ -587,9 +610,10 @@ class Register extends Component
             return null;
         }
 
-        // Booked from another tab since this page opened. Asked first, so nothing is counted and no
-        // ID photo is stored. register() asks again under a lock, for submits that arrive together.
-        if ($existing = $this->existingReservation()) {
+        // Booked from another tab since this page opened, or from this form before Back brought it up again. Asked
+        // first, so nothing is counted and no ID photo is stored. register() asks again under a lock, for submits
+        // that arrive together.
+        if ($existing = $this->existingReservation() ?? $this->bookingMadeFromThisForm()) {
             return $this->openBooking($existing);
         }
 
@@ -650,6 +674,7 @@ class Register extends Component
         }
 
         session()->forget($this->draftKey());
+        session()->put('booked.'.$this->attempt, $result->reservation->public_token);
 
         // What happened, never the sign-in link: when the address already had an account, the link signs in to it.
         session()->flash('registration_outcome', $result->outcome->value);
