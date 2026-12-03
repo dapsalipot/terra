@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Municipality;
 use App\Models\Place;
 use App\Models\Review;
 use App\Models\Trip;
@@ -10,7 +11,6 @@ use App\Models\TripDraft;
 use App\Models\User;
 use App\Support\PlaceCategories;
 use App\Support\PlaceNames;
-use App\Support\Provinces;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -25,23 +25,31 @@ class PlaceService
     public const DAILY_CAP = 10;
 
     /**
-     * A new Philippine place that every host can use at once.
+     * A new Philippine place that every host can use at once. It sits under the city or municipality the host named,
+     * and stays unchecked until staff look at it.
      *
-     * @throws ValidationException keyed `name`, `province` or `category`
+     * @throws ValidationException keyed `name`, `municipality_id` or `category`
      */
-    public function add(User $host, string $name, string $province, string $category): Place
+    public function add(User $host, string $name, int $municipalityId, string $category): Place
     {
         abort_unless($host->isHost(), 403);
 
-        $input = $this->fields($name, $province, $category);
+        if (! config('joinr.allow_unlisted_places')) {
+            throw ValidationException::withMessages([
+                'name' => 'New places are closed for now. Email '.config('mail.from.address')." the spot's name and town and we will add it.",
+            ]);
+        }
+
+        $input = $this->fields($name, $municipalityId, $category);
+        $town = Municipality::findOrFail($input['municipality_id']);
 
         if (PlaceNames::isTooBroad($input['name'], $input['category'])) {
             throw ValidationException::withMessages(['name' => 'Name the exact spot, like Mt. Ulap.']);
         }
 
-        if ($twin = PlaceNames::existing($input['name'], $input['province'])) {
+        if ($twin = PlaceNames::existing($input['name'], $town->id)) {
             throw ValidationException::withMessages([
-                'name' => "{$twin->name} is already in {$twin->provinceLabel()}. Pick it instead.",
+                'name' => "{$twin->name} is already in {$town->label()}. Pick it instead.",
             ]);
         }
 
@@ -53,10 +61,16 @@ class PlaceService
             ]);
         }
 
-        return Place::create($input + [
+        return Place::create([
+            'name' => $input['name'],
+            'category' => $input['category'],
             'country' => 'Philippines',
             'region' => null,
+            'province' => $town->province,
+            'municipality_id' => $town->id,
             'difficulty' => null,
+            'source' => 'host',
+            'checked_at' => null,
             'added_by' => $host->id,
             'added_at' => now(),
         ]);
@@ -64,23 +78,43 @@ class PlaceService
 
     /**
      * Staff fixing a place a host added: the same checks as adding one, except the broad-name rule, because what counts
-     * as a destination is theirs to decide.
+     * as a destination is theirs to decide. Saving it is staff vouching for it.
      *
-     * @throws ValidationException keyed `place`, `name`, `province` or `category`
+     * @throws ValidationException keyed `place`, `name`, `municipality_id` or `category`
      */
-    public function update(Place $place, string $name, string $province, string $category): void
+    public function update(Place $place, string $name, int $municipalityId, string $category): void
     {
         $this->mustBeHostAdded($place);
 
-        $input = $this->fields($name, $province, $category);
+        $input = $this->fields($name, $municipalityId, $category);
+        $town = Municipality::findOrFail($input['municipality_id']);
 
-        if ($twin = PlaceNames::existing($input['name'], $input['province'], $place->id)) {
+        if ($twin = PlaceNames::existing($input['name'], $town->id, $place->id)) {
             throw ValidationException::withMessages([
-                'name' => "{$twin->name} is already in {$twin->provinceLabel()}. Merge them instead.",
+                'name' => "{$twin->name} is already in {$town->label()}. Merge them instead.",
             ]);
         }
 
-        $place->update($input);
+        // The slug is built from the town, so a town loaded before the move must not be the one it reads.
+        $place->unsetRelation('municipality')->update([
+            'name' => $input['name'],
+            'category' => $input['category'],
+            'province' => $town->province,
+            'municipality_id' => $town->id,
+            'checked_at' => now(),
+        ]);
+    }
+
+    /**
+     * Staff vouching for a place a host added, as it stands.
+     *
+     * @throws ValidationException keyed `place`
+     */
+    public function confirm(Place $place): void
+    {
+        $this->mustBeHostAdded($place);
+
+        $place->update(['checked_at' => now()]);
     }
 
     /**
@@ -321,18 +355,20 @@ class PlaceService
     /**
      * What a place is made of, checked, with the name's spaces tidied.
      *
-     * @return array{name:string, province:string, category:string}
+     * @return array{name:string, municipality_id:int, category:string}
      */
-    private function fields(string $name, string $province, string $category): array
+    private function fields(string $name, int $municipalityId, string $category): array
     {
+        $town = 'Pick the city or municipality it is in.';
+
         return Validator::make(
-            ['name' => Str::squish($name), 'province' => $province, 'category' => $category],
+            ['name' => Str::squish($name), 'municipality_id' => $municipalityId, 'category' => $category],
             [
                 'name' => ['required', 'string', 'min:2', 'max:80'],
-                'province' => ['required', Rule::in(Provinces::keys())],
+                'municipality_id' => ['required', 'integer', Rule::exists('municipalities', 'id')],
                 'category' => ['required', Rule::in(array_keys(PlaceCategories::CATALOG))],
             ],
-            ['province.required' => 'Pick the province it is in.'],
+            ['municipality_id.required' => $town, 'municipality_id.integer' => $town, 'municipality_id.exists' => $town],
         )->validate();
     }
 }

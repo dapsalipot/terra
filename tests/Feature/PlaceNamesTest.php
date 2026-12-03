@@ -2,6 +2,7 @@
 
 use App\Models\Place;
 use App\Support\PlaceNames;
+use Illuminate\Support\Facades\DB;
 
 it('refuses names that only name an area', function (string $name, string $type) {
     expect(PlaceNames::isTooBroad($name, $type))->toBeTrue();
@@ -39,10 +40,46 @@ it('lists similar places as a name is typed', function () {
     expect(PlaceNames::similar('p'))->toBeEmpty();
 });
 
-it('finds the same name in the same province only, skipping the place asked to', function () {
-    $ulap = Place::factory()->inProvince('benguet')->create(['name' => 'Mount Ulap']);
+it('finds the same name in the same town only, skipping the place asked to', function () {
+    [$kabayan, $itogon] = [townIn('benguet', 'Kabayan'), townIn('benguet', 'Itogon')];
+    $ulap = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Mount Ulap']);
 
-    expect(PlaceNames::existing('mt. ULAP', 'benguet')?->id)->toBe($ulap->id)
-        ->and(PlaceNames::existing('Mt. Ulap', 'ifugao'))->toBeNull()
-        ->and(PlaceNames::existing('Mt. Ulap', 'benguet', $ulap->id))->toBeNull();
+    expect(PlaceNames::existing('mt. ULAP', $kabayan->id)?->id)->toBe($ulap->id)
+        ->and(PlaceNames::existing('Mt. Ulap', $itogon->id))->toBeNull()
+        ->and(PlaceNames::existing('Mt. Ulap', $kabayan->id, $ulap->id))->toBeNull();
+});
+
+it('finds a place with a name in another town of the province, or in no town yet', function () {
+    [$kabayan, $itogon, $coron] = [townIn('benguet', 'Kabayan'), townIn('benguet', 'Itogon'), townIn('palawan', 'Coron')];
+    $ulap = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Mount Ulap']);
+    $loose = Place::factory()->inProvince('benguet')->create(['name' => 'Mount Kupapey']);
+
+    expect(PlaceNames::elsewhere('mt. ULAP', 'benguet', $itogon->id)?->id)->toBe($ulap->id)
+        ->and(PlaceNames::elsewhere('Mt. Kupapey', 'benguet', $itogon->id)?->id)->toBe($loose->id)
+        // the same town is "existing", another province is another place
+        ->and(PlaceNames::elsewhere('Mt. Ulap', 'benguet', $kabayan->id))->toBeNull()
+        ->and(PlaceNames::elsewhere('Mt. Ulap', 'palawan', $coron->id))->toBeNull();
+});
+
+it('finds a name as the database holds it, however long it is', function () {
+    $town = townIn('benguet', 'Kabayan');
+    $name = str_repeat('€', 40);
+    Place::factory()->inMunicipality($town)->create(['name' => $name]);
+
+    expect(PlaceNames::existing($name, $town->id))->not->toBeNull();
+});
+
+it('keeps the duplicate check to a handful of rows however long the list is', function () {
+    Place::factory()->count(300)->sequence(fn ($s) => ['name' => 'Mount Test '.$s->index])->create();
+    $loaded = 0;
+    Place::retrieved(function () use (&$loaded) {
+        $loaded++;
+    });
+    DB::enableQueryLog();
+
+    $found = PlaceNames::similar('mount test 7');
+
+    expect($found)->toHaveCount(5)->and($found->first()->name)->toBe('Mount Test 7')
+        ->and($loaded)->toBeLessThanOrEqual(200);
+    expect(collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "places"'))->count())->toBe(1);
 });

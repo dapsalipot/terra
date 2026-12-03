@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Place;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -50,6 +51,12 @@ class PlaceNames
         return trim(preg_replace('/\bmt\b/', 'mount', $words));
     }
 
+    /** What `places.name_key` holds for a name: the normalized name, cut to the column. Compare names by this, never by the typed text. */
+    public static function key(string $name): string
+    {
+        return Str::limit(self::normalize($name), 100, '');
+    }
+
     /** Whether a name only says roughly where, like "Benguet mountains", instead of naming one spot. */
     public static function isTooBroad(string $name, string $category): bool
     {
@@ -77,6 +84,9 @@ class PlaceNames
      * The places a typed name might mean: the place's name holds the typed one or is held by it, or has every typed
      * word that is not a general one. Exact matches come first.
      *
+     * The table holds thousands of places, so the database picks at most 200 that could be meant, best first, and PHP
+     * makes the call on those.
+     *
      * @return Collection<int, Place>
      */
     public static function similar(string $name, int $limit = 5): Collection
@@ -89,8 +99,21 @@ class PlaceNames
 
         $specific = array_diff(self::words($typed), self::GENERAL);
 
-        // ponytail: fine for a few thousand places, store the normalized name if it grows
-        return Place::orderBy('name')->get()
+        // The key is letters, digits and single spaces, so it holds no LIKE wildcard.
+        return Place::query()
+            ->with('municipality')
+            ->where(function (Builder $query) use ($typed, $specific) {
+                $query->where('name_key', 'like', '%'.$typed.'%');
+
+                foreach ($specific as $word) {
+                    $query->orWhere('name_key', 'like', '%'.$word.'%');
+                }
+            })
+            ->orderByRaw('name_key = ? desc', [$typed])
+            ->orderByRaw('name_key like ? desc', ['%'.$typed.'%'])
+            ->orderBy('name')
+            ->limit(200)
+            ->get()
             ->filter(function (Place $place) use ($typed, $specific) {
                 $known = self::normalize($place->name);
 
@@ -102,16 +125,25 @@ class PlaceNames
             ->values();
     }
 
-    /** The place in this province with the same name, if there is one, other than the place `$exceptId` names. */
-    public static function existing(string $name, string $province, ?int $exceptId = null): ?Place
+    /** The place in this town with the same name, if there is one, other than the place `$exceptId` names. */
+    public static function existing(string $name, int $municipalityId, ?int $exceptId = null): ?Place
     {
-        $wanted = self::normalize($name);
-
-        return Place::where('province', $province)
-            ->when($exceptId, fn ($query) => $query->whereKeyNot($exceptId))
+        return Place::where('municipality_id', $municipalityId)
+            ->where('name_key', self::key($name))
+            ->when($exceptId, fn (Builder $query) => $query->whereKeyNot($exceptId))
             ->orderBy('id')
-            ->get()
-            ->first(fn (Place $place) => self::normalize($place->name) === $wanted);
+            ->first();
+    }
+
+    /** A place with this name in the same province but another town, or in no town yet: the one a host may mean. */
+    public static function elsewhere(string $name, string $province, int $municipalityId): ?Place
+    {
+        return Place::where('province', $province)
+            ->where('name_key', self::key($name))
+            ->where(fn (Builder $query) => $query->whereNull('municipality_id')->orWhere('municipality_id', '!=', $municipalityId))
+            ->with('municipality')
+            ->orderBy('id')
+            ->first();
     }
 
     /** @return list<string> every area, normalized, longest first, so "Davao del Sur" is taken out before "Davao" */

@@ -59,7 +59,11 @@ class Dashboard extends Component
 
     public string $placeName = '';
 
+    /** Only picks which towns the next select lists: a place takes its province from its town. */
     public string $placeProvince = '';
+
+    /** The picked city or municipality's id, as a select hands it over. */
+    public string $placeMunicipalityId = '';
 
     public string $placeCategory = '';
 
@@ -164,12 +168,13 @@ class Dashboard extends Component
         $this->editingPlaceId = $place->id;
         $this->placeName = $place->name;
         $this->placeProvince = (string) $place->province;
+        $this->placeMunicipalityId = (string) $place->municipality_id;
         $this->placeCategory = $place->category;
     }
 
     public function savePlace(PlaceService $places): void
     {
-        $places->update(Place::findOrFail($this->editingPlaceId), $this->placeName, $this->placeProvince, $this->placeCategory);
+        $places->update(Place::findOrFail($this->editingPlaceId), $this->placeName, (int) $this->placeMunicipalityId, $this->placeCategory);
 
         $this->cancelPlaceEdit();
         $this->dispatch('notify', 'Place saved.');
@@ -177,7 +182,7 @@ class Dashboard extends Component
 
     public function cancelPlaceEdit(): void
     {
-        $this->reset('editingPlaceId', 'placeName', 'placeProvince', 'placeCategory');
+        $this->reset('editingPlaceId', 'placeName', 'placeProvince', 'placeMunicipalityId', 'placeCategory');
         $this->resetValidation();
     }
 

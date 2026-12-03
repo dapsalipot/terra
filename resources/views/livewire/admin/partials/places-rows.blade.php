@@ -60,13 +60,6 @@
                     <label class="block text-sm font-semibold text-ink/70">Name
                         <input wire:model="placeName" type="text" dusk="place-name" class="field mt-1.5 font-normal text-ink">
                     </label>
-                    <label class="block text-sm font-semibold text-ink/70">Province
-                        <select wire:model="placeProvince" class="field mt-1.5 font-normal text-ink">
-                            @foreach(\App\Support\Provinces::CATALOG as $key => $label)
-                                <option value="{{ $key }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </label>
                     <label class="block text-sm font-semibold text-ink/70">Type
                         <select wire:model="placeCategory" class="field mt-1.5 font-normal text-ink">
                             @foreach(\App\Support\PlaceCategories::CATALOG as $key => [$label])
@@ -74,7 +67,10 @@
                             @endforeach
                         </select>
                     </label>
-                    @foreach(['name', 'province', 'category'] as $key)
+                    <x-location-picker class="md:col-span-3" province-path="placeProvince" municipality-path="placeMunicipalityId"
+                                       :province="$placeProvince" :municipality="$placeMunicipalityId"
+                                       :towns="\App\Models\Municipality::townsOf($placeProvince)" dusk="place" />
+                    @foreach(['name', 'municipality_id', 'category'] as $key)
                         @error($key)<p class="text-sm text-terra-deep md:col-span-3" role="alert">{{ $message }}</p>@enderror
                     @endforeach
                     <div class="flex gap-2 md:col-span-3">

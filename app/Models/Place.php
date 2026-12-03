@@ -7,7 +7,6 @@ use App\Support\Provinces;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
@@ -26,7 +25,7 @@ class Place extends Model
     {
         // The search and the same-name check compare this, never the typed name. Capped to the column: a name in
         // another script can turn into many more letters than it had.
-        static::saving(fn (Place $place) => $place->name_key = Str::limit(PlaceNames::normalize($place->name), 100, ''));
+        static::saving(fn (Place $place) => $place->name_key = PlaceNames::key($place->name));
     }
 
     /** The host who added this place; null for a built-in one, or once that account is deleted. */

@@ -2,6 +2,7 @@
 
 use App\Livewire\Admin\Dashboard;
 use App\Livewire\Host\Trips\Create;
+use App\Models\Municipality;
 use App\Models\Place;
 use App\Models\Review;
 use App\Models\Trip;
@@ -11,10 +12,12 @@ use App\Services\PlaceService;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
-/** A place a host added, in Benguet. */
-function addedPlace(string $name): Place
+/** A place a host added, in Benguet, and in a town when one is given. */
+function addedPlace(string $name, ?Municipality $town = null): Place
 {
-    return Place::factory()->inProvince('benguet')->create(['name' => $name, 'added_by' => newWizardHost()->id, 'added_at' => now()]);
+    $place = $town === null ? Place::factory()->inProvince('benguet') : Place::factory()->inMunicipality($town);
+
+    return $place->create(['name' => $name, 'added_by' => newWizardHost()->id, 'added_at' => now()]);
 }
 
 it('lists host-added places with who added them and the trips using them', function () {
@@ -27,26 +30,59 @@ it('lists host-added places with who added them and the trips using them', funct
         ->assertSee($ulap->addedBy->name)->assertSee('1 trip');
 });
 
-it('lets staff rename a place and move it, broad names included, then merge and delete', function () {
+it('lets staff rename a place and move it to another town, broad names included, then merge and delete', function () {
     [$ulap, $ugo, $spare] = [addedPlace('Mt. Ulap'), addedPlace('Mt. Ugo'), addedPlace('Mt. Kupapey')];
+    [$kabayan, $lagawe] = [townIn('benguet', 'Kabayan'), townIn('ifugao', 'Lagawe')];
 
     Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->set('tab', 'places')
         ->call('editPlace', $ulap->id)
-        ->set('placeName', 'Benguet mountains')->set('placeProvince', 'ifugao')->set('placeCategory', 'city')
+        // the town list is the province's own
+        ->assertSeeHtml('dusk="place-municipality"')->assertSee('Kabayan')->assertDontSee('Lagawe')
+        ->set('placeProvince', 'ifugao')->assertSee('Lagawe')
+        ->set('placeName', 'Benguet mountains')->set('placeMunicipalityId', (string) $lagawe->id)->set('placeCategory', 'city')
         ->call('savePlace')->assertHasNoErrors()
         ->set("mergeInto.{$ugo->id}", $ulap->id)->call('mergePlace', $ugo->id)
         ->call('deletePlace', $spare->id);
 
-    expect($ulap->fresh()->only(['name', 'province', 'category']))
-        ->toBe(['name' => 'Benguet mountains', 'province' => 'ifugao', 'category' => 'city'])
+    expect($ulap->fresh()->only(['name', 'province', 'municipality_id', 'category']))
+        ->toBe(['name' => 'Benguet mountains', 'province' => 'ifugao', 'municipality_id' => $lagawe->id, 'category' => 'city'])
+        ->and($ulap->fresh()->checked_at)->not->toBeNull()
         ->and(Place::whereKey([$ugo->id, $spare->id])->count())->toBe(0);
 });
 
-it('refuses a rename onto a name already in that province', function () {
-    addedPlace('Mt. Ulap');
+it('opens a place with the town it is in, and asks for one when it has none yet', function () {
+    $kabayan = townIn('benguet', 'Kabayan');
+    [$filed, $loose] = [addedPlace('Mt. Ulap', $kabayan), addedPlace('Mt. Ugo')];
 
-    expect(fn () => app(PlaceService::class)->update(addedPlace('Mt. Ugo'), 'Mount Ulap', 'benguet', 'hike'))
-        ->toThrow(ValidationException::class);
+    Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->set('tab', 'places')
+        ->call('editPlace', $filed->id)->assertSet('placeProvince', 'benguet')->assertSet('placeMunicipalityId', (string) $kabayan->id)
+        ->call('editPlace', $loose->id)->assertSet('placeProvince', 'benguet')->assertSet('placeMunicipalityId', '')
+        ->call('savePlace')->assertHasErrors(['municipality_id']);
+
+    expect($loose->fresh()->municipality_id)->toBeNull();
+});
+
+it('refuses a rename onto a name already in that town, but not onto one in another town', function () {
+    [$kabayan, $itogon] = [townIn('benguet', 'Kabayan'), townIn('benguet', 'Itogon')];
+    addedPlace('Mt. Ulap', $kabayan);
+    $ugo = addedPlace('Mt. Ugo', $kabayan);
+
+    expect(fn () => app(PlaceService::class)->update($ugo, 'Mount Ulap', $kabayan->id, 'hike'))
+        ->toThrow(ValidationException::class, 'Merge them instead.');
+
+    app(PlaceService::class)->update($ugo, 'Mount Ulap', $itogon->id, 'hike');
+    expect($ugo->fresh()->only(['name', 'municipality_id']))->toBe(['name' => 'Mount Ulap', 'municipality_id' => $itogon->id]);
+});
+
+it('confirms a host-added place, and only that', function () {
+    $mine = addedPlace('Mt. Ulap');
+    $builtIn = Place::factory()->inProvince('benguet')->create();
+    expect($mine->isChecked())->toBeFalse();
+
+    app(PlaceService::class)->confirm($mine);
+
+    expect($mine->fresh()->isChecked())->toBeTrue()
+        ->and(fn () => app(PlaceService::class)->confirm($builtIn))->toThrow(ValidationException::class);
 });
 
 it('deletes only a host-added place no trip uses', function () {

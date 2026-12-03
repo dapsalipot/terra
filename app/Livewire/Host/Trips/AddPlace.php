@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Host\Trips;
 
+use App\Models\Municipality;
 use App\Models\Place;
 use App\Services\PlaceService;
 use App\Support\PlaceNames;
@@ -20,7 +21,11 @@ class AddPlace extends Component
 
     public string $name = '';
 
+    /** Only picks which towns the next select lists: a place takes its province from its town. */
     public string $province = '';
+
+    /** The picked city or municipality's id, as a select hands it over. */
+    public string $municipality_id = '';
 
     public string $category = 'hike';
 
@@ -34,7 +39,7 @@ class AddPlace extends Component
 
     public function save(PlaceService $places): void
     {
-        $place = $places->add(Auth::user(), $this->name, $this->province, $this->category);
+        $place = $places->add(Auth::user(), $this->name, (int) $this->municipality_id, $this->category);
 
         $this->handOver($place->id);
     }
@@ -65,10 +70,15 @@ class AddPlace extends Component
     public function render()
     {
         $typed = $this->adding && trim($this->name) !== '';
+        $town = (int) $this->municipality_id;
+        $twin = $typed && $town ? PlaceNames::existing($this->name, $town) : null;
 
         return view('livewire.host.trips.add-place', [
+            'towns' => Municipality::townsOf($this->province),
             'similar' => $typed ? PlaceNames::similar($this->name) : collect(),
-            'twin' => $typed && $this->province !== '' ? PlaceNames::existing($this->name, $this->province) : null,
+            'twin' => $twin,
+            // The same name in the province's other towns is no refusal: two real spots can share one.
+            'elsewhere' => $typed && $town && ! $twin && $this->province !== '' ? PlaceNames::elsewhere($this->name, $this->province, $town) : null,
         ]);
     }
 }
