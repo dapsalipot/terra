@@ -20,6 +20,10 @@ Schedule::command('departures:complete')->daily();
 // last time the email is still useful. Manila's clock, not the server's UTC.
 Schedule::command('reservations:pre-trip')->dailyAt('17:00')->timezone('Asia/Manila');
 
+// The morning after a trip's last day, once the daily completion has run (08:00 in Manila) and the review
+// box is open: late enough to find the joiner at their phone, early enough that the trip is still fresh.
+Schedule::command('reservations:after-trip')->dailyAt('10:00')->timezone('Asia/Manila');
+
 // Monthly, so next year's holidays appear on their own once the proclamations are
 // published, and a late correction upstream is picked up without anyone remembering to run it.
 Schedule::command('holidays:import')->monthlyOn(1, '03:00');

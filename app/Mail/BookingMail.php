@@ -35,6 +35,7 @@ class BookingMail extends Mailable
         'receipt' => ['%1$s has your receipt for %2$s', 'emails.receipt-received'],
         'pass_ready' => ['Your pass for %2$s is ready', 'emails.pass-ready'],
         'pre_trip' => ['Tomorrow: %2$s', 'emails.pre-trip'],
+        'after_trip' => ['How was %2$s?', 'emails.after-trip'],
         'rejected' => ['%1$s could not verify your payment', 'emails.payment-rejected'],
         'cancelled' => ['Your booking on %2$s was cancelled', 'emails.booking-cancelled'],
         'departure_cancelled' => ['%2$s has been cancelled', 'emails.departure-cancelled'],
@@ -93,6 +94,9 @@ class BookingMail extends Mailable
                 'refundNote' => $this->reservation->refund_note,
                 'remaining' => $remaining,
                 'url' => route('reservations.show', ['token' => $this->reservation->public_token]),
+                // Where the review box is, for the after-trip email: only an account holder can use it.
+                'tripUrl' => route('trips.show', $trip),
+                'hasAccount' => $this->reservation->joiner_id !== null,
                 // For clients that do not act on the invite, and for someone who deleted it.
                 'calendarUrl' => route('calendar.booking', ['token' => $this->reservation->public_token]),
             ]);

@@ -4,6 +4,7 @@ use App\Mail\BookingMail;
 use App\Models\Reservation;
 use App\Models\ReservationParticipant;
 use App\Models\TripMeetup;
+use App\Models\User;
 use App\Services\TripReminderService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Mail;
@@ -162,5 +163,101 @@ it('runs at 17:00 Manila time', function () {
 
     expect($event)->not->toBeNull()
         ->and($event->expression)->toBe('0 17 * * *')
+        ->and($event->timezone)->toBe('Asia/Manila');
+});
+
+/*
+ * The morning after the trip's last day, at 10:00 Manila time: by then the departure has been marked
+ * completed, so the review box and the share picture are open.
+ */
+
+it('emails each confirmed booker the morning after the last day, once', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-22 02:00:00');   // 10:00 on the 22nd in Manila; the trip ended the 21st
+    $booking = reminderBooking();
+    $service = app(TripReminderService::class);
+
+    expect($service->sendAfterTrip())->toBe(1)
+        ->and($booking->fresh()->after_trip_sent_at)->not->toBeNull()
+        ->and($service->sendAfterTrip())->toBe(0);
+
+    Mail::assertSent(BookingMail::class, 1);
+    Mail::assertSent(BookingMail::class, function ($m) {
+        $m->assertSeeInHtml('Thanks for joining Ridgeline Treks on Pulag Sunrise Trek.');
+
+        return $m->kind === 'after_trip' && $m->hasTo('maria@example.com')
+            && $m->hasSubject('How was Pulag Sunrise Trek?');
+    });
+});
+
+it('uses the start date when there is no end date', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-22 02:00:00');
+    reminderBooking([], ['starts_at' => '2026-12-21', 'ends_at' => null]);
+
+    expect(app(TripReminderService::class)->sendAfterTrip())->toBe(1);
+});
+
+it('counts yesterday in Manila, not in UTC', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-21 17:00:00');   // 01:00 on the 22nd in Manila
+    reminderBooking(['contact_email' => 'ended-21st@example.com'], ['starts_at' => '2026-12-20', 'ends_at' => '2026-12-21']);
+    reminderBooking(['contact_email' => 'ended-20th@example.com'], ['starts_at' => '2026-12-19', 'ends_at' => '2026-12-20']);
+
+    expect(app(TripReminderService::class)->sendAfterTrip())->toBe(1);
+
+    Mail::assertSent(BookingMail::class, fn ($m) => $m->hasTo('ended-21st@example.com'));
+});
+
+it('is not sent on the last day itself, nor for a request, a cancelled booking or a cancelled departure', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-22 02:00:00');
+    reminderBooking([], ['starts_at' => '2026-12-22', 'ends_at' => '2026-12-22']);   // the last day is today
+    reminderBooking(['status' => 'pending']);
+    reminderBooking(['status' => 'cancelled']);
+    reminderBooking(['after_trip_sent_at' => now()]);
+    reminderBooking([], ['status' => 'cancelled']);
+
+    expect(app(TripReminderService::class)->sendAfterTrip())->toBe(0);
+
+    Mail::assertNothingSent();
+});
+
+it('gives an account holder the review button and a guest the booking button', function (bool $hasAccount) {
+    Mail::fake();
+    $this->travelTo('2026-12-22 02:00:00');
+    $booking = reminderBooking($hasAccount ? ['joiner_id' => User::factory()->create(['role' => 'joiner'])->id] : []);
+
+    app(TripReminderService::class)->sendAfterTrip();
+
+    Mail::assertSent(BookingMail::class, function ($m) use ($booking, $hasAccount) {
+        $m->assertSeeInHtml('Want a picture of the trip to post? Open your booking and tap Share this trip.');
+
+        if ($hasAccount) {
+            $m->assertSeeInHtml('How was it? A short review helps the next joiner know what to expect.');
+            $m->assertSeeInHtml('>Rate this trip</a>', false);
+            $m->assertSeeInHtml(route('trips.show', $booking->departure->trip));
+            $m->assertDontSeeInHtml('>Open your booking</a>', false);
+        } else {
+            $m->assertDontSeeInHtml('How was it?');
+            $m->assertDontSeeInHtml('Rate this trip');
+            $m->assertSeeInHtml('>Open your booking</a>', false);
+            $m->assertSeeInHtml(route('reservations.show', ['token' => $booking->public_token]));
+        }
+
+        return true;
+    });
+})->with([
+    'an account holder' => true,
+    'a guest' => false,
+]);
+
+it('runs at 10:00 Manila time', function () {
+    $this->artisan('reservations:after-trip')->expectsOutput('0 booking(s) told.')->assertSuccessful();
+
+    $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains($e->command, 'reservations:after-trip'));
+
+    expect($event)->not->toBeNull()
+        ->and($event->expression)->toBe('0 10 * * *')
         ->and($event->timezone)->toBe('Asia/Manila');
 });

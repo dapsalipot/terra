@@ -36,6 +36,26 @@ class TripReminderService
         return $this->tell($bookings, 'pre_trip', 'pre_trip_sent_at');
     }
 
+    /**
+     * Thank each confirmed booker the morning after the trip's last day. Returns how many were told.
+     *
+     * The last day is the end date, or the start date for a trip with no end date. By this hour the
+     * daily completion has run, so the review box is open for the ones who may use it.
+     */
+    public function sendAfterTrip(): int
+    {
+        $yesterday = now(self::TIMEZONE)->subDay()->toDateString();
+
+        $bookings = $this->liveBookings()
+            ->whereNull('after_trip_sent_at')
+            ->whereHas('departure', fn ($q) => $q->where(fn ($w) => $w
+                ->whereDate('ends_at', $yesterday)
+                ->orWhere(fn ($n) => $n->whereNull('ends_at')->whereDate('starts_at', $yesterday))))
+            ->get();
+
+        return $this->tell($bookings, 'after_trip', 'after_trip_sent_at');
+    }
+
     /** Confirmed bookings on a departure that has not been called off, with what the emails read. */
     private function liveBookings()
     {

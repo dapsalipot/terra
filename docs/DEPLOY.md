@@ -35,6 +35,7 @@ Links that leave the site are absolute addresses this app builds: the `og:url` a
 - Queue: `QUEUE_CONNECTION=redis`; run `php artisan queue:work` (supervisor).
 - Scheduler cron (one line): `* * * * * cd /path && php artisan schedule:run >> /dev/null 2>&1`
   - runs `reservations:remind` and `reservations:expire` hourly, `departures:complete` daily (auto-recaps) and `holidays:import` monthly.
+  - also `reservations:pre-trip` at 17:00 and `reservations:after-trip` at 10:00, both on Manila time: the evening-before and morning-after emails. The scheduler has to be running for them to go out.
 - A server that ran with `APP_NAME=Tarana`: three default names are built from `APP_NAME`, so the new value renames them.
   - Session cookie (`config/session.php`), `tarana-session` to `joinrph-session`: everyone without a remember-me cookie is signed out once. Remember-me cookies keep their name. Emailed sign-in links and social sign-in set one; password sign-in does only with "Remember me" ticked.
   - Cache prefix (`config/cache.php`), `tarana-cache-` to `joinrph-cache-`: the cache starts empty, so rate-limit counts start again, and someone emailed about a chat in the last hour can be emailed again.
