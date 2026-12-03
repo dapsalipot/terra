@@ -2,6 +2,7 @@
 
 namespace Tests\Browser;
 
+use App\Livewire\Host\Trips\Create;
 use App\Models\HostProfile;
 use App\Models\PaymentSubmission;
 use App\Models\Place;
@@ -424,6 +425,48 @@ JS;
             }
 
             $browser->resize(1920, 1080);
+            $this->assertClean($failures);
+        });
+    }
+
+    /**
+     * Every step of the trip form, and the form as it opens on a trip that is already published.
+     *
+     * The host pages above read the form's first step only, so the steps behind it, the review step above all, were
+     * on no page this measures. The form's pills, hairlines and highlights name steps of opacity (`bg-moss/12`,
+     * `border-ink/8`) that Tailwind made nothing for until tailwind.config.js added them, so text over those
+     * tints is new and had never been read.
+     */
+    public function test_the_trip_wizard_reads_clearly(): void
+    {
+        $w = $this->world();
+        $draft = TripDraft::create(['host_id' => $w['host']->id, 'step' => 1, 'payload' => [
+            'destinations' => [['place_id' => Place::factory()->inProvince('benguet')->create(['name' => 'Mount Pulag'])->id, 'days' => ['']]],
+            'title' => 'Review Step Trip', 'price' => '600',
+            'departures' => [['starts_at' => now()->addWeeks(2)->toDateString(), 'ends_at' => '', 'capacity' => 9]],
+            'visibility' => 'followers', 'followersWindow' => '3d',
+        ]]);
+        $early = Trip::factory()->published()->followersFirst(now()->addDays(2))->create([
+            'host_id' => $w['host']->id, 'place_id' => $w['trip']->place_id, 'title' => 'Early Access Climb',
+        ]);
+        TripDeparture::factory()->for($early)->create(['capacity' => 10, 'starts_at' => now()->addDays(20)]);
+
+        $this->browse(function (Browser $browser) use ($w, $draft, $early) {
+            $browser->loginAs($w['host']);
+            $failures = [];
+            $buttons = [];
+
+            foreach (range(1, Create::LAST_STEP) as $step) {
+                $draft->update(['step' => $step]);
+                $failures = [...$failures, ...$this->audit($browser, ["trip form, step {$step}" => '/host/trips/create'])];
+                // each step ends in its own buttons, so five different pairs mean the form really was read at five steps
+                $buttons[] = $browser->script("return (document.querySelector('[dusk=wizard-back]') ? 'Back, ' : '') + (document.querySelector('[dusk=wizard-next], [dusk=wizard-publish]')?.textContent ?? '').trim().split('\\n')[0]")[0];
+            }
+
+            $this->assertCount(Create::LAST_STEP, array_unique($buttons), 'The audit did not reach every step of the form: '.implode(' | ', $buttons));
+
+            $failures = [...$failures, ...$this->audit($browser, ['edit a followers-first trip' => '/host/trips/'.$early->slug.'/edit'])];
+
             $this->assertClean($failures);
         });
     }
