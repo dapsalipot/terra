@@ -10,7 +10,12 @@
         </x-slot:lead>
 
         <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <a href="{{ route('trips.show', $t) }}" class="font-semibold underline-offset-4 hover:underline">{{ $t->title }}</a>
+            {{-- Only a live trip has a public page to open; a taken-down one would be a 404. --}}
+            @if($t->status === 'published')
+                <a href="{{ route('trips.show', $t) }}" class="font-semibold underline-offset-4 hover:underline">{{ $t->title }}</a>
+            @else
+                <span class="font-semibold">{{ $t->title }}</span>
+            @endif
             <x-badge :tone="$t->status === 'published' ? 'moss' : ($t->status === 'archived' ? 'terra' : 'ink')" :dot="$t->status === 'archived'">
                 {{ match ($t->status) { 'published' => 'Live', 'archived' => 'Taken down', default => ucfirst($t->status) } }}
             </x-badge>

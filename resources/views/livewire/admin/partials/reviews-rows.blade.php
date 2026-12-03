@@ -3,7 +3,7 @@
     @php
         $target = $rev->reviewable;
         [$targetName, $targetHref] = match (true) {
-            $target instanceof \App\Models\Trip => [$target->title, route('trips.show', $target)],
+            $target instanceof \App\Models\Trip => [$target->title, $target->status === 'published' ? route('trips.show', $target) : null],
             $target instanceof \App\Models\User => [$target->name, $target->handle ? route('hosts.show', $target) : null],
             $target instanceof \App\Models\Place => [$target->name, null],
             default => [null, null],

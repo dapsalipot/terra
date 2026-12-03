@@ -158,3 +158,15 @@ it('shrugs off an address whose host is not a number', function () {
 
     $this->get(route('admin.dashboard', ['tab' => 'trips', 'host' => 'abc']))->assertOk()->assertSee('Pulag hike');
 });
+
+it('does not link a taken-down trip to a public page that is gone', function () {
+    $live = Trip::factory()->published()->create(['title' => 'Pulag hike']);
+    $down = Trip::factory()->create(['status' => 'archived', 'title' => 'Taken down hike']);
+    aReview($down);
+
+    consoleAt(['tab' => 'trips'])->assertSeeHtml('href="'.route('trips.show', $live).'"')
+        ->assertSee('Taken down hike')->assertDontSeeHtml('href="'.route('trips.show', $down).'"');
+
+    // A review of it names the trip without sending staff to a 404.
+    consoleAt(['tab' => 'reviews'])->assertSee('Taken down hike')->assertDontSeeHtml('href="'.route('trips.show', $down).'"');
+});
