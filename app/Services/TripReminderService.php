@@ -39,18 +39,23 @@ class TripReminderService
     /**
      * Thank each confirmed booker the morning after the trip's last day. Returns how many were told.
      *
-     * The last day is the end date, or the start date for a trip with no end date. By this hour the
-     * daily completion has run, so the review box is open for the ones who may use it.
+     * The last day is the end date, or the start date for a trip with no end date.
+     *
+     * The email waits for the departure to be completed, because completing it is what opens the review
+     * box and the share picture that the email points to. The daily completion usually has, by this hour,
+     * but it can run a day late (a trip with no end date is left open when it runs in the first second of
+     * the day), and an email sent before it would link to a page with no box on it. So the last day may
+     * be up to three days back, and the stamp still keeps it to one email.
      */
     public function sendAfterTrip(): int
     {
         $yesterday = now(self::TIMEZONE)->subDay()->toDateString();
+        $earliest = now(self::TIMEZONE)->subDays(3)->toDateString();
 
         $bookings = $this->liveBookings()
             ->whereNull('after_trip_sent_at')
-            ->whereHas('departure', fn ($q) => $q->where(fn ($w) => $w
-                ->whereDate('ends_at', $yesterday)
-                ->orWhere(fn ($n) => $n->whereNull('ends_at')->whereDate('starts_at', $yesterday))))
+            ->whereHas('departure', fn ($q) => $q->where('status', 'completed')
+                ->whereRaw('date(coalesce(ends_at, starts_at)) between ? and ?', [$earliest, $yesterday]))
             ->get();
 
         return $this->tell($bookings, 'after_trip', 'after_trip_sent_at');

@@ -103,6 +103,7 @@ The footer today reads "joinr.ph never holds your money — you pay your host di
   - They run in **Asia/Manila** time, as `Premium::today()` and `PlaceService` already count the day. The app clock is UTC.
   - **7** picks confirmed bookings whose departure (not cancelled) starts tomorrow in Manila, at 17:00. Philippine trips often leave before dawn, so the evening before is when it is still useful.
   - **8** picks confirmed bookings whose departure (not cancelled) had its last day yesterday in Manila (the end date, or the start date when there is none), at 10:00. It is not hung on the completion job: `departures:complete` runs at 08:00 Manila and completes a trip that has an end date on its last morning, so an email tied to it would reach people mid-trip. At 10:00 on the morning after, the departure is completed and the review box and the share picture are open.
+  - Amended at the final review: the email goes only for a departure that is completed, and its last day may be up to three days back. A trip with no end date is left open by `departures:complete` when that job runs in the first second of the day (it compares the start date with now minus a day, to the second), so at 10:00 on the morning after the departure is not always completed yet. The email then waits for a later day's run, instead of sending "Rate this trip" before there is a review box; the stamp still keeps it to one email.
 
 ## Guests, accounts and the booking link
 

@@ -22,6 +22,7 @@ Schedule::command('reservations:pre-trip')->dailyAt('17:00')->timezone('Asia/Man
 
 // The morning after a trip's last day, once the daily completion has run (08:00 in Manila) and the review
 // box is open: late enough to find the joiner at their phone, early enough that the trip is still fresh.
+// A departure that completion has not reached yet is left for the next day's run, up to three days on.
 Schedule::command('reservations:after-trip')->dailyAt('10:00')->timezone('Asia/Manila');
 
 // Monthly, so next year's holidays appear on their own once the proclamations are
