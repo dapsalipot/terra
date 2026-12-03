@@ -15,7 +15,7 @@ class MagicLinkController extends Controller
 
         if (! $link) {
             return redirect()->route('login')
-                ->with('status', 'That link has expired or was already used. Ask for a new one below.');
+                ->with('status', 'That link has expired or was already used. Sign in below, or use Forgot your password to set one.');
         }
 
         /*

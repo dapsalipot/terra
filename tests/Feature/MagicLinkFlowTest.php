@@ -25,7 +25,10 @@ it('refuses a consumed login link the second time', function () {
 
     $this->get($url);
     auth()->logout();
-    $this->get($url)->assertRedirect(route('login'));
+    $this->get($url)
+        ->assertRedirect(route('login'))
+        // Names what the log-in page offers: no page has a form to ask for another link.
+        ->assertSessionHas('status', 'That link has expired or was already used. Sign in below, or use Forgot your password to set one.');
 
     expect(auth()->check())->toBeFalse();
 });

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\NoAccountYetException;
 use App\Services\SocialAuthService;
 use App\Support\SocialProviders;
 use Illuminate\Support\Facades\Auth;
@@ -53,7 +54,14 @@ class SocialAuthController extends Controller
         }
 
         try {
-            $user = $service->resolve($provider, $social, $actor, $side);
+            // A side is chosen only on the sign-up page. Without one (the log-in page's plain link) a new address makes no
+            // account: an account never switches sides, so it is for the person to choose theirs first.
+            $user = $service->resolve($provider, $social, $actor, $side, mayCreate: $side !== null);
+        } catch (NoAccountYetException $e) {
+            return redirect()->route('register')->with(
+                'status',
+                'There is no joinr.ph account for '.$e->email.' yet. Choose Joiner or Host below, then continue with '.SocialProviders::label($provider).' again.',
+            );
         } catch (RuntimeException $e) {
             return redirect()->route($actor ? 'profile' : 'login')
                 ->withErrors(['form.email' => $e->getMessage()]);

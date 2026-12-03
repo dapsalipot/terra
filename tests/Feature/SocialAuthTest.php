@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\NoAccountYetException;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\SocialAuthService;
@@ -101,18 +102,63 @@ it('carries the Host choice through Google to a new host account', function () {
 });
 
 it('takes the side only from the sign-up page, never from the address', function () {
-    comeBackFromGoogle(['role' => 'host']);
+    comeBackFromGoogle(['role' => 'host'])->assertRedirect(route('register'));
 
-    expect(User::sole()->role)->toBe('joiner');
+    // A side in the address chose nothing: no account was made for it.
+    expect(User::count())->toBe(0);
 });
 
 it('drops a Host choice once a plain Google link, as on log-in, is used instead', function () {
     pressGoogleAs('host');
     $this->get(route('social.redirect', 'google'))->assertRedirectContains('accounts.google.com');
 
-    comeBackFromGoogle();
+    comeBackFromGoogle()->assertRedirect(route('register'));
 
-    expect(User::sole()->role)->toBe('joiner');
+    expect(User::count())->toBe(0);
+});
+
+// An account never switches sides, so a new one is made only where a side was chosen: not from the log-in page's plain link.
+it('does not make an account, but sends the person to sign up, for an address nobody has signed up with', function () {
+    comeBackFromGoogle()
+        ->assertRedirect(route('register'))
+        ->assertSessionHas('status', 'There is no joinr.ph account for ada@example.com yet. Choose Joiner or Host below, then continue with Google again.');
+
+    expect(User::count())->toBe(0)
+        ->and(SocialAccount::count())->toBe(0)
+        ->and(auth()->check())->toBeFalse();
+});
+
+it('still signs a returning person in from the log-in page, whichever side they are on', function (string $role, string $home) {
+    User::factory()->create(['email' => 'ada@example.com', 'role' => $role]);
+
+    comeBackFromGoogle()->assertRedirect(route($home))->assertSessionMissing('status');
+
+    expect(auth()->check())->toBeTrue();
+})->with([
+    'a joiner' => ['joiner', 'my.trips'],
+    'a host' => ['host', 'host.dashboard'],
+]);
+
+it('says on the sign-up page why the person was sent there', function () {
+    $this->withSession(['status' => 'There is no joinr.ph account for ada@example.com yet. Choose Joiner or Host below, then continue with Google again.'])
+        ->get(route('register'))
+        ->assertOk()
+        ->assertSee('There is no joinr.ph account for ada@example.com yet.');
+});
+
+it('leaves the sign-up page without a note when nobody was sent there', function () {
+    $this->get(route('register'))->assertOk()->assertDontSee('no joinr.ph account for');
+});
+
+it('only makes a new account when it is allowed to', function () {
+    expect(fn () => $this->svc->resolve('google', socialUser(), null, null, mayCreate: false))
+        ->toThrow(NoAccountYetException::class);
+    expect(User::count())->toBe(0);
+
+    // An existing account is found whether or not creating is allowed.
+    $existing = User::factory()->create(['email' => 'ada@example.com', 'role' => 'joiner']);
+
+    expect($this->svc->resolve('google', socialUser(), null, null, mayCreate: false)->id)->toBe($existing->id);
 });
 
 it('keeps the chosen side however long the person takes on Google', function () {

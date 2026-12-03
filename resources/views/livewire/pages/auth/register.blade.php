@@ -94,6 +94,10 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
     </x-auth.photo-panel>
 
     <x-auth.form-column compact id="signup-form">
+        {{-- Why the person is here when they were sent: Google was pressed on the log-in page for an address with no account. --}}
+        @if(session('status'))
+            <p role="status" class="mb-3 rounded-xl bg-moss/10 px-3.5 py-2.5 text-sm text-ink">{{ session('status') }}</p>
+        @endif
         <h1 tabindex="-1" class="text-center text-[22px] font-semibold leading-7 tracking-tight focus:outline-none lg:text-left lg:text-3xl">{{ $role === 'host' ? 'Create your host account' : 'Create your joiner account' }}</h1>
         {{-- Below 1024px this line is on the first screen. --}}
         <p class="text-center text-xs text-ink/65 max-lg:hidden lg:mt-1 lg:text-left lg:text-sm">{{ $line }}</p>

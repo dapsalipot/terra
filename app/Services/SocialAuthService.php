@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\NoAccountYetException;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Support\SocialProviders;
@@ -45,10 +46,14 @@ class SocialAuthService
      *
      * @param  ?User  $actor  the already-signed-in user, when this is a "link another provider" flow
      * @param  ?string  $side  'host' or 'joiner' as chosen on the sign-up page; only a new account takes it
+     * @param  bool  $mayCreate  false where no side was chosen (the log-in page's plain link): an account never
+     *                           switches sides, so a would-be host must not be made a joiner by a button that
+     *                           never asked
      *
+     * @throws NoAccountYetException when the address has no account and one may not be made
      * @throws RuntimeException when the provider gives us nothing we can safely act on
      */
-    public function resolve(string $provider, SocialUser $social, ?User $actor = null, ?string $side = null): User
+    public function resolve(string $provider, SocialUser $social, ?User $actor = null, ?string $side = null, bool $mayCreate = true): User
     {
         if (! SocialProviders::supports($provider)) {
             throw new RuntimeException('Unsupported sign-in provider.');
@@ -60,7 +65,7 @@ class SocialAuthService
             throw new RuntimeException('That provider did not identify the account.');
         }
 
-        return DB::transaction(function () use ($provider, $providerId, $social, $actor, $side) {
+        return DB::transaction(function () use ($provider, $providerId, $social, $actor, $side, $mayCreate) {
             $existingLink = SocialAccount::where('provider', $provider)
                 ->where('provider_id', $providerId)
                 ->first();
@@ -107,6 +112,10 @@ class SocialAuthService
                 $this->markVerified($user, $social);
 
                 return $user;
+            }
+
+            if (! $mayCreate) {
+                throw new NoAccountYetException($email);
             }
 
             // ── 5. Brand new. Passwordless by design; they sign in through this provider. The side is the one chosen on
