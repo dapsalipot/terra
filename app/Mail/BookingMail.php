@@ -95,6 +95,7 @@ class BookingMail extends Mailable
                 'dueBy' => $this->kind === 'pass_ready' ? $this->reservation->nextPaymentDue()?->format('j M') : null,
                 ...($this->kind === 'pre_trip' ? $this->preTripDetails($trip) : []),
                 'receiptLine' => $this->kind === 'receipt' ? $this->receiptLine() : null,
+                'passPending' => $this->kind === 'receipt' ? $this->passPending() : null,
                 'refund' => $fmt((float) $this->reservation->refund_due),
                 'refundedOn' => ($this->reservation->refunded_at ?? now())->format('j M Y'),
                 'refundNote' => $this->reservation->refund_note,
@@ -136,6 +137,18 @@ class BookingMail extends Mailable
             'bring' => array_column(PackingItems::resolve($trip->packing_items), 'label'),
             'hasPass' => $this->reservation->participants->contains(fn ($p) => filled($p->pass_code)),
         ];
+    }
+
+    /**
+     * Whether a seat on this booking is still waiting for its pass.
+     *
+     * A receipt for the balance arrives after the deposit has been settled and the passes are out, so it must not promise them.
+     */
+    private function passPending(): bool
+    {
+        $seats = $this->reservation->participants;
+
+        return $seats->isEmpty() || $seats->contains(fn ($p) => blank($p->pass_code));
     }
 
     /**

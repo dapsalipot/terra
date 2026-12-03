@@ -61,11 +61,17 @@ class TripReminderService
         return $this->tell($bookings, 'after_trip', 'after_trip_sent_at');
     }
 
-    /** Confirmed bookings on a departure that has not been called off, with what the emails read. */
+    /**
+     * Confirmed bookings on a departure that has not been called off, on a trip the platform has not taken down, with what the emails read.
+     *
+     * A taken-down trip gets neither email. The evening-before one tells people to settle the balance with the host, and the
+     * morning-after one points at a trip page that is gone.
+     */
     private function liveBookings()
     {
         return Reservation::where('status', 'confirmed')
-            ->whereHas('departure', fn ($q) => $q->where('status', '!=', 'cancelled'))
+            ->whereHas('departure', fn ($q) => $q->where('status', '!=', 'cancelled')
+                ->whereHas('trip', fn ($t) => $t->where('status', '!=', 'archived')))
             ->with('departure.trip.host.hostProfile', 'participants', 'joiner');
     }
 

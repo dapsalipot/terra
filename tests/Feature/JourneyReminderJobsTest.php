@@ -72,6 +72,24 @@ it('skips what is not a confirmed seat on a running departure', function () {
     Mail::assertNothingSent();
 });
 
+it('says nothing about a trip the platform took down', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-19 09:00:00');
+    // The email would tell a joiner to settle the balance with a host the platform has just pulled the trip from.
+    $booking = reminderBooking();
+    $booking->departure->trip->update(['status' => 'archived']);
+    $service = app(TripReminderService::class);
+
+    expect($service->sendPreTrip())->toBe(0)
+        ->and($booking->fresh()->pre_trip_sent_at)->toBeNull();
+    Mail::assertNothingSent();
+
+    // Put back, it goes: nothing was stamped, so the booking is still waiting for it.
+    $booking->departure->trip->update(['status' => 'published']);
+
+    expect($service->sendPreTrip())->toBe(1);
+});
+
 it('names the pickups in the host\'s order, the packing list and the balance', function () {
     Mail::fake();
     $this->travelTo('2026-12-19 09:00:00');
@@ -225,6 +243,18 @@ it('is not sent on the last day itself, nor for a request, a cancelled booking o
     finishedBooking([], ['status' => 'cancelled']);
 
     expect(app(TripReminderService::class)->sendAfterTrip())->toBe(0);
+
+    Mail::assertNothingSent();
+});
+
+it('says nothing about a trip the platform took down, whose page and review box are gone', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-22 02:00:00');
+    $booking = finishedBooking(['joiner_id' => User::factory()->create(['role' => 'joiner'])->id]);
+    $booking->departure->trip->update(['status' => 'archived']);
+
+    expect(app(TripReminderService::class)->sendAfterTrip())->toBe(0)
+        ->and($booking->fresh()->after_trip_sent_at)->toBeNull();
 
     Mail::assertNothingSent();
 });

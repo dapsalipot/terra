@@ -132,8 +132,18 @@ it('still sends both emails when the host has no profile', function () {
 
     app(RegistrationService::class)->register($departure, journeyRegistration());
 
-    Mail::assertSent(BookingMail::class, 1);
-    Mail::assertSent(HostRequestMail::class, 1);
+    // Rendered, not just counted: a faked mailable is only built when an assertion looks inside it, and the profile is what the money line reads.
+    Mail::assertSent(BookingMail::class, function ($m) {
+        $m->assertSeeInHtml('Nothing to pay yet.');
+        $m->assertSeeInHtml('never holds your money');
+
+        return $m->kind === 'received';
+    });
+    Mail::assertSent(HostRequestMail::class, function ($m) {
+        $m->assertSeeInHtml('Maria Santos asked to join Pulag Sunrise Trek.');
+
+        return $m->kind === 'new_request';
+    });
 });
 
 it('gives the payment-submitted email the host footer too', function () {
@@ -256,6 +266,40 @@ it('tells a joiner their receipt is with the host', function () {
             && $m->hasSubject('Ridgeline Treks has your receipt for Pulag Sunrise Trek');
     });
     Mail::assertSent(PaymentSubmittedMail::class, 1);
+});
+
+it('does not promise a pass the booking already has', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-03 10:00:00');
+    // The deposit was settled, the pass is out, and this receipt is for the balance.
+    $booking = journeyBooking(['status' => 'confirmed']);
+    ReservationParticipant::factory()->for($booking)->create(['position' => 0, 'is_booker' => true, 'pass_code' => 'TRA-ABCDEFGH1234']);
+
+    app(ReservationService::class)->submitPayment($booking, ['method' => 'GCash', 'reference_no' => '4821 7730']);
+
+    Mail::assertSent(BookingMail::class, function ($m) {
+        $m->assertSeeInHtml('They check it against their own records, then record your payment.');
+        $m->assertDontSeeInHtml('You will get your check-in pass');
+        $m->assertSeeInHtml('Nothing more to do now.');
+
+        return $m->kind === 'receipt';
+    });
+});
+
+it('still promises the pass to a seat that has none yet', function () {
+    Mail::fake();
+    // Two seats: one was paid for and has its pass, the other has not.
+    $booking = journeyBooking(['status' => 'confirmed', 'party_size' => 2]);
+    ReservationParticipant::factory()->for($booking)->create(['position' => 0, 'is_booker' => true, 'pass_code' => 'TRA-ABCDEFGH1234']);
+    ReservationParticipant::factory()->for($booking)->create(['position' => 1, 'is_booker' => false, 'pass_code' => null]);
+
+    app(ReservationService::class)->submitPayment($booking, ['method' => 'GCash']);
+
+    Mail::assertSent(BookingMail::class, function ($m) {
+        $m->assertSeeInHtml('You will get your check-in pass as soon as they do');
+
+        return $m->kind === 'receipt';
+    });
 });
 
 it('leaves out what a receipt does not say', function (array $payment, string $line, ?string $never) {
