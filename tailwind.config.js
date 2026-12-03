@@ -28,6 +28,13 @@ export default {
                 'terra-deep': '#9D4223',
                 cream: '#F7F4EC',
             },
+            // Tailwind's own scale is in fives. These three are the tints and hairlines the markup has always named
+            // (`bg-moss/12`, `border-ink/8`); without them each of those classes made no CSS at all.
+            opacity: {
+                6: '0.06',
+                8: '0.08',
+                12: '0.12',
+            },
             fontFamily: {
                 sans: ['Geist', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
                 // Terra has no serif. The key stays so a stray font-serif lands on the sans, not on Georgia.
