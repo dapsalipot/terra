@@ -67,7 +67,6 @@ it('sets a departure open or full from the seats left after an edit', function (
     expect($trip->fresh()->departure->status)->toBe($status);
 })->with([
     'cut to exactly the seats held' => [9, 4, 'full'],
-    'cut below the seats held' => [9, 3, 'full'],
     'cut with a seat still free' => [9, 5, 'open'],
     'a full one given more room' => [4, 6, 'open'],
     'a full one saved unchanged' => [4, 4, 'full'],

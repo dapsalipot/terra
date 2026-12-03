@@ -104,6 +104,7 @@ it('lets a host clear their handle to go unlisted', function () {
 });
 
 it('names the date in a trip slug instead of a bare number', function () {
+    $this->travelTo('2026-07-01 09:00:00');   // before the dates it publishes, which the wizard takes only if they are still to come
     $host = handleHost();
     $place = Place::factory()->create();
 
@@ -129,6 +130,7 @@ it('names the date in a trip slug instead of a bare number', function () {
 });
 
 it('still resolves a trip by its slug', function () {
+    $this->travelTo('2026-07-01 09:00:00');   // before the dates it publishes, which the wizard takes only if they are still to come
     $host = handleHost();
     $place = Place::factory()->create();
 
@@ -146,6 +148,7 @@ it('still resolves a trip by its slug', function () {
 });
 
 it('falls back to a numbered slug only when two schedules share a month', function () {
+    $this->travelTo('2026-07-01 09:00:00');   // before the dates it publishes, which the wizard takes only if they are still to come
     $host = handleHost();
     $place = Place::factory()->create();
 

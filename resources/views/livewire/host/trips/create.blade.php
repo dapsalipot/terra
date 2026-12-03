@@ -646,7 +646,7 @@
                                     @unless($this->isEditing)
                                         <label class="block flex-1 min-w-[10rem]">
                                             <span class="field-label">Starts</span>
-                                            <input type="date" wire:model.live="departures.{{ $i }}.starts_at" dusk="dep-{{ $i }}-start" class="field">
+                                            <input type="date" wire:model.live="departures.{{ $i }}.starts_at" min="{{ now()->addDay()->toDateString() }}" dusk="dep-{{ $i }}-start" class="field">
                                             @error('departures.'.$i.'.starts_at')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                                         </label>
                                         <label class="block flex-1 min-w-[10rem]">

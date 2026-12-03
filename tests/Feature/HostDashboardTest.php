@@ -31,10 +31,16 @@ function dashHost(): User
     return $host;
 }
 
-/** Publish one schedule on a given date, with optional price settings. */
+/**
+ * Publish one schedule on a given date, with optional price settings.
+ *
+ * The wizard takes only a date still to come, and some of these tests need a trip that has already run, so a past date is
+ * published for tomorrow and then moved: the calendar reads the stored date, not how it got there.
+ */
 function schedule(User $host, string $date, array $set = [], string $title = 'Pulag Sunrise'): Trip
 {
     $place = Place::factory()->create();
+    $published = Carbon::parse($date)->gt(now()->startOfDay()) ? $date : now()->addDay()->toDateString();
 
     $test = Livewire::actingAs($host)->test(Create::class)
         ->call('addDestination', $place->id)
@@ -47,11 +53,17 @@ function schedule(User $host, string $date, array $set = [], string $title = 'Pu
     }
 
     $test->call('next')->call('next')
-        ->set('departures', [['starts_at' => $date, 'ends_at' => '', 'capacity' => 10]])
+        ->set('departures', [['starts_at' => $published, 'ends_at' => '', 'capacity' => 10]])
         ->call('next')
         ->call('publish');
 
-    return Trip::where('title', $title)->latest('id')->first();
+    $trip = Trip::where('title', $title)->latest('id')->first();
+
+    if ($published !== $date) {
+        $trip->departures()->update(['starts_at' => $date]);
+    }
+
+    return $trip;
 }
 
 it('shows this month by default and moves between months', function () {

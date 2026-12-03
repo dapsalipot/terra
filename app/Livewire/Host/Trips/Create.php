@@ -15,6 +15,7 @@ use App\Support\PackingItems;
 use App\Support\PaymentTerms;
 use App\Support\TrailFeatures;
 use App\Support\Visibility;
+use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -384,7 +385,7 @@ class Create extends Component
      */
     private function imageRules(int $maxKb = 5120): array
     {
-        return ['nullable', function (string $attribute, $value, \Closure $fail) use ($maxKb) {
+        return ['nullable', function (string $attribute, $value, Closure $fail) use ($maxKb) {
             if ($value === null || is_string($value)) {
                 return;
             }
@@ -476,6 +477,7 @@ class Create extends Component
             'destinations.required' => 'Add at least one destination.',
             'destinations.min' => 'Add at least one destination.',
             'departures.*.starts_at.required' => 'Every departure needs a start date.',
+            'departures.*.starts_at.after' => 'Pick a date after today: a trip that has already started cannot be booked.',
             'meetups.*.lat.between' => "That doesn't look like a valid map pin. Copy the coordinates from Google Maps.",
             'meetups.*.lng.between' => "That doesn't look like a valid map pin. Copy the coordinates from Google Maps.",
             'meetups.*.lat.numeric' => 'The latitude should be a number like 14.6220.',
@@ -600,13 +602,35 @@ class Create extends Component
         $this->saveDraft();
     }
 
+    /**
+     * Seats already held on the departure being edited, which the limit cannot go below. A new trip holds none.
+     *
+     * Held means booked or requested and not let go of: the same count that fills a departure.
+     */
+    private function seatsHeld(): int
+    {
+        if (! $this->isEditing) {
+            return 0;
+        }
+
+        return (int) Trip::where('host_id', Auth::id())->find($this->editingId)?->departures()->first()?->heldCount();
+    }
+
     /** Step 3 — where, when, how much. */
     protected function validateLogistics(): void
     {
+        $held = $this->seatsHeld();
+
         $this->validate([
             'departures' => ['required', 'array', 'min:1'],
-            'departures.*.starts_at' => ['required', 'date'],
-            'departures.*.capacity' => ['required', 'integer', 'min:1', 'max:200'],
+            // After today: a departure is dated at midnight, so a trip dated today has started and is neither listed nor
+            // bookable. An edit never changes the date (the form shows it locked), so only a new trip is held to this.
+            'departures.*.starts_at' => ['required', 'date', ...($this->isEditing ? [] : ['after:'.now()->toDateString()])],
+            'departures.*.capacity' => ['bail', 'required', 'integer', 'min:1', 'max:200', function (string $attribute, mixed $value, Closure $fail) use ($held) {
+                if ((int) $value < $held) {
+                    $fail($held.' seats are held by bookings already, so this cannot go below '.$held.'.');
+                }
+            }],
             'meetups.*.label' => ['nullable', 'string', 'max:80'],
             'meetups.*.address' => ['nullable', 'string', 'max:160'],
             'meetups.*.note' => ['nullable', 'string', 'max:160'],
