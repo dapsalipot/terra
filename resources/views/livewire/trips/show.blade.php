@@ -14,7 +14,7 @@
         @endif
         <div class="absolute inset-0 bg-gradient-to-t from-ink/70 via-ink/10 to-transparent"></div>
         <div class="absolute inset-x-0 top-0 p-5">
-            <a href="{{ route('trips.index') }}" class="inline-flex items-center gap-1.5 rounded-full glass-dark px-3.5 py-2 text-sm font-semibold text-cream">‹ Explore</a>
+            <a href="{{ route('trips.index') }}" dusk="back" class="inline-flex items-center gap-1.5 rounded-full glass-dark px-3.5 min-h-[44px] text-sm font-semibold text-cream">‹ Explore</a>
         </div>
         {{-- Matches the content container below exactly, so the title sits on the same left edge
              as the host row rather than floating in from somewhere else. --}}

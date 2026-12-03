@@ -50,7 +50,7 @@
      class="max-w-2xl mx-auto">
 
     <div class="mb-6">
-        <a href="{{ route('host.roster', $departure) }}" wire:navigate class="inline-flex items-center py-1.5 -my-1.5 text-sm text-ink/65 hover:text-ink">← Roster</a>
+        <a href="{{ route('host.roster', $departure) }}" wire:navigate dusk="back" class="inline-flex items-center min-h-[44px] -my-3 text-sm text-ink/65 hover:text-ink">← Roster</a>
         <h1 class="tracking-tight font-semibold text-3xl mt-2">Check-in</h1>
         <p class="text-ink/65">{{ $trip->title }} · {{ $departure->starts_at->format('D, j M Y') }}</p>
     </div>

@@ -61,7 +61,7 @@
         <a href="{{ $trip->isTakenDown() ? route('home') : route('trips.show', $trip) }}" dusk="back"
            x-data
            x-on:click="if (window.history.length > 1) { $event.preventDefault(); window.history.back(); }"
-           class="inline-flex items-center py-1.5 -my-1.5 text-sm text-ink/65 hover:text-ink">← Back</a>
+           class="inline-flex items-center min-h-[44px] -my-3 text-sm text-ink/65 hover:text-ink">← Back</a>
         <h1 class="tracking-tight font-semibold text-3xl mt-2">{{ $heading }}</h1>
         <p class="text-ink/65">
             @if($state === 'confirmed' && $due > 0 && $nextDue)

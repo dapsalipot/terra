@@ -21,7 +21,7 @@
 
 @if($closed)
     <div class="max-w-2xl mx-auto px-5 py-16">
-        <a href="{{ route('trips.show', $trip) }}" wire:navigate class="inline-flex items-center py-1.5 -my-1.5 text-sm text-ink/65 hover:text-ink">← {{ $trip->title }}</a>
+        <a href="{{ route('trips.show', $trip) }}" wire:navigate class="inline-flex items-center min-h-[44px] -my-3 text-sm text-ink/65 hover:text-ink">← {{ $trip->title }}</a>
         <h1 class="tracking-tight font-semibold text-3xl mt-2 mb-6">Join this trip</h1>
         <div class="rounded-2xl border-2 border-dashed border-ink/15 px-6 py-12 text-center">
             <p class="font-semibold mb-1">{{ $closedReason }}</p>
@@ -34,7 +34,7 @@
     {{-- Sold out is a queue, not a closure: an unpaid hold lapses here every few hours, so this
          is very often temporary and the only page that was throwing away demand it already had. --}}
     <div class="max-w-xl mx-auto px-5 py-16">
-        <a href="{{ route('trips.show', $trip) }}" wire:navigate class="inline-flex items-center py-1.5 -my-1.5 text-sm text-ink/65 hover:text-ink">← {{ $trip->title }}</a>
+        <a href="{{ route('trips.show', $trip) }}" wire:navigate class="inline-flex items-center min-h-[44px] -my-3 text-sm text-ink/65 hover:text-ink">← {{ $trip->title }}</a>
 
         @if($waitlisted)
             <div class="rounded-2xl bg-moss/10 border border-moss/25 p-8 mt-6 text-center" dusk="waitlisted">
@@ -107,7 +107,7 @@
         so the two line up under the same left edge once the rail is pinned beside them.
     --}}
     <header class="px-4 sm:px-8 2xl:px-12 pt-6 sm:pt-8 xl:w-2/3">
-        <a href="{{ route('trips.show', $trip) }}" wire:navigate class="inline-flex items-center py-1.5 -my-1.5 text-sm text-ink/65 hover:text-ink">← {{ $trip->title }}</a>
+        <a href="{{ route('trips.show', $trip) }}" wire:navigate dusk="back" class="inline-flex items-center min-h-[44px] -my-3 text-sm text-ink/65 hover:text-ink">← {{ $trip->title }}</a>
         <h1 class="tracking-tight font-semibold text-3xl mt-2">Join this trip</h1>
         <p class="text-ink/65">Takes about a minute. Nothing is charged here — you pay the host directly.</p>
     </header>

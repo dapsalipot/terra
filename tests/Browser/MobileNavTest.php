@@ -266,4 +266,35 @@ class MobileNavTest extends DuskTestCase
             $browser->logout()->resize(1920, 1080);
         });
     }
+
+    public function test_the_back_links_keep_44px_targets_on_a_phone(): void
+    {
+        $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);
+        HostProfile::factory()->for($host)->create();
+        $trip = Trip::factory()->published()->create(['host_id' => $host->id]);
+        $departure = TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addWeek(), 'capacity' => 10]);
+        $joiner = User::factory()->create(['role' => 'joiner']);
+        $booking = Reservation::factory()->for($departure, 'departure')->create([
+            'joiner_id' => $joiner->id, 'status' => 'confirmed', 'confirmed_at' => now(), 'party_size' => 1,
+        ]);
+        $stranger = User::factory()->create(['role' => 'joiner']);
+
+        $big = "(() => { const r = document.querySelector('[dusk=back]').getBoundingClientRect(); return r.height >= 44 && r.width >= 44; })()";
+
+        $this->browse(function (Browser $browser) use ($host, $joiner, $stranger, $trip, $departure, $booking, $big) {
+            $browser->loginAs($joiner)->resize(390, 844);
+            foreach ([
+                route('reservations.show', ['token' => $booking->public_token], false),
+                route('trips.show', $trip, false),
+                route('chat.show', $departure, false),
+            ] as $path) {
+                $browser->visit($path)->waitFor('@back')->assertScript($big, true);
+            }
+
+            $browser->loginAs($stranger)->visit(route('trips.join', $trip, false))->waitFor('@back')->assertScript($big, true);
+            $browser->loginAs($host)->visit(route('host.checkin', $departure, false))->waitFor('@back')->assertScript($big, true);
+
+            $browser->logout()->resize(1920, 1080);
+        });
+    }
 }

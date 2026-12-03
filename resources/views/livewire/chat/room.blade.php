@@ -6,7 +6,7 @@
         </div>
         {{-- A taken-down trip's page is a 404, so there is no trip page to go back to. --}}
         @unless($departure->trip->isTakenDown())
-            <a href="{{ route('trips.show', $departure->trip) }}" class="ml-auto text-sm text-ink/65">‹ Trip</a>
+            <a href="{{ route('trips.show', $departure->trip) }}" dusk="back" class="ml-auto inline-flex items-center min-h-[44px] px-2 -mr-2 text-sm text-ink/65 hover:text-ink">‹ Trip</a>
         @endunless
     </div>
 
