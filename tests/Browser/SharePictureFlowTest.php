@@ -61,6 +61,8 @@ JS;
         $this->browse(function (Browser $browser) use ($joiner, $white, $broken) {
             $browser->loginAs($joiner)->resize(390, 844)->visit('/my-map')->waitFor('@share-open');
             $this->tap($browser, 'share-open')->waitFor('[data-share-ready="poster"]');
+            // From here on, anything the page sends or loads that is not on the device would be the photo leaving it.
+            $this->watchRequests($browser);
 
             $this->tap($browser, 'share-style-sticker')->waitFor('[data-share-ready="sticker"]')
                 ->assertScript(self::CANVAS.'.getContext("2d").getImageData(5, 5, 1, 1).data[3]', 0);
@@ -75,10 +77,40 @@ JS;
                 ->waitFor('[data-share-ready="photo"]');
             $this->assertGreaterThanOrEqual(4.5, $browser->script(self::LOWEST_CONTRAST)[0]);
 
-            $browser->assertScript('performance.getEntriesByType("resource").filter((e) => e.name.includes("upload-file")).length', 0)
-                ->attach('@share-photo', $broken)
+            $this->assertNothingSent($browser);
+            $browser->attach('@share-photo', $broken)
                 ->waitForText("That picture couldn't be opened. Try another one.")
                 ->assertPresent('[data-share-ready="photo"]');
+            $this->assertNothingSent($browser);
+        });
+    }
+
+    public function test_a_photo_still_being_read_does_not_replace_a_later_pick_or_a_later_look(): void
+    {
+        $joiner = $this->joinerWith(['cebu' => 2, 'aklan' => 3]);
+        $joiner->turnPremiumOn();
+        [$white, , $red] = $this->photos();
+
+        $this->browse(function (Browser $browser) use ($joiner, $white, $red) {
+            $browser->loginAs($joiner)->resize(390, 844)->visit('/my-map')->waitFor('@share-open');
+            $this->tap($browser, 'share-open')->waitFor('[data-share-ready="poster"]');
+            $this->tap($browser, 'share-style-photo');
+            $this->holdPhotos($browser);
+
+            // The white photo is picked first and the red one after it. The red one is read first, the white one last,
+            // the way a big file behind a small one would be, and the picture has to stay the one picked last.
+            $browser->attach('@share-photo', $white)->attach('@share-photo', $red);
+            $this->finishPhoto($browser, 1)->waitFor('[data-share-ready="photo"]')
+                ->assertScript($this->redAtTop(), true);
+            $this->finishPhoto($browser, 0)->waitFor('[data-share-ready="photo"]')
+                ->assertScript($this->redAtTop(), true);
+
+            // A photo still being read when another look is chosen does not take the look back.
+            $browser->attach('@share-photo', $white);
+            $this->tap($browser, 'share-style-poster')->waitFor('[data-share-ready="poster"]');
+            $this->finishPhoto($browser, 2)->pause(400)
+                ->assertPresent('[data-share-ready="poster"]')
+                ->assertMissing('[data-share-ready="photo"]');
         });
     }
 
@@ -181,15 +213,23 @@ JS)[0];
         ]);
     }
 
-    /** @return array{0: string, 1: string} a pure white photo, the worst case under words, and a file no browser opens */
+    /** @return array{0: string, 1: string, 2: string} a pure white photo, the worst case under words, a file no browser opens, and a plain red photo */
     private function photos(): array
     {
         File::ensureDirectoryExists($dir = storage_path('framework/testing/share'));
         $image = imagecreatetruecolor(1200, 1600);
         imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
         imagepng($image, $white = "{$dir}/white.png");
+        imagefill($image, 0, 0, imagecolorallocate($image, 200, 30, 30));
+        imagepng($image, $red = "{$dir}/red.png");
         file_put_contents($broken = "{$dir}/broken.jpg", 'not a picture');
 
-        return [$white, $broken];
+        return [$white, $broken, $red];
+    }
+
+    /** Whether the picture's top middle is the red photo (a white one is nearly white there, the poster pine). */
+    private function redAtTop(): string
+    {
+        return '(() => { const [r, g, b] = '.self::CANVAS.'.getContext("2d").getImageData(540, 20, 1, 1).data; return r > 100 && g < 80 && b < 80; })()';
     }
 }

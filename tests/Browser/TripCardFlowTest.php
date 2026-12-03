@@ -572,30 +572,6 @@ JS.' })()['.$part.']';
         return [$white, $broken, $red];
     }
 
-    /** Makes every photo the page reads wait until `finishPhoto` says so, the way a slow connection or a big file would. */
-    private function holdPhotos(Browser $browser): void
-    {
-        $browser->script(<<<'JS'
-window.held = [];
-const decode = HTMLImageElement.prototype.decode;
-HTMLImageElement.prototype.decode = function () {
-    return new Promise((resolve, reject) => {
-        const held = { done: false, release: () => decode.call(this).then(resolve, reject).finally(() => { held.done = true; }) };
-        window.held.push(held);
-    });
-};
-JS);
-    }
-
-    /** Lets the nth photo the page was asked to read (counting from 0) finish, and waits until the page has dealt with it. */
-    private function finishPhoto(Browser $browser, int $nth): Browser
-    {
-        $browser->waitUsing(5, 100, fn () => $browser->script("return !! window.held[{$nth}]")[0]);
-        $browser->script("window.held[{$nth}].release()");
-
-        return $browser->waitUsing(5, 100, fn () => $browser->script("return window.held[{$nth}].done")[0]);
-    }
-
     /** Whether the picture's top middle is the red photo (a white one is nearly white there, the poster pine). */
     private function redAtTop(): string
     {

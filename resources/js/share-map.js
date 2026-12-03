@@ -165,6 +165,7 @@ export default function shareMap(data) {
     let photo = null;
     let file = null;
     let turn = 0;
+    let pick = 0;
 
     return {
         style: 'poster',
@@ -177,6 +178,7 @@ export default function shareMap(data) {
         },
 
         choose(style) {
+            pick++; // a photo still being read no longer decides the look
             this.style = style;
             this.error = '';
             this.draw();
@@ -228,6 +230,7 @@ export default function shareMap(data) {
             event.target.value = ''; // so that the same photo can be picked again
             if (! picked) return;
 
+            const mine = ++pick; // a later pick, or a later choice of look, overtakes this one
             const url = URL.createObjectURL(picked);
             const image = new Image();
             image.src = url;
@@ -235,12 +238,14 @@ export default function shareMap(data) {
             try {
                 await image.decode();
             } catch {
-                this.error = "That picture couldn't be opened. Try another one.";
+                if (mine === pick) this.error = "That picture couldn't be opened. Try another one.";
 
                 return;
             } finally {
                 URL.revokeObjectURL(url);
             }
+
+            if (mine !== pick) return;
 
             photo = image;
             this.error = '';
