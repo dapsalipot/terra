@@ -403,6 +403,11 @@ class SystemAuditTest extends DuskTestCase
             $this->noExceptionPage($browser, 'host roster');
             $this->a11y($browser, 'host roster');
 
+            // The list holds the booker and the seat count; who is travelling is in the booking's own panel,
+            // so it is opened first. Checking the list for it reported two defects that did not exist.
+            $browser->click('@open-'.$reservation->id)
+                ->waitFor('@verify-'.$reservation->id);
+
             $text = $browser->script('return document.body.innerText;')[0];
             // Case-insensitive: the manifest heading is uppercased by CSS, so innerText differs
             // from the source. A case-sensitive check here reported a defect that did not exist.
@@ -414,9 +419,7 @@ class SystemAuditTest extends DuskTestCase
 
             // The seat was granted before the joiner paid, so what is left on this row is the
             // money decision — a separate act from accepting the person.
-            $browser->click('@open-'.$reservation->id)
-                ->waitFor('@verify-'.$reservation->id)
-                ->click('@verify-'.$reservation->id)
+            $browser->click('@verify-'.$reservation->id)
                 ->waitFor('@pay-form')
                 ->click('@pay-confirm')
                 ->waitForText('Paid in full', 10)
