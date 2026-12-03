@@ -52,6 +52,8 @@
 
     <main id="main">{{ $slot }}</main>
     <x-notice />
+    {{-- What a joiner's action did ("Booking cancelled."), said once it is done and announced to a screen reader. --}}
+    <x-toast />
 
     @if($footer ?? true)
     <footer class="mt-20 border-t border-ink/10 bg-sand/60">

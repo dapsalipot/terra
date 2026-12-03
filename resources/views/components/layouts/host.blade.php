@@ -85,6 +85,8 @@
              measure where one actually helps. --}}
         <main id="host-main" class="px-5 sm:px-6 md:px-10 py-6 md:py-8">{{ $slot }}</main>
         <x-notice />
+        {{-- What a roster action did ("Marked as refunded."), said once it is done and announced to a screen reader. --}}
+        <x-toast />
     </div>
 
     {{-- ══ PHONE: tab bar + the "More" sheet ══ --}}
