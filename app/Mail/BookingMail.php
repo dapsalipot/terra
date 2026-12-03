@@ -4,7 +4,6 @@ namespace App\Mail;
 
 use App\Models\Reservation;
 use App\Support\Ics;
-use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
@@ -30,7 +29,7 @@ class BookingMail extends Mailable
         'received' => ['Your request for %2$s is with %1$s', 'emails.booking-received'],
         'confirmed' => ['%1$s confirmed your spot', 'emails.booking-confirmed'],
         'rejected' => ['%1$s could not verify your payment', 'emails.payment-rejected'],
-        'expiring' => ['Your seat on %2$s is about to be released', 'emails.hold-expiring'],
+        'expiring' => ['Your request for %2$s lapses in about %4$s', 'emails.hold-expiring'],
         'departure_cancelled' => ['%2$s has been cancelled', 'emails.departure-cancelled'],
         'cancelled' => ['Your booking on %2$s was cancelled', 'emails.booking-cancelled'],
     ];
@@ -55,9 +54,7 @@ class BookingMail extends Mailable
 
         [$subject, $view] = self::KINDS[$this->kind] ?? self::KINDS['confirmed'];
 
-        $remaining = $this->reservation->expires_at
-            ? $this->reservation->expires_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'parts' => 1])
-            : 'a short while';
+        $remaining = $this->reservation->holdLeft();
 
         // The host leads where the news is theirs ("Ridgeline confirmed your spot") and the trip where it is
         // about the trip ("Pulag hike has been cancelled"); which one each kind uses is in its template.

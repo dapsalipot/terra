@@ -30,6 +30,12 @@ class BookingNotifier
         $this->toHost($reservation, new HostRequestMail($reservation));
     }
 
+    /** Tell the host a request they have not answered is about to lapse. */
+    public function notifyHostLapsing(Reservation $reservation): void
+    {
+        $this->toHost($reservation, new HostRequestMail($reservation, 'lapsing'));
+    }
+
     private function toHost(Reservation $reservation, Mailable $mail): void
     {
         $host = $reservation->departure?->trip?->host;

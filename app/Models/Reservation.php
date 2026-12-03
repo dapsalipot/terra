@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -138,6 +139,14 @@ class Reservation extends Model
         }
 
         return max(1, (int) round(abs($this->created_at->diffInHours($this->expires_at))));
+    }
+
+    /** How long until this request lapses, in words: "2 hours", "45 minutes". */
+    public function holdLeft(): string
+    {
+        return $this->expires_at
+            ? $this->expires_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'parts' => 1])
+            : 'a short while';
     }
 
     /**

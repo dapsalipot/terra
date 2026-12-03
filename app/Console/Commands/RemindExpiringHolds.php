@@ -9,7 +9,7 @@ class RemindExpiringHolds extends Command
 {
     protected $signature = 'reservations:remind {--hours=3 : How close to expiry to warn}';
 
-    protected $description = 'Email joiners whose unpaid hold is about to be released';
+    protected $description = 'Email joiners, and their hosts, about a request that is about to lapse';
 
     public function handle(ReservationService $service): int
     {

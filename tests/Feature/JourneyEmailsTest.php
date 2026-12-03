@@ -143,3 +143,92 @@ it('gives the payment-submitted email the host footer too', function () {
     expect($html)->toContain('You are getting this because you host Pulag Sunrise Trek on joinr.ph.')
         ->and($html)->not->toContain('never holds your money');
 });
+
+/*
+ * The warning in the last hours before a request lapses. It goes to the joiner, who has nothing to pay
+ * for a seat they were never given, and to the host, who is the only one who can save the request.
+ */
+
+it('tells a waiting joiner the request lapses, and that there is nothing to pay', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-03 10:00:00');
+    journeyBooking(['expires_at' => now()->addHours(2)]);
+
+    app(ReservationService::class)->remindExpiringHolds();
+
+    Mail::assertSent(BookingMail::class, function ($m) {
+        $m->assertSeeInHtml('lapses in about 2 hours.');
+        $m->assertSeeInHtml('Nothing to pay in the meantime');
+        $m->assertDontSeeInHtml('Pay now');
+        $m->assertDontSeeInHtml('receipt');
+
+        return $m->kind === 'expiring' && $m->hasTo('maria@example.com')
+            && $m->hasSubject('Your request for Pulag Sunrise Trek lapses in about 2 hours');
+    });
+});
+
+it('nudges the host in the same pass, once', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-03 10:00:00');
+    $booking = journeyBooking(['expires_at' => now()->addHours(2)]);
+    $service = app(ReservationService::class);
+
+    $service->remindExpiringHolds();
+    $service->remindExpiringHolds();
+
+    Mail::assertSent(HostRequestMail::class, 1);
+    Mail::assertSent(HostRequestMail::class, function ($m) use ($booking) {
+        $m->assertSeeInHtml('asked to join Pulag Sunrise Trek');
+        $m->assertSeeInHtml('and has had no answer. The request lapses in about 2 hours.');
+        $m->assertSeeInHtml(route('host.roster', $booking->departure));
+        $m->assertSeeInHtml('You are getting this because you host Pulag Sunrise Trek on joinr.ph.');
+        $m->assertDontSeeInHtml('never holds your money');
+
+        return $m->kind === 'lapsing' && $m->hasTo($booking->departure->trip->host->email)
+            && $m->hasSubject("Maria Santos's request for Pulag Sunrise Trek lapses in about 2 hours");
+    });
+});
+
+it('warns about a request from the older pay-first order in the same words', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-03 10:00:00');
+    journeyBooking(['status' => 'awaiting_payment', 'expires_at' => now()->addHours(2)]);
+
+    app(ReservationService::class)->remindExpiringHolds();
+
+    Mail::assertSent(BookingMail::class, fn ($m) => $m->kind === 'expiring');
+    Mail::assertSent(HostRequestMail::class, fn ($m) => $m->kind === 'lapsing');
+});
+
+it('nudges nobody for a request that is far off or already gone', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-03 10:00:00');
+    $departure = journeyDeparture();
+    journeyBooking(['expires_at' => now()->addDays(2)], $departure);
+    journeyBooking(['expires_at' => now()->subHour()], $departure);
+
+    expect(app(ReservationService::class)->remindExpiringHolds())->toBe(0);
+
+    Mail::assertNothingSent();
+});
+
+it('says seat in the nudge for a party of one and seats for more', function (int $party, string $says, ?string $never) {
+    Mail::fake();
+    $this->travelTo('2026-12-03 10:00:00');
+    journeyBooking(['party_size' => $party, 'expires_at' => now()->addHours(2)]);
+
+    app(ReservationService::class)->remindExpiringHolds();
+
+    Mail::assertSent(HostRequestMail::class, function ($m) use ($says, $never) {
+        $m->assertSeeInHtml($says);
+
+        if ($never) {
+            $m->assertDontSeeInHtml($never);
+        }
+
+        return true;
+    });
+})->with([
+    'one seat' => [1, '1 seat', '1 seats'],
+    'two seats' => [2, '2 seats', null],
+]);

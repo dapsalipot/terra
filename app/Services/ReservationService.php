@@ -418,12 +418,15 @@ class ReservationService
     }
 
     /**
-     * Warn holds that are about to lapse.
+     * Warn holds that are about to lapse, and the host who can still save them.
      *
      * Once each, hence the stamp: an hourly command with no memory would email the same person
      * every hour of the window, which trains them to ignore the one that matters. The warning is
      * only worth sending while there is still time to act on it, so anything already past its
      * expiry is left to expireStaleHolds().
+     *
+     * The host is told in the same pass because only they can answer the request: without it a host
+     * who missed the first email loses the booking and the joiner is told it was cancelled.
      */
     public function remindExpiringHolds(int $withinHours = 3): int
     {
@@ -435,6 +438,7 @@ class ReservationService
 
         foreach ($soon as $reservation) {
             $this->notifier->send($reservation, 'expiring');
+            $this->notifier->notifyHostLapsing($reservation);
             $reservation->update(['expiry_reminded_at' => now()]);
         }
 

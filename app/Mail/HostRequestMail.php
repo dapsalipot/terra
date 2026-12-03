@@ -17,9 +17,10 @@ class HostRequestMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    /** kind => [subject template, view]. 1 is the joiner, 2 the trip. */
+    /** kind => [subject template, view]. 1 is the joiner, 2 the trip, 3 how long is left. */
     private const KINDS = [
         'new_request' => ['%1$s asked to join %2$s', 'emails.host-new-request'],
+        'lapsing' => ['%1$s\'s request for %2$s lapses in about %3$s', 'emails.host-request-lapsing'],
     ];
 
     public function __construct(
@@ -35,7 +36,9 @@ class HostRequestMail extends Mailable
 
         [$subject, $view] = self::KINDS[$this->kind] ?? self::KINDS['new_request'];
 
-        return $this->subject(vsprintf($subject, [$joiner, $trip->title]))
+        $remaining = $this->reservation->holdLeft();
+
+        return $this->subject(vsprintf($subject, [$joiner, $trip->title, $remaining]))
             ->view($view, [
                 'hostName' => $trip->host->name,
                 'joiner' => $joiner,
@@ -43,6 +46,7 @@ class HostRequestMail extends Mailable
                 'when' => $departure->starts_at->format('D, j M Y'),
                 'seats' => $this->reservation->seatsLabel(),
                 'holdHours' => $this->reservation->holdHours(),
+                'remaining' => $remaining,
                 'url' => route('host.roster', $departure),
             ]);
     }
