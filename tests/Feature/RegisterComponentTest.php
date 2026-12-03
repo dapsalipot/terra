@@ -62,6 +62,72 @@ it('preserves a seat the booker edited when they stop travelling', function () {
         ->assertSet('participants.0.first_name', 'Ben');
 });
 
+// The photo ID belongs to the person on the seat. Seat 1 is the booker's only while they are travelling, so when it stops
+// or starts being theirs, the photo (and anything else typed for that person) must not stay behind for the next name.
+it('takes the booker\'s photo ID off seat one when they stop travelling', function () {
+    Storage::fake('local');
+
+    Livewire::test(Register::class, ['trip' => $this->trip])
+        ->set('contact.first_name', 'Ada')
+        ->set('contact.last_name', 'Reyes')
+        ->set('participants.0.birthday', '1998-04-02')
+        ->set('ids.0', UploadedFile::fake()->image('ada-licence.jpg'))
+        ->assertCount('ids', 1)
+        ->set('bookerIsTraveling', false)
+        ->assertSet('participants.0.first_name', '')
+        ->assertSet('participants.0.birthday', '')
+        ->assertSet('ids', []);
+});
+
+it('keeps the photo on a seat the booker typed someone else into', function () {
+    Storage::fake('local');
+
+    Livewire::test(Register::class, ['trip' => $this->trip])
+        ->set('contact.first_name', 'Ada')
+        ->set('contact.last_name', 'Reyes')
+        ->set('participants.0.first_name', 'Ben')   // deliberately someone else, so the photo is theirs
+        ->set('ids.0', UploadedFile::fake()->image('ben-licence.jpg'))
+        ->set('bookerIsTraveling', false)
+        ->assertSet('participants.0.first_name', 'Ben')
+        ->assertCount('ids', 1);
+});
+
+it('does not give the booker the photo and details of the person on seat one when they start travelling', function () {
+    Storage::fake('local');
+
+    Livewire::test(Register::class, ['trip' => $this->trip])
+        ->set('contact.first_name', 'Ada')
+        ->set('contact.last_name', 'Reyes')
+        ->set('bookerIsTraveling', false)
+        ->set('participants.0.first_name', 'Ben')
+        ->set('participants.0.last_name', 'Cruz')
+        ->set('participants.0.birthday', '1990-01-01')
+        ->set('participants.0.email', 'ben@example.com')
+        ->set('ids.0', UploadedFile::fake()->image('ben-licence.jpg'))
+        ->set('bookerIsTraveling', true)
+        ->assertSet('participants.0.first_name', 'Ada')
+        ->assertSet('participants.0.last_name', 'Reyes')
+        ->assertSet('participants.0.birthday', '')
+        ->assertSet('participants.0.email', '')
+        ->assertSet('ids', []);
+});
+
+it('keeps the photos of the other seats when seat one changes hands', function () {
+    Storage::fake('local');
+
+    Livewire::test(Register::class, ['trip' => $this->trip])
+        ->set('partySize', 2)
+        ->set('contact.first_name', 'Ada')
+        ->set('contact.last_name', 'Reyes')
+        ->set('participants.1.first_name', 'Ben')
+        ->set('ids.0', UploadedFile::fake()->image('ada-licence.jpg'))
+        ->set('ids.1', UploadedFile::fake()->image('ben-licence.jpg'))
+        ->set('bookerIsTraveling', false)
+        ->assertSet('participants.1.first_name', 'Ben')
+        ->assertCount('ids', 1)
+        ->assertSet('ids.1', fn ($photo) => $photo !== null);
+});
+
 it('requires the booker contact block', function () {
     Livewire::test(Register::class, ['trip' => $this->trip])
 

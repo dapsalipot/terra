@@ -344,6 +344,12 @@ class Register extends Component
     public function updatedBookerIsTraveling(bool $value): void
     {
         if ($value) {
+            // Seat 1 becomes the booker's. If someone else was on it, their birthday, address and photo ID go with
+            // them: only the name is copied across, so left behind they would be filed under the booker's name.
+            if (! $this->seatMirrorsContact(0)) {
+                $this->clearSeat(0);
+            }
+
             $this->mirrorBookerSeat();
             $this->saveDraft();
 
@@ -353,10 +359,17 @@ class Register extends Component
         // Clear seat 1 only if it still mirrors the contact block untouched. If the booker typed
         // a different name there it is theirs, and wiping it would destroy their work.
         if ($this->seatMirrorsContact(0)) {
-            $this->participants[0] = self::BLANK_PARTICIPANT;
+            $this->clearSeat(0);
         }
 
         $this->saveDraft();
+    }
+
+    /** Empty a seat, and send its photo ID with it: the photo belongs to the person who was on the seat. */
+    private function clearSeat(int $i): void
+    {
+        $this->participants[$i] = self::BLANK_PARTICIPANT;
+        unset($this->ids[$i]);
     }
 
     public function toggleContactFor(int $i): void
