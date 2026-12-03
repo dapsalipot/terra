@@ -25,6 +25,9 @@ Schedule::command('reservations:pre-trip')->dailyAt('17:00')->timezone('Asia/Man
 // A departure that completion has not reached yet is left for the next day's run, up to three days on.
 Schedule::command('reservations:after-trip')->dailyAt('10:00')->timezone('Asia/Manila');
 
+// Livewire's own copy of every upload, photo IDs among them, is removed only when someone else's upload finishes.
+Schedule::command('uploads:purge')->hourly();
+
 // Monthly, so next year's holidays appear on their own once the proclamations are
 // published, and a late correction upstream is picked up without anyone remembering to run it.
 Schedule::command('holidays:import')->monthlyOn(1, '03:00');
