@@ -1,0 +1,12 @@
+[out:json][timeout:240];
+area(id:3600443174)->.ph;
+(
+  node["natural"="peak"]["name"](area.ph);
+  node["natural"="volcano"]["name"](area.ph);
+  way["natural"="volcano"]["name"](area.ph);
+  relation["natural"="volcano"]["name"](area.ph);
+  node["natural"="beach"]["name"](area.ph);
+  way["natural"="beach"]["name"](area.ph);
+  relation["natural"="beach"]["name"](area.ph);
+);
+out center tags;
