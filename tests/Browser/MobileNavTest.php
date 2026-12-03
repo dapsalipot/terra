@@ -4,7 +4,9 @@ namespace Tests\Browser;
 
 use App\Models\HostProfile;
 use App\Models\Place;
+use App\Models\Reservation;
 use App\Models\Trip;
+use App\Models\TripDeparture;
 use App\Models\User;
 use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -223,6 +225,45 @@ class MobileNavTest extends DuskTestCase
                 // the desktop rail is hidden here, so the compact stepper must carry it
                 ->assertSee('Step 1 of 5')
                 ->assertSee("Where you're going");
+        });
+    }
+
+    public function test_a_joiner_can_open_the_menu_on_a_page_with_no_tab_bar_and_go_elsewhere(): void
+    {
+        $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);
+        HostProfile::factory()->for($host)->create();
+        $trip = Trip::factory()->published()->create(['host_id' => $host->id]);
+        $departure = TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addWeek()]);
+        $joiner = User::factory()->create(['role' => 'joiner']);
+        $booking = Reservation::factory()->for($departure, 'departure')->create([
+            'joiner_id' => $joiner->id, 'status' => 'confirmed', 'confirmed_at' => now(), 'party_size' => 1,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($joiner, $booking) {
+            $inMenu = "document.querySelector('[dusk=menu-sheet]').contains(document.activeElement)";
+            $onButton = "document.activeElement.getAttribute('dusk') === 'site-menu'";
+
+            $browser->loginAs($joiner)->resize(390, 844)
+                ->visit(route('reservations.show', ['token' => $booking->public_token], false))
+                ->waitFor('@site-menu')->script(self::SLOW_FRAMES);
+
+            // The booking has a bottom bar of its own, so no tab bar: the menu is the way to the rest of the site.
+            $browser->assertMissing('[data-tabbar]')
+                ->click('@site-menu')->waitFor('@menu-sheet')->waitUntil($inMenu, 3)
+                ->assertSeeIn('@menu-sheet', 'Your trips')
+                ->assertSeeIn('@menu-sheet', 'Discover')
+                ->assertSeeIn('@menu-sheet', 'Settings')
+                ->assertSeeIn('@menu-sheet', 'Log out')
+                ->assertDontSeeIn('@menu-sheet', 'View public site');
+
+            // Escape closes it and gives the focus back to the button that opened it
+            $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::ESCAPE);
+            $browser->waitUntilMissing('@menu-sheet')->waitUntil($onButton, 3)
+                // and a link in it really goes there
+                ->click('@site-menu')->waitFor('@menu-sheet')
+                ->clickLink('Discover')->waitForLocation('/discover');
+
+            $browser->logout()->resize(1920, 1080);
         });
     }
 }

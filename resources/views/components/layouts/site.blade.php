@@ -26,6 +26,14 @@
         </div>
         <div class="ml-auto flex items-center gap-2 md:gap-4">
             @auth
+                {{-- A page with a bottom bar of its own (the trip, the join form, the booking, its pass, the trip chat) has no
+                     tab bar on a phone, so this is the way to the rest of the site from there. --}}
+                @unless($showTabbar)
+                    <button type="button" x-data x-on:click="$dispatch('open-menu')" aria-label="Menu" aria-haspopup="dialog" dusk="site-menu"
+                            class="md:hidden grid h-11 w-11 -mr-2 place-items-center rounded-full text-ink hover:bg-ink/5 active:bg-ink/10">
+                        <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                    </button>
+                @endunless
                 @if(auth()->user()->isHost())
                     <a href="{{ route('host.dashboard') }}" class="max-md:hidden inline-flex items-center min-h-[44px] px-2 -mx-2 text-sm font-semibold">Dashboard</a>
                 @else
@@ -121,6 +129,31 @@
         ))
         <x-tabbar :tabs="$tabs" tone="light" name="site" label="Main" />
     @endif
+
+    @auth
+        @unless($showTabbar)
+            @php($me = auth()->user())
+            {{-- The same places the tab bar leads to, plus the few it has no room for. --}}
+            @php($menuLinks = array_merge(
+                $me->isHost()
+                    ? [
+                        ['href' => route('host.dashboard'), 'label' => 'Dashboard', 'icon' => 'M4 4h6.6v8H4zM13.4 4H20v4.6h-6.6zM13.4 11.6H20V20h-6.6zM4 15.4h6.6V20H4z', 'active' => false],
+                        ['href' => route('host.trips.index'), 'label' => 'My trips', 'icon' => 'M4 6h16M4 12h16M4 18h10', 'active' => false],
+                    ]
+                    : [['href' => route('my.trips'), 'label' => 'Your trips', 'icon' => 'M9 5 4.5 7v12L9 17l6 2 4.5-2V5L15 7zM9 5v12M15 7v12', 'active' => request()->routeIs('my.trips', 'my.map', 'reservations.*', 'chat.*')]],
+                [
+                    ['href' => route('trips.index'), 'label' => 'Explore', 'icon' => 'M12 3.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2zM15.6 8.4l-2 5.2-5.2 2 2-5.2z', 'active' => request()->routeIs('trips.*')],
+                    ['href' => route('discover'), 'label' => 'Discover', 'icon' => 'M7.6 3.6h8.8a4 4 0 0 1 4 4v8.8a4 4 0 0 1-4 4H7.6a4 4 0 0 1-4-4V7.6a4 4 0 0 1 4-4zM10.2 8.8l5 3.2-5 3.2z', 'active' => false],
+                    ['href' => route('hosts.index'), 'label' => 'Hosts', 'icon' => 'M9 5.2a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM3.4 19.6c0-3.1 2.5-5 5.6-5s5.6 1.9 5.6 5M15.6 5.4a3 3 0 0 1 0 6M17.4 14.9c2 .5 3.2 2.1 3.2 4.7', 'active' => false],
+                    ['href' => route('profile'), 'label' => 'Settings', 'icon' => 'M12 4.5a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2', 'active' => false],
+                ],
+            ))
+            <div x-data="{ more: false }" x-on:open-menu.window="more = true" x-on:keydown.escape.window="more = false"
+                 x-on:resize.window="if (window.innerWidth >= 768) more = false">
+                <x-more-sheet label="Menu" dusk="menu-sheet" :public-site="false" :links="$menuLinks" />
+            </div>
+        @endunless
+    @endauth
 
     @livewireScripts
 </body>

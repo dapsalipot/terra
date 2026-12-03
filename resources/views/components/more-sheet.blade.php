@@ -1,16 +1,20 @@
 @props([
-    // [['href' => '/host/presets', 'label' => 'Meetup points', 'icon' => 'M12 21s7-…']]: the pages that did not fit on the tab bar.
+    // [['href' => '/host/presets', 'label' => 'Meetup points', 'icon' => 'M12 21s7-…', 'active' => false]]: the pages that did not fit on the tab bar.
     'links' => [],
+    'label' => 'More',          // what the sheet is called to a screen reader
+    'dusk' => 'more-sheet',
+    'publicSite' => true,       // the consoles end on a way out to the public site; the public site is already there
 ])
 
 {{--
-    The "More" sheet a console's tab bar opens on a phone, shared by the host console and the admin one.
+    The "More" sheet a console's tab bar opens on a phone, shared by the host console and the admin one, and the "Menu" the
+    public site's top bar opens on a phone page that has no tab bar of its own.
 
     It lives inside the layout's own x-data, which owns `more` (whether it is open): the tab bar's More button sets it, and
     the layout closes it when the window grows past a phone, because from md up this sheet is hidden and its focus trap
     would keep the keyboard.
 --}}
-<div x-show="more" x-cloak class="md:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="More" dusk="more-sheet">
+<div x-show="more" x-cloak class="md:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="{{ $label }}" dusk="{{ $dusk }}">
     <div x-show="more" x-transition.opacity.duration.200ms @click="more = false" class="absolute inset-0 bg-ink/50"></div>
 
     {{-- Drag the sheet down to dismiss it, as every native sheet allows. x-trap keeps the keyboard in the menu, hides the
@@ -29,18 +33,20 @@
          class="absolute inset-x-0 bottom-0 rounded-t-3xl bg-canvas text-ink shadow-[0_-20px_60px_-20px_rgba(31,28,21,.5)] pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div class="pt-3 pb-2 grid place-items-center"><span class="h-1 w-10 rounded-full bg-ink/20"></span></div>
 
-        <nav class="px-3" aria-label="More">
+        <nav class="px-3" aria-label="{{ $label }}">
             @foreach($links as $link)
-                <a href="{{ $link['href'] }}" wire:navigate @click="more = false"
-                   class="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] font-semibold active:bg-ink/5">
+                <a href="{{ $link['href'] }}" wire:navigate @click="more = false" @if(! empty($link['active'])) aria-current="page" @endif
+                   class="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] font-semibold active:bg-ink/5 {{ ! empty($link['active']) ? 'bg-ink/5' : '' }}">
                     <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $link['icon'] }}"/></svg>
                     {!! $link['label'] !!}
                 </a>
             @endforeach
-            <a href="{{ route('trips.index') }}" class="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] font-semibold active:bg-ink/5">
-                <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2 12 4.6l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19z"/></svg>
-                View public site
-            </a>
+            @if($publicSite)
+                <a href="{{ route('trips.index') }}" class="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] font-semibold active:bg-ink/5">
+                    <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2 12 4.6l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19z"/></svg>
+                    View public site
+                </a>
+            @endif
         </nav>
 
         <form method="POST" action="{{ route('logout') }}" class="px-3 mt-1 pt-1 border-t border-ink/8">
