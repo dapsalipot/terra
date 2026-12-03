@@ -43,9 +43,11 @@ class TripWizardFlowTest extends DuskTestCase
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
-                ->waitFor('@dep-0-start')
-                ->type('@dep-0-start', now()->addWeek()->format('Y-m-d'))
-                ->click('@wizard-next')
+                ->waitFor('@dep-0-start');
+
+            $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
+
+            $browser->click('@wizard-next')
                 ->waitForText('Review')
                 ->waitFor('@wizard-publish')
                 ->click('@wizard-publish')
@@ -93,9 +95,11 @@ class TripWizardFlowTest extends DuskTestCase
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
-                ->waitFor('@dep-0-start')
-                ->type('@dep-0-start', now()->addWeek()->format('Y-m-d'))
-                ->click('@wizard-next')
+                ->waitFor('@dep-0-start');
+
+            $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
+
+            $browser->click('@wizard-next')
                 ->waitForText('Review')
                 ->waitFor('@wizard-publish')
                 ->click('@wizard-publish')

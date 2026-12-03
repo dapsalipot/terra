@@ -52,9 +52,10 @@ class TripDuplicateFlowTest extends DuskTestCase
             $this->assertContains('Cubao terminal', $spots, 'copied pickup point missing');
             $this->assertContains('Cubao return', $spots, 'copied drop-off missing');
 
+            // a copy deliberately carries no dates, so supply one
+            $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
+
             $browser
-                // a copy deliberately carries no dates, so supply one
-                ->type('@dep-0-start', now()->addWeek()->format('Y-m-d'))
                 ->click('@wizard-next')->waitForText('Review')
                 // the review screen renders these as text, so they are assertable
                 ->assertSee('Pulag Sunrise (copy)')

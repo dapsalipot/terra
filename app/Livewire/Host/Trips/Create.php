@@ -1347,7 +1347,8 @@ class Create extends Component
         }
 
         return view('livewire.host.trips.create', [
-            'places' => Place::orderBy('name')->get(),
+            // Only the stops: the search box asks the server for the rest as a host types.
+            'places' => Place::with('municipality')->whereIn('id', collect($this->destinations)->pluck('place_id')->filter()->all())->get(),
             'presets' => Auth::user()->meetupPresets()->get(),
             'pastTrips' => Trip::collapseSchedules(
                 // a taken-down trip is nothing to start a new one from

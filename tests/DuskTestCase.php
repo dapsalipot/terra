@@ -70,6 +70,19 @@ abstract class DuskTestCase extends BaseTestCase
     }
 
     /**
+     * Put a day into a date box, and check it stuck. Chrome's date box takes typed keys as month, day, year, so typing
+     * 2026-12-07 into it gives a day in 2007 or beyond, and the form rejects it: the value is set directly, and the
+     * page told, the way its own picker would.
+     */
+    protected function fillDate(Browser $browser, string $dusk, string $day): void
+    {
+        $browser->script("const date = document.querySelector('[dusk={$dusk}]'); date.value = '{$day}';
+            date.dispatchEvent(new Event('input', { bubbles: true })); date.dispatchEvent(new Event('change', { bubbles: true }));");
+
+        $browser->assertInputValue('@'.$dusk, $day);
+    }
+
+    /**
      * Create the RemoteWebDriver instance.
      */
     protected function driver(): RemoteWebDriver

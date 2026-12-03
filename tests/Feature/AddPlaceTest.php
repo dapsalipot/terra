@@ -155,14 +155,3 @@ it('refuses every new place while unlisted places are off', function () {
         ->call('open', 'Mt. Ulap')->set('province', 'benguet')->set('municipality_id', (string) townIn()->id)->call('save')
         ->assertSee('New places are closed for now.');
 });
-
-it('keeps a name with quotes out of the search script', function () {
-    $place = Place::factory()->inProvince('benguet')->create(['name' => "Kapitan's \"Peak\" x'+alert(1)+'"]);
-    $dom = new DOMDocument;
-    @$dom->loadHTML('<?xml encoding="utf-8">'.Livewire::actingAs(newWizardHost())->test(Create::class)->html());
-    $button = (new DOMXPath($dom))->query("//button[@dusk='place-option-{$place->id}']")->item(0);
-
-    // getAttribute() decodes entities, as the browser does before Alpine runs the expression.
-    expect($button->getAttribute('x-show'))->not->toContain('alert')
-        ->and($button->getAttribute('data-search'))->toContain("kapitan's");
-});

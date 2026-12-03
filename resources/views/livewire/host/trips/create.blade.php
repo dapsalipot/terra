@@ -292,7 +292,7 @@
 
             <div class="mt-4">
                 <span class="field-label">{{ count($destinations) ? 'Add another stop' : 'Destinations' }}</span>
-                <x-place-picker :places="$places" :destinations="$destinations" />
+                <livewire:host.trips.place-search :chosen="collect($destinations)->pluck('place_id')->filter()->values()->all()" key="place-search" />
                 @error('destinations')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
             </div>
 

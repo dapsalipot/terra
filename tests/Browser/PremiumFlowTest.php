@@ -53,13 +53,10 @@ class PremiumFlowTest extends DuskTestCase
                 ->waitForText('Logistics')
                 ->waitFor('@dep-0-start');
 
-            // The limit only checks a trip still to come, so the date has to be right. Chrome's date box takes keys as
-            // month, day, year: typing 2026-12-07 into it gives a day in 2007.
-            $browser->script("const date = document.querySelector('[dusk=dep-0-start]'); date.value = '{$day}';
-                date.dispatchEvent(new Event('input', { bubbles: true })); date.dispatchEvent(new Event('change', { bubbles: true }));");
+            // The limit only checks a trip still to come, so the date has to be right.
+            $this->fillDate($browser, 'dep-0-start', $day);
 
-            $browser->assertInputValue('@dep-0-start', $day)
-                ->click('@wizard-next')
+            $browser->click('@wizard-next')
                 ->waitForText('Review')
                 ->waitFor('@wizard-publish')
                 ->click('@wizard-publish')
