@@ -1,0 +1,145 @@
+<?php
+
+use App\Exceptions\TripFullException;
+use App\Mail\BookingMail;
+use App\Mail\HostRequestMail;
+use App\Mail\MagicLinkMail;
+use App\Mail\PaymentSubmittedMail;
+use App\Models\HostProfile;
+use App\Models\Reservation;
+use App\Models\User;
+use App\Services\RegistrationService;
+use App\Services\ReservationService;
+use Illuminate\Support\Facades\Mail;
+
+/*
+ * The emails that follow a booking from request to the morning after the trip. A faked mailable is only
+ * built when an assertion renders it, so each check below looks at the html before it asks for the subject.
+ */
+
+it('tells a guest their request is with the host, and gives them the booking link', function () {
+    Mail::fake();
+    $result = app(RegistrationService::class)->register(journeyDeparture(), journeyRegistration());
+
+    Mail::assertSent(BookingMail::class, function ($m) use ($result) {
+        $m->assertSeeInHtml(route('reservations.show', $result->reservation->public_token));
+        $m->assertSeeInHtml('Nothing to pay yet.');
+        $m->assertSeeInHtml('within 24 hours');
+        $m->assertSeeInHtml('Save that link — it is how you get back to this booking.');
+        $m->assertSeeInHtml('never holds your money');
+        $m->assertDontSeeInHtml('Pay now');
+
+        return $m->kind === 'received' && $m->hasTo('maria@example.com')
+            && $m->hasSubject('Your request for Pulag Sunrise Trek is with Ridgeline Treks');
+    });
+});
+
+it('tells the host a joiner asked to join, under a footer about hosting', function () {
+    Mail::fake();
+    $departure = journeyDeparture();
+    app(RegistrationService::class)->register($departure, journeyRegistration());
+
+    Mail::assertSent(HostRequestMail::class, function ($m) use ($departure) {
+        $m->assertSeeInHtml('Maria Santos asked to join Pulag Sunrise Trek.');
+        $m->assertSeeInHtml(route('host.roster', $departure));
+        $m->assertSeeInHtml('You are getting this because you host Pulag Sunrise Trek on joinr.ph.');
+        $m->assertDontSeeInHtml('never holds your money');
+
+        return $m->kind === 'new_request' && $m->hasTo($departure->trip->host->email)
+            && $m->hasSubject('Maria Santos asked to join Pulag Sunrise Trek');
+    });
+});
+
+it('says seat for one and seats for more', function (int $party, string $says, ?string $never) {
+    Mail::fake();
+    app(RegistrationService::class)->register(journeyDeparture(), journeyRegistration(['party_size' => $party]));
+
+    foreach ([BookingMail::class, HostRequestMail::class] as $class) {
+        Mail::assertSent($class, function ($m) use ($says, $never) {
+            $m->assertSeeInHtml($says);
+
+            if ($never) {
+                $m->assertDontSeeInHtml($never);
+            }
+
+            return true;
+        });
+    }
+})->with([
+    'one seat' => [1, '1 seat', '1 seats'],
+    'two seats' => [2, '2 seats', null],
+]);
+
+it('names the hold the booking really has, not a number typed into the email', function () {
+    $departure = journeyDeparture();
+    $held = journeyBooking(['expires_at' => now()->addHours(36)], $departure);
+    $unheld = journeyBooking(['expires_at' => null], $departure);
+
+    expect((new BookingMail($held, 'received'))->render())->toContain('within 36 hours')
+        ->and((new BookingMail($unheld, 'received'))->render())->toContain('within 24 hours');
+});
+
+it('sends an account booker the booking email as well as the sign-in link', function (bool $addressHasAnAccount) {
+    Mail::fake();
+
+    if ($addressHasAnAccount) {
+        User::factory()->create(['email' => 'maria@example.com', 'role' => 'joiner']);
+    }
+
+    app(RegistrationService::class)->register(journeyDeparture(), journeyRegistration(['create_account' => true]));
+
+    Mail::assertSent(MagicLinkMail::class, 1);
+    Mail::assertSent(BookingMail::class, 1);
+    Mail::assertSent(BookingMail::class, fn ($m) => $m->kind === 'received' && $m->hasTo('maria@example.com'));
+})->with([
+    'a new account' => false,
+    'an address that already has one' => true,
+]);
+
+it('sends nothing for a walk-in the host adds', function () {
+    Mail::fake();
+
+    app(ReservationService::class)->addManualParticipant(journeyDeparture(), ['guest_name' => 'Walk In', 'party_size' => 1]);
+
+    Mail::assertNothingSent();
+});
+
+it('sends nothing for a booking that fails', function () {
+    Mail::fake();
+
+    expect(fn () => app(RegistrationService::class)->register(journeyDeparture(['capacity' => 1]), journeyRegistration(['party_size' => 2])))
+        ->toThrow(TripFullException::class);
+
+    Mail::assertNothingSent();
+});
+
+it('does not let a mail failure undo a booking', function () {
+    // Both sends are tried (the booker's and the host's) and both throw; neither may cost the booking.
+    Mail::shouldReceive('to')->twice()->andThrow(new RuntimeException('smtp down'));
+
+    $result = app(RegistrationService::class)->register(journeyDeparture(), journeyRegistration());
+
+    expect(Reservation::count())->toBe(1)
+        ->and($result->reservation->status)->toBe('pending');
+});
+
+it('still sends both emails when the host has no profile', function () {
+    Mail::fake();
+    $departure = journeyDeparture();
+    HostProfile::where('user_id', $departure->trip->host_id)->delete();
+
+    app(RegistrationService::class)->register($departure, journeyRegistration());
+
+    Mail::assertSent(BookingMail::class, 1);
+    Mail::assertSent(HostRequestMail::class, 1);
+});
+
+it('gives the payment-submitted email the host footer too', function () {
+    $booking = journeyBooking(['status' => 'confirmed']);
+    $booking->paymentSubmissions()->create(['reference_no' => '4821', 'submitted_at' => now()]);
+
+    $html = (new PaymentSubmittedMail($booking->fresh()))->render();
+
+    expect($html)->toContain('You are getting this because you host Pulag Sunrise Trek on joinr.ph.')
+        ->and($html)->not->toContain('never holds your money');
+});

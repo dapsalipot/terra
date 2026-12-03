@@ -119,6 +119,27 @@ class Reservation extends Model
             ?: ($this->joiner?->name ?? $this->guest_name ?? 'Guest');
     }
 
+    /** "1 seat", "2 seats": the party as an email says it. */
+    public function seatsLabel(): string
+    {
+        return $this->party_size.' '.Str::plural('seat', $this->party_size);
+    }
+
+    /**
+     * How long this request was given to be answered, in whole hours.
+     *
+     * Read off the booking itself, so an email that quotes it cannot disagree with the hold the
+     * booking really has. One with no expiry (the host has already answered it) reads as the usual day.
+     */
+    public function holdHours(): int
+    {
+        if (! $this->expires_at || ! $this->created_at) {
+            return 24;
+        }
+
+        return max(1, (int) round(abs($this->created_at->diffInHours($this->expires_at))));
+    }
+
     /**
      * What this booking is worth, and what has actually been collected.
      *

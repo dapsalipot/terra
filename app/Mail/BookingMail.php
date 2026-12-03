@@ -20,13 +20,19 @@ class BookingMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    /** kind => [subject template, view] */
+    /**
+     * kind => [subject template, view].
+     *
+     * A template names its parts by position, so one kind can lead with the host and another with the
+     * trip: 1 is the host, 2 the trip, 3 what is being refunded, 4 how long is left.
+     */
     private const KINDS = [
-        'confirmed' => ['%s confirmed your spot', 'emails.booking-confirmed'],
-        'rejected' => ['%s could not verify your payment', 'emails.payment-rejected'],
-        'expiring' => ['Your seat on %s is about to be released', 'emails.hold-expiring'],
-        'departure_cancelled' => ['%s has been cancelled', 'emails.departure-cancelled'],
-        'cancelled' => ['Your booking on %s was cancelled', 'emails.booking-cancelled'],
+        'received' => ['Your request for %2$s is with %1$s', 'emails.booking-received'],
+        'confirmed' => ['%1$s confirmed your spot', 'emails.booking-confirmed'],
+        'rejected' => ['%1$s could not verify your payment', 'emails.payment-rejected'],
+        'expiring' => ['Your seat on %2$s is about to be released', 'emails.hold-expiring'],
+        'departure_cancelled' => ['%2$s has been cancelled', 'emails.departure-cancelled'],
+        'cancelled' => ['Your booking on %2$s was cancelled', 'emails.booking-cancelled'],
     ];
 
     public function __construct(
@@ -49,24 +55,25 @@ class BookingMail extends Mailable
 
         [$subject, $view] = self::KINDS[$this->kind] ?? self::KINDS['confirmed'];
 
-        // The subject's %s is the host for host-driven news and the trip for everything else —
-        // "Ridgeline confirmed your spot" reads better than the trip title there, and
-        // "Pulag hike has been cancelled" reads better than the host.
-        $subjectSubject = in_array($this->kind, ['confirmed', 'rejected'], true) ? $host->name : $trip->title;
+        $remaining = $this->reservation->expires_at
+            ? $this->reservation->expires_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'parts' => 1])
+            : 'a short while';
 
-        $mail = $this->subject(sprintf($subject, $subjectSubject))
+        // The host leads where the news is theirs ("Ridgeline confirmed your spot") and the trip where it is
+        // about the trip ("Pulag hike has been cancelled"); which one each kind uses is in its template.
+        $mail = $this->subject(vsprintf($subject, [$host->name, $trip->title, $fmt((float) $this->reservation->refund_due), $remaining]))
             ->view($view, [
                 'name' => $this->reservation->contactName() ?: $this->reservation->displayName(),
                 'hostName' => $host->name,
                 'tripTitle' => $trip->title,
                 'when' => $this->reservation->departure->starts_at->format('D, j M Y'),
+                'seats' => $this->reservation->seatsLabel(),
+                'holdHours' => $this->reservation->holdHours(),
                 'meetup' => $trip->meetup_point,
                 'due' => $money['due'] > 0 ? $fmt($money['due']) : 0,
                 'paid' => $paid > 0 ? $fmt($paid) : 0,
                 'reason' => $this->reason,
-                'remaining' => $this->reservation->expires_at
-                    ? $this->reservation->expires_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'parts' => 1])
-                    : 'a short while',
+                'remaining' => $remaining,
                 'url' => route('reservations.show', ['token' => $this->reservation->public_token]),
                 // For clients that do not act on the invite, and for someone who deleted it.
                 'calendarUrl' => route('calendar.booking', ['token' => $this->reservation->public_token]),

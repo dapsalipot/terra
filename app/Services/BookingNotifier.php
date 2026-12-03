@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Mail\BookingMail;
+use App\Mail\HostRequestMail;
 use App\Mail\PaymentSubmittedMail;
 use App\Models\Reservation;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -19,6 +21,17 @@ class BookingNotifier
     /** Tell the host a receipt is waiting on them. */
     public function notifyHost(Reservation $reservation): void
     {
+        $this->toHost($reservation, new PaymentSubmittedMail($reservation));
+    }
+
+    /** Tell the host somebody has asked to join. */
+    public function notifyHostOfRequest(Reservation $reservation): void
+    {
+        $this->toHost($reservation, new HostRequestMail($reservation));
+    }
+
+    private function toHost(Reservation $reservation, Mailable $mail): void
+    {
         $host = $reservation->departure?->trip?->host;
 
         if (! $host?->email) {
@@ -26,7 +39,7 @@ class BookingNotifier
         }
 
         try {
-            Mail::to($host->email)->send(new PaymentSubmittedMail($reservation));
+            Mail::to($host->email)->send($mail);
         } catch (\Throwable $e) {
             report($e);
         }

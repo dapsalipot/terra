@@ -1,4 +1,4 @@
-<x-mail.layout>
+<x-mail.layout :footer="'You are getting this because you host '.$tripTitle.' on joinr.ph.'">
     <p>Hi {{ $hostName }},</p>
 
     <p><strong>{{ $joiner }} sent a payment for {{ $tripTitle }}.</strong></p>

@@ -19,6 +19,7 @@ class RegistrationService
     public function __construct(
         private ReservationService $reservations,
         private MagicLinkService $magicLinks,
+        private BookingNotifier $notifier = new BookingNotifier,
     ) {}
 
     /**
@@ -37,7 +38,7 @@ class RegistrationService
             throw new HostCannotJoinException;
         }
 
-        return DB::transaction(function () use ($departure, $data, $actor) {
+        $result = DB::transaction(function () use ($departure, $data, $actor) {
             if ($actor) {
                 // One live booking per signed-in joiner. Of two submits sent together, the second
                 // waits at this lock until the first has committed, then finds its booking. The lock
@@ -75,6 +76,14 @@ class RegistrationService
 
             return new RegistrationResult($reservation->fresh(['participants']), $outcome, $magicUrl);
         });
+
+        // Once the booking is written, not inside the transaction: a booking that rolled back must not
+        // have told anyone, and a slow mail server must not hold the departure's row lock while other
+        // people try to book. Only here, not in reserve(), so a walk-in the host adds sends nothing.
+        $this->notifier->send($result->reservation, 'received');
+        $this->notifier->notifyHostOfRequest($result->reservation);
+
+        return $result;
     }
 
     /**

@@ -4,6 +4,7 @@ use App\Livewire\Host\Trips\Create;
 use App\Models\HostProfile;
 use App\Models\Place;
 use App\Models\Post;
+use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
@@ -168,4 +169,46 @@ function discoverPost(Trip $trip, array $attributes = []): Post
     $post->images()->create(['path' => 'posts/'.Str::random(8).'.jpg', 'position' => 0]);
 
     return $post;
+}
+
+/*
+|--------------------------------------------------------------------------
+| The journey emails
+|--------------------------------------------------------------------------
+|
+| A host, a trip and a booking with names and figures a test can read back out of an email.
+*/
+
+/** One open departure a week out of "Pulag Sunrise Trek", 1,500 a seat, by the host "Ridgeline Treks" (the same host on every call). */
+function journeyDeparture(array $departure = [], array $trip = []): TripDeparture
+{
+    $host = User::firstWhere('email', 'ridgeline@example.com')
+        ?? User::factory()->create(['role' => 'host', 'name' => 'Ridgeline Treks', 'email' => 'ridgeline@example.com']);
+    $host->hostProfile ?? HostProfile::factory()->for($host)->create(['currency' => 'PHP']);
+
+    $published = Trip::factory()->published()->create($trip + ['host_id' => $host->id, 'title' => 'Pulag Sunrise Trek', 'price' => 1500]);
+
+    return TripDeparture::factory()->for($published)->create($departure + ['capacity' => 10, 'starts_at' => now()->addWeek()]);
+}
+
+/** A request from a guest, Maria Santos, for one seat that the host has not answered. */
+function journeyBooking(array $booking = [], ?TripDeparture $departure = null): Reservation
+{
+    return Reservation::factory()->for($departure ?? journeyDeparture(), 'departure')->create($booking + [
+        'joiner_id' => null, 'status' => 'pending', 'party_size' => 1,
+        'contact_first_name' => 'Maria', 'contact_last_name' => 'Santos', 'contact_email' => 'maria@example.com',
+    ]);
+}
+
+/** What RegistrationService::register() takes: Maria Santos, one seat, travelling herself, no account. */
+function journeyRegistration(array $overrides = []): array
+{
+    return $overrides + [
+        'party_size' => 1,
+        'contact' => ['first_name' => 'Maria', 'middle_name' => null, 'last_name' => 'Santos', 'email' => 'maria@example.com', 'phone' => '09171234567'],
+        'booker_is_traveling' => true,
+        'participants' => [['first_name' => 'Maria', 'last_name' => 'Santos', 'birthday' => '1998-04-02', 'gender' => 'female']],
+        'create_account' => false,
+        'actor' => null,
+    ];
 }
