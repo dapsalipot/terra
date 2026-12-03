@@ -260,9 +260,8 @@ it('says nothing about a trip the platform took down, whose page and review box 
 });
 
 /*
- * A day trip has no end date, and the daily completion leaves it open until its start date is more than a day old.
- * Run in the first second of the day that comparison is still equal, and the trip stays open a day longer. The
- * email sends "Rate this trip" to a page whose review box needs a completed departure, so it waits for one.
+ * The daily completion can be late (a scheduler that was down for a day), and the email sends "Rate this trip" to a page
+ * whose review box needs a completed departure, so it waits for one.
  */
 it('waits for the departure to be completed, then goes once', function () {
     Mail::fake();

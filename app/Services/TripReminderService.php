@@ -15,7 +15,8 @@ use App\Models\Reservation;
  */
 class TripReminderService
 {
-    private const TIMEZONE = 'Asia/Manila';
+    /** The day the emails and the completion of a trip count in: where the trips are. */
+    public const TIMEZONE = 'Asia/Manila';
 
     public function __construct(private BookingNotifier $notifier = new BookingNotifier) {}
 
@@ -42,10 +43,9 @@ class TripReminderService
      * The last day is the end date, or the start date for a trip with no end date.
      *
      * The email waits for the departure to be completed, because completing it is what opens the review
-     * box and the share picture that the email points to. The daily completion usually has, by this hour,
-     * but it can run a day late (a trip with no end date is left open when it runs in the first second of
-     * the day), and an email sent before it would link to a page with no box on it. So the last day may
-     * be up to three days back, and the stamp still keeps it to one email.
+     * box and the share picture that the email points to. The daily completion has, by this hour, but it
+     * can run late (a scheduler that was down for a day), and an email sent before it would link to a page
+     * with no box on it. So the last day may be up to three days back, and the stamp still keeps it to one email.
      */
     public function sendAfterTrip(): int
     {

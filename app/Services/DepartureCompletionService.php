@@ -35,12 +35,20 @@ class DepartureCompletionService
         ]);
     }
 
-    /** Complete every departure whose end date has passed (scheduled daily). */
+    /**
+     * Complete every departure whose last day is over (scheduled daily).
+     *
+     * The last day is the end date, or the start date for a trip with no end date, and it is over once it is a later day
+     * in Manila. The job runs at 08:00 there, so a trip that ends today is completed tomorrow morning: completing it opens
+     * the review box and posts "Just wrapped", which must not happen while the group is still on the trail. The dates are
+     * calendar days that are stored as midnight, so they are compared as days, not as moments.
+     */
     public function completePastDepartures(): int
     {
+        $today = now(TripReminderService::TIMEZONE)->toDateString();
+
         $due = TripDeparture::whereIn('status', ['open', 'full'])
-            ->where(fn ($q) => $q->whereNotNull('ends_at')->where('ends_at', '<', now())
-                ->orWhere(fn ($w) => $w->whereNull('ends_at')->where('starts_at', '<', now()->subDay())))
+            ->whereRaw('date(coalesce(ends_at, starts_at)) < ?', [$today])
             ->get();
 
         $due->each(fn (TripDeparture $d) => $this->complete($d));
