@@ -36,6 +36,7 @@ new class extends Component
 
     <x-danger-button
         x-data=""
+        dusk="delete-account"
         x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
     >{{ __('Delete Account') }}</x-danger-button>
 

@@ -134,6 +134,22 @@ class PopupKeyboardTest extends DuskTestCase
         $this->assertSame('pending', $booking->fresh()->status);
     }
 
+    public function test_the_delete_account_box(): void
+    {
+        $joiner = User::factory()->create(['role' => 'joiner']);
+
+        $this->browse(function (Browser $browser) use ($joiner) {
+            $browser->loginAs($joiner)->visit('/profile')->waitFor('@delete-account')->script(self::SLOW_FRAMES);
+            $browser->script("document.querySelector('[dusk=delete-account]').scrollIntoView({ block: 'center' })");
+            $browser->click('@delete-account');
+
+            $this->assertKeyboardFollows($browser, 'document.querySelector("[dusk=modal-confirm-user-deletion]")', '[dusk=delete-account]', 'delete account box');
+            $browser->logout();
+        });
+
+        $this->assertNotNull($joiner->fresh());
+    }
+
     public function test_the_payment_proof_viewer(): void
     {
         $host = $this->host();
