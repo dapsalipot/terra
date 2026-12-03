@@ -59,6 +59,41 @@ it('writes nothing', function () {
         ->and(Reservation::count())->toBe($count);
 });
 
+it('is a 404 on a real domain even when the environment says local', function () {
+    $this->app['env'] = 'local';
+    journeyBooking();
+
+    // A production server whose environment was copied from a laptop must not list people's booking links.
+    $this->get('https://joinr.ph/dev/mail')->assertNotFound();
+    $this->get('https://www.joinr.ph/dev/mail')->assertNotFound();
+    $this->get('http://localhost/dev/mail')->assertOk();
+    $this->get('https://terra.test/dev/mail')->assertOk();
+});
+
+it('stands in a hold that is running out where the booking has none, and says so', function () {
+    $this->app['env'] = 'local';
+    // Confirmed, so nothing about it can lapse and the warning has no time to name.
+    journeyBooking(['status' => 'confirmed', 'expires_at' => null]);
+
+    $html = $this->get(route('dev.mail'))->assertOk()->assertSee('sample figures')->getContent();
+
+    // The joiner's warning and the host's nudge both name a time.
+    expect($html)->not->toContain('a short while')
+        ->and($html)->toContain('Your request for Pulag Sunrise Trek lapses in about 2 hours')
+        ->and($html)->toContain('&#039;s request for Pulag Sunrise Trek lapses in about 2 hours')
+        ->and($html)->toContain('no hold on this booking is running out');
+});
+
+it('names the real hold, and says nothing of a stand-in, when the booking has one', function () {
+    $this->app['env'] = 'local';
+    journeyBooking(['status' => 'pending', 'expires_at' => now()->addHours(5)->addMinutes(20)]);
+
+    $html = $this->get(route('dev.mail'))->assertOk()->getContent();
+
+    expect($html)->toContain('Your request for Pulag Sunrise Trek lapses in about 5 hours')
+        ->and($html)->not->toContain('no hold on this booking is running out');
+});
+
 it('renders a note, not an error, with no bookings', function () {
     $this->app['env'] = 'local';
 
@@ -92,8 +127,8 @@ it('stands in the whole price even when the booking has a payment of its own', f
 
 it('says nothing about sample figures where the booking has its own', function () {
     $this->app['env'] = 'local';
-    // Unpaid, so a balance is due; a refund of its own, so the refund email has a figure.
-    journeyBooking(['status' => 'cancelled', 'refund_due' => 900, 'refunded_at' => now()]);
+    // Unpaid, so a balance is due; a refund of its own, so the refund email has a figure; a hold of its own, so the warning has a time.
+    journeyBooking(['status' => 'cancelled', 'refund_due' => 900, 'refunded_at' => now(), 'expires_at' => now()->addHours(3)]);
 
     $this->get(route('dev.mail'))->assertOk()->assertSee('has refunded PHP 900')->assertSee('PHP 1,500 is still to pay')->assertDontSee('sample figures');
 });
