@@ -3,10 +3,13 @@
 namespace App\Mail;
 
 use App\Models\Reservation;
+use App\Models\Trip;
 use App\Support\Ics;
+use App\Support\PackingItems;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Collection;
 
 /**
  * Every booking email in one mailable.
@@ -31,6 +34,7 @@ class BookingMail extends Mailable
         'confirmed' => ['%1$s confirmed your spot', 'emails.booking-confirmed'],
         'receipt' => ['%1$s has your receipt for %2$s', 'emails.receipt-received'],
         'pass_ready' => ['Your pass for %2$s is ready', 'emails.pass-ready'],
+        'pre_trip' => ['Tomorrow: %2$s', 'emails.pre-trip'],
         'rejected' => ['%1$s could not verify your payment', 'emails.payment-rejected'],
         'cancelled' => ['Your booking on %2$s was cancelled', 'emails.booking-cancelled'],
         'departure_cancelled' => ['%2$s has been cancelled', 'emails.departure-cancelled'],
@@ -82,6 +86,7 @@ class BookingMail extends Mailable
                 'passes' => $this->passes,
                 'passUrl' => route('reservations.pass', ['token' => $this->reservation->public_token]),
                 'dueBy' => $this->kind === 'pass_ready' ? $this->reservation->nextPaymentDue()?->format('j M') : null,
+                ...($this->kind === 'pre_trip' ? $this->preTripDetails($trip) : []),
                 'receiptLine' => $this->kind === 'receipt' ? $this->receiptLine() : null,
                 'refund' => $fmt((float) $this->reservation->refund_due),
                 'refundedOn' => ($this->reservation->refunded_at ?? now())->format('j M Y'),
@@ -107,6 +112,20 @@ class BookingMail extends Mailable
         }
 
         return $mail;
+    }
+
+    /**
+     * What the evening-before email adds to the rest: where to meet, what to bring, and which button.
+     *
+     * @return array{meetups: Collection, bring: array<int, string>, hasPass: bool}
+     */
+    private function preTripDetails(Trip $trip): array
+    {
+        return [
+            'meetups' => $trip->meetups,
+            'bring' => array_column(PackingItems::resolve($trip->packing_items), 'label'),
+            'hasPass' => $this->reservation->participants->contains(fn ($p) => filled($p->pass_code)),
+        ];
     }
 
     /**
