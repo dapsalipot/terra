@@ -6,6 +6,7 @@ Laravel 12 + Livewire 3, MySQL, server-rendered. No websocket server required fo
 - PHP 8.2+, `composer install --no-dev --optimize-autoloader`
 - `.env`: `APP_NAME=joinr.ph`, `APP_ENV=production`, `APP_DEBUG=false`, real `APP_KEY`, `APP_URL` (the public https address, see below), MySQL creds. On a server that ran as `Tarana`, read the last point under Queue & schedule before you change `APP_NAME`
 - `php artisan migrate --force`
+- `php artisan places:import`: loads the 1,634 Philippine cities and municipalities and the named peaks and beaches from `resources/data/places`. Run it once after the migration that adds municipalities, and again after any rebuild of that folder (`resources/data/places/README.md` says how). It is safe to repeat, it keeps every existing place, trip and review, and it is deliberately not part of `db:seed`
 - `php artisan storage:link` (serves public trip covers)
 - Assets: `npm ci && npm run build`
 - Caches: `php artisan config:cache && php artisan route:cache && php artisan view:cache` (rebuild after any `.env` change, a new `APP_NAME` included)

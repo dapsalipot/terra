@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Municipality;
+use App\Models\Place;
+use App\Support\PlaceNames;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * Loads the two files in resources/data/places (written by scripts/build-place-data.php) into the database: the
+ * cities and municipalities, a place for each of them, and the named peaks and beaches inside them.
+ *
+ * It is safe to run again, which is also how a correction in the data reaches the site. A place that was already
+ * there is never duplicated and never loses its trips: it is found by the source's own id, or, if it came from a
+ * seeder or a host, by its name in the same province, and it is then filed under its town.
+ */
+class PlaceImporter
+{
+    /** Seeded places no data row matches by name, filed under the town they belong to: name key => [town, province]. */
+    private const ADOPT = [
+        'siargao' => ['General Luna', 'surigao-del-norte'],
+    ];
+
+    private const LONGEST_NAME = 80;
+
+    /** @var array<string, Place> places by the source's own id */
+    private array $byRef = [];
+
+    /** @var array<string, list<Place>> places with no source id, by "province|name key": the ones a data row can adopt */
+    private array $loose = [];
+
+    /** @var array<string, Place> places by "municipality id|name key": the ones a data row can fold into */
+    private array $inTown = [];
+
+    /** @var array{municipalities: int, created: int, adopted: int, folded: int, skipped: int} */
+    private array $stats;
+
+    /**
+     * @return array{municipalities: int, created: int, adopted: int, folded: int, skipped: int}
+     */
+    public function run(?string $dir = null): array
+    {
+        $dir ??= resource_path('data/places');
+        $towns = $this->read($dir.'/municipalities.json');
+        $rows = $this->read($dir.'/places.json');
+
+        return DB::transaction(function () use ($towns, $rows) {
+            $this->stats = ['municipalities' => count($towns), 'created' => 0, 'adopted' => 0, 'folded' => 0, 'skipped' => 0];
+
+            foreach (array_chunk($towns, 500) as $chunk) {
+                Municipality::upsert(
+                    array_map(fn (array $t) => ['psgc_code' => $t['code'], 'name' => $t['name'], 'province' => $t['province'], 'is_city' => $t['city']], $chunk),
+                    ['psgc_code'],
+                    ['name', 'province', 'is_city'],
+                );
+            }
+
+            $ids = Municipality::pluck('id', 'psgc_code');
+            $provinces = array_column($towns, 'province', 'code');
+            $this->index();
+
+            // Every town is a place of its own, filed first so that a beach named like its town folds into it.
+            foreach ($towns as $town) {
+                $this->file("psgc:{$town['code']}", $town['name'], 'city', $ids[$town['code']], $town['province'], null, 'psgc');
+            }
+
+            foreach ($rows as $row) {
+                $name = $row['name'];
+
+                if (! isset($ids[$row['municipality']]) || mb_strlen($name) < 2 || mb_strlen($name) > self::LONGEST_NAME
+                    || PlaceNames::isTooBroad($name, $row['category'])) {
+                    $this->stats['skipped']++;
+
+                    continue;
+                }
+
+                $this->file($row['ref'], $name, $row['category'], $ids[$row['municipality']], $provinces[$row['municipality']], $row['elevation_m'], 'osm');
+            }
+
+            $this->adoptByHand();
+
+            return $this->stats;
+        });
+    }
+
+    /** One pass over the table, so that a run of thousands of rows asks the database for them once. */
+    private function index(): void
+    {
+        [$this->byRef, $this->loose, $this->inTown] = [[], [], []];
+
+        foreach (Place::orderBy('id')->get() as $place) {
+            if ($place->source_ref !== null) {
+                $this->byRef[$place->source_ref] = $place;
+            } elseif ($place->province !== null) {
+                $this->loose[$place->province.'|'.$place->name_key][] = $place;
+            }
+
+            if ($place->municipality_id !== null) {
+                $this->inTown[$place->municipality_id.'|'.$place->name_key] ??= $place;
+            }
+        }
+    }
+
+    private function file(string $ref, string $name, string $category, int $townId, string $province, ?int $elevation, string $source): void
+    {
+        $key = PlaceNames::normalize($name);
+
+        // Already imported: a row the import wrote follows the file. One a host or a seeder wrote keeps what it has.
+        if ($place = $this->byRef[$ref] ?? null) {
+            if (in_array($place->source, ['osm', 'psgc'], true)) {
+                $place->update(['name' => $name, 'category' => $category, 'municipality_id' => $townId, 'province' => $province, 'elevation_m' => $elevation]);
+                $this->inTown[$townId.'|'.$key] = $place;
+            }
+
+            return;
+        }
+
+        // A place with this name is already in the province, from a seeder or typed by a host: it is the one.
+        $loose = $province.'|'.$key;
+
+        if (($this->loose[$loose] ?? []) !== []) {
+            $place = array_shift($this->loose[$loose]);
+            $place->fill(['source_ref' => $ref, 'municipality_id' => $townId, 'province' => $province]);
+            $place->elevation_m ??= $elevation;
+            $place->checked_at ??= now();
+            // The slug is an address and a key for stock photos: filing a place does not rename it.
+            Place::withoutEvents(fn () => $place->save());
+
+            $this->byRef[$ref] = $this->inTown[$townId.'|'.$key] = $place;
+            $this->stats['adopted']++;
+
+            return;
+        }
+
+        // Two entries of one name in one town are one place.
+        if ($place = $this->inTown[$townId.'|'.$key] ?? null) {
+            $this->stats['folded']++;
+
+            if ($place->elevation_m === null && $elevation !== null) {
+                $place->update(['elevation_m' => $elevation]);
+            }
+
+            return;
+        }
+
+        $this->byRef[$ref] = $this->inTown[$townId.'|'.$key] = Place::create([
+            'name' => $name,
+            'country' => 'Philippines',
+            'region' => null,
+            'province' => $province,
+            'municipality_id' => $townId,
+            'category' => $category,
+            'elevation_m' => $elevation,
+            'difficulty' => null,
+            'source' => $source,
+            'source_ref' => $ref,
+            'checked_at' => now(),
+        ]);
+        $this->stats['created']++;
+    }
+
+    /** The seeded places that no data row names, filed under the town a person would say they are in. */
+    private function adoptByHand(): void
+    {
+        foreach (self::ADOPT as $key => [$townName, $province]) {
+            $town = Municipality::where('name', $townName)->where('province', $province)->first();
+            $place = Place::where('name_key', $key)->where('province', $province)->whereNull('municipality_id')->orderBy('id')->first();
+
+            if ($town === null || $place === null) {
+                continue;
+            }
+
+            $place->fill(['municipality_id' => $town->id, 'province' => $town->province]);
+            $place->checked_at ??= now();
+            Place::withoutEvents(fn () => $place->save());
+            $this->stats['adopted']++;
+        }
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function read(string $path): array
+    {
+        $text = @file_get_contents($path);
+
+        if ($text === false) {
+            throw new RuntimeException("Cannot read {$path}.");
+        }
+
+        return json_decode($text, true, 512, JSON_THROW_ON_ERROR);
+    }
+}
