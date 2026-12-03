@@ -343,6 +343,11 @@ JS;
                 }
 
                 // The share panel opens from its button, with the free plan's locked styles and Go Premium under it.
+                // Both taps are made from mid-screen. Once the page was scrolled so far that the button sat at the very top, in
+                // view to the driver but under the sticky nav, and the second tap hit the nav's logo; why it was scrolled
+                // there was not found (a second visit to the same page starts at the top, and nothing here scrolls).
+                $midScreen = 'document.querySelector(\'[dusk="share-open"]\').scrollIntoView({ block: "center" })';
+                $browser->script($midScreen);
                 $browser->click('@share-open')->waitFor('[data-share-ready="poster"]')
                     ->assertSee('Premium adds the over-a-photo and see-through sticker pictures')->pause(500);
 
@@ -350,6 +355,7 @@ JS;
                     $failures[] = sprintf('my map, share panel @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
                 }
 
+                $browser->script($midScreen);
                 $browser->click('@share-open')->waitUntilMissing('@share-canvas');
 
                 // Picked from the list, which is easy to tap at every width. The visited one comes last, for the canary.
