@@ -18,6 +18,12 @@ class Roster extends Component
 
     public array $rejectReason = [];
 
+    /** What the host says about a refund they are marking sent, keyed by booking: how it went, for the joiner's email. */
+    public array $refundNote = [];
+
+    /** The most of a note the refund column holds, in characters. */
+    private const REFUND_NOTE_LENGTH = 200;
+
     /**
      * Search and filter, both in the URL so a host can bookmark or share "who still owes me".
      *
@@ -304,7 +310,11 @@ class Roster extends Component
     /** Record that the money has gone back. joinr.ph never held it, so this is a note, not a transfer. */
     public function markRefunded(int $reservationId, ReservationService $service): void
     {
-        $service->markRefunded($this->guardedReservation($reservationId), Auth::user());
+        $reservation = $this->guardedReservation($reservationId);
+        $note = Str::limit(trim((string) ($this->refundNote[$reservationId] ?? '')), self::REFUND_NOTE_LENGTH, '') ?: null;
+
+        $service->markRefunded($reservation, Auth::user(), $note);
+        unset($this->refundNote[$reservationId]);
 
         $this->dispatch('notify', 'Marked as refunded.');
     }

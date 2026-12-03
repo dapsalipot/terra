@@ -374,6 +374,11 @@ class ReservationService
      */
     public function markRefunded(Reservation $reservation, User $host, ?string $note = null): Reservation
     {
+        // Said once. A second tap, or a page that had not caught up, must not move the date or erase the note the first one left.
+        if ($reservation->refunded_at !== null) {
+            return $reservation;
+        }
+
         // Asked before the update, which is what makes the answer no.
         $owed = $reservation->owesRefund();
 

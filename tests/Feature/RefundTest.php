@@ -2,6 +2,7 @@
 
 use App\Livewire\Host\Roster;
 use App\Livewire\Reservations\Show;
+use App\Mail\BookingMail;
 use App\Models\HostProfile;
 use App\Models\Reservation;
 use App\Models\Trip;
@@ -76,6 +77,58 @@ it('lets the host settle it and stops asking once they have', function () {
     Livewire::actingAs($host)->test(Roster::class, ['departure' => $departure])
         ->assertSee('Refunded')
         ->assertDontSeeHtml('dusk="mark-refunded-'.$reservation->id.'"');
+});
+
+it('sends the host\'s note to the joiner with the refund', function (?string $typed, ?string $saved) {
+    Mail::fake();
+    [$host, $reservation, $departure] = paidBooking();
+    app(ReservationService::class)->cancel($reservation, 'Cancelled by your host');
+
+    Livewire::actingAs($host)->test(Roster::class, ['departure' => $departure])
+        ->call('openBooking', $reservation->id)
+        ->assertSeeHtml('dusk="refund-note-'.$reservation->id.'"')
+        ->set('refundNote.'.$reservation->id, $typed)
+        ->call('markRefunded', $reservation->id)
+        // Spent: a note typed for one booking must not wait to be sent with the next.
+        ->assertSet('refundNote', []);
+
+    expect($reservation->fresh()->refund_note)->toBe($saved);
+    Mail::assertSent(BookingMail::class, fn ($m) => $m->kind === 'refunded' && ($saved === null || str_contains($m->render(), $saved)));
+})->with([
+    'a note' => ['  Sent by GCash to 0917 ••• 0001  ', 'Sent by GCash to 0917 ••• 0001'],
+    'nothing typed' => [null, null],
+    'only spaces' => ['   ', null],
+]);
+
+it('keeps a note to what the column holds', function () {
+    Mail::fake();
+    [$host, $reservation, $departure] = paidBooking();
+    app(ReservationService::class)->cancel($reservation, 'Cancelled by your host');
+
+    Livewire::actingAs($host)->test(Roster::class, ['departure' => $departure])
+        ->set('refundNote.'.$reservation->id, str_repeat('é', 400))
+        ->call('markRefunded', $reservation->id);
+
+    expect(mb_strlen($reservation->fresh()->refund_note))->toBe(200);
+});
+
+it('keeps the first record when a refund is marked sent a second time', function () {
+    Mail::fake();
+    $this->travelTo('2026-12-04 09:00:00');
+    [$host, $reservation] = paidBooking();
+    $service = app(ReservationService::class);
+    $service->cancel($reservation, 'Cancelled by your host');
+
+    $service->markRefunded($reservation->fresh(), $host, 'Sent by GCash to 0917 ••• 0001');
+    $this->travelTo('2026-12-04 15:00:00');
+    // A double tap, or a page that had not caught up.
+    $service->markRefunded($reservation->fresh(), $host);
+
+    $kept = $reservation->fresh();
+    expect($kept->refund_note)->toBe('Sent by GCash to 0917 ••• 0001')
+        ->and($kept->refunded_at->toDateTimeString())->toBe('2026-12-04 09:00:00');
+    Mail::assertSent(BookingMail::class, fn ($m) => $m->kind === 'refunded');
+    Mail::assertSent(BookingMail::class, 2);   // the cancellation, and the one refund email
 });
 
 it('tells the joiner money is coming back, and when it has', function () {

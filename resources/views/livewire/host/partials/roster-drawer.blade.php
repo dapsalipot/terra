@@ -282,10 +282,17 @@
                          fill, terra text only, and set apart by the rule above it. --}}
                     <div class="pt-3 border-t border-ink/8 space-y-2">
                         @if($r->owesRefund())
+                            {{-- Said to the joiner in the email that goes with it, in a box of its own. --}}
+                            <div>
+                                <label for="refund-note-{{ $r->id }}" class="block text-xs text-ink/70 mb-1">How you sent it (optional)</label>
+                                <input wire:model="refundNote.{{ $r->id }}" id="refund-note-{{ $r->id }}" type="text" maxlength="200" dusk="refund-note-{{ $r->id }}"
+                                       placeholder="e.g. GCash to 0917 ••• 0001"
+                                       class="w-full rounded-lg border-ink/15 bg-surface px-3.5 min-h-[44px] text-sm focus:border-moss focus:ring-moss">
+                            </div>
                             <x-confirm-action
                                 action="markRefunded({{ $r->id }})"
                                 title="Mark this refund sent?"
-                                body="Records {{ $fmt($r->refund_due) }} as returned to {{ $r->displayName() }}. joinr.ph does not move the money — this is your record that you did."
+                                body="Records {{ $fmt($r->refund_due) }} as returned to {{ $r->displayName() }}, and emails them that it has been sent. joinr.ph does not move the money — this is your record that you did."
                                 confirm-label="Yes, refunded"
                                 cancel-label="Not yet"
                                 tone="moss" icon="money"
