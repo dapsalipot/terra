@@ -133,7 +133,7 @@ class BookingMail extends Mailable
     private function preTripDetails(Trip $trip): array
     {
         return [
-            'meetups' => $trip->meetups,
+            'meetups' => $trip->loadMissing('meetups.municipality')->meetups,
             'bring' => array_column(PackingItems::resolve($trip->packing_items), 'label'),
             'hasPass' => $this->reservation->participants->contains(fn ($p) => filled($p->pass_code)),
         ];

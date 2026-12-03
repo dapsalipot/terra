@@ -3,6 +3,7 @@
 namespace Tests\Browser;
 
 use App\Models\HostProfile;
+use App\Models\Municipality;
 use App\Models\Place;
 use App\Models\Trip;
 use App\Models\TripDeparture;
@@ -27,8 +28,10 @@ class TripDuplicateFlowTest extends DuskTestCase
         ]);
         $trip->syncDestinations([['place_id' => $pulag->id, 'days' => ['Trek to Camp 2', 'Summit push']]]);
         $trip->destinations->first()->hikeDetail()->create(['masl' => 2922, 'difficulty' => 5, 'features' => ['mossy_forest']]);
-        $trip->meetups()->create(['kind' => 'pickup', 'label' => 'Cubao terminal', 'time' => '22:00', 'lat' => 14.6220, 'lng' => 121.0530, 'position' => 0]);
-        $trip->meetups()->create(['kind' => 'dropoff', 'label' => 'Cubao return', 'time' => '18:30', 'position' => 0]);
+        // Pulag is in the Philippines, so its pickup and drop-off are each in a town of the list
+        $quezon = Municipality::factory()->inProvince('metro-manila')->create(['name' => 'Quezon City']);
+        $trip->meetups()->create(['kind' => 'pickup', 'label' => 'Cubao terminal', 'municipality_id' => $quezon->id, 'time' => '22:00', 'lat' => 14.6220, 'lng' => 121.0530, 'position' => 0]);
+        $trip->meetups()->create(['kind' => 'dropoff', 'label' => 'Cubao return', 'municipality_id' => $quezon->id, 'time' => '18:30', 'position' => 0]);
         $trip->inclusionItems()->create(['label' => 'Aircon van', 'position' => 0]);
         TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addMonth()]);
 
@@ -62,6 +65,8 @@ class TripDuplicateFlowTest extends DuskTestCase
                 ->assertSee('Trek to Camp 2')
                 ->assertSee('Cubao terminal')
                 ->assertSee('Cubao return')
+                // the copy kept the towns, so it asks for nothing and the review reads them back
+                ->assertSee('Quezon City, Metro Manila')
                 ->assertSee('22:00')
                 ->assertSee('18:30')
                 ->assertSee('pinned');

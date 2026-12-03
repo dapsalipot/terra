@@ -19,9 +19,11 @@
             @error('label')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
         </label>
 
+        <x-location-picker class="mb-4" province-path="province" municipality-path="municipality_id" :province="$province" :municipality="$municipality_id" :towns="$towns" dusk="preset" />
+
         <label class="block mb-4">
-            <span class="block text-sm font-semibold text-ink/70 mb-1.5">Address</span>
-            <input wire:model="address" type="text" placeholder="EDSA cor. Aurora Blvd, Quezon City"
+            <span class="block text-sm font-semibold text-ink/70 mb-1.5">Rest of the address</span>
+            <input wire:model="address" type="text" placeholder="Street, barangay, landmark"
                    class="w-full rounded-xl border-ink/15 focus:border-moss focus:ring-moss">
             @error('address')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
         </label>
@@ -72,7 +74,7 @@
                 @endif
                 <div class="min-w-0 flex-1">
                     <div class="font-semibold">{{ $preset->label }}</div>
-                    @if($preset->address)<p class="text-sm text-ink/65 mt-0.5">{{ $preset->address }}</p>@endif
+                    @if($where = $preset->fullAddress())<p class="text-sm text-ink/65 mt-0.5">{{ $where }}</p>@endif
                     @if($preset->note)<p class="text-sm text-ink/70 mt-1">{{ $preset->note }}</p>@endif
                     @if($preset->lat && $preset->lng)
                         <p class="text-xs text-ink/65 mt-1.5">Pinned · {{ $preset->lat }}, {{ $preset->lng }}</p>

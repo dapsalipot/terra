@@ -352,7 +352,7 @@
                                             <span class="ml-1.5 rounded-full bg-ink/[.06] px-2.5 py-1 text-xs font-bold align-middle">{{ $spot->time_label }}</span>
                                         @endif
                                     </div>
-                                    @if($spot->address)<p class="text-sm text-ink/65 mt-0.5">{{ $spot->address }}</p>@endif
+                                    @if($where = $spot->fullAddress())<p class="text-sm text-ink/65 mt-0.5">{{ $where }}</p>@endif
                                     @if($spot->note)<p class="text-sm text-ink/70 mt-1.5">{{ $spot->note }}</p>@endif
                                 </div>
                                 @if($spot->map_link)

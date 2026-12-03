@@ -58,7 +58,9 @@ class TripMeetup extends Model
     public function getMapLinkAttribute(): ?string
     {
         if (! $this->hasPin()) {
-            return $this->address ? 'https://www.google.com/maps/search/?api=1&query='.urlencode($this->address) : null;
+            $where = $this->fullAddress();
+
+            return $where ? 'https://www.google.com/maps/search/?api=1&query='.urlencode($where) : null;
         }
 
         return 'https://www.google.com/maps/search/?api=1&query='.$this->lat.','.$this->lng;

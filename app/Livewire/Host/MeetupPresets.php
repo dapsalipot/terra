@@ -3,8 +3,11 @@
 namespace App\Livewire\Host;
 
 use App\Models\HostMeetupPreset;
+use App\Models\Municipality;
+use App\Support\Provinces;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -16,7 +19,14 @@ class MeetupPresets extends Component
 
     public string $label = '';
 
+    /** The rest of the address: the town and its province are picked from the list. */
     public string $address = '';
+
+    /** A key of Provinces::CATALOG. Only there to pick the town; the town carries its own province. */
+    public string $province = '';
+
+    /** The picked town's id, as the select gives it. */
+    public string $municipality_id = '';
 
     public string $lat = '';
 
@@ -33,6 +43,8 @@ class MeetupPresets extends Component
         return [
             'label' => ['required', 'string', 'max:80'],
             'address' => ['nullable', 'string', 'max:160'],
+            'province' => ['required', Rule::in(Provinces::keys())],
+            'municipality_id' => ['required', 'integer', Rule::exists('municipalities', 'id')->where('province', $this->province)],
             'note' => ['nullable', 'string', 'max:160'],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'numeric', 'between:-180,180'],
@@ -44,6 +56,7 @@ class MeetupPresets extends Component
     {
         return [
             'label' => 'meetup name',
+            'municipality_id' => 'city or municipality',
             'lat' => 'latitude',
             'lng' => 'longitude',
             'image' => 'photo',
@@ -53,6 +66,9 @@ class MeetupPresets extends Component
     protected function messages(): array
     {
         return [
+            'province.required' => 'Pick the province.',
+            'municipality_id.required' => 'Pick the city or municipality.',
+            'municipality_id.exists' => 'That city or municipality is not in the province you picked.',
             'lat.between' => "That doesn't look like a valid map pin. Copy the coordinates from Google Maps.",
             'lng.between' => "That doesn't look like a valid map pin. Copy the coordinates from Google Maps.",
             'lat.numeric' => 'The latitude should be a number like 14.6220.',
@@ -67,6 +83,9 @@ class MeetupPresets extends Component
         $this->editingId = $preset->id;
         $this->label = $preset->label;
         $this->address = (string) $preset->address;
+        // a spot saved before the town was asked for opens with both empty, and the host is asked for them on save
+        $this->province = (string) $preset->municipality?->province;
+        $this->municipality_id = (string) $preset->municipality_id;
         $this->lat = (string) ($preset->lat ?? '');
         $this->lng = (string) ($preset->lng ?? '');
         $this->note = (string) $preset->note;
@@ -74,7 +93,7 @@ class MeetupPresets extends Component
 
     public function cancel(): void
     {
-        $this->reset(['editingId', 'label', 'address', 'lat', 'lng', 'note', 'image', 'saved']);
+        $this->reset(['editingId', 'label', 'address', 'province', 'municipality_id', 'lat', 'lng', 'note', 'image', 'saved']);
     }
 
     public function save(): void
@@ -96,6 +115,7 @@ class MeetupPresets extends Component
             'host_id' => Auth::id(),
             'label' => $this->label,
             'address' => $this->address ?: null,
+            'municipality_id' => (int) $this->municipality_id,
             'note' => $this->note ?: null,
             'lat' => $this->lat !== '' ? $this->lat : null,
             'lng' => $this->lng !== '' ? $this->lng : null,
@@ -119,7 +139,8 @@ class MeetupPresets extends Component
     public function render()
     {
         return view('livewire.host.meetup-presets', [
-            'presets' => Auth::user()->meetupPresets()->get(),
+            'presets' => Auth::user()->meetupPresets()->with('municipality')->get(),
+            'towns' => Municipality::townsOf($this->province),
         ])->layout('components.layouts.host', ['title' => 'joinr.ph · Meetup points']);
     }
 }

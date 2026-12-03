@@ -3,6 +3,7 @@
 namespace App\Livewire\Host\Trips;
 
 use App\Models\HostMeetupPreset;
+use App\Models\Municipality;
 use App\Models\Place;
 use App\Models\Trip;
 use App\Models\TripDraft;
@@ -14,10 +15,12 @@ use App\Support\HikeGrades;
 use App\Support\HostPlaceLimit;
 use App\Support\PackingItems;
 use App\Support\PaymentTerms;
+use App\Support\Provinces;
 use App\Support\TrailFeatures;
 use App\Support\Visibility;
 use Closure;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -149,9 +152,12 @@ class Create extends Component
      * Every row that enters state — a fresh one, a preset, a restored draft, a copied
      * trip — is merged over this. Hand-built rows are how `time` went missing from
      * copied trips and crashed the summary with "Undefined array key".
+     *
+     * `province` is only there for the town select: the town (`municipality_id`) carries its province, so the province
+     * is never saved. Both are strings, like `lat` and `lng`, because a select hands the form a string.
      */
     public const BLANK_SPOT = [
-        'label' => '', 'address' => '', 'lat' => '', 'lng' => '', 'time' => '',
+        'label' => '', 'address' => '', 'province' => '', 'municipality_id' => '', 'lat' => '', 'lng' => '', 'time' => '',
         'note' => '', 'image' => null, 'save_to_library' => false,
     ];
 
@@ -329,6 +335,9 @@ class Create extends Component
         $this->{$rows}[$i] = array_merge(self::BLANK_SPOT, [
             'label' => $preset->label,
             'address' => (string) $preset->address,
+            // a point saved before the town was asked for has none, and the host is asked for it on the next step
+            'province' => (string) $preset->municipality?->province,
+            'municipality_id' => (string) $preset->municipality_id,
             'lat' => (string) ($preset->lat ?? ''),
             'lng' => (string) ($preset->lng ?? ''),
             'time' => (string) ($this->{$rows}[$i]['time'] ?? ''),
@@ -440,6 +449,10 @@ class Create extends Component
             'inclusions.*.image' => 'inclusion photo',
             'meetups.*.label' => 'meetup name',
             'meetups.*.address' => 'address',
+            'meetups.*.province' => 'province',
+            'meetups.*.municipality_id' => 'city or municipality',
+            'dropoffs.*.province' => 'province',
+            'dropoffs.*.municipality_id' => 'city or municipality',
             'meetups.*.lat' => 'latitude',
             'meetups.*.lng' => 'longitude',
             'meetups.*.image' => 'meetup photo',
@@ -479,6 +492,10 @@ class Create extends Component
             'destinations.min' => 'Add at least one destination.',
             'departures.*.starts_at.required' => 'Every departure needs a start date.',
             'departures.*.starts_at.after' => 'Pick a date after today: a trip that has already started cannot be booked.',
+            'meetups.*.province.required_with' => 'Pick the province.',
+            'meetups.*.municipality_id.required_with' => 'Pick the city or municipality.',
+            'dropoffs.*.province.required_with' => 'Pick the province.',
+            'dropoffs.*.municipality_id.required_with' => 'Pick the city or municipality.',
             'meetups.*.lat.between' => "That doesn't look like a valid map pin. Copy the coordinates from Google Maps.",
             'meetups.*.lng.between' => "That doesn't look like a valid map pin. Copy the coordinates from Google Maps.",
             'meetups.*.lat.numeric' => 'The latitude should be a number like 14.6220.',
@@ -646,7 +663,46 @@ class Create extends Component
             'dropoffs.*.lng' => ['nullable', 'numeric', 'between:-180,180'],
             'dropoffs.*.image' => $this->imageRules(),
             'meetups.*.image' => $this->imageRules(),
+            ...($this->hasPhilippineStop() ? $this->townRules() : []),
         ]);
+    }
+
+    /** Whether a stop is in the Philippines: only then is a pickup or drop-off held to the list of towns. */
+    private function hasPhilippineStop(): bool
+    {
+        return Place::whereIn('id', collect($this->destinations)->pluck('place_id')->filter()->all())->where('country', 'Philippines')->exists();
+    }
+
+    /**
+     * The lock on a named pickup or drop-off: its province, and a town that is in that province. A row with no name is
+     * dropped on publish, so it asks for nothing. The check lives here, on next and publish, and never in an updated
+     * hook: when the server changes a key of one of these lists Livewire swaps the whole list in the browser, and what
+     * the host typed meanwhile is gone (the picker clears the town itself, in the browser).
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private function townRules(): array
+    {
+        // every town the rows name, in one query, so the check does not ask once per row
+        $provinceOf = Municipality::whereIn('id', collect([...$this->meetups, ...$this->dropoffs])->pluck('municipality_id')->filter(fn ($id) => is_numeric($id))->all())
+            ->pluck('province', 'id');
+
+        $inItsProvince = function (string $attribute, mixed $town, Closure $fail) use ($provinceOf) {
+            $province = data_get($this, Str::beforeLast($attribute, '.').'.province');
+
+            if (($provinceOf[(int) $town] ?? null) !== $province) {
+                $fail('That city or municipality is not in the province you picked.');
+            }
+        };
+
+        $rules = [];
+
+        foreach (['meetups', 'dropoffs'] as $rows) {
+            $rules["{$rows}.*.province"] = ["required_with:{$rows}.*.label", Rule::in(Provinces::keys())];
+            $rules["{$rows}.*.municipality_id"] = ["required_with:{$rows}.*.label", 'integer', $inItsProvince];
+        }
+
+        return $rules;
     }
 
     /** Step 5 — who can find the trip. `required` too: an empty string would slip past `in`. */
@@ -735,8 +791,9 @@ class Create extends Component
         }
 
         $inclusions = array_values(array_filter($this->inclusions, fn ($c) => filled($c['label'] ?? null)));
-        $meetups = array_values(array_filter($this->meetups, fn ($m) => filled($m['label'] ?? null)));
-        $dropoffs = array_values(array_filter($this->dropoffs, fn ($d) => filled($d['label'] ?? null)));
+        $philippine = $this->hasPhilippineStop();
+        $meetups = $this->spotsToSave($this->meetups, $philippine);
+        $dropoffs = $this->spotsToSave($this->dropoffs, $philippine);
 
         $trip = DB::transaction(function () use ($inclusions, $meetups, $dropoffs) {
             // One trip per schedule. Every date gets its own row so a host can later give
@@ -782,6 +839,22 @@ class Create extends Component
         }
 
         return $this->redirectRoute('trips.show', ['trip' => $trip->slug], navigate: true);
+    }
+
+    /**
+     * The rows that have a name, ready to save, each with its town as a number or null. The town is kept only on a trip
+     * held to the lock: a host may have picked one for a stop they swapped for one abroad since.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function spotsToSave(array $rows, bool $philippine): array
+    {
+        return collect($rows)
+            ->filter(fn ($row) => filled($row['label'] ?? null))
+            ->map(fn ($row) => [...$row, 'municipality_id' => $philippine && filled($row['municipality_id'] ?? null) ? (int) $row['municipality_id'] : null])
+            ->values()
+            ->all();
     }
 
     /**
@@ -904,6 +977,7 @@ class Create extends Component
                 'kind' => 'pickup',
                 'label' => $m['label'],
                 'address' => $m['address'] ?: null,
+                'municipality_id' => $m['municipality_id'],
                 'lat' => $m['lat'] !== '' ? $m['lat'] : null,
                 'lng' => $m['lng'] !== '' ? $m['lng'] : null,
                 'time' => ($m['time'] ?? '') ?: null,
@@ -917,6 +991,7 @@ class Create extends Component
                     'host_id' => Auth::id(),
                     'label' => $m['label'],
                     'address' => $m['address'] ?: null,
+                    'municipality_id' => $m['municipality_id'],
                     'lat' => $m['lat'] !== '' ? $m['lat'] : null,
                     'lng' => $m['lng'] !== '' ? $m['lng'] : null,
                     'note' => $m['note'] ?: null,
@@ -932,6 +1007,7 @@ class Create extends Component
                 'kind' => 'dropoff',
                 'label' => $d['label'],
                 'address' => ($d['address'] ?? '') ?: null,
+                'municipality_id' => $d['municipality_id'],
                 'lat' => ($d['lat'] ?? '') !== '' ? $d['lat'] : null,
                 'lng' => ($d['lng'] ?? '') !== '' ? $d['lng'] : null,
                 'time' => ($d['time'] ?? '') ?: null,
@@ -945,6 +1021,7 @@ class Create extends Component
                     'host_id' => Auth::id(),
                     'label' => $d['label'],
                     'address' => ($d['address'] ?? '') ?: null,
+                    'municipality_id' => $d['municipality_id'],
                     'lat' => ($d['lat'] ?? '') !== '' ? $d['lat'] : null,
                     'lng' => ($d['lng'] ?? '') !== '' ? $d['lng'] : null,
                     'note' => ($d['note'] ?? '') ?: null,
@@ -1234,10 +1311,15 @@ class Create extends Component
         $this->cover = $trip->cover_photo;
         $this->photos = $trip->photos->pluck('path')->all();
 
-        // Drop-offs were being lost entirely on a copy; both kinds come back now.
+        // Drop-offs were being lost entirely on a copy; both kinds come back now. Their towns come with them: a point
+        // saved before the town was asked for has none, and the host is asked for it on the next step.
+        $trip->loadMissing('meetups.municipality', 'dropoffs.municipality');
+
         $fromSpot = fn ($m) => [
             'label' => (string) $m->label,
             'address' => (string) $m->address,
+            'province' => (string) $m->municipality?->province,
+            'municipality_id' => (string) $m->municipality_id,
             'lat' => (string) $m->lat,
             'lng' => (string) $m->lng,
             'time' => (string) $m->time_label,
@@ -1330,6 +1412,28 @@ class Create extends Component
             : $named->map(fn ($d) => trim($d['label'].' '.($d['time'] ? '· '.$d['time'] : '')))->join(' · ');
     }
 
+    /** A row's address as a joiner will read it: what the host typed, then the town and its province from the list. */
+    public function spotAddress(array $row, bool $philippine): string
+    {
+        $town = $philippine && filled($row['municipality_id'] ?? null) ? Municipality::find($row['municipality_id']) : null;
+
+        return collect([$row['address'] ?? '', $town?->name, $town?->provinceLabel()])->filter()->implode(', ');
+    }
+
+    /**
+     * The towns of every province a pickup or drop-off row has picked, by province: one query for all the rows.
+     *
+     * @return Collection<string, Collection<int, Municipality>>
+     */
+    private function townsOfRows(): Collection
+    {
+        $provinces = collect([...$this->meetups, ...$this->dropoffs])->pluck('province')->filter()->unique()->values();
+
+        return $provinces->isEmpty()
+            ? collect()
+            : Municipality::whereIn('province', $provinces->all())->orderBy('name')->get(['id', 'name', 'province'])->groupBy('province');
+    }
+
     /** Step 1 summary line: how long the whole itinerary runs. */
     public function lengthSummary(): string
     {
@@ -1346,9 +1450,15 @@ class Create extends Component
             $this->reportRemovedStop();
         }
 
+        // Only the stops: the search box asks the server for the rest as a host types.
+        $places = Place::with('municipality')->whereIn('id', collect($this->destinations)->pluck('place_id')->filter()->all())->get();
+        $philippine = $places->contains('country', 'Philippines');
+
         return view('livewire.host.trips.create', [
-            // Only the stops: the search box asks the server for the rest as a host types.
-            'places' => Place::with('municipality')->whereIn('id', collect($this->destinations)->pluck('place_id')->filter()->all())->get(),
+            'places' => $places,
+            // A trip with a Philippine stop asks which town each pickup and drop-off is in. The rest is as it was.
+            'philippine' => $philippine,
+            'towns' => $philippine ? $this->townsOfRows() : collect(),
             'presets' => Auth::user()->meetupPresets()->get(),
             'pastTrips' => Trip::collapseSchedules(
                 // a taken-down trip is nothing to start a new one from

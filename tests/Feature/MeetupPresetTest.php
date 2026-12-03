@@ -23,10 +23,13 @@ it('blocks joiners from the meetup preset page', function () {
 
 it('lets a host save a meetup preset', function () {
     $host = presetHost();
+    $kabayan = townIn('benguet', 'Kabayan');
 
     Livewire::actingAs($host)->test(MeetupPresets::class)
         ->set('label', 'Cubao terminal')
         ->set('address', 'EDSA cor. Aurora Blvd')
+        ->set('province', 'benguet')
+        ->set('municipality_id', (string) $kabayan->id)
         ->set('lat', '14.6220')
         ->set('lng', '121.0530')
         ->set('note', 'Look for the blue van')
@@ -36,7 +39,48 @@ it('lets a host save a meetup preset', function () {
     $preset = $host->meetupPresets()->sole();
 
     expect($preset->label)->toBe('Cubao terminal')
+        ->and($preset->municipality_id)->toBe($kabayan->id)
         ->and((float) $preset->lat)->toBe(14.6220);
+});
+
+it('asks for a province and a town, and refuses a town outside the province', function () {
+    $host = presetHost();
+    $itogon = townIn('benguet', 'Itogon');
+
+    Livewire::actingAs($host)->test(MeetupPresets::class)->set('label', 'Cubao terminal')->call('save')
+        ->assertHasErrors(['province' => 'required', 'municipality_id' => 'required'])
+        ->set('province', 'palawan')->set('municipality_id', (string) $itogon->id)->call('save')
+        ->assertHasErrors(['municipality_id']);
+
+    expect(HostMeetupPreset::count())->toBe(0);
+});
+
+it('loads the town when a preset is edited, and clears it on cancel', function () {
+    $host = presetHost();
+    $kabayan = townIn('benguet', 'Kabayan');
+    $preset = HostMeetupPreset::create(['host_id' => $host->id, 'label' => 'Baguio terminal', 'municipality_id' => $kabayan->id]);
+
+    Livewire::actingAs($host)->test(MeetupPresets::class)->call('edit', $preset->id)
+        ->assertSet('province', 'benguet')->assertSet('municipality_id', (string) $kabayan->id)
+        ->call('cancel')->assertSet('province', '')->assertSet('municipality_id', '');
+});
+
+it('still lists an old preset without a town by its address, and shows the town after the address of one that has', function () {
+    $host = presetHost();
+    HostMeetupPreset::create(['host_id' => $host->id, 'label' => 'Old spot', 'address' => 'By the gate']);
+    HostMeetupPreset::create(['host_id' => $host->id, 'label' => 'New spot', 'address' => 'Gate 3', 'municipality_id' => townIn('benguet', 'Kabayan')->id]);
+
+    Livewire::actingAs($host)->test(MeetupPresets::class)
+        ->assertSee('Old spot')->assertSee('By the gate')->assertSee('Gate 3, Kabayan, Benguet');
+});
+
+it('asks for a town when an old preset without one is saved again', function () {
+    $host = presetHost();
+    $old = HostMeetupPreset::create(['host_id' => $host->id, 'label' => 'Old spot', 'address' => 'By the gate']);
+
+    Livewire::actingAs($host)->test(MeetupPresets::class)->call('edit', $old->id)
+        ->assertSet('province', '')->assertSet('municipality_id', '')
+        ->call('save')->assertHasErrors(['province', 'municipality_id']);
 });
 
 it('only shows a host their own presets', function () {

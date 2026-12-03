@@ -136,6 +136,16 @@ function wizardAtReview(User $host, int $dates = 1): Testable
         ->assertSet('step', Create::LAST_STEP);
 }
 
+/** The wizard on its logistics step with one valid departure and one stop inside `$town`: a trip held to the town lock. */
+function philippineWizard(Municipality $town): Testable
+{
+    return Livewire::actingAs(newWizardHost())->test(Create::class)
+        ->call('addDestination', Place::factory()->inMunicipality($town)->create()->id)
+        ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 9]])
+        ->call('goToStep', 4)
+        ->assertSet('step', 4);
+}
+
 /** Publish through the wizard as a new host, with `$set` applied on the review step. The trips it made, oldest first. */
 function publishViaWizard(array $set = [], int $dates = 1): Collection
 {

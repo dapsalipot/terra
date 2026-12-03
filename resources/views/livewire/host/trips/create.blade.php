@@ -695,7 +695,7 @@
                                 <div class="flex flex-wrap gap-4">
                                     <label class="block flex-1 min-w-[12rem]">
                                         <span class="field-label">Where</span>
-                                        <input wire:model.live="meetups.{{ $i }}.label" type="text" placeholder="Cubao terminal" class="field">
+                                        <input wire:model.live="meetups.{{ $i }}.label" type="text" placeholder="Cubao terminal" dusk="meetup-{{ $i }}-label" class="field">
                                         @error('meetups.'.$i.'.label')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                                     </label>
                                     <label class="block">
@@ -705,9 +705,15 @@
                                     </label>
                                 </div>
 
+                                {{-- A trip with a Philippine stop picks the province and town from the list; the address line is the rest. --}}
+                                @if($philippine)
+                                    <x-location-picker class="mt-4" province-path="meetups.{{ $i }}.province" municipality-path="meetups.{{ $i }}.municipality_id"
+                                                       :province="$m['province'] ?? ''" :municipality="$m['municipality_id'] ?? ''" :towns="$towns[$m['province'] ?? ''] ?? []" dusk="meetup-{{ $i }}" />
+                                @endif
                                 <label class="block mt-4">
-                                    <span class="field-label">Address</span>
-                                    <input wire:model="meetups.{{ $i }}.address" type="text" placeholder="EDSA cor. Aurora Blvd, Quezon City" class="field">
+                                    <span class="field-label">{{ $philippine ? 'Rest of the address' : 'Address' }}</span>
+                                    <input wire:model="meetups.{{ $i }}.address" type="text" dusk="meetup-{{ $i }}-address"
+                                           placeholder="{{ $philippine ? 'Street, barangay, landmark' : 'EDSA cor. Aurora Blvd, Quezon City' }}" class="field">
                                 </label>
                                 <label class="block mt-4">
                                     <span class="field-label">Note <span class="font-normal text-ink/65">— optional</span></span>
@@ -783,9 +789,14 @@
                                     @endif
                                 </div>
 
+                                @if($philippine)
+                                    <x-location-picker class="mt-4" province-path="dropoffs.{{ $i }}.province" municipality-path="dropoffs.{{ $i }}.municipality_id"
+                                                       :province="$d['province'] ?? ''" :municipality="$d['municipality_id'] ?? ''" :towns="$towns[$d['province'] ?? ''] ?? []" dusk="drop-{{ $i }}" />
+                                @endif
                                 <label class="block mt-4">
-                                    <span class="field-label">Address <span class="font-normal text-ink/65">— optional</span></span>
-                                    <input wire:model="dropoffs.{{ $i }}.address" type="text" placeholder="EDSA cor. Aurora Blvd, Quezon City" class="field">
+                                    <span class="field-label">{{ $philippine ? 'Rest of the address' : 'Address' }} <span class="font-normal text-ink/65">— optional</span></span>
+                                    <input wire:model="dropoffs.{{ $i }}.address" type="text" dusk="drop-{{ $i }}-address"
+                                           placeholder="{{ $philippine ? 'Street, barangay, landmark' : 'EDSA cor. Aurora Blvd, Quezon City' }}" class="field">
                                 </label>
                                 <label class="block mt-4">
                                     <span class="field-label">Note <span class="font-normal text-ink/65">— optional</span></span>
@@ -956,7 +967,7 @@
                                     <li class="text-sm text-ink/70">
                                         <span class="font-semibold text-ink/80">{{ $m['label'] }}</span>
                                         @if(filled($m['time'] ?? null)) · {{ $m['time'] }} @endif
-                                        @if(filled($m['address'] ?? null)) · {{ $m['address'] }} @endif
+                                        @if(filled($line = $this->spotAddress($m, $philippine))) · {{ $line }} @endif
                                         @if(filled($m['lat'] ?? null) && filled($m['lng'] ?? null))
                                             <span class="text-moss">· pinned</span>
                                         @endif
