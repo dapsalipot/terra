@@ -139,6 +139,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/', \App\Livewire\Admin\Dashboard::class)->name('admin.dashboard');
 });
 
+// The booking emails as they would be delivered, to look at before any delivery is set up. A 404 anywhere but local.
+Route::get('/dev/mail', \App\Http\Controllers\DevMailPreviewController::class)->name('dev.mail');
+
 require __DIR__.'/auth.php';
 
 /*

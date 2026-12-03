@@ -42,6 +42,12 @@ class BookingMail extends Mailable
         'refunded' => ['%1$s has refunded %3$s', 'emails.refund-sent'],
     ];
 
+    /** @return array<int, string> every kind this mailable writes, in the order of a booking's journey */
+    public static function kinds(): array
+    {
+        return array_keys(self::KINDS);
+    }
+
     public function __construct(
         public Reservation $reservation,
         public string $kind,

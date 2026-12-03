@@ -23,6 +23,12 @@ class HostRequestMail extends Mailable
         'lapsing' => ['%1$s\'s request for %2$s lapses in about %3$s', 'emails.host-request-lapsing'],
     ];
 
+    /** @return array<int, string> every kind this mailable writes */
+    public static function kinds(): array
+    {
+        return array_keys(self::KINDS);
+    }
+
     public function __construct(
         public Reservation $reservation,
         public string $kind = 'new_request',

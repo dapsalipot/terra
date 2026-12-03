@@ -45,6 +45,20 @@ Links that leave the site are absolute addresses this app builds: the `og:url` a
   - Drain the queue under the old name: `php artisan queue:work --stop-when-empty`. It stops when no job is ready, so a job delayed to a later time stays behind. The cookie and the cache are still renamed. After changing `APP_NAME`, restart the queue worker through supervisor: `php artisan queue:restart` signals under the new cache prefix, which a worker started under the old name never reads.
   - Or keep all three old names: set `REDIS_PREFIX=tarana-database-`, `CACHE_PREFIX=tarana-cache-` and `SESSION_COOKIE=tarana-session` in `.env`. Pinning the cookie also keeps people signed in.
 
+## Email
+No mail provider is set up. `MAIL_MAILER=log` (the default, and `.env.example`'s) writes each email to `storage/logs` and delivers none, so the whole journey of a booking can run without anything reaching anyone. What goes out: the request and its receipt, the confirmation, the pass, a refund, the evening before and the morning after a trip, and the host's two (a new request, and one about to lapse).
+
+To read them as their reader would, open `/dev/mail` on a local environment: it draws each email for a chosen booking, with its subject and address, sends nothing and writes nothing. It is a 404 anywhere else.
+
+Switching delivery on, in this order:
+1. Choose a mail provider (an SMTP service or an API one). Some need a Composer package.
+2. Verify the joinr.ph domain with it: SPF, DKIM and a DMARC record, so the mail is not treated as spam.
+3. Pick a real sender on the domain and set `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME`. Today it is `hello@example.com`.
+4. Set `APP_URL` to exactly `https://joinr.ph`. Every button in these emails is built from it (see "Public address, https and proxies" above).
+5. Set `MAIL_MAILER` and the provider's values on the server, then `php artisan config:cache`.
+6. Send one real booking's emails to an address of your own and read them in Gmail and on a phone: the links, the calendar invite on "confirmed", the amber and quote boxes.
+7. Two things to decide then, not before. Sends are immediate, so a slow provider slows the tap that triggers it; queueing is one `ShouldQueue` per mail class plus the queue worker described above. And `RegistrationService::mailLink()` sends the sign-in link inside the booking's transaction, holding the departure's row lock while the provider answers; move it after the commit before delivery goes live.
+
 ## Later
 - Realtime chat: add Laravel Reverb + Echo; the `messages` model and `ChatGate` are unchanged, only the transport swaps from `wire:poll`.
 - In-app payments: a gateway plugs into the reservation state machine at `payment_submitted → confirmed`.
