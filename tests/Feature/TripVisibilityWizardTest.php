@@ -134,12 +134,13 @@ it('offers the three choices on the review step and a window only for followers 
 it('offers to keep the opening date only while editing a followers-first schedule', function () {
     $this->travelTo('2026-11-26 09:00:00');
     $trip = publishViaWizard(['visibility' => 'followers', 'followersWindow' => '1w'])->sole();
+    // 18:00 UTC, which is 2:00 the next morning where the host is: the clock they will be waiting by
     $trip->update(['public_at' => '2026-12-05 18:00:00']);
 
     Livewire::actingAs($trip->host)->test(Create::class, ['trip' => $trip])
-        ->assertSet('currentOpensAt', '5 Dec, 6:00 pm')
+        ->assertSet('currentOpensAt', '6 Dec, 2:00 am')
         ->call('goToStep', 5)
-        ->assertSeeHtml('<option value="keep">Keep: opens 5 Dec, 6:00 pm</option>');
+        ->assertSeeHtml('<option value="keep">Keep: opens 6 Dec, 2:00 am</option>');
 
     Livewire::actingAs($trip->host)->test(Create::class, ['from' => $trip])
         ->assertSet('currentOpensAt', null, strict: true)

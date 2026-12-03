@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Trip;
+use App\Services\TripReminderService;
 use DateInterval;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
@@ -66,7 +67,7 @@ class Visibility
 
         return match ($trip->effectiveVisibility()) {
             self::LINK => self::CATALOG[self::LINK],
-            self::FOLLOWERS => self::CATALOG[self::FOLLOWERS].($trip->public_at ? ' until '.$trip->public_at->format('j M') : ''),
+            self::FOLLOWERS => self::CATALOG[self::FOLLOWERS].($trip->public_at ? ' until '.$trip->public_at->copy()->timezone(TripReminderService::TIMEZONE)->format('j M') : ''),
             default => null,
         };
     }

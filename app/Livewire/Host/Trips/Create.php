@@ -8,6 +8,7 @@ use App\Models\Trip;
 use App\Models\TripDraft;
 use App\Services\PlaceService;
 use App\Services\ReservationService;
+use App\Services\TripReminderService;
 use App\Services\WaitlistService;
 use App\Support\HikeGrades;
 use App\Support\HostPlaceLimit;
@@ -1224,7 +1225,7 @@ class Create extends Component
 
         if ($editing && $this->visibility === Visibility::FOLLOWERS && $trip->public_at) {
             $this->followersWindow = 'keep';
-            $this->currentOpensAt = $trip->public_at->format('j M, g:i a');
+            $this->currentOpensAt = $trip->public_at->copy()->timezone(TripReminderService::TIMEZONE)->format('j M, g:i a');
         }
 
         // Photos come across as storage paths, not uploads. The upload component previews

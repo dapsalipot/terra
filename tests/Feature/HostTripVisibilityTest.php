@@ -180,6 +180,15 @@ it('has no chip for a trip that everyone can find', function () {
     }
 });
 
+it('names the day a followers-first window ends in Manila, not on the server clock', function () {
+    // 18:00 UTC on the 29th is already 02:00 on the 30th in the Philippines
+    $this->travelTo(Carbon::parse('2026-11-25 00:00:00', 'UTC'));
+    $trip = Trip::factory()->published()->followersFirst(Carbon::parse('2026-11-29 18:00:00', 'UTC'))->create();
+    $this->actingAs($trip->host);
+
+    expect(trim(Blade::render('<x-visibility-chip :trip="$t" />', ['t' => $trip->fresh()])))->toContain('Followers first until 30 Nov');
+});
+
 it('has no chip for a taken-down trip, which nobody can find however it was listed', function () {
     $trip = Trip::factory()->published()->linkOnly()->create();
     $chip = fn () => trim(Blade::render('<x-visibility-chip :trip="$t" />', ['t' => $trip->fresh()]));

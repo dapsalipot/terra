@@ -65,7 +65,7 @@ it('words the chip for the host', function () {
 
     expect(Visibility::chip(Trip::factory()->create()))->toBeNull()
         ->and(Visibility::chip(Trip::factory()->linkOnly()->create()))->toBe('Link only')
-        ->and(Visibility::chip(Trip::factory()->followersFirst(Carbon::parse('2026-12-05 18:00'))->create()))->toBe('Followers first until 5 Dec');
+        ->and(Visibility::chip(Trip::factory()->followersFirst(Carbon::parse('2026-12-05 06:00'))->create()))->toBe('Followers first until 5 Dec');
 });
 
 it('opens a window the preset length from now and refuses an unknown one', function () {
