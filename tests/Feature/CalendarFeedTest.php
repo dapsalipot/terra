@@ -6,6 +6,7 @@ use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
+use App\Services\ModerationService;
 use App\Support\Ics;
 
 function calBooking(array $attrs = [], array $tripAttrs = []): Reservation
@@ -46,6 +47,25 @@ it('keeps one stable id per booking so a re-poll updates instead of duplicating'
     $r = calBooking();
 
     expect(Ics::single($r->fresh(), 'joinr.ph'))->toContain('UID:booking-'.$r->public_token.'@terra');
+});
+
+it('does not send a taken-down trip\'s event to its dead page', function () {
+    $r = calBooking();
+    $trip = $r->departure->trip;
+    // a long line is folded onto the next with CRLF and a space; read it back as the one line it is
+    $unfold = fn (string $ics) => str_replace("\r\n ", '', $ics);
+
+    // the control: while the trip is up the event links to it
+    expect($unfold(Ics::single($r->fresh(), 'joinr.ph')))->toContain('URL:'.route('trips.show', $trip));
+
+    app(ModerationService::class)->unpublish($trip);
+
+    $ics = $unfold(Ics::single($r->fresh(), 'joinr.ph'));
+
+    expect($ics)->not->toContain("\r\nURL:")
+        ->and($ics)->not->toContain('/t/'.$trip->slug)
+        // the booking page still opens, so the event keeps its way back to it
+        ->and($ics)->toContain(route('reservations.show', ['token' => $r->public_token]));
 });
 
 it('leaves a cancelled booking in the feed, marked cancelled', function () {

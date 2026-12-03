@@ -409,3 +409,18 @@ it('marks a taken-down trip wherever the calendar draws it', function () {
     // a phone's grid has only dots, so the day's own label has to say it
     expect($html)->toContain('aria-label="'.$day->format('j F').', 2 trips, 1 taken down"');
 });
+
+it('marks a taken-down trip in Next up too, with no bar of seats filling', function () {
+    $host = dashHost();
+    $day = now()->addDays(3);
+    $down = schedule($host, $day->toDateString(), [], 'Gone Dark');
+    $live = schedule($host, $day->toDateString(), [], 'Still Up');
+    app(ModerationService::class)->unpublish($down);
+
+    $html = Livewire::actingAs($host)->test(Dashboard::class)->html();
+
+    expect(calendarEntry($html, 'next-up-'.$down->departure->id))
+        ->toContain('Gone Dark')->toContain('Taken down')->not->toContain('bg-moss');
+    expect(calendarEntry($html, 'next-up-'.$live->departure->id))
+        ->toContain('Still Up')->not->toContain('Taken down')->toContain('bg-moss');
+});

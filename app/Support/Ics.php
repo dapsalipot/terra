@@ -117,7 +117,8 @@ class Ics
             'SUMMARY:'.self::escape($trip->title),
             $where ? 'LOCATION:'.self::escape($where) : null,
             'DESCRIPTION:'.self::escape($description),
-            'URL:'.route('trips.show', $trip),
+            // A taken-down trip's page is a 404, so the event does not point at it; the description still has the booking page.
+            $trip->isTakenDown() ? null : 'URL:'.route('trips.show', $trip),
             // A cancelled booking has to stay in the feed saying CANCELLED. Dropping it just
             // leaves the old event sitting in somebody's calendar forever.
             'STATUS:'.($method === 'CANCEL' || $reservation->status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED'),

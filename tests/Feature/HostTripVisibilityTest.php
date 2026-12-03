@@ -180,6 +180,19 @@ it('has no chip for a trip that everyone can find', function () {
     }
 });
 
+it('has no chip for a taken-down trip, which nobody can find however it was listed', function () {
+    $trip = Trip::factory()->published()->linkOnly()->create();
+    $chip = fn () => trim(Blade::render('<x-visibility-chip :trip="$t" />', ['t' => $trip->fresh()]));
+    $this->actingAs($trip->host);
+
+    // the control: it is there while the trip is up
+    expect($chip())->toContain('Link only');
+
+    app(ModerationService::class)->unpublish($trip);
+
+    expect($chip())->toBe('');
+});
+
 it('puts the chip on the trip card and the trip tile for the host only', function () {
     $trip = Trip::factory()->published()->linkOnly()->create();
     $render = fn (string $component) => Blade::render("<x-{$component} :trip=\"\$t\" />", ['t' => $trip->fresh()]);

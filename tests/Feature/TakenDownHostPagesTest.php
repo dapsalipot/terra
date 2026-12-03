@@ -1,7 +1,9 @@
 <?php
 
+use App\Livewire\Host\Trips\Create;
 use App\Models\Trip;
 use App\Services\ModerationService;
+use Livewire\Livewire;
 
 /*
  * A takedown is moderation's call. Wherever the host manages the trip they are told it is down and that editing
@@ -63,4 +65,17 @@ it('drops the trip QR from the roster of a taken-down trip', function () {
     $this->get($roster)->assertOk()
         ->assertDontSee(route('host.trips.qr', $trip), false)
         ->assertSee(route('host.trips.edit', $trip), false);
+});
+
+it('leaves the visibility choice off the edit form of a taken-down trip', function () {
+    $trip = publishViaWizard()->sole();
+    $review = fn () => Livewire::actingAs($trip->host)->test(Create::class, ['trip' => $trip->fresh()])->set('step', Create::LAST_STEP);
+
+    // the control: the choice is there while the trip is up
+    $review()->assertSee('Who can see this trip');
+
+    app(ModerationService::class)->unpublish($trip);
+
+    // none of the three would list a trip that moderation took down
+    $review()->assertDontSee('Who can see this trip')->assertSee('Taken down by joinr.ph');
 });

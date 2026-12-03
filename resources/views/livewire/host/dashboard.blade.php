@@ -252,14 +252,19 @@
         <h2 class="tracking-tight font-semibold text-xl mt-8 mb-3">Next up</h2>
         <div class="grid sm:grid-cols-3 gap-3">
             @foreach($nextUp as $dep)
-                <a href="{{ route('host.roster', $dep) }}" wire:navigate
+                @php($down = $dep->trip->isTakenDown())
+                <a href="{{ route('host.roster', $dep) }}" wire:navigate dusk="next-up-{{ $dep->id }}"
                    class="glass-card glass-interactive p-5">
                     <div class="marker text-[10px] font-semibold text-ink/65">{{ $dep->starts_at->diffForHumans() }}</div>
                     <div class="font-semibold text-lg leading-tight mt-1">{{ $dep->trip->title }}</div>
                     <div class="text-sm text-ink/65 mt-1">{{ $dep->starts_at->format('D j M Y') }}</div>
+                    {{-- Its bookings are still the host's to run, so it stays here, but it must not read as a trip filling up. --}}
+                    @if($down)
+                        <x-badge tone="terra" class="mt-2">Taken down</x-badge>
+                    @endif
                     <div class="flex items-center gap-2 mt-3">
                         <div class="flex-1 h-1.5 rounded-full bg-ink/10 overflow-hidden">
-                            <div class="h-full bg-moss" style="width: {{ $dep->capacity ? min(100, (int) round($dep->heldCount() / $dep->capacity * 100)) : 0 }}%"></div>
+                            <div class="h-full {{ $down ? 'bg-ink/40' : 'bg-moss' }}" style="width: {{ $dep->capacity ? min(100, (int) round($dep->heldCount() / $dep->capacity * 100)) : 0 }}%"></div>
                         </div>
                         <span class="text-xs font-bold text-ink/70 shrink-0 tabular-nums">{{ $dep->heldCount() }}/{{ $dep->capacity }}</span>
                     </div>

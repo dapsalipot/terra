@@ -53,9 +53,17 @@ class Visibility
         return now()->add(new DateInterval($interval));
     }
 
-    /** What the host sees beside a trip that is not listed to everyone right now; null when it is. */
+    /**
+     * What the host sees beside a trip that is not listed to everyone right now; null when it is.
+     *
+     * A trip that moderation took down is listed to nobody, so how its host chose to list it says nothing true.
+     */
     public static function chip(Trip $trip): ?string
     {
+        if ($trip->isTakenDown()) {
+            return null;
+        }
+
         return match ($trip->effectiveVisibility()) {
             self::LINK => self::CATALOG[self::LINK],
             self::FOLLOWERS => self::CATALOG[self::FOLLOWERS].($trip->public_at ? ' until '.$trip->public_at->format('j M') : ''),

@@ -975,6 +975,8 @@
                     \App\Support\Visibility::FOLLOWERS => 'People who follow you see it first, then everyone once the window ends.',
                     \App\Support\Visibility::LINK => 'Not listed anywhere. Only people with the link can open it.',
                 ])
+                {{-- None of the three would list a trip that moderation took down, so a taken-down one is not asked. --}}
+                @unless($takenDown)
                 <section class="rounded-2xl border border-ink/12 bg-surface overflow-hidden">
                     <header class="px-5 py-3.5 border-b border-ink/8 bg-cream/50">
                         <h2 id="visibility-heading" class="font-semibold text-lg">Who can see this trip</h2>
@@ -1012,6 +1014,7 @@
                         @endif
                     </div>
                 </section>
+                @endunless
             </div>
 
             @include('livewire.host.trips.partials.place-limit')
