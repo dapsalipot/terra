@@ -7,7 +7,7 @@ use App\Services\PlaceImporter;
 use Illuminate\Support\Facades\File;
 
 it('files every municipality, its own town place, and the points inside it', function () {
-    $stats = app(PlaceImporter::class)->run(base_path('tests/Fixtures/places'));
+    $stats = app(PlaceImporter::class)->run(base_path('tests/fixtures/places'));
 
     expect($stats)->toBe(['municipalities' => 6, 'created' => 11, 'adopted' => 0, 'folded' => 2, 'skipped' => 3])
         ->and(Place::where('name', 'White Beach')->count())->toBe(3)         // one per town, never merged
@@ -16,7 +16,7 @@ it('files every municipality, its own town place, and the points inside it', fun
 });
 
 it('adds nothing on a second run', function () {
-    app(PlaceImporter::class)->run($dir = base_path('tests/Fixtures/places'));
+    app(PlaceImporter::class)->run($dir = base_path('tests/fixtures/places'));
     $count = Place::count();
 
     expect(app(PlaceImporter::class)->run($dir)['created'])->toBe(0)->and(Place::count())->toBe($count);
@@ -28,7 +28,7 @@ it('keeps a seeded place, its trips and its id, and files it under a town', func
     $siargao = Place::factory()->inProvince('surigao-del-norte')->create(['name' => 'Siargao', 'category' => 'surf']);
     $coron = Place::factory()->inProvince('palawan')->create(['name' => 'Coron', 'category' => 'beach']);
 
-    app(PlaceImporter::class)->run(base_path('tests/Fixtures/places'));
+    app(PlaceImporter::class)->run(base_path('tests/fixtures/places'));
 
     expect(Place::where('name', 'Mount Pulag')->sole()->id)->toBe($pulag->id)
         ->and($pulag->fresh()->municipality->name)->toBe('Kabayan')
@@ -43,7 +43,7 @@ it('lets a host-typed twin join the official row, and leaves an unmatched one un
     $twin = Place::factory()->inProvince('benguet')->create(['name' => 'Mt. Ulap', 'added_by' => User::factory(), 'added_at' => now(), 'source' => 'host']);
     $stray = Place::factory()->inProvince('benguet')->create(['name' => 'Hidden Falls', 'added_by' => User::factory(), 'added_at' => now(), 'source' => 'host']);
 
-    app(PlaceImporter::class)->run(base_path('tests/Fixtures/places'));
+    app(PlaceImporter::class)->run(base_path('tests/fixtures/places'));
 
     expect(Place::where('name', 'Mt. Ulap')->count())->toBe(1)
         ->and($twin->fresh()->municipality->name)->toBe('Itogon')->and($twin->fresh()->isChecked())->toBeTrue()
@@ -51,13 +51,13 @@ it('lets a host-typed twin join the official row, and leaves an unmatched one un
 });
 
 it('gives every place the province of its municipality', function () {
-    app(PlaceImporter::class)->run(base_path('tests/Fixtures/places'));
+    app(PlaceImporter::class)->run(base_path('tests/fixtures/places'));
 
     expect(Place::with('municipality')->whereNotNull('municipality_id')->get()->every(fn ($p) => $p->province === $p->municipality->province))->toBeTrue();
 });
 
 it('applies a correction in the data to a row it imported', function () {
-    app(PlaceImporter::class)->run($fixtures = base_path('tests/Fixtures/places'));
+    app(PlaceImporter::class)->run($fixtures = base_path('tests/fixtures/places'));
 
     $dir = sys_get_temp_dir().'/places-'.uniqid();
     File::makeDirectory($dir);
@@ -75,20 +75,20 @@ it('does not rename a place it files', function () {
     $pulag = Place::factory()->inProvince('benguet')->create(['name' => 'Mount Pulag']);
     Place::factory()->inProvince('abra')->create(['name' => 'Mount Pulag']);
 
-    app(PlaceImporter::class)->run(base_path('tests/Fixtures/places'));
+    app(PlaceImporter::class)->run(base_path('tests/fixtures/places'));
 
     expect($pulag->fresh()->slug)->toBe('mount-pulag')->and($pulag->fresh()->municipality->name)->toBe('Kabayan');
 });
 
 it('runs from the command and says what it did', function () {
-    $this->artisan('places:import', ['--path' => base_path('tests/Fixtures/places')])
+    $this->artisan('places:import', ['--path' => base_path('tests/fixtures/places')])
         ->expectsOutput('municipalities: 6')
         ->expectsOutput('created: 11')
         ->assertSuccessful();
 });
 
 it('says so when the data folder is not there', function () {
-    $this->artisan('places:import', ['--path' => base_path('tests/Fixtures/nowhere')])->assertFailed();
+    $this->artisan('places:import', ['--path' => base_path('tests/fixtures/nowhere')])->assertFailed();
 
     expect(Place::count())->toBe(0);
 });

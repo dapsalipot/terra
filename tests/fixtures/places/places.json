@@ -1,0 +1,72 @@
+[
+    {
+        "ref": "osm:node/1001",
+        "name": "Mount Pulag",
+        "category": "hike",
+        "municipality": "141107000",
+        "elevation_m": 2922
+    },
+    {
+        "ref": "osm:node/1002",
+        "name": "Mt. Ulap",
+        "category": "hike",
+        "municipality": "141106000",
+        "elevation_m": null
+    },
+    {
+        "ref": "osm:node/1003",
+        "name": "Mt. Ulap",
+        "category": "hike",
+        "municipality": "141106000",
+        "elevation_m": 1846
+    },
+    {
+        "ref": "osm:node/1004",
+        "name": "Hill",
+        "category": "hike",
+        "municipality": "141106000",
+        "elevation_m": null
+    },
+    {
+        "ref": "osm:node/1005",
+        "name": "Benguet mountains",
+        "category": "hike",
+        "municipality": "141106000",
+        "elevation_m": null
+    },
+    {
+        "ref": "osm:node/1006",
+        "name": "Mount Extraordinarily Long Named Peak That Nobody Would Ever Type Into A Trip Form Page Ok",
+        "category": "hike",
+        "municipality": "141106000",
+        "elevation_m": null
+    },
+    {
+        "ref": "osm:node/1007",
+        "name": "White Beach",
+        "category": "beach",
+        "municipality": "175309000",
+        "elevation_m": null
+    },
+    {
+        "ref": "osm:node/1008",
+        "name": "White Beach",
+        "category": "beach",
+        "municipality": "175307000",
+        "elevation_m": null
+    },
+    {
+        "ref": "osm:node/1009",
+        "name": "White Beach",
+        "category": "beach",
+        "municipality": "175211000",
+        "elevation_m": null
+    },
+    {
+        "ref": "osm:node/1010",
+        "name": "Kabayan",
+        "category": "beach",
+        "municipality": "141107000",
+        "elevation_m": null
+    }
+]

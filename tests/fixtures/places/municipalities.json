@@ -1,0 +1,38 @@
+[
+    {
+        "code": "141107000",
+        "name": "Kabayan",
+        "city": false,
+        "province": "benguet"
+    },
+    {
+        "code": "141106000",
+        "name": "Itogon",
+        "city": false,
+        "province": "benguet"
+    },
+    {
+        "code": "175309000",
+        "name": "Coron",
+        "city": false,
+        "province": "palawan"
+    },
+    {
+        "code": "175307000",
+        "name": "Busuanga",
+        "city": false,
+        "province": "palawan"
+    },
+    {
+        "code": "166710000",
+        "name": "General Luna",
+        "city": false,
+        "province": "surigao-del-norte"
+    },
+    {
+        "code": "175211000",
+        "name": "Puerto Galera",
+        "city": false,
+        "province": "oriental-mindoro"
+    }
+]
