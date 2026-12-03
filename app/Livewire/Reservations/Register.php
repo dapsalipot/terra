@@ -277,7 +277,7 @@ class Register extends Component
     /**
      * Seats remaining, resolved once per request.
      *
-     * addSeat() and render() both want it, and spotsLeft() is a query — without the memo a single
+     * updatedPartySize() and render() both want it, and spotsLeft() is a query — without the memo a single
      * tap on the stepper pays for it twice.
      */
     private ?int $spotsLeft = null;
@@ -287,19 +287,15 @@ class Register extends Component
         return $this->spotsLeft ??= $this->closed ? 0 : $this->departure->spotsLeft();
     }
 
-    public function addSeat(): void
-    {
-        $this->partySize = (int) $this->partySize + 1;
-        $this->updatedPartySize();
-    }
-
-    public function removeSeat(): void
-    {
-        $this->partySize = max(1, (int) $this->partySize - 1);
-        $this->updatedPartySize();
-    }
-
-    /** Seats drive the traveller list; one row per seat, always. */
+    /**
+     * Seats drive the traveller list: a card for each seat, and the rows past the seat count are always blank.
+     *
+     * A seat that goes is blanked, not removed, and review() and submit() drop the blank rows. Removing it here
+     * would answer the browser with a shorter list than it sent, and Livewire answers that by putting the server's
+     * whole list in place of its own, wiping what was typed on the seats that stay while the request was out. A row
+     * set to blank is just a new value: resources/js/join-form.js does the same in the browser, so the answer is
+     * nothing new. The photo goes with the seat either way, because it belongs to the person who was on it.
+     */
     public function updatedPartySize(): void
     {
         // Mid-edit the field is legitimately empty: select-all-and-retype, or backspace before
@@ -315,16 +311,27 @@ class Register extends Component
             $this->participants[] = self::BLANK_PARTICIPANT;
         }
 
-        $this->trimToPartySize();
+        foreach (array_keys($this->participants) as $i) {
+            if ($i >= $this->partySize) {
+                $this->participants[$i] = self::BLANK_PARTICIPANT;
+            }
+        }
+
+        $this->ids = array_filter($this->ids, fn ($seat) => $seat < $this->partySize, ARRAY_FILTER_USE_KEY);
         $this->saveDraft();
     }
 
     /**
-     * One card, and at most one photo, per seat. A seat that goes takes its photo with it: left
-     * behind, the photo would be attached to whoever was given that seat next.
+     * One card, and at most one photo, per seat: drops the blank rows past the seat count. A seat that goes takes its
+     * photo with it: left behind, the photo would be attached to whoever was given that seat next.
      */
     private function trimToPartySize(): void
     {
+        // An empty box is no count to cut to: array_slice() would take every seat, and validation is about to say so.
+        if (blank($this->partySize)) {
+            return;
+        }
+
         // From the end, so filled earlier seats survive.
         $this->participants = array_slice($this->participants, 0, $this->partySize);
         $this->ids = array_intersect_key($this->ids, $this->participants);
@@ -593,6 +600,7 @@ class Register extends Component
         }
 
         $this->error = null;
+        $this->trimToPartySize();
         $this->mirrorBookerSeat();
         $this->validate();
 
@@ -620,6 +628,7 @@ class Register extends Component
         // Seat 1 is exempt from the name rules while it mirrors the contact block, so the mirror
         // has to be current before those rules are skipped. wire:model.blur means the last field
         // touched may not have synced when the button was clicked.
+        $this->trimToPartySize();
         $this->mirrorBookerSeat();
 
         $this->error = null;

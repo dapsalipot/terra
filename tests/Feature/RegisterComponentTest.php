@@ -30,12 +30,66 @@ it('starts with one seat, one participant and the booker travelling', function (
         ->assertCount('participants', 1);
 });
 
-it('grows and shrinks the participant list with the seat count', function () {
+it('adds a row for each seat, and blanks the rows past the seat count rather than removing them', function () {
+    // A removed row would answer the browser with a shorter list than it sent, and Livewire puts its whole list in
+    // place of the browser's for that, wiping what was typed on the seats that stay. See updatedPartySize().
     Livewire::test(Register::class, ['trip' => $this->trip])
         ->set('partySize', 3)
         ->assertCount('participants', 3)
+        ->set('participants.2.first_name', 'Dee')
+        ->set('participants.2.show_contact', true)
         ->set('partySize', 2)
-        ->assertCount('participants', 2);
+        ->assertCount('participants', 3)
+        ->assertSet('participants.2', Register::BLANK_PARTICIPANT)
+        // Nor does the seat that comes back have a past.
+        ->set('partySize', 3)
+        ->assertSet('participants.2', Register::BLANK_PARTICIPANT);
+});
+
+it('drops the blank rows once the form is reviewed, so a seat taken off asks for nothing', function () {
+    Livewire::test(Register::class, ['trip' => $this->trip])
+        ->set('partySize', 2)
+        ->set('partySize', 1)
+        ->assertCount('participants', 2)
+        ->set('contact.first_name', 'Ada')
+        ->set('contact.last_name', 'Reyes')
+        ->set('contact.email', 'ada@example.com')
+        ->set('contact.phone', '09171234567')
+        ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
+        ->set('participants.0.emergency_contact_phone', '09171112222')
+        ->call('review')
+        ->assertHasNoErrors()
+        ->assertSet('showReview', true)
+        ->assertCount('participants', 1);
+});
+
+it('books only the seats left after one is taken off', function () {
+    Livewire::test(Register::class, ['trip' => $this->trip])
+        ->set('partySize', 3)
+        ->set('partySize', 1)
+        ->set('contact.first_name', 'Ada')
+        ->set('contact.last_name', 'Reyes')
+        ->set('contact.email', 'ada@example.com')
+        ->set('contact.phone', '09171234567')
+        ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
+        ->set('participants.0.emergency_contact_phone', '09171112222')
+        ->set('createAccount', false)
+        ->call('submit')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    $booking = Reservation::sole();
+
+    expect($booking->party_size)->toBe(1)->and($booking->participants)->toHaveCount(1);
+});
+
+it('leaves the rows alone while the seat box is empty, and reports it', function () {
+    Livewire::test(Register::class, ['trip' => $this->trip])
+        ->set('partySize', 3)
+        ->set('partySize', '')
+        ->call('review')
+        ->assertHasErrors(['partySize'])
+        ->assertCount('participants', 3);
 });
 
 it('mirrors the booker name into seat one while they are travelling', function () {
@@ -822,22 +876,6 @@ it('never offers more than twenty seats however empty the departure', function (
     Livewire::test(Register::class, ['trip' => $this->trip])
         ->set('partySize', '99')
         ->assertSet('partySize', 20);
-});
-
-it('steps the seat count up and down without letting it pass the seats left', function () {
-    Reservation::factory()->create([
-        'trip_departure_id' => $this->departure->id, 'party_size' => 8, 'status' => 'confirmed',
-    ]);
-
-    Livewire::test(Register::class, ['trip' => $this->trip])   // 2 left
-        ->call('addSeat')
-        ->assertSet('partySize', 2)
-        ->call('addSeat')
-        ->assertSet('partySize', 2)   // held at the ceiling, not walked into a full trip
-        ->call('removeSeat')
-        ->assertSet('partySize', 1)
-        ->call('removeSeat')
-        ->assertSet('partySize', 1);
 });
 
 it('refuses to submit with an empty seat field', function () {

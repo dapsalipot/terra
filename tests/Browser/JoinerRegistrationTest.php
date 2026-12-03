@@ -125,6 +125,78 @@ class JoinerRegistrationTest extends DuskTestCase
         $this->assertSame(1, Reservation::count());
     }
 
+    /** What seat 1's card must still hold after an answer about the seat count has come back. */
+    private function assertSeatOneKept(Browser $browser): void
+    {
+        $browser->assertInputValue('@seat-0-birthday', '1998-04-02')
+            ->assertInputValue('@seat-0-ec-name', 'Rosa Reyes')
+            ->assertInputValue('@seat-0-ec-phone', '09171112222');
+    }
+
+    public function test_a_card_typed_while_a_seat_is_being_added_is_kept(): void
+    {
+        $departure = $this->publishedDeparture();
+
+        $this->browse(function (Browser $browser) use ($departure) {
+            $browser->visit('/t/'.$departure->trip->slug.'/join')
+                ->waitForText('Join this trip')->script(self::SLOW_CONNECTION);
+
+            // The new seat's answer is a second away while seat 1's card is filled in.
+            $browser->click('@seat-plus')
+                ->keys('@seat-0-birthday', '04', '02', '1998')
+                ->type('@seat-0-ec-name', 'Rosa Reyes')
+                ->type('@seat-0-ec-phone', '09171112222')
+                ->waitFor('@seat-1-first', 15)
+                ->pause(1500);
+
+            $this->assertSeatOneKept($browser);
+        });
+    }
+
+    public function test_a_card_typed_while_the_seat_count_is_being_typed_is_kept(): void
+    {
+        $departure = $this->publishedDeparture();
+
+        $this->browse(function (Browser $browser) use ($departure) {
+            $browser->visit('/t/'.$departure->trip->slug.'/join')
+                ->waitForText('Join this trip')->script(self::SLOW_CONNECTION);
+
+            // The box sends half a second after the last key, and that send is then a second on its way.
+            $browser->type('@party-size', '2')
+                ->pause(800)
+                ->keys('@seat-0-birthday', '04', '02', '1998')
+                ->type('@seat-0-ec-name', 'Rosa Reyes')
+                ->type('@seat-0-ec-phone', '09171112222')
+                ->waitFor('@seat-1-first', 15)
+                ->pause(1500);
+
+            $this->assertSeatOneKept($browser);
+        });
+    }
+
+    public function test_a_card_typed_while_a_seat_is_being_taken_off_is_kept(): void
+    {
+        $departure = $this->publishedDeparture();
+
+        $this->browse(function (Browser $browser) use ($departure) {
+            $browser->visit('/t/'.$departure->trip->slug.'/join')
+                ->waitForText('Join this trip')
+                ->click('@seat-plus')
+                ->waitFor('@seat-1-first');
+
+            $browser->script(self::SLOW_CONNECTION);
+
+            $browser->click('@seat-minus')
+                ->keys('@seat-0-birthday', '04', '02', '1998')
+                ->type('@seat-0-ec-name', 'Rosa Reyes')
+                ->type('@seat-0-ec-phone', '09171112222')
+                ->waitUntilMissing('@seat-1-first', 15)
+                ->pause(1500);
+
+            $this->assertSeatOneKept($browser);
+        });
+    }
+
     public function test_leaving_the_toggle_on_creates_a_passwordless_account(): void
     {
         $departure = $this->publishedDeparture();

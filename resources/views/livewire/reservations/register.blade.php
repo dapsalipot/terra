@@ -98,13 +98,12 @@
     fixed element does not push document flow around the way an in-flow one does — `xl:w-2/3` on
     the wrapper below is that reserved space, sized to match the rail's own `xl:w-1/3`.
 
-    The x-init below keeps seat 1's name in step with "Your details" in the browser too. The server copies that
-    name onto seat 1 (Register::mirrorBookerSeat) each time the contact block changes, and when an answer changes
-    anything inside `participants` Livewire swaps in the server's whole list. A birthday or emergency contact typed
-    while that request was out went with it, and the person lost it without a word on a slow connection. Copied
-    here in the same update, the copy is nothing new when the answer arrives. Keep it matching mirrorBookerSeat.
+    joinForm (resources/js/join-form.js) keeps the browser's copy of the travellers in step with what Register does to
+    them: seat 1's name, and one row per seat. When an answer differs from what was sent, Livewire swaps in the server's
+    whole list, and a birthday or emergency contact typed while the request was out goes with it. Copied in the browser
+    in the same update, the answer has nothing new to say. It is why the seat count is set here and not by a method.
 --}}
-<div x-data x-init="['first_name', 'middle_name', 'last_name'].forEach((f) => $wire.$watch('contact.' + f, (v) => { if ($wire.bookerIsTraveling && $wire.participants[0]) { $wire.participants[0][f] = v } }))">
+<div x-data="joinForm(@js(\App\Livewire\Reservations\Register::BLANK_PARTICIPANT))">
 
     {{--
         The heading sits above the form, not inside the same wrapper — this is what keeps the
@@ -310,18 +309,18 @@
                 seats remaining, which the server already knows and no unsynced field can change.
             --}}
             <div class="inline-flex items-center rounded-2xl border border-ink/15 bg-canvas p-1">
-                <button type="button" wire:click="removeSeat" dusk="seat-minus"
+                <button type="button" x-on:click="$wire.$set('partySize', Math.max(1, (parseInt($wire.partySize) || 1) - 1))" dusk="seat-minus"
                         @disabled((int) $seats <= 1) aria-label="One fewer seat"
                         class="grid place-items-center w-11 h-11 rounded-xl text-xl font-semibold text-ink
                                hover:bg-surface disabled:opacity-30 disabled:hover:bg-transparent transition-colors">−</button>
 
-                <input type="number" min="1" max="{{ $maxSeats }}" wire:model.live.debounce.500ms="partySize"
+                <input type="number" min="1" max="{{ $maxSeats }}" x-ref="party" wire:model.live.debounce.500ms="partySize"
                        dusk="party-size" id="{{ $fieldId('partySize') }}" aria-label="Number of seats"
                        class="w-14 bg-transparent border-0 text-center text-lg font-semibold tabular-nums
                               focus:ring-0 focus:outline-none [appearance:textfield]
                               [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
 
-                <button type="button" wire:click="addSeat" dusk="seat-plus"
+                <button type="button" x-on:click="$wire.$set('partySize', Math.min(parseInt($refs.party.max), (parseInt($wire.partySize) || 1) + 1))" dusk="seat-plus"
                         @disabled((int) $seats >= $maxSeats) aria-label="One more seat"
                         class="grid place-items-center w-11 h-11 rounded-xl text-xl font-semibold text-ink
                                hover:bg-surface disabled:opacity-30 disabled:hover:bg-transparent transition-colors">+</button>
@@ -499,7 +498,8 @@
         {{-- items-start: the booker's own card is shorter than a full seat, and stretching it to
              match left a band of empty card below the last control. --}}
         <div class="grid 2xl:grid-cols-2 gap-3 mb-3 items-start">
-        @foreach($participants as $i => $p)
+        {{-- Only the seats there are: a seat taken off is a blank row that stays until review or submit drops it. --}}
+        @foreach(array_slice($participants, 0, $seats, true) as $i => $p)
             @php($isBooker = $bookerIsTraveling && $i === 0)
             @php($seatBad = $errors->has('participants.'.$i.'.first_name')
                             || $errors->has('participants.'.$i.'.last_name')
@@ -858,7 +858,7 @@
 
                 <div class="px-5 sm:px-6 pb-5 sm:pb-6 overflow-y-auto">
                     <div class="rounded-xl border border-ink/10 divide-y divide-ink/8">
-                        @foreach($participants as $i => $p)
+                        @foreach(array_slice($participants, 0, $seats, true) as $i => $p)
                             @php($who = trim(($p['first_name'] ?? '').' '.($p['last_name'] ?? '')))
                             <div class="flex items-center gap-3 px-4 py-3">
                                 <span class="grid place-items-center w-7 h-7 rounded-full text-xs font-bold shrink-0

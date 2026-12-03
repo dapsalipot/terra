@@ -243,7 +243,7 @@ it('does not hand a removed traveller\'s photo to whoever gets the seat next', f
     $form = idJoinForm(idDeparture()->trip, seats: 2);
 
     // Seat 2 goes and somebody else is given it. The photo that was there is not theirs.
-    $form->call('removeSeat')->call('addSeat')
+    $form->set('partySize', 1)->set('partySize', 2)
         ->set('participants.1.first_name', 'Dee')
         ->set('participants.1.last_name', 'Santos')
         ->set('participants.1.email', 'dee@example.com')

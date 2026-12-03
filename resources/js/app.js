@@ -1,4 +1,5 @@
 import './bootstrap';
+import joinForm from './join-form';
 import shareMap from './share-map';
 import shareTrip from './share-trip';
 import { signupIntro, signupTour } from './signup-tour';
@@ -6,6 +7,7 @@ import { stepTabs } from './step-tabs';
 
 // Livewire brings Alpine and starts it once the page is read, after this file has run.
 document.addEventListener('alpine:init', () => {
+    window.Alpine.data('joinForm', joinForm);
     window.Alpine.data('shareMap', shareMap);
     window.Alpine.data('shareTrip', shareTrip);
     window.Alpine.data('signupTour', signupTour);
