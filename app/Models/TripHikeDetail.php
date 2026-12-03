@@ -24,6 +24,12 @@ class TripHikeDetail extends Model
         return $this->belongsTo(TripDestination::class, 'trip_destination_id');
     }
 
+    /** The city or municipality the trail starts in; null on a jump-off typed before the list existed. */
+    public function municipality()
+    {
+        return $this->belongsTo(Municipality::class);
+    }
+
     /** "Major climb" / "Minor climb" / "Hardcore" — how PH hikers actually talk about a mountain. */
     public function getBandAttribute(): ?string
     {

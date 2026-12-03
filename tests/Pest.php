@@ -2,6 +2,7 @@
 
 use App\Livewire\Host\Trips\Create;
 use App\Models\HostProfile;
+use App\Models\Municipality;
 use App\Models\Place;
 use App\Models\Post;
 use App\Models\Reservation;
@@ -85,6 +86,18 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/*
+|--------------------------------------------------------------------------
+| Places
+|--------------------------------------------------------------------------
+*/
+
+/** A city or municipality of that province, called `$name` when given. */
+function townIn(string $province = 'benguet', ?string $name = null): Municipality
+{
+    return Municipality::factory()->inProvince($province)->create($name === null ? [] : ['name' => $name]);
 }
 
 /*

@@ -30,6 +30,12 @@ class HostProfile extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** The city or municipality the host is based in; null until they pick one. */
+    public function municipality()
+    {
+        return $this->belongsTo(Municipality::class);
+    }
+
     public function getCoverUrlAttribute(): ?string
     {
         return $this->cover_photo ? Storage::disk('public')->url($this->cover_photo) : null;

@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LocatedInMunicipality;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 class HostMeetupPreset extends Model
 {
+    use LocatedInMunicipality;
+
     protected $guarded = [];
 
     protected function casts(): array

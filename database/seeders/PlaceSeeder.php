@@ -30,7 +30,7 @@ class PlaceSeeder extends Seeder
         foreach ($rows as [$name, $country, $region, $elevation, $difficulty, $category, $province]) {
             Place::firstOrCreate(
                 ['name' => $name],
-                compact('country', 'region', 'province', 'difficulty', 'category') + ['elevation_m' => $elevation],
+                compact('country', 'region', 'province', 'difficulty', 'category') + ['elevation_m' => $elevation, 'source' => 'seed', 'checked_at' => now()],
             );
         }
     }
