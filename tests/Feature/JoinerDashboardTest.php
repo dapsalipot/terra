@@ -77,7 +77,10 @@ it('leads with an unpaid hold, because the seat is released when it expires', fu
         ->assertSee('Mount Pulag')
         ->assertSeeHtml('dusk="for-confirmation"')
         ->assertSeeHtml('dusk="confirm-row-'.$booking->id.'"')
-        ->assertSee('held for another');
+        ->assertSee('Waiting on your host')
+        ->assertSee('your request lapses in')
+        // The seat is not theirs until the host grants it; "held" read as if it were.
+        ->assertDontSee('Your seat is held');
 });
 
 it('asks for the traveller details the host needs for permits', function () {
@@ -246,8 +249,8 @@ it('words the hold as time remaining, not a bare relative date', function () {
 
     Livewire::actingAs($user)->test(Dashboard::class)
         ->call('setPanel', 'confirm')
-        ->assertSee('held for another 5 hours')
-        // diffForHumans() on its own yields "held until 5 hours from now".
+        ->assertSee('your request lapses in 5 hours')
+        // diffForHumans() on its own yields "lapses 5 hours from now".
         ->assertDontSee('from now');
 });
 
@@ -258,7 +261,7 @@ it('rounds the remaining hold down rather than up', function () {
 
     Livewire::actingAs($user)->test(Dashboard::class)
         ->call('setPanel', 'confirm')
-        ->assertSee('held for another 4 hours')
+        ->assertSee('your request lapses in 4 hours')
         ->assertDontSee('5 hours');
 });
 
@@ -271,7 +274,7 @@ it('says a lapsed hold has lapsed rather than held until the past', function () 
     Livewire::actingAs($user)->test(Dashboard::class)
         ->call('setPanel', 'confirm')
         ->assertSee('This hold has lapsed')
-        ->assertDontSee('held for another');
+        ->assertDontSee('your request lapses in');
 });
 
 // ─────────────────────────────────────────────────────────────── calendar

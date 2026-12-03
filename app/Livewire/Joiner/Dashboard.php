@@ -248,8 +248,9 @@ class Dashboard extends Component
      * first time the wording is tuned.
      *
      * The wording used to end "pay now to see if the seat is still free", which was right when a
-     * joiner paid to hold a place. Paying is now the one thing they cannot do here: this window
-     * is the host's to answer in, not theirs to buy their way out of.
+     * joiner paid to hold a place, and then read "Your seat is held for another…", which still
+     * spoke of a seat nobody had granted. Paying is now the one thing they cannot do here: this
+     * window is the host's to answer in, not theirs to buy their way out of.
      */
     public function holdWording(Reservation $r): string
     {
@@ -261,9 +262,9 @@ class Dashboard extends Component
             return 'This hold has lapsed — your host may have released the seat';
         }
 
-        return 'Your seat is held for another '
-            .$r->expires_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE])
-            .' while your host decides';
+        // A request, not a seat: nothing is theirs until the host grants it, and the lapse email says the same.
+        return 'Waiting on your host — your request lapses in '
+            .$r->expires_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE]);
     }
 
     /**
