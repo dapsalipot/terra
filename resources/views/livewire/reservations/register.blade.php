@@ -97,8 +97,14 @@
     The trade a fixed rail makes is that the form column has to leave room for it itself, since a
     fixed element does not push document flow around the way an in-flow one does — `xl:w-2/3` on
     the wrapper below is that reserved space, sized to match the rail's own `xl:w-1/3`.
+
+    The x-init below keeps seat 1's name in step with "Your details" in the browser too. The server copies that
+    name onto seat 1 (Register::mirrorBookerSeat) each time the contact block changes, and when an answer changes
+    anything inside `participants` Livewire swaps in the server's whole list. A birthday or emergency contact typed
+    while that request was out went with it, and the person lost it without a word on a slow connection. Copied
+    here in the same update, the copy is nothing new when the answer arrives. Keep it matching mirrorBookerSeat.
 --}}
-<div>
+<div x-data x-init="['first_name', 'middle_name', 'last_name'].forEach((f) => $wire.$watch('contact.' + f, (v) => { if ($wire.bookerIsTraveling && $wire.participants[0]) { $wire.participants[0][f] = v } }))">
 
     {{--
         The heading sits above the form, not inside the same wrapper — this is what keeps the

@@ -61,6 +61,41 @@ class JoinerRegistrationTest extends DuskTestCase
         $this->assertSame('1998-04-02', $reservation->participants->first()->birthday->format('Y-m-d'));
     }
 
+    /** Holds every Livewire update for a second before it leaves, as a slow connection would. */
+    private const SLOW_CONNECTION = <<<'JS'
+    const send = window.fetch.bind(window);
+    window.fetch = (...args) => String(args[0]?.url ?? args[0]).includes('/livewire/update')
+        ? new Promise((resolve) => setTimeout(resolve, 1000)).then(() => send(...args))
+        : send(...args);
+    JS;
+
+    public function test_the_birthday_survives_a_slow_connection(): void
+    {
+        $departure = $this->publishedDeparture();
+
+        $this->browse(function (Browser $browser) use ($departure) {
+            $browser->visit('/t/'.$departure->trip->slug.'/join')
+                ->waitForText('Join this trip')->script(self::SLOW_CONNECTION);
+
+            // Each field saves when the next is entered, so the phone's save is still on its way while the date is typed.
+            $browser->type('@contact-first', 'Ada')
+                ->type('@contact-last', 'Reyes')
+                ->type('@contact-email', 'ada@example.com')
+                ->type('@contact-phone', '09171234567')
+                ->keys('@seat-0-birthday', '04', '02', '1998')
+                ->type('@seat-0-ec-name', 'Rosa Reyes')
+                ->type('@seat-0-ec-phone', '09171112222')
+                ->uncheck('@create-account')
+                ->pause(2500)
+                ->click('@submit-registration')
+                ->waitFor('@confirm-booking', 15)
+                ->click('@confirm-booking')
+                ->waitForText('Save this link', 15);
+        });
+
+        $this->assertSame('1998-04-02', Reservation::firstOrFail()->participants->first()->birthday?->format('Y-m-d'));
+    }
+
     public function test_leaving_the_toggle_on_creates_a_passwordless_account(): void
     {
         $departure = $this->publishedDeparture();
