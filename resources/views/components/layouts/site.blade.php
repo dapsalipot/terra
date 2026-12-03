@@ -18,7 +18,7 @@
     {{-- Over a full-screen photo (the new-site home page) the bar is clear with cream text, and turns solid on scroll. --}}
     <nav class="site-nav sticky top-0 z-30 flex h-[68px] items-center gap-3 border-b border-ink/5 bg-canvas/90 px-6 text-ink backdrop-blur max-[359px]:gap-2 max-[359px]:px-4 md:gap-7 md:px-10 {{ ($overlayNav ?? false) ? 'is-overlay is-over' : '' }}"
          @if($overlayNav ?? false) x-data="{ over: true }" x-init="over = window.scrollY < 40" x-on:scroll.window.passive="over = window.scrollY < 40" :class="{ 'is-over': over }" @endif>
-        <a href="{{ route('home') }}"><x-wordmark /></a>
+        <a href="{{ route('home') }}" class="inline-flex min-h-[44px] items-center"><x-wordmark /></a>
         <div class="hidden md:flex gap-6 ml-3 text-sm font-semibold">
             <a href="{{ route('trips.index') }}" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('trips.*')]) @if(request()->routeIs('trips.*')) aria-current="page" @endif>Explore</a>
             <a href="{{ route('discover') }}" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('discover')]) @if(request()->routeIs('discover')) aria-current="page" @endif>Discover</a>
@@ -56,50 +56,52 @@
     <x-toast />
 
     @if($footer ?? true)
+    {{-- A link per line, so each is a target of its own: a thumb's height on a phone, a lighter row beside a pointer. --}}
+    @php($footerLink = 'inline-flex min-h-[44px] items-center hover:text-ink hover:underline underline-offset-4 sm:min-h-[28px]')
     <footer class="mt-20 border-t border-ink/10 bg-sand/60">
         <div class="mx-auto grid max-w-7xl gap-10 px-6 py-12 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div>
-                <a href="{{ route('home') }}"><x-wordmark /></a>
+                <a href="{{ route('home') }}" class="inline-flex min-h-[44px] items-center"><x-wordmark /></a>
                 <p class="mt-3 max-w-xs text-ink/65">Group trips led by local hosts. Hikes, islands and everywhere in between.</p>
             </div>
 
             <nav aria-label="Explore">
                 <h2 class="font-semibold">Explore</h2>
-                <ul class="mt-3 space-y-2 text-ink/70">
-                    <li><a href="{{ route('trips.index') }}" class="hover:text-ink hover:underline underline-offset-4">All trips</a></li>
-                    <li><a href="{{ route('discover') }}" class="hover:text-ink hover:underline underline-offset-4">Discover</a></li>
+                <ul class="mt-3 space-y-2 text-ink/70 max-sm:space-y-0">
+                    <li><a href="{{ route('trips.index') }}" class="{{ $footerLink }}">All trips</a></li>
+                    <li><a href="{{ route('discover') }}" class="{{ $footerLink }}">Discover</a></li>
                     @foreach(\App\Support\PlaceCategories::CATALOG as $key => $category)
-                        <li><a href="{{ route('trips.index', ['category' => $key]) }}" class="hover:text-ink hover:underline underline-offset-4">{{ $category[0] }} trips</a></li>
+                        <li><a href="{{ route('trips.index', ['category' => $key]) }}" class="{{ $footerLink }}">{{ $category[0] }} trips</a></li>
                     @endforeach
                 </ul>
             </nav>
 
             <nav aria-label="Hosting">
                 <h2 class="font-semibold">Hosting</h2>
-                <ul class="mt-3 space-y-2 text-ink/70">
+                <ul class="mt-3 space-y-2 text-ink/70 max-sm:space-y-0">
                     @auth
                         @if(auth()->user()->isHost())
-                            <li><a href="{{ route('host.dashboard') }}" class="hover:text-ink hover:underline underline-offset-4">Dashboard</a></li>
-                            <li><a href="{{ route('host.trips.create') }}" class="hover:text-ink hover:underline underline-offset-4">Post a trip</a></li>
+                            <li><a href="{{ route('host.dashboard') }}" class="{{ $footerLink }}">Dashboard</a></li>
+                            <li><a href="{{ route('host.trips.create') }}" class="{{ $footerLink }}">Post a trip</a></li>
                         @endif
                     @else
-                        <li><a href="{{ route('register', ['role' => 'host']) }}" class="hover:text-ink hover:underline underline-offset-4">Host your Trips</a></li>
+                        <li><a href="{{ route('register', ['role' => 'host']) }}" class="{{ $footerLink }}">Host your Trips</a></li>
                     @endauth
-                    <li><a href="{{ route('hosts.index') }}" class="hover:text-ink hover:underline underline-offset-4">All hosts</a></li>
+                    <li><a href="{{ route('hosts.index') }}" class="{{ $footerLink }}">All hosts</a></li>
                 </ul>
             </nav>
 
             <nav aria-label="Account">
                 <h2 class="font-semibold">Account</h2>
-                <ul class="mt-3 space-y-2 text-ink/70">
+                <ul class="mt-3 space-y-2 text-ink/70 max-sm:space-y-0">
                     @auth
                         @unless(auth()->user()->isHost())
-                            <li><a href="{{ route('my.trips') }}" class="hover:text-ink hover:underline underline-offset-4">Your trips</a></li>
+                            <li><a href="{{ route('my.trips') }}" class="{{ $footerLink }}">Your trips</a></li>
                         @endunless
-                        <li><a href="{{ route('profile') }}" class="hover:text-ink hover:underline underline-offset-4">Settings</a></li>
+                        <li><a href="{{ route('profile') }}" class="{{ $footerLink }}">Settings</a></li>
                     @else
-                        <li><a href="{{ route('login') }}" class="hover:text-ink hover:underline underline-offset-4">Log in</a></li>
-                        <li><a href="{{ route('register') }}" class="hover:text-ink hover:underline underline-offset-4">Sign up</a></li>
+                        <li><a href="{{ route('login') }}" class="{{ $footerLink }}">Log in</a></li>
+                        <li><a href="{{ route('register') }}" class="{{ $footerLink }}">Sign up</a></li>
                     @endauth
                 </ul>
             </nav>

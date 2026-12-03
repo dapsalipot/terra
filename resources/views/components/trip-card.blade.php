@@ -98,7 +98,8 @@
 
         {{-- footer: host stays legible, price stays quiet — it's a detail, not the headline --}}
         <div class="flex items-center justify-between gap-3 mt-4 pt-3.5 border-t border-ink/6">
-            <x-host-link :host="$trip->host" size="xs" class="text-xs text-ink/65" />
+            {{-- A thumb's height to tap, without making the row taller than the price beside it. --}}
+            <x-host-link :host="$trip->host" size="xs" class="text-xs text-ink/65 min-h-[44px] -my-3" />
 
             <span class="text-sm font-medium text-ink/65 shrink-0">{{ $currency }} {{ number_format($trip->current_price) }} <span class="text-ink/65">/ person</span></span>
         </div>

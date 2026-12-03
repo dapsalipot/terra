@@ -267,6 +267,28 @@ class MobileNavTest extends DuskTestCase
         });
     }
 
+    public function test_the_footer_links_and_the_host_on_a_trip_card_and_a_trip_page_keep_44px_targets_on_a_phone(): void
+    {
+        $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco', 'name' => 'Trail Collective']);
+        HostProfile::factory()->for($host)->create();
+        $trip = Trip::factory()->published()->create(['host_id' => $host->id]);
+        TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addWeek(), 'capacity' => 10]);
+
+        // every footer link, and the host's name on a trip card and on the trip's own page, that is shown and under 44px high
+        $small = "return [...document.querySelectorAll('footer a, [dusk=host-link-{$host->id}]')]
+            .map((a) => [a, a.getBoundingClientRect()])
+            .filter(([, r]) => r.width > 0 && r.height < 44)
+            .map(([a, r]) => a.textContent.trim().slice(0, 30) + ' ' + Math.round(r.height));";
+
+        $this->browse(function (Browser $browser) use ($host, $trip, $small) {
+            foreach (['/trips', route('trips.show', $trip, false)] as $path) {
+                $browser->resize(390, 844)->visit($path)->waitFor('@host-link-'.$host->id);
+
+                $this->assertSame([], $browser->script($small)[0], "links below the 44px touch target on {$path}");
+            }
+        });
+    }
+
     public function test_the_back_links_keep_44px_targets_on_a_phone(): void
     {
         $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);

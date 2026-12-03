@@ -80,7 +80,7 @@
 
                         <div class="min-w-0 flex-1">
                             <p class="text-xs font-semibold text-ink/65">Hosted by</p>
-                            <{{ $hostTag }} @if($hostUrl) href="{{ $hostUrl }}" wire:navigate dusk="host-link-{{ $host->id }}" @endif class="inline-flex max-w-full items-center gap-1.5 text-lg font-semibold leading-tight {{ $hostUrl ? 'hover:underline underline-offset-4' : '' }}">
+                            <{{ $hostTag }} @if($hostUrl) href="{{ $hostUrl }}" wire:navigate dusk="host-link-{{ $host->id }}" @endif class="inline-flex max-w-full items-center gap-1.5 text-lg font-semibold leading-tight {{ $hostUrl ? 'min-h-[44px] -my-2.5 hover:underline underline-offset-4' : '' }}">
                                 <span class="truncate">{{ $host->name }}</span>
                                 @if($hp?->isVerified())
                                     <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0" style="color: var(--accent-text)" role="img" aria-label="Verified host"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>

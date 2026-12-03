@@ -42,7 +42,7 @@
                 <img src="{{ asset('images/ph-map-teaser.svg') }}" width="523" height="900" loading="lazy" class="mx-auto aspect-[523/900] h-auto w-full max-w-[16.27rem]"
                      alt="Example of a traveler's map with a few Philippine provinces coloured in">
                 <figcaption class="mt-3 text-center text-xs text-cream/75">Example map. Maps on this page: NAMRIA, PSA and OCHA via geoBoundaries, simplified.
-                    <a href="https://creativecommons.org/licenses/by/3.0/igo/" class="underline">CC BY 3.0 IGO</a></figcaption>
+                    <a href="https://creativecommons.org/licenses/by/3.0/igo/" class="inline-block py-1 underline">CC BY 3.0 IGO</a></figcaption>
             </figure>
         </div>
 
