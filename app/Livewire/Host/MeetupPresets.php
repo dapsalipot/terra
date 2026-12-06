@@ -4,10 +4,12 @@ namespace App\Livewire\Host;
 
 use App\Models\HostMeetupPreset;
 use App\Models\Municipality;
+use App\Support\PlaceNames;
 use App\Support\Provinces;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -38,6 +40,16 @@ class MeetupPresets extends Component
 
     /** The add and edit form's dialog is up. */
     public bool $open = false;
+
+    /** What is typed to find a spot: part of its name, address, town, province or note. */
+    #[Url(as: 'q', except: '')]
+    public string $search = '';
+
+    /** One of FILTERS: whether the spots with a map pin, or without, are shown. */
+    #[Url(except: 'all')]
+    public string $filter = 'all';
+
+    public const FILTERS = ['all' => 'All', 'pinned' => 'Pinned', 'unpinned' => 'No pin'];
 
     protected function rules(): array
     {
@@ -113,6 +125,7 @@ class MeetupPresets extends Component
     {
         $this->validate();
 
+        $editing = $this->editingId !== null;
         $preset = $this->editingId
             ? Auth::user()->meetupPresets()->findOrFail($this->editingId)
             : new HostMeetupPreset(['host_id' => Auth::id()]);
@@ -135,7 +148,19 @@ class MeetupPresets extends Component
         ])->save();
 
         $this->cancel();
+
+        // A new spot would not show if what was typed or picked left it out, and the host would be told it was saved and see nothing.
+        if (! $editing) {
+            $this->clear();
+        }
+
         $this->dispatch('notify', 'Meetup point saved.');
+    }
+
+    /** Back to every spot: the way out of a search or a pick that matched nothing. */
+    public function clear(): void
+    {
+        $this->reset('search', 'filter');
     }
 
     public function delete(int $id): void
@@ -152,11 +177,23 @@ class MeetupPresets extends Component
 
     public function render()
     {
-        $presets = Auth::user()->meetupPresets()->with('municipality')->get();
+        $all = Auth::user()->meetupPresets()->with('municipality')->get();
+
+        $term = trim($this->search);
+        $filter = isset(self::FILTERS[$this->filter]) ? $this->filter : 'all';
+        $pinned = fn (HostMeetupPreset $spot) => $spot->lat && $spot->lng;
+
+        $presets = $all
+            ->when($filter === 'pinned', fn ($c) => $c->filter($pinned))
+            ->when($filter === 'unpinned', fn ($c) => $c->reject($pinned))
+            ->when($term !== '', fn ($c) => $c->filter(fn ($spot) => PlaceNames::found($term, $spot->label, $spot->fullAddress(), $spot->note)));
 
         return view('livewire.host.meetup-presets', [
             'presets' => $presets,
-            'editing' => $this->editingId ? $presets->firstWhere('id', $this->editingId) : null,
+            'filter' => $filter,
+            'counts' => ['all' => $all->count(), 'pinned' => $all->filter($pinned)->count(), 'unpinned' => $all->reject($pinned)->count()],
+            // From every spot, not the ones shown: a spot opened for editing can be one the search has since left out.
+            'editing' => $this->editingId ? $all->firstWhere('id', $this->editingId) : null,
             'towns' => Municipality::townsOf($this->province),
         ])->layout('components.layouts.host', ['title' => 'joinr.ph · Meetup points']);
     }

@@ -83,3 +83,24 @@ it('keeps the duplicate check to a handful of rows however long the list is', fu
         ->and($loaded)->toBeLessThanOrEqual(200);
     expect(collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "places"'))->count())->toBe(1);
 });
+
+it('finds every word typed somewhere in the text, whatever its case or order', function (string $typed, bool $found) {
+    expect(PlaceNames::found($typed, 'Mount Pulag Dawn Hike', 'Benguet'))->toBe($found);
+})->with([
+    'a whole word' => ['pulag', true],
+    'in capitals' => ['PULAG', true],
+    'mt for mount' => ['mt pulag', true],
+    'two words, either order' => ['hike pulag', true],
+    'a word from another field' => ['benguet', true],
+    'the start of a word' => ['pula', true],
+    'every word has to be there' => ['pulag siargao', false],
+    'something that is not there' => ['taal', false],
+    'nothing typed finds everything' => ['', true],
+    'only spaces find everything' => ['   ', true],
+]);
+
+it('reads accents and punctuation the same on both sides', function () {
+    expect(PlaceNames::found('penablanca', 'Peñablanca, Cagayan'))->toBeTrue()
+        ->and(PlaceNames::found('Peñablanca', 'penablanca'))->toBeTrue()
+        ->and(PlaceNames::found('mt. pulag', 'Mt Pulag'))->toBeTrue();
+});

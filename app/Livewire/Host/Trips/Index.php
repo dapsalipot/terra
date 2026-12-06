@@ -6,6 +6,8 @@ use App\Models\Reservation;
 use App\Models\Trip;
 use App\Support\HostPlaceLimit;
 use App\Support\PaymentDetails;
+use App\Support\PlaceNames;
+use App\Support\Provinces;
 use App\Support\Visibility;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
@@ -17,6 +19,10 @@ class Index extends Component
     #[Url]
     public string $filter = 'upcoming';
 
+    /** What is typed to find a trip: part of its title, the place it goes to, a stop on the way or their province. */
+    #[Url(as: 'q', except: '')]
+    public string $search = '';
+
     /**
      * The trip a host has just published, so the top of the list can say so and hand out its link. Read once, from the flash
      * the publish left, and kept as a property because a flash lives for one request and the list answers many.
@@ -27,6 +33,12 @@ class Index extends Component
     public function mount(): void
     {
         $this->justPublished = session('just_published');
+    }
+
+    /** Back to every trip on the tab: the way out of a search that matched nothing. */
+    public function clearSearch(): void
+    {
+        $this->reset('search');
     }
 
     /** What a screen reader hears after a change, since the chips update and the menu resets without a word. Empty until there is one. */
@@ -95,6 +107,14 @@ class Index extends Component
         return $schedules === 1 ? "this schedule of {$title}" : "all {$schedules} schedules of {$title}";
     }
 
+    /** Whether the words typed are on the trip: its title, the place it goes to, every stop and the province of each. */
+    private function isFound(Trip $trip, string $term): bool
+    {
+        $places = $trip->destinations->pluck('place')->push($trip->place)->filter();
+
+        return PlaceNames::found($term, $trip->title, ...$places->flatMap(fn ($place) => [$place->name, Provinces::label((string) $place->province)])->all());
+    }
+
     public function render()
     {
         $all = Trip::where('host_id', Auth::id())
@@ -117,7 +137,10 @@ class Index extends Component
             ->get()
             ->sortBy(fn ($t) => $t->departure?->starts_at ?? $t->created_at);
 
+        $term = trim($this->search);
+
         $trips = $all
+            ->when($term !== '', fn ($c) => $c->filter(fn ($t) => $this->isFound($t, $term)))
             ->when($this->filter === 'upcoming', fn ($c) => $c->filter(fn ($t) => $t->departure?->starts_at?->isFuture()))
             ->when($this->filter === 'past', fn ($c) => $c->filter(fn ($t) => $t->departure?->starts_at?->isPast()));
 

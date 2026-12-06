@@ -12,6 +12,7 @@ use App\Services\ModerationService;
 use App\Services\PlaceService;
 use App\Support\PlaceNames;
 use App\Support\Premium;
+use App\Support\Provinces;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -46,10 +47,13 @@ class Dashboard extends Component
 
     public const TABS = ['overview' => 'Overview', 'finance' => 'Finance', 'trips' => 'Trips', 'hosts' => 'Hosts', 'reviews' => 'Reviews', 'places' => 'Places', 'premium' => 'Premium'];
 
+    /** The ratings staff look for first: this many stars or fewer. */
+    private const LOW_RATING = 2;
+
     public const FILTERS = [
         'trips' => ['all' => 'All', 'live' => 'Live', 'down' => 'Taken down'],
         'hosts' => ['all' => 'All', 'active' => 'Active', 'suspended' => 'Suspended'],
-        'reviews' => ['all' => 'All', 'visible' => 'Visible', 'hidden' => 'Hidden'],
+        'reviews' => ['all' => 'All', 'visible' => 'Visible', 'hidden' => 'Hidden', 'low' => 'Low rated'],
         'places' => ['all' => 'All', 'review' => 'Needs review', 'unused' => 'Unused'],
         'premium' => ['all' => 'Asked or on', 'waiting' => 'Waiting', 'on' => 'On now', 'ended' => 'Ended'],
     ];
@@ -277,7 +281,11 @@ class Dashboard extends Component
                 ->tap($ofHost)
                 ->when($this->filter === 'live', fn ($q) => $q->where('status', 'published'))
                 ->when($this->filter === 'down', fn ($q) => $q->where('status', 'archived'))
-                ->when($term !== '', fn ($q) => $q->where('title', 'like', $this->like($term)))
+                ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w
+                    ->where('title', 'like', $this->like($term))
+                    ->orWhereHas('host', fn ($host) => $host->where('name', 'like', $this->like($term)))
+                    ->orWhereHas('place', fn ($place) => $place->where('name', 'like', $this->like($term)))
+                    ->orWhereHas('destinations.place', fn ($place) => $place->where('name', 'like', $this->like($term)))))
                 ->with(['host.hostProfile', 'place', 'departure'])
                 ->latest()
                 ->paginate(25),
@@ -297,7 +305,10 @@ class Dashboard extends Component
                 ->where('role', 'host')
                 ->when($this->filter === 'active', fn ($q) => $q->whereNull('suspended_at'))
                 ->when($this->filter === 'suspended', fn ($q) => $q->whereNotNull('suspended_at'))
-                ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', $this->like($term))->orWhere('email', 'like', $this->like($term))))
+                ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w
+                    ->where('name', 'like', $this->like($term))
+                    ->orWhere('email', 'like', $this->like($term))
+                    ->orWhere('handle', 'like', $this->like(ltrim($term, '@')))))
                 ->withCount(['trips', 'trips as live_trips_count' => fn ($q) => $q->where('status', 'published')])
                 ->latest()
                 ->paginate(25),
@@ -315,7 +326,12 @@ class Dashboard extends Component
             'rows' => Review::query()
                 ->when($this->filter === 'visible', fn ($q) => $q->whereNull('hidden_at'))
                 ->when($this->filter === 'hidden', fn ($q) => $q->whereNotNull('hidden_at'))
-                ->when($term !== '', fn ($q) => $q->where('body', 'like', $this->like($term)))
+                ->when($this->filter === 'low', fn ($q) => $q->where('rating', '<=', self::LOW_RATING))
+                ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w
+                    ->where('body', 'like', $this->like($term))
+                    ->orWhereHas('joiner', fn ($joiner) => $joiner->where('name', 'like', $this->like($term)))
+                    ->orWhereHasMorph('reviewable', [Trip::class], fn ($trip) => $trip->where('title', 'like', $this->like($term)))
+                    ->orWhereHasMorph('reviewable', [User::class, Place::class], fn ($named) => $named->where('name', 'like', $this->like($term)))))
                 ->with(['joiner', 'reviewable'])
                 ->latest()
                 ->paginate(25),
@@ -323,6 +339,7 @@ class Dashboard extends Component
                 'all' => Review::count(),
                 'visible' => Review::whereNull('hidden_at')->count(),
                 'hidden' => Review::whereNotNull('hidden_at')->count(),
+                'low' => Review::where('rating', '<=', self::LOW_RATING)->count(),
             ],
         ];
     }
@@ -335,7 +352,10 @@ class Dashboard extends Component
             ->whereNotNull('added_at')
             ->when($this->filter === 'unused', fn ($q) => $this->unused($q))
             ->when($this->filter === 'review', fn ($q) => $q->whereNull('checked_at'))
-            ->when($term !== '', fn ($q) => $q->where('name', 'like', $this->like($term)))
+            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('name', 'like', $this->like($term))
+                ->orWhereHas('municipality', fn ($town) => $town->where('name', 'like', $this->like($term)))
+                ->orWhereIn('province', collect(Provinces::CATALOG)->filter(fn ($label) => PlaceNames::found($term, $label))->keys())))
             ->with(['addedBy', 'municipality'])
             ->latest('added_at')
             ->latest('id')

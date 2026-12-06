@@ -4,7 +4,8 @@
     'current',
 ])
 
-{{-- Which of a list to see, as chips with the size of each, so "Suspended 1" can be read without opening it. --}}
+{{-- Which of a list to see, as chips with the size of each, so "Suspended 1" can be read without opening it. The page keeps the
+     pick in its `filter` property. --}}
 <div role="group" aria-label="Show" class="flex flex-wrap gap-2">
     @foreach($options as $key => $label)
         @php($on = $current === $key)

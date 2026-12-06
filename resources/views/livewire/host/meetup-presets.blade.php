@@ -15,12 +15,33 @@
     </x-page-header>
 
     <div class="max-w-5xl">
-        @if($presets->isEmpty())
+        {{-- Nothing to search or narrow until there is a spot. --}}
+        @if($counts['all'] > 0)
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <x-filter-chips :options="\App\Livewire\Host\MeetupPresets::FILTERS" :counts="$counts" :current="$filter" />
+                <x-search-field placeholder="Search by name, town or note" dusk="search" />
+            </div>
+        @endif
+
+        @if($counts['all'] === 0)
             <div class="rounded-2xl border border-dashed border-ink/15 px-6 py-14 text-center" dusk="preset-list">
                 <span class="mx-auto grid h-11 w-11 place-items-center rounded-full bg-canvas text-ink/60"><x-icon.pin class="h-5 w-5" /></span>
                 <p class="mt-4 text-lg font-semibold">No saved spots yet.</p>
                 <p class="mt-1 text-sm text-ink-soft">Add the terminal or trailhead you use most.</p>
                 <button type="button" wire:click="create" class="con-btn con-btn-primary mt-5">Add a spot</button>
+            </div>
+        @elseif($presets->isEmpty())
+            <div class="rounded-2xl border border-dashed border-ink/15 px-6 py-14 text-center" dusk="no-match">
+                <span class="mx-auto grid h-11 w-11 place-items-center rounded-full bg-canvas text-ink/60"><x-icon.pin class="h-5 w-5" /></span>
+                <p class="mt-4 text-lg font-semibold">
+                    @if(trim($search) !== '')
+                        No spot matches “{{ trim($search) }}”
+                    @else
+                        {{ $filter === 'pinned' ? 'No spot has a map pin yet' : 'Every spot has a map pin' }}
+                    @endif
+                </p>
+                <p class="mt-1 text-sm text-ink-soft">Try another word, or show every spot.</p>
+                <button type="button" wire:click="clear" dusk="clear-search" class="con-btn mt-5">Show every spot</button>
             </div>
         @else
             {{-- Columns, not a grid: a spot with a photo is taller than one without, and a grid row stretches the short card to match

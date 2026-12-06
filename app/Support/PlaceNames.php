@@ -51,6 +51,23 @@ class PlaceNames
         return trim(preg_replace('/\bmt\b/', 'mount', $words));
     }
 
+    /**
+     * Whether every word typed is somewhere in the texts, whatever its case, order or accents ("mt pulag" finds "Mount Pulag, Benguet").
+     * Nothing typed finds everything. For lists a page already holds in memory; a database list narrows with `like`.
+     */
+    public static function found(string $typed, ?string ...$texts): bool
+    {
+        $haystack = self::normalize(implode(' ', array_filter($texts)));
+
+        foreach (array_filter(explode(' ', self::normalize($typed))) as $word) {
+            if (! str_contains($haystack, $word)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /** What `places.name_key` holds for a name: the normalized name, cut to the column. Compare names by this, never by the typed text. */
     public static function key(string $name): string
     {

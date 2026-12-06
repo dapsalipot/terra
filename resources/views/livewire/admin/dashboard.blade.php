@@ -7,13 +7,13 @@
         @php
             // [title, what it is for, the search box's hint, what an empty list says (nothing matched, nothing yet, what comes next), the empty list's icon]
             [$title, $about, $hint, $empty, $icon] = [
-                'trips' => ['Trips', 'Every trip on joinr.ph. Taking one out of discovery hides it from the public; its bookings and their pages are untouched.', 'Search trips by title',
+                'trips' => ['Trips', 'Every trip on joinr.ph. Taking one out of discovery hides it from the public; its bookings and their pages are untouched.', 'Search by trip, host or place',
                     ['No trips match that', 'No trips yet', 'A trip appears here as soon as a host publishes it.'], 'M9 5 4.5 7v12L9 17l6 2 4.5-2V5L15 7zM9 5v12M15 7v12'],
-                'hosts' => ['Hosts', 'Everyone who runs trips. Suspending a host takes their trips out of discovery; joiners already booked keep their pages.', 'Search by name or email',
+                'hosts' => ['Hosts', 'Everyone who runs trips. Suspending a host takes their trips out of discovery; joiners already booked keep their pages.', 'Search by name, email or @handle',
                     ['No hosts match that', 'No hosts yet', 'Hosts appear here when they sign up.'], 'M9 11.6a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.4 19.6c0-3.1 2.5-5 5.6-5s5.6 1.9 5.6 5M15.6 5.4a3 3 0 0 1 0 6M17.4 14.9c2 .5 3.2 2.1 3.2 4.7'],
-                'reviews' => ['Reviews', 'What joiners wrote. A hidden review stops showing and stops counting toward the rating; its words are kept.', 'Search review text',
+                'reviews' => ['Reviews', 'What joiners wrote. A hidden review stops showing and stops counting toward the rating; its words are kept.', 'Search by words, joiner or trip',
                     ['No reviews match that', 'No reviews yet', 'Reviews appear here as joiners write them after a trip.'], 'm12 4.4 2.3 4.8 5.3.7-3.9 3.7 1 5.2-4.7-2.6-4.7 2.6 1-5.2-3.9-3.7 5.3-.7z'],
-                'places' => ['Places', 'Places that hosts added while writing a trip. Each waits here for a look: confirm one that is right, fix its name or town, merge a duplicate into the right place, or delete one that nothing uses. Merging and deleting cannot be undone.', 'Search places',
+                'places' => ['Places', 'Places that hosts added while writing a trip. Each waits here for a look: confirm one that is right, fix its name or town, merge a duplicate into the right place, or delete one that nothing uses. Merging and deleting cannot be undone.', 'Search by place, town or province',
                     ['No places match that', 'No places added yet', 'When a host adds a place while writing a trip, it appears here to rename, merge or delete.'], 'M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z'],
                 'premium' => ['Premium', 'Premium is arranged by email. Switch it on here once it is agreed, with an end date if there is one.', 'Find any account by name or email',
                     ['No account matches that', 'No one has asked for Premium yet', 'Search by name or email to switch it on for any account.'], 'M12 3.8l1.9 5.3 5.3 1.9-5.3 1.9L12 18.2l-1.9-5.3L4.8 11l5.3-1.9z'],
@@ -23,7 +23,10 @@
             $quiet = [
                 'trips' => ['live' => ['No trips are live', 'Nothing is showing in discovery right now.'], 'down' => ['Nothing is taken down', 'Every trip is live.']],
                 'hosts' => ['suspended' => ['No one is suspended', 'Every host can publish trips.']],
-                'reviews' => ['hidden' => ['No review is hidden', 'Every review is showing.']],
+                'reviews' => [
+                    'hidden' => ['No review is hidden', 'Every review is showing.'],
+                    'low' => ['No review is rated low', 'Nothing has one or two stars.'],
+                ],
                 'places' => ['review' => ['Every place is checked', 'Nothing is waiting for a look.'], 'unused' => ['Every place is in use', 'Each one has a trip.']],
                 'premium' => [
                     'waiting' => ['Nobody is waiting', 'Every request has an answer.'],
@@ -57,8 +60,8 @@
         <div class="mx-auto w-full max-w-6xl">
 
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <x-admin.filters :options="\App\Livewire\Admin\Dashboard::FILTERS[$tab]" :counts="$filterCounts" :current="$filter" />
-                <x-admin.search :placeholder="$hint" />
+                <x-filter-chips :options="\App\Livewire\Admin\Dashboard::FILTERS[$tab]" :counts="$filterCounts" :current="$filter" />
+                <x-search-field :placeholder="$hint" dusk="admin-search" />
             </div>
 
             @if($tab === 'trips' && $host)

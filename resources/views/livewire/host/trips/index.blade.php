@@ -41,15 +41,9 @@
         </div>
     @endif
 
-    <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Filter trips">
-        @foreach(['upcoming' => 'Upcoming', 'past' => 'Past', 'all' => 'All'] as $key => $label)
-            <button type="button" wire:click="$set('filter', '{{ $key }}')" aria-pressed="{{ $filter === $key ? 'true' : 'false' }}"
-                    dusk="filter-{{ $key }}"
-                    class="rounded-full px-5 min-h-[44px] text-sm font-semibold border transition-colors
-                           {{ $filter === $key ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">
-                {{ $label }} <span class="opacity-70">{{ $counts[$key] }}</span>
-            </button>
-        @endforeach
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <x-filter-chips :options="['upcoming' => 'Upcoming', 'past' => 'Past', 'all' => 'All']" :counts="$counts" :current="$filter" />
+        <x-search-field placeholder="Search by trip, place or stop" dusk="search" />
     </div>
 
     @forelse($groups as $groupKey => $group)
@@ -246,11 +240,20 @@
             @endif
         </section>
     @empty
-        <div class="rounded-2xl border-2 border-dashed border-ink/15 px-6 py-12 text-center">
-            <p class="font-semibold mb-1">Nothing {{ $filter === 'all' ? 'here' : $filter }} yet</p>
-            <p class="text-ink/65 text-sm mb-5">Publish a trip and every date you add becomes its own schedule.</p>
-            <a href="{{ route('host.trips.create') }}" wire:navigate
-               class="inline-flex items-center rounded-full bg-pine text-cream px-6 min-h-[48px] font-semibold hover:bg-pine/90 transition-colors">New trip</a>
-        </div>
+        @if(trim($search) !== '')
+            {{-- Something was typed and nothing on this tab has it: said so, with the way back. --}}
+            <div class="rounded-2xl border-2 border-dashed border-ink/15 px-6 py-12 text-center" dusk="no-match">
+                <p class="font-semibold mb-1">No trip matches “{{ trim($search) }}”</p>
+                <p class="text-ink/65 text-sm mb-5">{{ $filter === 'all' ? 'Search finds a trip by its title, the place it goes to or a stop on the way.' : 'Only the '.$filter.' trips were searched. Try All, or a different word.' }}</p>
+                <button type="button" wire:click="clearSearch" dusk="clear-search" class="con-btn">Clear the search</button>
+            </div>
+        @else
+            <div class="rounded-2xl border-2 border-dashed border-ink/15 px-6 py-12 text-center">
+                <p class="font-semibold mb-1">Nothing {{ $filter === 'all' ? 'here' : $filter }} yet</p>
+                <p class="text-ink/65 text-sm mb-5">Publish a trip and every date you add becomes its own schedule.</p>
+                <a href="{{ route('host.trips.create') }}" wire:navigate
+                   class="inline-flex items-center rounded-full bg-pine text-cream px-6 min-h-[48px] font-semibold hover:bg-pine/90 transition-colors">New trip</a>
+            </div>
+        @endif
     @endforelse
 </div>
