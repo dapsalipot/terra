@@ -46,14 +46,13 @@
             requestAnimationFrame(() => this.loop());
         }
      }"
-     x-on:livewire:navigating.window="stop()"
-     class="max-w-2xl mx-auto">
+     x-on:livewire:navigating.window="stop()">
 
-    <div class="mb-6">
-        <a href="{{ route('host.roster', $departure) }}" wire:navigate dusk="back" class="inline-flex items-center min-h-[44px] -my-3 text-sm text-ink/65 hover:text-ink">← Roster</a>
-        <h1 class="tracking-tight font-semibold text-3xl mt-2">Check-in</h1>
-        <p class="text-ink/65">{{ $trip->title }} · {{ $departure->starts_at->format('D, j M Y') }}</p>
-    </div>
+    <x-page-header title="Check-in" :crumbs="[['Roster', route('host.roster', $departure)]]" contain="mx-auto max-w-2xl">
+        {{ $trip->title }} · {{ $departure->starts_at->format('D, j M Y') }}
+    </x-page-header>
+
+    <div class="mx-auto max-w-2xl">
 
     <div class="rounded-2xl border border-ink/10 bg-surface p-5 mb-5">
         <div class="flex items-baseline justify-between gap-4 mb-4">
@@ -141,5 +140,6 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
     </div>
 </div>

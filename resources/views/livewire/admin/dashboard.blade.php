@@ -1,4 +1,4 @@
-<div class="mx-auto w-full max-w-6xl">
+<div>
     @if($tab === 'overview')
         @include('livewire.admin.partials.overview')
     @elseif($tab === 'finance')
@@ -48,56 +48,58 @@
             };
         @endphp
 
-        <x-page-header :title="$title" :crumbs="$crumbs" quiet>
+        <x-page-header :title="$title" :crumbs="$crumbs" quiet contain="mx-auto max-w-6xl">
             {{ $about }}
             @isset($premiumTotals)
                 <span class="whitespace-nowrap font-semibold text-ink/80">{{ $premiumTotals['asked'] }} asked · {{ $premiumTotals['on'] }} with Premium now</span>
             @endisset
         </x-page-header>
+        <div class="mx-auto w-full max-w-6xl">
 
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <x-admin.filters :options="\App\Livewire\Admin\Dashboard::FILTERS[$tab]" :counts="$filterCounts" :current="$filter" />
-            <x-admin.search :placeholder="$hint" />
-        </div>
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <x-admin.filters :options="\App\Livewire\Admin\Dashboard::FILTERS[$tab]" :counts="$filterCounts" :current="$filter" />
+                <x-admin.search :placeholder="$hint" />
+            </div>
 
-        @if($tab === 'trips' && $host)
-            <p class="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink/70">
-                Showing the trips of
-                <span class="inline-flex items-center gap-1 rounded-full bg-moss/[.12] py-1 pl-3 pr-1 font-semibold text-pine">
-                    {{ $hostName ?? 'a host that is gone' }}
-                    <button type="button" wire:click="$set('host', null)" aria-label="Show every host's trips" dusk="clear-host"
-                            class="grid h-9 w-9 place-items-center rounded-full hover:bg-pine/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
-                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                    </button>
-                </span>
-            </p>
-        @endif
-
-        @if($tab === 'places')
-            @foreach(['place', 'mergeInto'] as $key)
-                @error($key)<p class="mb-4 rounded-xl border border-terra/30 bg-terra/5 px-4 py-3 text-sm text-terra-deep" role="alert">{{ $message }}</p>@enderror
-            @endforeach
-        @endif
-
-        <x-card flush wire:loading.class="opacity-60" wire:target="search,filter,host,gotoPage,nextPage,previousPage">
-            @if($rows->isEmpty())
-                <x-admin.empty :icon="$emptyIcon" :title="$emptyTitle">
-                    {{ $emptyBody }}
-                    @if($narrowed)
-                        <x-slot:action>
-                            <button type="button" wire:click="clear" dusk="clear-filters" class="con-btn">Show everything</button>
-                        </x-slot:action>
-                    @endif
-                </x-admin.empty>
-            @else
-                <ul class="divide-y divide-ink/10">
-                    @include('livewire.admin.partials.'.$tab.'-rows')
-                </ul>
+            @if($tab === 'trips' && $host)
+                <p class="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink/70">
+                    Showing the trips of
+                    <span class="inline-flex items-center gap-1 rounded-full bg-moss/[.12] py-1 pl-3 pr-1 font-semibold text-pine">
+                        {{ $hostName ?? 'a host that is gone' }}
+                        <button type="button" wire:click="$set('host', null)" aria-label="Show every host's trips" dusk="clear-host"
+                                class="grid h-9 w-9 place-items-center rounded-full hover:bg-pine/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
+                            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
+                    </span>
+                </p>
             @endif
-        </x-card>
 
-        @if($rows->hasPages())
-            <div class="mt-6">{{ $rows->links() }}</div>
-        @endif
+            @if($tab === 'places')
+                @foreach(['place', 'mergeInto'] as $key)
+                    @error($key)<p class="mb-4 rounded-xl border border-terra/30 bg-terra/5 px-4 py-3 text-sm text-terra-deep" role="alert">{{ $message }}</p>@enderror
+                @endforeach
+            @endif
+
+            <x-card flush wire:loading.class="opacity-60" wire:target="search,filter,host,gotoPage,nextPage,previousPage">
+                @if($rows->isEmpty())
+                    <x-admin.empty :icon="$emptyIcon" :title="$emptyTitle">
+                        {{ $emptyBody }}
+                        @if($narrowed)
+                            <x-slot:action>
+                                <button type="button" wire:click="clear" dusk="clear-filters" class="con-btn">Show everything</button>
+                            </x-slot:action>
+                        @endif
+                    </x-admin.empty>
+                @else
+                    <ul class="divide-y divide-ink/10">
+                        @include('livewire.admin.partials.'.$tab.'-rows')
+                    </ul>
+                @endif
+            </x-card>
+
+            @if($rows->hasPages())
+                <div class="mt-6">{{ $rows->links() }}</div>
+            @endif
+        </div>
     @endif
 </div>

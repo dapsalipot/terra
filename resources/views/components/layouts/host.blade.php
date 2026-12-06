@@ -83,7 +83,7 @@
         {{-- No width cap: the console is a working tool, and a capped main left a dead
              gutter down the right of every data-dense page. Individual pages set their own
              measure where one actually helps. --}}
-        <main id="host-main" class="px-5 sm:px-6 md:px-10 py-6 md:py-8">{{ $slot }}</main>
+        <main id="host-main" class="console-main">{{ $slot }}</main>
         <x-notice />
         {{-- What a roster action did ("Marked as refunded."), said once it is done and announced to a screen reader. --}}
         <x-toast />

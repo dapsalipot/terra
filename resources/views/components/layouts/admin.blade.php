@@ -94,7 +94,7 @@
             <a href="{{ route('trips.index') }}" class="ml-auto inline-flex items-center h-11 px-3 -mr-2 rounded-xl text-sm font-semibold text-cream/80 hover:text-cream hover:bg-cream/10">View site</a>
         </div>
 
-        <main id="admin-main" class="px-5 sm:px-6 md:px-10 py-6 md:py-8">{{ $slot }}</main>
+        <main id="admin-main" class="console-main">{{ $slot }}</main>
         <x-notice />
         <x-toast />
     </div>

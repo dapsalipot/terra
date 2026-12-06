@@ -4,12 +4,22 @@
     'crumbs' => [],
     // The words under the title. Pass them as the slot's text, or as this prop.
     'sub' => null,
-    // The line under the title smaller and in the muted grey, for a console whose cards carry their own descriptions (the admin's).
+    // Kept for the pages that pass it: in the bar the line under the title is always the muted grey.
     'quiet' => false,
+    // The header as a band across the top of the console, with the actions inside it. Off for a page outside a console (a joiner's
+    // account page, on the public site), which keeps the plain heading it has always had.
+    'bar' => true,
+    // Classes for the row inside the bar, so its title and actions line up with a page whose content is narrower than the column.
+    'contain' => '',
 ])
 
 {{--
     The top of every console page: where you are, what this is, what you can do here.
+
+    It is a bar, not words on the page. The title and the actions floated on the white, with the button a screen's width from the
+    title it belonged to, and nothing said they were one part of the page. The bar is the off-white of a card, runs from edge to
+    edge of the column with a hairline under it, and keeps the title, the line about it and the actions in one place. Its height
+    starts where the sidebar's brand row ends, so the two hairlines meet.
 
     Pages used to open with a bare title, so a host three levels down (roster → edit → a day) had no way
     back that was not the browser's, and the only way to know where they were was to remember how they
@@ -19,41 +29,82 @@
     Actions go in the `actions` slot and sit level with the title; on a phone they drop below it so the
     title is never squeezed to a word a line.
 --}}
-<header {{ $attributes->class('mb-7') }}>
-    @if(count($crumbs))
-        @php($parent = end($crumbs))
-        <nav aria-label="Breadcrumb" class="mb-2">
-            {{-- Phone: only the step above. --}}
-            <a href="{{ $parent[1] }}" wire:navigate
-               class="md:hidden -ml-2 inline-flex items-center gap-1 min-h-[44px] px-2 rounded-lg text-sm font-semibold text-ink/70 hover:text-ink">
-                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>
-                {{ $parent[0] }}
-            </a>
-            {{-- Desktop: the whole trail. --}}
-            <ol class="hidden md:flex flex-wrap items-center gap-x-1 text-sm text-ink/65">
-                @foreach($crumbs as [$label, $href])
-                    <li class="inline-flex items-center gap-1">
-                        {{-- Padding with an equal negative margin: a 44px target that takes no more room than the word. --}}
-                        <a href="{{ $href }}" wire:navigate class="-my-3 inline-block py-3 font-semibold underline-offset-4 hover:text-ink hover:underline">{{ $label }}</a>
-                        <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-ink/40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>
-                    </li>
-                @endforeach
-                <li class="font-semibold text-ink/80" aria-current="page">{{ $title }}</li>
-            </ol>
-        </nav>
-    @endif
+@php($subtitle = trim((string) $slot) !== '' ? $slot : $sub)
 
-    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div class="min-w-0">
-            <h1 class="tracking-tight font-semibold text-3xl leading-tight">{{ $title }}</h1>
-            @php($subtitle = trim((string) $slot) !== '' ? $slot : $sub)
-            @if($subtitle)
-                <p @class(['mt-1.5 max-w-2xl', 'text-sm text-ink-soft' => $quiet, 'text-ink/65' => ! $quiet])>{{ $subtitle }}</p>
+@if($bar)
+    <header {{ $attributes->class('page-bar flex min-h-[68px] items-center border-b border-ink/10 bg-canvas') }}>
+        <div @class(['w-full py-2', $contain])>
+            @if(count($crumbs))
+                @php($parent = end($crumbs))
+                <nav aria-label="Breadcrumb" class="mb-0.5">
+                    {{-- Phone: only the step above. --}}
+                    <a href="{{ $parent[1] }}" wire:navigate dusk="back"
+                       class="md:hidden -ml-2 inline-flex items-center gap-1 min-h-[44px] px-2 rounded-lg text-sm font-semibold text-ink/70 hover:text-ink">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>
+                        {{ $parent[0] }}
+                    </a>
+                    {{-- Desktop: the whole trail. --}}
+                    <ol class="hidden md:flex flex-wrap items-center gap-x-1 text-[13px] leading-5 text-ink/65">
+                        @foreach($crumbs as [$label, $href])
+                            <li class="inline-flex items-center gap-1">
+                                {{-- Padding with an equal negative margin: a 44px target that takes no more room than the word. --}}
+                                <a href="{{ $href }}" wire:navigate class="-my-3 inline-block py-3 font-semibold underline-offset-4 hover:text-ink hover:underline">{{ $label }}</a>
+                                <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-ink/40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>
+                            </li>
+                        @endforeach
+                        <li class="font-semibold text-ink/80" aria-current="page">{{ $title }}</li>
+                    </ol>
+                </nav>
             @endif
-        </div>
 
-        @isset($actions)
-            <div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>
-        @endisset
-    </div>
-</header>
+            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                <div class="min-w-0">
+                    {{-- text-2xl brings its own 32px line; 28px keeps a title and one line under it inside the sidebar's 68px row. --}}
+                    <h1 class="text-xl font-semibold leading-7 tracking-tight sm:text-2xl sm:leading-7">{{ $title }}</h1>
+                    @if($subtitle)
+                        <p class="max-w-2xl text-sm leading-5 text-ink-soft">{{ $subtitle }}</p>
+                    @endif
+                </div>
+
+                @isset($actions)
+                    <div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>
+                @endisset
+            </div>
+        </div>
+    </header>
+@else
+    <header {{ $attributes->class('mb-7') }}>
+        @if(count($crumbs))
+            @php($parent = end($crumbs))
+            <nav aria-label="Breadcrumb" class="mb-2">
+                <a href="{{ $parent[1] }}" wire:navigate dusk="back"
+                   class="md:hidden -ml-2 inline-flex items-center gap-1 min-h-[44px] px-2 rounded-lg text-sm font-semibold text-ink/70 hover:text-ink">
+                    <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>
+                    {{ $parent[0] }}
+                </a>
+                <ol class="hidden md:flex flex-wrap items-center gap-x-1 text-sm text-ink/65">
+                    @foreach($crumbs as [$label, $href])
+                        <li class="inline-flex items-center gap-1">
+                            <a href="{{ $href }}" wire:navigate class="-my-3 inline-block py-3 font-semibold underline-offset-4 hover:text-ink hover:underline">{{ $label }}</a>
+                            <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-ink/40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>
+                        </li>
+                    @endforeach
+                    <li class="font-semibold text-ink/80" aria-current="page">{{ $title }}</li>
+                </ol>
+            </nav>
+        @endif
+
+        <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+            <div class="min-w-0">
+                <h1 class="tracking-tight font-semibold text-3xl leading-tight">{{ $title }}</h1>
+                @if($subtitle)
+                    <p @class(['mt-1.5 max-w-2xl', 'text-sm text-ink-soft' => $quiet, 'text-ink/65' => ! $quiet])>{{ $subtitle }}</p>
+                @endif
+            </div>
+
+            @isset($actions)
+                <div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>
+            @endisset
+        </div>
+    </header>
+@endif

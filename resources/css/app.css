@@ -249,6 +249,15 @@ body {
     .con-btn-danger { @apply text-terra-deep hover:border-terra/40 hover:bg-terra/5; }
 }
 
+/* ── CONSOLE PAGE AREA AND ITS HEADER BAR ────────────────────────────────────
+   The page area's gutters are variables, so a page's header bar (x-page-header) can run out to the edges of the column
+   and its title still lines up with what is under it. Where there is no console around a page (a joiner's account
+   page) the variables are unset and the bar's margins come to nothing. */
+.console-main { --gx: 1.25rem; --gy: 1.5rem; padding: var(--gy) var(--gx); }
+@media (min-width: 640px) { .console-main { --gx: 1.5rem; } }
+@media (min-width: 768px) { .console-main { --gx: 2.5rem; --gy: 2rem; } }
+.page-bar { margin: calc(var(--gy, 0px) * -1) calc(var(--gx, 0px) * -1) var(--gy, 1.75rem); padding-inline: var(--gx, 0px); }
+
 /* Confirmation dialog entrance.
 
    A CSS keyframe rather than x-transition: Alpine's transitions do not survive x-teleport, and

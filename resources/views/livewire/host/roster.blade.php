@@ -20,34 +20,24 @@
     action lives in the drawer. The one exception is check-in, which earns an inline toggle
     because it is done repeatedly, one-handed, with a person standing in front of you.
 --}}
-<div class="w-full px-4 sm:px-6 2xl:px-10 py-6" dusk="roster">
+<div dusk="roster">
 
     {{-- ═══ HEADER ═══ --}}
-    <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
-        <div class="min-w-0">
-            <a href="{{ route('host.dashboard') }}" wire:navigate
-               class="inline-flex items-center min-h-[44px] -my-2 text-sm text-ink/70 hover:text-ink">← Dashboard</a>
-            <h1 class="tracking-tight font-semibold text-2xl sm:text-3xl leading-tight mt-1">{{ $trip->title }}</h1>
-            <p class="text-sm text-ink/70">
-                {{ $departure->starts_at->format('D j M Y') }}
-                @if($departure->isMultiDay()) → {{ $departure->ends_at->format('j M') }} @endif
-                · {{ $fmt($trip->current_price) }} per person
-            </p>
-        </div>
+    {{-- One primary, everything else behind the menu. Six equal buttons gave a destructive action the same weight as
+         adding a guest. --}}
+    <x-page-header :title="$trip->title" :crumbs="[['Dashboard', route('host.dashboard')]]">
+        {{ $departure->starts_at->format('D j M Y') }}
+        @if($departure->isMultiDay()) → {{ $departure->ends_at->format('j M') }} @endif
+        · {{ $fmt($trip->current_price) }} per person
 
-        {{-- One primary, everything else behind the menu. Six equal buttons gave a destructive
-             action the same weight as adding a guest. --}}
-        <div class="flex items-center gap-2 shrink-0">
-            <button wire:click="$toggle('showAdd')" dusk="toggle-add"
-                    class="rounded-full bg-pine text-cream px-4 min-h-[44px] text-sm font-semibold hover:bg-pine/90 transition-colors">
-                Add guest
-            </button>
+        <x-slot:actions>
+            <button wire:click="$toggle('showAdd')" dusk="toggle-add" class="con-btn con-btn-primary">Add guest</button>
 
             <div class="relative" x-data="{ open: false }" x-on:keydown.escape.window="open = false">
                 <button type="button" x-on:click="open = !open" dusk="roster-menu"
                         aria-haspopup="true" x-bind:aria-expanded="open ? 'true' : 'false'" aria-label="More actions"
-                        class="grid place-items-center w-11 h-11 rounded-full border border-ink/15 hover:border-ink/35 transition-colors">
-                    <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+                        class="con-btn w-11 px-0">
+                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
                 </button>
                 <div x-show="open" x-cloak x-on:click.outside="open = false"
                      class="absolute right-0 top-full mt-1 w-52 rounded-xl border border-ink/10 bg-surface shadow-lg py-1 z-30">
@@ -70,8 +60,8 @@
                     @endif
                 </div>
             </div>
-        </div>
-    </div>
+        </x-slot:actions>
+    </x-page-header>
 
     @if($trip->isTakenDown())
         <x-taken-down-notice class="mb-5" />
