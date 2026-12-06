@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\HostProfile;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -31,6 +32,12 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /** A host whose profile already says where to be paid, so their trips are not on hold (see PaymentDetails). */
+    public function host(): static
+    {
+        return $this->state(['role' => 'host'])->has(HostProfile::factory(), 'hostProfile');
     }
 
     /**

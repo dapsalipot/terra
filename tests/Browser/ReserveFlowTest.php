@@ -19,7 +19,7 @@ class ReserveFlowTest extends DuskTestCase
         $host = User::factory()->create(['role' => 'host', 'handle' => 'ridgeline', 'name' => 'Ridgeline']);
         HostProfile::factory()->for($host)->create([
             'currency' => 'PHP',
-            'payment_methods' => [['label' => 'Bank transfer', 'detail' => '•••• 4821']],
+            'payment_methods' => [['label' => 'Bank transfer', 'name' => 'Ridgeline Trails', 'detail' => '•••• 4821']],
         ]);
         $trip = Trip::factory()->published()->create([
             'host_id' => $host->id, 'title' => 'Mount Rinjani Traverse', 'price' => 180,

@@ -28,7 +28,7 @@ class PaymentGateFlowTest extends DuskTestCase
         $host = User::factory()->create(['role' => 'host', 'handle' => 'ridgeline', 'name' => 'Ridgeline']);
         HostProfile::factory()->for($host)->create([
             'currency' => 'PHP',
-            'payment_methods' => [['label' => 'GCash', 'detail' => '0917 000 1111']],
+            'payment_methods' => [['label' => 'GCash', 'name' => 'Ridgeline Trails', 'detail' => '0917 000 1111']],
         ]);
         $trip = Trip::factory()->published()->create(array_merge([
             'host_id' => $host->id, 'title' => 'Mount Pulag Traverse', 'price' => 2000,

@@ -12,7 +12,7 @@ class HostProfileFactory extends Factory
             'bio' => fake()->sentence(12),
             'currency' => 'PHP',
             'payment_methods' => [
-                ['label' => 'Bank transfer', 'detail' => '•••• '.fake()->numberBetween(1000, 9999)],
+                ['label' => 'Bank transfer', 'name' => fake()->name(), 'detail' => '•••• '.fake()->numberBetween(1000, 9999)],
             ],
             'trips_count' => fake()->numberBetween(0, 50),
             'guests_count' => fake()->numberBetween(0, 500),

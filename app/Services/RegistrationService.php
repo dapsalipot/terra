@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\AlreadyBookedException;
 use App\Exceptions\HostCannotJoinException;
+use App\Exceptions\TripOnHoldException;
 use App\Mail\MagicLinkMail;
 use App\Models\Reservation;
 use App\Models\TripDeparture;
@@ -36,6 +37,11 @@ class RegistrationService
 
         if ($actor?->isHost()) {
             throw new HostCannotJoinException;
+        }
+
+        // The join page turns the public away, but a form that was already open still posts here.
+        if ($departure->trip->isOnHold()) {
+            throw new TripOnHoldException;
         }
 
         $result = DB::transaction(function () use ($departure, $data, $actor) {

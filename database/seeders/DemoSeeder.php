@@ -32,8 +32,8 @@ class DemoSeeder extends Seeder
                 ]);
                 HostProfile::factory()->for($host)->create([
                     'payment_methods' => [
-                        ['label' => 'Bank transfer', 'detail' => '•••• 4821'],
-                        ['label' => 'Wise', 'detail' => '@'.$handle],
+                        ['label' => 'Bank transfer', 'name' => $name, 'detail' => '•••• 4821'],
+                        ['label' => 'Wise', 'name' => $name, 'detail' => '@'.$handle],
                     ],
                 ]);
 

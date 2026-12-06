@@ -20,7 +20,7 @@ use Livewire\Livewire;
 function auditTrip(bool $requiresId = false): TripDeparture
 {
     $host = User::factory()->create(['role' => 'host', 'handle' => 'ridgeline', 'name' => 'Ridgeline']);
-    HostProfile::factory()->for($host)->create(['currency' => 'PHP', 'payment_methods' => [['label' => 'GCash', 'detail' => '0917']]]);
+    HostProfile::factory()->for($host)->create(['currency' => 'PHP', 'payment_methods' => [['label' => 'GCash', 'name' => 'Ridgeline Trails', 'detail' => '0917']]]);
     $trip = Trip::factory()->published()->create(['host_id' => $host->id, 'price' => 2000, 'requires_id' => $requiresId]);
 
     return TripDeparture::factory()->for($trip)->create(['capacity' => 10, 'starts_at' => now()->addWeek()]);

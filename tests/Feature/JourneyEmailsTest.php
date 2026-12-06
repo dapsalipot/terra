@@ -165,9 +165,10 @@ it('does not let a failed sign-in link undo a booking or its new account', funct
 it('still sends both emails when the host has no profile', function () {
     Mail::fake();
     $departure = journeyDeparture();
-    HostProfile::where('user_id', $departure->trip->host_id)->delete();
 
     app(RegistrationService::class)->register($departure, journeyRegistration());
+    // A host with no payment details takes no booking, so the profile goes after it, and the assertions below build the mails without it.
+    HostProfile::where('user_id', $departure->trip->host_id)->delete();
 
     // Rendered, not just counted: a faked mailable is only built when an assertion looks inside it, and the profile is what the money line reads.
     Mail::assertSent(BookingMail::class, function ($m) {

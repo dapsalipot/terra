@@ -302,6 +302,37 @@ class Trip extends Model
             ->whereHas('host', fn ($h) => $h->whereNull('suspended_at'));
     }
 
+    /**
+     * Trips a joiner could actually pay for: their host has saved payment details (see PaymentDetails). A trip that is not
+     * is on hold, whatever else is true of it. Applied to listings only; the host's own pages read `published()`.
+     */
+    public function scopePayable($q)
+    {
+        return $q->whereHas('host.hostProfile', fn ($p) => $p->where('payments_ready', true));
+    }
+
+    /** Held back from the public until its host has saved payment details. A host with no profile row has none. */
+    public function isOnHold(): bool
+    {
+        return ! ($this->host?->hostProfile?->payments_ready ?? false);
+    }
+
+    /**
+     * On hold, and `$viewer` has no business with it: the public is turned away, but the host, staff and anyone who
+     * already booked it still open it (a booking page links back to its trip).
+     */
+    public function isHiddenFrom(?User $viewer): bool
+    {
+        if (! $this->isOnHold()) {
+            return false;
+        }
+
+        return ! $viewer
+            || ! ($viewer->id === $this->host_id
+                || $viewer->isAdmin()
+                || Reservation::where('joiner_id', $viewer->id)->whereIn('trip_departure_id', $this->departures()->select('id'))->exists());
+    }
+
     /** What anyone can find in a listing right now, a guest included. */
     public function scopeListed($q)
     {
@@ -319,7 +350,7 @@ class Trip extends Model
      */
     public function scopeListedFor($q, ?User $viewer)
     {
-        return $q->published()->where(fn ($v) => $v
+        return $q->published()->payable()->where(fn ($v) => $v
             ->where('trips.visibility', Visibility::PUBLIC)
             ->orWhere(fn ($f) => $f->where('trips.visibility', Visibility::FOLLOWERS)->where(fn ($w) => $w
                 ->where('trips.public_at', '<=', now())

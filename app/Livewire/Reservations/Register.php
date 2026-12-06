@@ -4,6 +4,7 @@ namespace App\Livewire\Reservations;
 
 use App\Exceptions\AlreadyBookedException;
 use App\Exceptions\TripFullException;
+use App\Exceptions\TripOnHoldException;
 use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDeparture;
@@ -111,6 +112,7 @@ class Register extends Component
     public function mount(Trip $trip)
     {
         abort_unless($trip->status === 'published', 404);
+        abort_if($trip->isHiddenFrom(Auth::user()), 404);
 
         if (Auth::user()?->isHost()) {
             return $this->redirectRoute('trips.show', ['trip' => $trip], navigate: true);
@@ -467,13 +469,20 @@ class Register extends Component
             'waitlistPhone' => 'mobile',
         ]);
 
-        $waitlist->join($this->departure, [
-            'user_id' => Auth::id(),
-            'name' => $this->waitlistName,
-            'email' => $this->waitlistEmail,
-            'phone' => $this->waitlistPhone ?: null,
-            'party_size' => 1,
-        ]);
+        try {
+            $waitlist->join($this->departure, [
+                'user_id' => Auth::id(),
+                'name' => $this->waitlistName,
+                'email' => $this->waitlistEmail,
+                'phone' => $this->waitlistPhone ?: null,
+                'party_size' => 1,
+            ]);
+        } catch (TripOnHoldException $e) {
+            $this->closed = true;
+            $this->closedReason = $e->getMessage();
+
+            return;
+        }
 
         $this->waitlisted = true;
     }
@@ -671,6 +680,13 @@ class Register extends Component
             $this->releaseBooking();
             $this->error = $e->getMessage();
             $this->cutToSeatsLeft();
+
+            return null;
+        } catch (TripOnHoldException $e) {
+            // The host's payment details went away while the form was open: nothing was held, and nothing can be.
+            $this->releaseBooking();
+            $this->closed = true;
+            $this->closedReason = $e->getMessage();
 
             return null;
         } finally {

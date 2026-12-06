@@ -35,7 +35,7 @@ class HandTestSeeder extends Seeder
         }
 
         $host = User::factory()->create(['name' => 'Test Host', 'email' => 'testhost@terra.test', 'role' => 'host', 'handle' => 'testhost']);
-        HostProfile::factory()->for($host)->create(['payment_methods' => [['label' => 'GCash', 'detail' => '0917 000 0002']]]);
+        HostProfile::factory()->for($host)->create(['payment_methods' => [['label' => 'GCash', 'name' => 'Test Host', 'detail' => '0917 000 0002']]]);
 
         $place = Place::where('country', 'Philippines')->orderBy('id')->firstOrFail();
         $trip = Trip::factory()->published()->create([

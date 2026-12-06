@@ -98,7 +98,7 @@ class SystemAuditTest extends DuskTestCase
         ]);
         HostProfile::factory()->for($host)->create([
             'currency' => 'PHP',
-            'payment_methods' => [['label' => 'GCash', 'detail' => '0917 123 4567']],
+            'payment_methods' => [['label' => 'GCash', 'name' => 'Trail Co', 'detail' => '0917 123 4567']],
         ]);
 
         $trip = Trip::factory()->published()->create([

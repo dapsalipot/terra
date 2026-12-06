@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Accents;
+use App\Support\PaymentDetails;
 use App\Support\Vibes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,11 +19,21 @@ class HostProfile extends Model
     {
         return [
             'payment_methods' => 'array',
+            'payments_ready' => 'boolean',
             'links' => 'array',
             'vibes' => 'array',
             'highlights' => 'array',
             'verified_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Every listing asks this column instead of reading each host's JSON, so it is never set by hand. A block, not an
+        // arrow function: a saving listener that returns false cancels the save, and "not ready" is exactly false.
+        static::saving(function (self $profile) {
+            $profile->payments_ready = PaymentDetails::complete($profile->payment_methods);
+        });
     }
 
     public function user()

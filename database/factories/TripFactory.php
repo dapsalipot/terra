@@ -13,7 +13,7 @@ class TripFactory extends Factory
     public function definition(): array
     {
         return [
-            'host_id' => User::factory()->state(['role' => 'host']),
+            'host_id' => User::factory()->host(),
             'place_id' => Place::factory(),
             'title' => fake()->unique()->words(3, true),
             'description' => fake()->paragraph(),

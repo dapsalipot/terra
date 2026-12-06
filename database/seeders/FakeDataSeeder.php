@@ -221,8 +221,8 @@ class FakeDataSeeder extends Seeder
             'location' => fake()->randomElement(['Baguio', 'Manila', 'Cebu', 'Davao', 'La Union', 'Batangas']),
             'currency' => 'PHP',
             'payment_methods' => [
-                ['label' => 'GCash', 'detail' => '09'.fake()->numerify('#########')],
-                ['label' => 'Bank transfer', 'detail' => '•••• '.fake()->numberBetween(1000, 9999)],
+                ['label' => 'GCash', 'name' => $host->name, 'detail' => '09'.fake()->numerify('#########')],
+                ['label' => 'Bank transfer', 'name' => $host->name, 'detail' => '•••• '.fake()->numberBetween(1000, 9999)],
             ],
         ]);
 

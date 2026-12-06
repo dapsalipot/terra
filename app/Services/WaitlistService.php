@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\TripOnHoldException;
 use App\Mail\SeatOpenedMail;
 use App\Models\TripDeparture;
 use App\Models\WaitlistEntry;
@@ -17,6 +18,8 @@ class WaitlistService
 {
     public function join(TripDeparture $departure, array $attrs): WaitlistEntry
     {
+        throw_if($departure->trip->isOnHold(), TripOnHoldException::class);
+
         // updateOrCreate on the email: asking twice is a person checking whether it worked, not
         // a second person, and a unique violation is a poor answer to that.
         return WaitlistEntry::updateOrCreate(
