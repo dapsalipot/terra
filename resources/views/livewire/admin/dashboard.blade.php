@@ -51,13 +51,13 @@
             };
         @endphp
 
-        <x-page-header :title="$title" :crumbs="$crumbs" quiet contain="mx-auto max-w-6xl">
+        <x-page-header :title="$title" :crumbs="$crumbs" quiet>
             {{ $about }}
             @isset($premiumTotals)
                 <span class="whitespace-nowrap font-semibold text-ink/80">{{ $premiumTotals['asked'] }} asked · {{ $premiumTotals['on'] }} with Premium now</span>
             @endisset
         </x-page-header>
-        <div class="mx-auto w-full max-w-6xl">
+        <div>
 
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <x-filter-chips :options="\App\Livewire\Admin\Dashboard::FILTERS[$tab]" :counts="$filterCounts" :current="$filter" />

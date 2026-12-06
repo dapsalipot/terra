@@ -5,7 +5,7 @@
     list's own form changing under them. A card is a spot and nothing else; the dialog is the form and nothing else.
 --}}
 <div>
-    <x-page-header title="Meetup points" sub="Save the spots you use often, then pick them when you post a trip." contain="max-w-5xl">
+    <x-page-header title="Meetup points" sub="Save the spots you use often, then pick them when you post a trip.">
         <x-slot:actions>
             <button type="button" wire:click="create" dusk="add-spot" class="con-btn con-btn-primary">
                 <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -14,7 +14,7 @@
         </x-slot:actions>
     </x-page-header>
 
-    <div class="max-w-5xl">
+    <div>
         {{-- Nothing to search or narrow until there is a spot. --}}
         @if($counts['all'] > 0)
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -46,7 +46,7 @@
         @else
             {{-- Columns, not a grid: a spot with a photo is taller than one without, and a grid row stretches the short card to match
                  it, leaving a blank hole inside. In columns each card keeps its own height. --}}
-            <ul class="columns-1 gap-5 sm:columns-2 xl:columns-3" dusk="preset-list">
+            <ul class="columns-1 gap-5 sm:columns-2 xl:columns-3 2xl:columns-4" dusk="preset-list">
                 @foreach($presets as $preset)
                     @php($where = $preset->fullAddress())
                     <li class="mb-5 break-inside-avoid" wire:key="preset-{{ $preset->id }}">

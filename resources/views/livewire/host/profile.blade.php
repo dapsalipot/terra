@@ -11,7 +11,7 @@
 @php($jump = 'scroll-mt-[8.5rem] md:scroll-mt-24')
 
 <div x-data>
-    <x-page-header title="Your page" contain="max-w-6xl">
+    <x-page-header title="Your page">
         Everything here is public at
         {{-- &commat; not a literal @, which Blade would read as the start of a directive --}}
         <a href="{{ $user->handle ? route('hosts.show', $user) : '#' }}" class="font-semibold text-ink underline decoration-ink/25 underline-offset-4">joinr.ph/&commat;{{ $handle ?: 'your-handle' }}</a>.
@@ -25,7 +25,7 @@
         </x-slot:actions>
     </x-page-header>
 
-    <div class="max-w-6xl">
+    <div>
         <div class="items-start lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12">
             <div class="min-w-0">
 

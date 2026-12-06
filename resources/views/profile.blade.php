@@ -23,15 +23,16 @@
 <x-dynamic-component :component="$shell" title="joinr.ph · Account settings" active="account">
     {{-- A console's header is a bar across the column, so it sits outside the width the parts are held to; the public site's stays in its page. --}}
     <div @class(['mx-auto max-w-5xl px-5 py-8 sm:px-6 md:py-12' => ! $console])>
-        <x-page-header title="Account settings" :crumbs="$crumbs" :quiet="$cards" :bar="$console" contain="max-w-4xl">
+        <x-page-header title="Account settings" :crumbs="$crumbs" :quiet="$cards" :bar="$console">
             Signed in as <span class="font-semibold text-ink">{{ $me->email }}</span> · {{ $me->isAdmin() ? 'Admin' : ($me->isHost() ? 'Host' : 'Joiner') }} account.
         </x-page-header>
 
-        <div @class(['max-w-4xl' => $console])>
+        <div>
             <div class="items-start lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12">
                 <x-section-nav :sections="$sections" label="Sections of account settings" dusk="account-sections" :top="$top" :bg="$cards ? 'bg-white/90' : 'bg-canvas/90'" rail />
 
-                <div @class(['min-w-0 max-w-2xl', 'space-y-4' => $cards])>
+                {{-- A console's parts fill the column and sit two across on a very wide screen; the site's stay one readable column. --}}
+                <div @class(['min-w-0', 'max-w-2xl' => ! $cards, 'grid grid-cols-1 gap-4 2xl:grid-cols-2 2xl:items-start' => $cards])>
                     <x-dynamic-component :component="$block" :lift="$cards" id="profile" data-spy title="Profile" :class="$jump"
                                :sub="$me->isHost() ? 'Your name, the email you sign in with, and the address of your page.' : 'Your name and the email you sign in with.'">
                         <livewire:profile.update-profile-information-form />

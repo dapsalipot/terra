@@ -17,9 +17,9 @@
     $row = 'group flex min-h-[56px] items-center gap-3 px-5 py-3 transition-colors hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-moss/60';
 @endphp
 
-<x-page-header title="Overview" quiet contain="mx-auto max-w-6xl">How joinr.ph is doing, and what is waiting on you.</x-page-header>
+<x-page-header title="Overview" quiet>How joinr.ph is doing, and what is waiting on you.</x-page-header>
 
-<div class="mx-auto w-full max-w-6xl">
+<div>
 
     <div class="space-y-4">
         <x-card title="The platform" sub="What is live now and who is on it. Each number opens its list." flush>

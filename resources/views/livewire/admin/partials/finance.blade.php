@@ -29,12 +29,12 @@
     $link = 'transition-colors hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-moss/60';
 @endphp
 
-<x-page-header title="Finance" :crumbs="[['Overview', route('admin.dashboard')]]" quiet contain="mx-auto max-w-6xl">
+<x-page-header title="Finance" :crumbs="[['Overview', route('admin.dashboard')]]" quiet>
     What hosts have booked and been paid, and what is still on its way. Joiners pay hosts directly, so this is read from the bookings
     and the payments hosts record. The platform holds no money.
 </x-page-header>
 
-<div class="mx-auto w-full max-w-6xl">
+<div>
 
     <div class="space-y-4">
         <x-card title="Host money" :sub="'Everything hosts have booked, in '.\App\Services\FinanceReport::CURRENCY.'. A cancelled booking is not counted as booked.'" flush>
