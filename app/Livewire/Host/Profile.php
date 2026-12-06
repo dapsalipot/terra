@@ -3,14 +3,17 @@
 namespace App\Livewire\Host;
 
 use App\Models\HostProfile;
+use App\Models\Municipality;
 use App\Models\User;
 use App\Support\Accents;
 use App\Support\Backdrops;
 use App\Support\HostCompleteness;
+use App\Support\Provinces;
 use App\Support\Vibes;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -25,7 +28,18 @@ class Profile extends Component
 
     public string $tagline = '';
 
+    /**
+     * What the host typed as their base before the list existed. Shown until they pick a town, and dropped when they
+     * save one; never an input, and locked so the browser cannot write it either.
+     */
+    #[Locked]
     public string $location = '';
+
+    /** A key of Provinces::CATALOG. Only there to pick the town; the town carries its own province. */
+    public string $province = '';
+
+    /** The picked town's id, as the select gives it. */
+    public string $municipality_id = '';
 
     public string $bio = '';
 
@@ -67,6 +81,9 @@ class Profile extends Component
         $this->handle = (string) $user->handle;
         $this->tagline = (string) $profile?->tagline;
         $this->location = (string) $profile?->location;
+        // a base typed before the list existed opens with both empty, and keeps showing until a town replaces it
+        $this->province = (string) $profile?->municipality?->province;
+        $this->municipality_id = (string) $profile?->municipality_id;
         $this->bio = (string) $profile?->bio;
         $this->accent = $profile?->accent ?: Accents::DEFAULT;
         $this->backdrop = Backdrops::key($profile?->backdrop);
@@ -108,7 +125,8 @@ class Profile extends Component
             'name' => ['required', 'string', 'max:80'],
             'handle' => ['required', 'string', 'max:30', 'alpha_dash', Rule::unique('users', 'handle')->ignore($user->id)],
             'tagline' => ['nullable', 'string', 'max:80'],
-            'location' => ['nullable', 'string', 'max:80'],
+            'province' => ['nullable', Rule::in(Provinces::keys())],
+            'municipality_id' => ['nullable', 'required_with:province', 'integer', Rule::exists('municipalities', 'id')->where('province', $this->province)],
             'bio' => ['nullable', 'string', 'max:600'],
             'accent' => ['required', Rule::in(Accents::keys())],
             'backdrop' => ['required', Rule::in(Backdrops::keys())],
@@ -147,7 +165,9 @@ class Profile extends Component
         $profile->fill([
             'user_id' => $user->id,
             'tagline' => $this->tagline ?: null,
-            'location' => $this->location ?: null,
+            'municipality_id' => $this->municipality_id === '' ? null : (int) $this->municipality_id,
+            // a town replaces what was typed; with no town the old text stays
+            'location' => $this->municipality_id === '' ? ($this->location ?: null) : null,
             'bio' => $this->bio ?: null,
             'accent' => $this->accent,
             'backdrop' => $this->backdrop,
@@ -162,8 +182,22 @@ class Profile extends Component
             )),
         ])->save();
 
+        $this->location = (string) $profile->location;
         $this->reset(['avatar', 'cover']);
         $this->saved = 'Profile updated.';
+    }
+
+    protected function validationAttributes(): array
+    {
+        return ['municipality_id' => 'city or municipality'];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'municipality_id.required_with' => 'Pick the city or municipality.',
+            'municipality_id.exists' => 'That city or municipality is not in the province you picked.',
+        ];
     }
 
     /**
@@ -202,13 +236,14 @@ class Profile extends Component
      * The host as the directory will draw them, from what is on screen rather than what is saved, so the
      * card changes as they type. Never persisted: it only exists to be rendered.
      */
-    private function previewHost(User $user): User
+    private function previewHost(User $user, ?Municipality $town): User
     {
         $host = new User(['name' => $this->name ?: 'Your name']);
         $host->forceFill(['handle' => $this->handle, 'avatar' => $user->avatar]);
-        $host->setRelation('hostProfile', new HostProfile([
+        $host->setRelation('hostProfile', (new HostProfile([
             'tagline' => $this->tagline ?: null,
             'location' => $this->location ?: null,
+            'municipality_id' => $town?->id,
             'bio' => $this->bio ?: null,
             'accent' => $this->accent,
             'vibes' => $this->vibes,
@@ -216,7 +251,7 @@ class Profile extends Component
             'rating' => $user->hostProfile?->rating,
             'trips_count' => $user->hostProfile?->trips_count ?? 0,
             'verified_at' => $user->hostProfile?->verified_at,
-        ]));
+        ]))->setRelation('municipality', $town));
 
         return $host;
     }
@@ -224,6 +259,8 @@ class Profile extends Component
     public function render()
     {
         $user = Auth::user()->fresh('hostProfile');
+        $town = ctype_digit($this->municipality_id) ? Municipality::find((int) $this->municipality_id) : null;
+        $previewHost = $this->previewHost($user, $town);
 
         return view('livewire.host.profile', [
             'user' => $user,
@@ -231,13 +268,14 @@ class Profile extends Component
             'backdrops' => Backdrops::CATALOG,
             'vibeCatalog' => Vibes::CATALOG,
             'maxVibes' => Vibes::MAX,
-            'previewHost' => $this->previewHost($user),
+            'previewHost' => $previewHost,
+            'towns' => Municipality::townsOf($this->province),
             'completeness' => HostCompleteness::score([
                 'avatar' => filled($user->avatar) || $this->avatar,
                 'cover' => filled($user->hostProfile?->cover_photo) || $this->cover,
                 'tagline' => $this->tagline,
                 'bio' => $this->bio,
-                'location' => $this->location,
+                'location' => (string) $previewHost->hostProfile->baseLabel(),
                 'vibes' => count($this->vibes),
                 'highlights' => count(array_filter(array_map('trim', $this->highlights))),
                 'links' => count(array_filter($this->links)),

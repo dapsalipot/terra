@@ -3,9 +3,12 @@
 use App\Livewire\Host\Profile;
 use App\Livewire\Hosts\Show;
 use App\Models\HostProfile;
+use App\Models\Trip;
 use App\Models\User;
+use App\Support\HostCompleteness;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 function profileHost(array $profile = []): User
@@ -35,12 +38,14 @@ it('lets a host open their profile settings prefilled', function () {
 
 it('saves identity, look and links', function () {
     $host = profileHost();
+    $kabayan = townIn('benguet', 'Kabayan');
 
     Livewire::actingAs($host)->test(Profile::class)
         ->set('name', 'Trail Co.')
         ->set('handle', 'trailco2')
         ->set('tagline', 'Small groups. Big mountains.')
-        ->set('location', 'Sagada')
+        ->set('province', 'benguet')
+        ->set('municipality_id', (string) $kabayan->id)
         ->set('bio', 'We run weekend traverses.')
         ->set('accent', 'amber')
         ->set('links.instagram', '@trailco')
@@ -52,8 +57,137 @@ it('saves identity, look and links', function () {
     expect($host->name)->toBe('Trail Co.')
         ->and($host->handle)->toBe('trailco2')
         ->and($host->hostProfile->tagline)->toBe('Small groups. Big mountains.')
+        ->and($host->hostProfile->municipality_id)->toBe($kabayan->id)
         ->and($host->hostProfile->accent)->toBe('amber')
         ->and($host->hostProfile->links['instagram'])->toBe('@trailco');
+});
+
+it('opens with the saved town picked, its province above it', function () {
+    $kabayan = townIn('benguet', 'Kabayan');
+    $host = profileHost(['municipality_id' => $kabayan->id]);
+
+    Livewire::actingAs($host)->test(Profile::class)
+        ->assertSet('province', 'benguet')
+        ->assertSet('municipality_id', (string) $kabayan->id)
+        ->assertSee('Kabayan');
+});
+
+it('saves the base town and drops the old text', function () {
+    $host = profileHost(['location' => 'Baguio']);
+    $kabayan = townIn('benguet', 'Kabayan');
+
+    Livewire::actingAs($host)->test(Profile::class)
+        ->assertSee('Currently: Baguio')
+        ->set('province', 'benguet')
+        ->set('municipality_id', (string) $kabayan->id)
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertDontSee('Currently:');
+
+    $profile = $host->hostProfile->fresh();
+
+    expect($profile->municipality_id)->toBe($kabayan->id)
+        ->and($profile->location)->toBeNull()
+        ->and($profile->baseLabel())->toBe('Kabayan, Benguet');
+});
+
+it('keeps the old text until a town is picked, and takes no base at all', function () {
+    $old = profileHost(['location' => 'Baguio']);
+    $bare = User::factory()->create(['role' => 'host', 'handle' => 'nobase']);
+    HostProfile::factory()->for($bare)->create();
+
+    Livewire::actingAs($old)->test(Profile::class)->call('save')->assertHasNoErrors();
+    Livewire::actingAs($bare)->test(Profile::class)->call('save')->assertHasNoErrors();
+
+    expect($old->hostProfile->fresh()->location)->toBe('Baguio')
+        ->and($old->hostProfile->fresh()->municipality_id)->toBeNull()
+        ->and($old->hostProfile->fresh()->baseLabel())->toBe('Baguio')
+        ->and($bare->hostProfile->fresh()->municipality_id)->toBeNull()
+        ->and($bare->hostProfile->fresh()->baseLabel())->toBeNull();
+});
+
+it('refuses a town outside the chosen province', function () {
+    $host = profileHost();
+    $moalboal = townIn('cebu', 'Moalboal');
+
+    Livewire::actingAs($host)->test(Profile::class)
+        ->set('province', 'benguet')
+        ->set('municipality_id', (string) $moalboal->id)
+        ->call('save')
+        ->assertHasErrors(['municipality_id' => 'exists'])
+        ->assertSee('That city or municipality is not in the province you picked.');
+
+    expect($host->hostProfile->fresh()->municipality_id)->toBeNull();
+});
+
+it('asks for the town once a province is picked, and refuses a town with no province', function () {
+    $host = profileHost();
+    $kabayan = townIn('benguet', 'Kabayan');
+
+    Livewire::actingAs($host)->test(Profile::class)
+        ->set('province', 'benguet')
+        ->call('save')
+        ->assertHasErrors(['municipality_id' => 'required_with'])
+        ->assertSee('Pick the city or municipality.');
+
+    Livewire::actingAs($host)->test(Profile::class)
+        ->set('municipality_id', (string) $kabayan->id)
+        ->call('save')
+        ->assertHasErrors(['municipality_id']);
+
+    expect($host->hostProfile->fresh()->municipality_id)->toBeNull();
+});
+
+it('lets a host take the town back by clearing the province', function () {
+    $host = profileHost(['municipality_id' => townIn('benguet', 'Kabayan')->id]);
+
+    Livewire::actingAs($host)->test(Profile::class)
+        ->set('province', '')
+        ->set('municipality_id', '')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($host->hostProfile->fresh()->municipality_id)->toBeNull()
+        ->and($host->hostProfile->fresh()->baseLabel())->toBeNull();
+});
+
+it('does not let the browser write the old text', function () {
+    $host = profileHost(['location' => 'Baguio']);
+
+    expect(fn () => Livewire::actingAs($host)->test(Profile::class)->set('location', 'Anywhere I like'))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
+});
+
+it('shows the town on the preview card as it is picked', function () {
+    $host = profileHost(['location' => 'Baguio']);
+    $kabayan = townIn('benguet', 'Kabayan');
+
+    Livewire::actingAs($host)->test(Profile::class)
+        ->assertSee('Baguio')
+        ->set('province', 'benguet')
+        ->set('municipality_id', (string) $kabayan->id)
+        ->assertSee('Kabayan, Benguet');
+});
+
+it('shows town and province on the card, the host page and the trip page, and counts it as filled', function () {
+    $host = profileHost(['municipality_id' => townIn('benguet', 'Kabayan')->id]);
+    $trip = Trip::factory()->published()->create(['host_id' => $host->id]);
+
+    $this->blade('<x-host-card :host="$host" />', ['host' => $host->load('hostProfile.municipality')])->assertSee('Kabayan, Benguet');
+    $this->get('/@trailco')->assertOk()->assertSee('Kabayan, Benguet');
+    Livewire::test(Show::class, ['user' => $host])->set('tab', 'about')->assertSee('Based in')->assertSee('Kabayan, Benguet');
+    $this->get("/t/{$trip->slug}")->assertOk()->assertSee('Kabayan, Benguet');
+
+    expect(HostCompleteness::for($host->fresh())['done'])->toHaveKey('location');
+});
+
+it('reads a base as the town, else the old text, else nothing', function () {
+    $kabayan = townIn('benguet', 'Kabayan');
+
+    expect(HostProfile::factory()->make(['municipality_id' => $kabayan->id, 'location' => 'Baguio'])->baseLabel())->toBe('Kabayan, Benguet')
+        ->and(HostProfile::factory()->make(['location' => 'Baguio'])->baseLabel())->toBe('Baguio')
+        ->and(HostProfile::factory()->make(['location' => ''])->baseLabel())->toBeNull()
+        ->and(HostProfile::factory()->make()->baseLabel())->toBeNull();
 });
 
 it('rejects an accent outside the allow-listed palette', function () {

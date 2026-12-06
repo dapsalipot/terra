@@ -36,6 +36,15 @@ class HostProfile extends Model
         return $this->belongsTo(Municipality::class);
     }
 
+    /**
+     * Where the host is based as a joiner reads it: their town and province, else what they typed before the list
+     * existed, else nothing.
+     */
+    public function baseLabel(): ?string
+    {
+        return $this->municipality?->label() ?? (filled($this->location) ? $this->location : null);
+    }
+
     public function getCoverUrlAttribute(): ?string
     {
         return $this->cover_photo ? Storage::disk('public')->url($this->cover_photo) : null;

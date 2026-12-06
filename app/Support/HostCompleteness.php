@@ -70,7 +70,7 @@ class HostCompleteness
             'cover' => filled($p?->cover_photo),
             'tagline' => (string) $p?->tagline,
             'bio' => (string) $p?->bio,
-            'location' => (string) $p?->location,
+            'location' => (string) $p?->baseLabel(),
             'vibes' => count($p?->vibes ?? []),
             'highlights' => count($p?->highlightLines() ?? []),
             'links' => count(array_filter($p?->links ?? [])),

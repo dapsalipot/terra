@@ -40,7 +40,7 @@ class Show extends Component
     public function mount(User $user): void
     {
         abort_unless($user->isHost(), 404);
-        $this->user = $user->load('hostProfile');
+        $this->user = $user->load('hostProfile.municipality');
     }
 
     public function setTab(string $tab): void

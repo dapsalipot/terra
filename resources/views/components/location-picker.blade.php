@@ -1,4 +1,4 @@
-@props(['provincePath', 'municipalityPath', 'province' => '', 'municipality' => '', 'towns' => [], 'dusk'])
+@props(['provincePath', 'municipalityPath', 'province' => '', 'municipality' => '', 'towns' => [], 'live' => false, 'dusk'])
 
 {{--
     A province, then a city or municipality of that province. The list of towns is the province's own, so it stays
@@ -8,6 +8,9 @@
     the server changes a key of a list the component holds, Livewire swaps the whole list in the browser and anything
     typed meanwhile goes with it (resources/js/join-form.js says more). `$set(path, value, false)` writes the value
     without a request of its own, and makes the card or row it lives in if the browser holds none yet.
+
+    The town travels with the next request unless `live` is set: a page that draws something from it as the host goes,
+    like the profile's preview card, asks for it to sync the moment it is picked.
 --}}
 @php($province = (string) $province)
 
@@ -25,7 +28,7 @@
 
     <div>
         <label for="{{ $dusk }}-municipality" class="field-label">City or municipality</label>
-        <select wire:model="{{ $municipalityPath }}" id="{{ $dusk }}-municipality" dusk="{{ $dusk }}-municipality" class="field" @disabled($province === '')>
+        <select wire:model{{ $live ? '.live' : '' }}="{{ $municipalityPath }}" id="{{ $dusk }}-municipality" dusk="{{ $dusk }}-municipality" class="field" @disabled($province === '')>
             <option value="">{{ $province === '' ? 'Pick a province first' : 'Pick a city or municipality' }}</option>
             @foreach($towns as $town)
                 <option value="{{ $town->id }}" @selected((string) $municipality === (string) $town->id)>{{ $town->name }}</option>

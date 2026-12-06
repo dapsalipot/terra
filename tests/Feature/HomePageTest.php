@@ -5,6 +5,7 @@ use App\Models\Place;
 use App\Models\Trip;
 use App\Models\User;
 use App\Support\SignupTour;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 function homeHost(string $handle = 'ridgeline', string $name = 'Ridgeline Club'): User
@@ -30,6 +31,19 @@ it('opens on a search and the trips that are leaving soon', function () {
         ->assertSee('role="search"', false)
         ->assertSeeText('Departing soon')
         ->assertSeeText('Mount Rinjani Traverse');
+});
+
+it('shows where each host it features is based, reading every town in one query', function () {
+    foreach (['ridgeline' => 'Kabayan', 'sunchaser' => 'Bokod', 'peakday' => 'Sablan'] as $handle => $town) {
+        $host = homeHost($handle, ucfirst($handle));
+        $host->hostProfile->update(['municipality_id' => townIn('benguet', $town)->id]);
+        Trip::factory()->published()->create(['host_id' => $host->id]);
+    }
+
+    DB::enableQueryLog();
+    $this->get('/')->assertOk()->assertSee('Kabayan, Benguet')->assertSee('Bokod, Benguet')->assertSee('Sablan, Benguet');
+
+    expect(collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "municipalities"'))->count())->toBe(1);
 });
 
 it('runs the trail pattern behind the whole page', function () {

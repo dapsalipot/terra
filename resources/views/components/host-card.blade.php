@@ -69,7 +69,7 @@
                 <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" style="color: var(--accent-text)" role="img" aria-label="Verified host"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             @endif
         </h3>
-        <p class="mt-0.5 truncate text-sm text-ink/65">&commat;{{ $host->handle ?: 'handle' }}@if($p?->location), {{ $p->location }}@endif</p>
+        <p class="mt-0.5 truncate text-sm text-ink/65">&commat;{{ $host->handle ?: 'handle' }}@if($base = $p?->baseLabel()), {{ $base }}@endif</p>
 
         @if($p?->tagline)
             <p class="mt-2 line-clamp-2 text-sm font-medium" style="color: var(--accent-text)">{{ $p->tagline }}</p>

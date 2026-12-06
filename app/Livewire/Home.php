@@ -50,7 +50,7 @@ class Home extends Component
             ->where('users.role', 'host')
             ->whereNotNull('users.handle')
             ->whereHas('trips', fn ($q) => $q->listedFor($viewer)->notDeparted())
-            ->with('hostProfile')
+            ->with('hostProfile.municipality')
             ->withCount(['trips as published_trips' => $listed])
             ->orderByRaw('host_profiles.rating IS NULL, host_profiles.rating DESC')
             ->orderByDesc('host_profiles.followers_count')

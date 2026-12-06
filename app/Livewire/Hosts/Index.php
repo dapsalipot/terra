@@ -3,10 +3,12 @@
 namespace App\Livewire\Hosts;
 
 use App\Livewire\Concerns\FollowsHosts;
+use App\Models\Municipality;
 use App\Models\Trip;
 use App\Models\User;
 use App\Support\HostCards;
 use App\Support\PlaceCategories;
+use App\Support\Provinces;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -84,17 +86,21 @@ class Index extends Component
             ->leftJoin('host_profiles', 'host_profiles.user_id', '=', 'users.id')
             ->where('users.role', 'host')
             ->whereNotNull('users.handle')
-            ->with('hostProfile')
+            ->with('hostProfile.municipality')
             ->withCount(['trips as published_trips' => fn ($t) => $t->listedFor($viewer)]);
 
         if ($this->search !== '') {
             $term = '%'.str_replace('%', '\%', $this->search).'%';
+            // A province is stored as its key ("davao-del-sur") and read as its label, so match the label
+            $provinces = collect(Provinces::CATALOG)->filter(fn ($label) => mb_stripos($label, $this->search) !== false)->keys();
 
-            $query->where(function ($w) use ($term) {
+            $query->where(function ($w) use ($term, $provinces) {
                 $w->where('users.name', 'like', $term)
                     ->orWhere('users.handle', 'like', $term)
                     ->orWhere('host_profiles.tagline', 'like', $term)
+                    // what was typed before the base was picked from the list
                     ->orWhere('host_profiles.location', 'like', $term)
+                    ->orWhereIn('host_profiles.municipality_id', Municipality::select('id')->where('name', 'like', $term)->orWhereIn('province', $provinces))
                     ->orWhere('host_profiles.bio', 'like', $term);
             });
         }

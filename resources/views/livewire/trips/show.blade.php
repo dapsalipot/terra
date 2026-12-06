@@ -97,7 +97,7 @@
                                     <span class="text-ink/65" aria-hidden="true">·</span>
                                 @endif
                                 <span class="text-ink/65">{{ number_format($hp?->trips_count ?? 0) }} trips led</span>
-                                @if($hp?->location)<span class="text-ink/65" aria-hidden="true">·</span><span class="text-ink/65">{{ $hp->location }}</span>@endif
+                                @if($base = $hp?->baseLabel())<span class="text-ink/65" aria-hidden="true">·</span><span class="text-ink/65">{{ $base }}</span>@endif
                             </p>
                         </div>
 

@@ -72,11 +72,11 @@
             </h1>
             <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-ink/70 mt-2.5">
                 <span class="font-semibold">&commat;{{ $user->handle }}</span>
-                @if($p?->location)
+                @if($base = $p?->baseLabel())
                     <span class="text-ink/30" aria-hidden="true">·</span>
                     <span class="inline-flex items-center gap-1.5">
                         <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
-                        {{ $p->location }}
+                        {{ $base }}
                     </span>
                 @endif
             </p>
@@ -378,8 +378,8 @@
                 <section class="rounded-2xl border border-ink/10 bg-surface p-6">
                     <h2 class="font-semibold text-lg mb-2">About {{ $user->name }}</h2>
                     <p class="text-ink/75 leading-relaxed">{{ $p?->bio ?: 'This host hasn’t written a bio yet.' }}</p>
-                    @if($p?->location)
-                        <p class="text-sm text-ink/65 mt-4">Based in <b class="text-ink/80">{{ $p->location }}</b></p>
+                    @if($base = $p?->baseLabel())
+                        <p class="text-sm text-ink/65 mt-4">Based in <b class="text-ink/80">{{ $base }}</b></p>
                     @endif
                 </section>
 

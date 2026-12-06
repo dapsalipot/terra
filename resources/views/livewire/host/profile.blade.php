@@ -50,7 +50,7 @@
             <div class="mt-3 min-w-0">
                 <div class="tracking-tight font-semibold text-xl truncate">{{ $name ?: 'Your name' }}</div>
                 <div class="text-sm text-ink/65 truncate">
-                    &commat;{{ $handle ?: 'handle' }}@if($location) · {{ $location }}@endif
+                    &commat;{{ $handle ?: 'handle' }}@if($base = $previewHost->hostProfile->baseLabel()) · {{ $base }}@endif
                 </div>
             </div>
             @if($tagline)
@@ -78,16 +78,18 @@
                     </div>
                     @error('handle')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                 </label>
-                <label class="block">
+                <label class="block sm:col-span-2">
                     <span class="block text-sm font-semibold text-ink/70 mb-1.5">Tagline <span class="font-normal text-ink/65">— one line, shown big</span></span>
                     <input wire:model.live="tagline" type="text" placeholder="Sunrise treks &amp; island escapes" class="w-full rounded-xl border-ink/15 focus:border-moss focus:ring-moss">
                     @error('tagline')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                 </label>
-                <label class="block">
-                    <span class="block text-sm font-semibold text-ink/70 mb-1.5">Based in</span>
-                    <input wire:model.live="location" type="text" placeholder="Baguio, Philippines" class="w-full rounded-xl border-ink/15 focus:border-moss focus:ring-moss">
-                    @error('location')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                </label>
+                <fieldset class="min-w-0 sm:col-span-2">
+                    <legend class="block text-sm font-semibold text-ink/70 mb-1.5">Based in</legend>
+                    @if($location !== '' && $municipality_id === '')
+                        <p class="mb-3 text-sm text-ink/65">Currently: {{ $location }}. Pick your city or municipality to replace it.</p>
+                    @endif
+                    <x-location-picker province-path="province" municipality-path="municipality_id" :province="$province" :municipality="$municipality_id" :towns="$towns" :live="true" dusk="base" />
+                </fieldset>
             </div>
             <label class="block mt-5">
                 <span class="block text-sm font-semibold text-ink/70 mb-1.5">Bio</span>

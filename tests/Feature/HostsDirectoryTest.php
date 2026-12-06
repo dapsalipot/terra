@@ -6,6 +6,7 @@ use App\Models\Place;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 function directoryHost(string $name, string $handle, array $profile = [], ?string $category = null): User
@@ -57,6 +58,37 @@ it('searches name, handle, tagline, location and bio', function () {
             ->assertSee($expected)
             ->assertDontSee($other);
     }
+});
+
+it('finds a host by the town or the province they are based in', function () {
+    directoryHost('Ridgeline', 'ridgeline', ['municipality_id' => townIn('benguet', 'Kabayan')->id]);
+    directoryHost('Sunchaser', 'sunchaser', ['municipality_id' => townIn('davao-del-sur', 'Digos')->id]);
+
+    $cases = [
+        'Kabayan' => 'Ridgeline',          // the town
+        'benguet' => 'Ridgeline',          // the province, as it is spelled
+        'Davao del' => 'Sunchaser',        // the province, as it reads rather than as it is keyed (davao-del-sur)
+        'Digos' => 'Sunchaser',
+    ];
+
+    foreach ($cases as $term => $expected) {
+        $other = $expected === 'Ridgeline' ? 'Sunchaser' : 'Ridgeline';
+
+        Livewire::test(Index::class)->set('search', $term)
+            ->assertSee($expected)
+            ->assertDontSee($other);
+    }
+});
+
+it('reads the towns of a whole page of hosts in one query', function () {
+    foreach (['ridgeline', 'sunchaser', 'peakday'] as $handle) {
+        directoryHost(ucfirst($handle), $handle, ['municipality_id' => townIn('benguet')->id]);
+    }
+
+    DB::enableQueryLog();
+    Livewire::test(Index::class)->assertSee('Benguet');
+
+    expect(collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "municipalities"'))->count())->toBe(1);
 });
 
 it('filters to hosts who actually run that kind of trip', function () {

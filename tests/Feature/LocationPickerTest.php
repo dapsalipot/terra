@@ -5,7 +5,7 @@ use Illuminate\Support\ViewErrorBag;
 // The page's middleware shares $errors with every view; outside a request the picker would find none.
 beforeEach(fn () => view()->share('errors', new ViewErrorBag));
 
-it('clears the town in the browser, writing a numbered key the way Alpine reads it', function () {
+it('clears the town in the browser with no request of its own, at a numbered path', function () {
     $town = townIn('benguet', 'Kabayan');
 
     $html = (string) $this->blade(
@@ -15,17 +15,25 @@ it('clears the town in the browser, writing a numbered key the way Alpine reads 
 
     expect($html)->toContain(
         'wire:model.live="meetups.0.province"',
-        "x-on:change=\"\$wire.meetups[0].municipality_id = ''\"",
+        "x-on:change=\"\$wire.\$set('meetups.0.municipality_id', '', false)\"",
         'wire:model="meetups.0.municipality_id"',
         'dusk="spot-0-province"',
         'dusk="spot-0-municipality"',
     )->and($html)->toContain('<option value="'.$town->id.'" selected>Kabayan</option>');
 });
 
-it('clears a plain key as it is', function () {
+it('clears a plain key the same way', function () {
     $html = (string) $this->blade('<x-location-picker province-path="province" municipality-path="municipality_id" dusk="x" />');
 
-    expect($html)->toContain("x-on:change=\"\$wire.municipality_id = ''\"");
+    expect($html)->toContain("x-on:change=\"\$wire.\$set('municipality_id', '', false)\"");
+});
+
+it('sends the town with the next request, unless the page asks for it as it is picked', function () {
+    $held = (string) $this->blade('<x-location-picker province-path="province" municipality-path="municipality_id" dusk="x" />');
+    $live = (string) $this->blade('<x-location-picker province-path="province" municipality-path="municipality_id" :live="true" dusk="x" />');
+
+    expect($held)->toContain('wire:model="municipality_id"')->and($held)->not->toContain('wire:model.live="municipality_id"')
+        ->and($live)->toContain('wire:model.live="municipality_id"');
 });
 
 it('keeps the town list shut until a province is picked', function () {
