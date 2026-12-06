@@ -50,6 +50,17 @@ it('lets a host-typed twin join the official row, and leaves an unmatched one un
         ->and($stray->fresh()->municipality_id)->toBeNull()->and($stray->fresh()->isChecked())->toBeFalse();
 });
 
+it('leaves a host-added place in the town it was added to, and files the official one beside it', function () {
+    $laTrinidad = townIn('benguet', 'La Trinidad');
+    $mine = Place::factory()->inMunicipality($laTrinidad)->create(['name' => 'Mt. Ulap', 'added_by' => User::factory(), 'added_at' => now(), 'source' => 'host']);
+
+    app(PlaceImporter::class)->run(base_path('tests/fixtures/places'));
+
+    // the same name in two towns is two places: a place with a town is never moved to another, nor stamped checked for it
+    expect($mine->fresh()->municipality_id)->toBe($laTrinidad->id)->and($mine->fresh()->isChecked())->toBeFalse()
+        ->and(Place::where('name', 'Mt. Ulap')->count())->toBe(2);
+});
+
 it('gives every place the province of its municipality', function () {
     app(PlaceImporter::class)->run(base_path('tests/fixtures/places'));
 

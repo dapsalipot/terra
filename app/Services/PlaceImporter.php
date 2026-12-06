@@ -28,7 +28,7 @@ class PlaceImporter
     /** @var array<string, Place> places by the source's own id */
     private array $byRef = [];
 
-    /** @var array<string, list<Place>> places with no source id, by "province|name key": the ones a data row can adopt */
+    /** @var array<string, list<Place>> places with no source id and no town, by "province|name key": the ones a data row can adopt */
     private array $loose = [];
 
     /** @var array<string, Place> places by "municipality id|name key": the ones a data row can fold into */
@@ -93,7 +93,8 @@ class PlaceImporter
         foreach (Place::orderBy('id')->get() as $place) {
             if ($place->source_ref !== null) {
                 $this->byRef[$place->source_ref] = $place;
-            } elseif ($place->province !== null) {
+            } elseif ($place->province !== null && $place->municipality_id === null) {
+                // one that has a town is already filed: a host or staff put it there, and the same name in another town is another place
                 $this->loose[$place->province.'|'.$place->name_key][] = $place;
             }
 
@@ -117,7 +118,7 @@ class PlaceImporter
             return;
         }
 
-        // A place with this name is already in the province, from a seeder or typed by a host: it is the one.
+        // A place with this name is already in the province and has no town yet, from a seeder or typed by a host before the list: it is the one.
         $loose = $province.'|'.$key;
 
         if (($this->loose[$loose] ?? []) !== []) {
