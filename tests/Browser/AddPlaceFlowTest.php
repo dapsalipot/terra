@@ -96,6 +96,8 @@ class AddPlaceFlowTest extends DuskTestCase
                 ->click('@place-option-'.$pulag->id)
                 ->waitUntilMissing('@place-option-'.$pulag->id)
                 ->assertSee('Mount Pulag')
+                // another stop sits behind a ghost button until the host says they want one
+                ->waitFor('@add-stop')->click('@add-stop')->waitFor('@destination-search')
                 // a name the list lacks
                 ->type('@destination-search', 'Mt. Ulap')
                 ->waitFor('@add-place-open')

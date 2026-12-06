@@ -1538,6 +1538,8 @@ class Create extends Component
             'takenDown' => $this->isEditing && Trip::find($this->editingId)?->isTakenDown(),
             // The review step says so before a host publishes a trip nobody will be shown (Trip::scopePayable).
             'missingPayment' => PaymentDetails::missing(Auth::user()->hostProfile?->payment_methods),
+            // Where joiners will be told to send the money: the host's first complete method. Null while there is none.
+            'payTo' => collect(Auth::user()->hostProfile?->payment_methods ?? [])->first(fn ($m) => PaymentDetails::methodReady((array) $m)),
         ])->layout('components.layouts.host', ['title' => 'joinr.ph · New trip']);
     }
 

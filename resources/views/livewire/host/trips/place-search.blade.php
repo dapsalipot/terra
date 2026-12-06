@@ -4,7 +4,7 @@
 --}}
 <div class="relative" x-on:click.outside="$wire.q !== '' && ($wire.q = '')">
     <input wire:model.live.debounce.250ms="q" x-ref="search" x-on:keydown.escape="$wire.q = ''" type="text" dusk="destination-search"
-           autocomplete="off" aria-label="Search a destination" placeholder="Search a destination — try &ldquo;pulag&rdquo;" class="field">
+           autocomplete="off" aria-label="Search a destination" placeholder="Search a mountain, beach or town" class="field">
 
     {{-- Said aloud as the list changes; the list itself is below the box, which a screen reader does not move to. --}}
     <p class="sr-only" aria-live="polite">

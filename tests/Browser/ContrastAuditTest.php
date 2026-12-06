@@ -419,7 +419,9 @@ JS;
 
             // The add-place form opens only from the wizard's search, with look-alikes listed under the name.
             foreach (self::WIDTHS as [$width, $height]) {
+                // the saved draft already has stops, so the search is behind the "Add another stop" button
                 $browser->resize($width, $height)->visit('/host/trips/create')
+                    ->waitFor('@add-stop')->click('@add-stop')
                     ->waitFor('@destination-search')->type('@destination-search', 'mountain')
                     ->waitFor('@add-place-open')->click('@add-place-open')
                     ->waitFor('@add-place-form')->waitForText('Already on joinr.ph?')
@@ -483,6 +485,7 @@ JS;
             $draft->update(['step' => 1]);
             foreach (self::WIDTHS as [$width, $height]) {
                 $browser->resize($width, $height)->visit('/host/trips/create')
+                    ->waitFor('@add-stop')->click('@add-stop')
                     ->waitFor('@destination-search')->type('@destination-search', 'Mt. Nowhere')
                     ->waitFor('@add-place-open')->click('@add-place-open')->waitFor('@add-place-form')
                     ->select('@new-place-province', 'benguet')

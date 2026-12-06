@@ -89,16 +89,16 @@
                 </div>
             @endif
 
-            {{-- Each stop is its own card: its days and its trail belong to the destination,
-                 so they live inside it rather than floating as separate sections. --}}
-            <div class="space-y-4">
+            {{-- The stops, as parts of one page divided by a line. A stop's days and its trail belong to it, so they sit inside it,
+                 but a stop is not a card laid on the page: boxes inside boxes were the heaviest thing on this screen. --}}
+            @if(count($destinations))
+            <div class="divide-y divide-ink/10 border-y border-ink/10">
                 @foreach($destinations as $i => $row)
                     @php($place = $places->firstWhere('id', $row['place_id']))
                     @php($isHike = $place?->category === 'hike')
                     @php($h = $this->hikeFor($row['place_id']))
-                    <section class="rounded-2xl border border-ink/12 bg-surface overflow-hidden" wire:key="dest-{{ $row['place_id'] }}">
-
-                        <header class="flex items-center gap-3 px-5 py-4 border-b border-ink/8 bg-cream/50">
+                    <section class="py-6" wire:key="dest-{{ $row['place_id'] }}">
+                        <header class="flex items-center gap-3 mb-5">
                             <span class="grid place-items-center w-8 h-8 rounded-full bg-moss text-cream text-sm font-bold shrink-0">{{ $i + 1 }}</span>
                             <span class="flex-1 min-w-0">
                                 <span class="block tracking-tight font-semibold text-xl truncate">{{ $place?->name }}</span>
@@ -120,191 +120,222 @@
                             </span>
                         </header>
 
-                        <div class="p-5">
-                            {{-- Days as a list, not a count. "3 days" tells a joiner nothing;
-                                 a line per day is the actual itinerary for this stop. --}}
-                            @php($days = $row['days'] ?: [''])
-                            <div class="space-y-2.5">
-                                @foreach($days as $d => $dayLabel)
-                                    <div class="flex items-center gap-3" wire:key="day-{{ $row['place_id'] }}-{{ $d }}">
-                                        <span class="w-16 shrink-0 text-sm font-semibold text-ink/70">Day {{ $d + 1 }}</span>
-                                        <input wire:model.blur="destinations.{{ $i }}.days.{{ $d }}" type="text"
-                                               placeholder="{{ $d === 0 ? 'Jump-off and trek to camp' : 'Summit push and descent' }}"
-                                               aria-label="What happens on day {{ $d + 1 }} at {{ $place?->name }}"
-                                               dusk="day-{{ $i }}-{{ $d }}" class="field flex-1 min-w-0">
-                                        @if(count($days) > 1)
-                                            <button type="button" wire:click="removeDay({{ $i }}, {{ $d }})"
-                                                    aria-label="Remove day {{ $d + 1 }}"
-                                                    class="grid place-items-center w-11 h-11 shrink-0 rounded-lg text-ink/65 hover:text-terra hover:bg-ink/5">
-                                                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                                            </button>
-                                        @endif
-                                    </div>
-                                @endforeach
-                            </div>
-                            @error('destinations.'.$i.'.days')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
-
-                            <button type="button" wire:click="addDay({{ $i }})" dusk="add-day-{{ $i }}"
-                                    class="inline-flex items-center gap-2 mt-3 rounded-xl border border-ink/15 px-4 min-h-[44px] text-sm font-semibold hover:border-moss transition-colors">
-                                <svg viewBox="0 0 24 24" class="w-4 h-4 text-moss" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                                Add a day here
-                            </button>
-
-                            @if($isHike)
-                                {{-- ═══ THE TRAIL — directly under the stop it describes ═══ --}}
-                                <div class="mt-6 pt-6 border-t border-ink/10">
-                                    <div class="flex items-center gap-2.5 mb-1">
-                                        <svg viewBox="0 0 24 24" class="w-5 h-5 text-moss shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 20l7-13 4 7 3-5 4 11z"/></svg>
-                                        <h3 class="font-semibold text-lg">The trail</h3>
-                                        <span class="text-sm text-ink/65">— optional</span>
-                                    </div>
-                                    <p class="text-sm text-ink/65 mb-5">What hikers want to know about {{ $place?->name }} before they commit.</p>
-
-                                    {{-- A mountain in the Philippines files the jump-off under a town of the list, and the line is the rest of it.
-                                         One abroad has no town to pick, so it keeps the open line. --}}
-                                    @php($townLocked = $place->country === 'Philippines')
-                                    <div class="grid sm:grid-cols-2 gap-4">
-                                        <label class="block min-w-0">
-                                            <span class="field-label">Trail / route name</span>
-                                            <input wire:model.blur="hikes.{{ $place->id }}.trail_name" type="text" placeholder="Akiki–Ambangeg traverse" class="field">
-                                        </label>
-                                        <label class="block min-w-0">
-                                            <span class="field-label">{{ $townLocked ? 'Barangay or trailhead' : 'Jump-off point' }}</span>
-                                            <input wire:model.blur="hikes.{{ $place->id }}.jump_off" type="text"
-                                                   placeholder="{{ $townLocked ? 'Brgy. Ambangeg' : 'Brgy. Ambangeg, Bokod' }}"
-                                                   dusk="hike-jump-off-{{ $place->id }}" class="field">
-                                        </label>
-                                    </div>
-                                    @if($townLocked)
-                                        <x-location-picker class="mt-4" province-path="hikes.{{ $place->id }}.province" municipality-path="hikes.{{ $place->id }}.municipality_id"
-                                                           :province="$h['province'] ?? ''" :municipality="$h['municipality_id'] ?? ''" :towns="$towns[$h['province'] ?? ''] ?? []"
-                                                           dusk="hike-{{ $place->id }}" />
+                        {{-- Days as a list, not a count. "3 days" tells a joiner nothing;
+                             a line per day is the actual itinerary for this stop. --}}
+                        @php($days = $row['days'] ?: [''])
+                        <div class="space-y-2.5">
+                            @foreach($days as $d => $dayLabel)
+                                <div class="flex items-center gap-3" wire:key="day-{{ $row['place_id'] }}-{{ $d }}">
+                                    <span class="w-16 shrink-0 text-sm font-semibold text-ink/70">Day {{ $d + 1 }}</span>
+                                    <input wire:model.blur="destinations.{{ $i }}.days.{{ $d }}" type="text"
+                                           placeholder="{{ $d === 0 ? 'Meet-up and first activity' : 'Main activity, then head back' }}"
+                                           aria-label="What happens on day {{ $d + 1 }} at {{ $place?->name }}"
+                                           dusk="day-{{ $i }}-{{ $d }}" class="field flex-1 min-w-0">
+                                    @if(count($days) > 1)
+                                        <button type="button" wire:click="removeDay({{ $i }}, {{ $d }})"
+                                                aria-label="Remove day {{ $d + 1 }}"
+                                                class="grid place-items-center w-11 h-11 shrink-0 rounded-lg text-ink/65 hover:text-terra hover:bg-ink/5">
+                                            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                                        </button>
                                     @endif
+                                </div>
+                            @endforeach
+                        </div>
+                        @error('destinations.'.$i.'.days')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
 
-                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
-                                        @foreach([
-                                            ['masl', 'MASL', '2,922', 'Summit height'],
-                                            ['elevation_gain_m', 'Ascent', '1,450', 'Metres gained'],
-                                            ['distance_km', 'Distance', '14.5', 'Kilometres'],
-                                            ['duration_hours', 'Duration', '9', 'Hours'],
-                                        ] as [$key, $label, $ph, $hint])
-                                            <label class="block min-w-0">
-                                                <span class="flex items-center gap-1.5 text-sm font-semibold text-ink/70 mb-2 h-5">
-                                                    {{ $label }}
-                                                    <x-prefill-tag compact :on="in_array('hikes.'.$place->id.'.'.$key, $prefilled, true)" />
-                                                </span>
-                                                <input wire:model.blur="hikes.{{ $place->id }}.{{ $key }}" type="text" inputmode="decimal" placeholder="{{ $ph }}"
-                                                       dusk="hike-{{ $key }}-{{ $place->id }}" class="field">
-                                                <span class="block text-xs text-ink/65 mt-1.5">{{ $hint }}</span>
-                                                @error('hikes.'.$place->id.'.'.$key)<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
+                        <button type="button" wire:click="addDay({{ $i }})" dusk="add-day-{{ $i }}"
+                                class="inline-flex items-center gap-1.5 mt-2 -ml-2 px-2 min-h-[44px] rounded-lg text-sm font-semibold text-pine hover:bg-moss/10 transition-colors">
+                            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                            Add a day here
+                        </button>
+
+                        @if($isHike)
+                            {{-- ═══ THE TRAIL — directly under the stop it describes ═══ --}}
+                            <div class="mt-6 pt-6 border-t border-dashed border-ink/15">
+                                <div class="flex items-center gap-2.5 mb-1">
+                                    <svg viewBox="0 0 24 24" class="w-5 h-5 text-moss shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 20l7-13 4 7 3-5 4 11z"/></svg>
+                                    <h3 class="font-semibold text-lg">The trail</h3>
+                                    <span class="text-sm text-ink/65">— optional</span>
+                                </div>
+                                <p class="text-sm text-ink/65 mb-5">What hikers want to know about {{ $place?->name }} before they commit.</p>
+
+                                {{-- A mountain in the Philippines files the jump-off under a town of the list, and the line is the rest of it.
+                                     One abroad has no town to pick, so it keeps the open line. --}}
+                                @php($townLocked = $place->country === 'Philippines')
+                                <div class="grid sm:grid-cols-2 gap-4">
+                                    <label class="block min-w-0">
+                                        <span class="field-label">Trail / route name</span>
+                                        <input wire:model.blur="hikes.{{ $place->id }}.trail_name" type="text" placeholder="The route you will take" class="field">
+                                    </label>
+                                    <label class="block min-w-0">
+                                        <span class="field-label">{{ $townLocked ? 'Barangay or trailhead' : 'Jump-off point' }}</span>
+                                        <input wire:model.blur="hikes.{{ $place->id }}.jump_off" type="text"
+                                               placeholder="Where the trail starts"
+                                               dusk="hike-jump-off-{{ $place->id }}" class="field">
+                                    </label>
+                                </div>
+                                @if($townLocked)
+                                    <x-location-picker class="mt-4" province-path="hikes.{{ $place->id }}.province" municipality-path="hikes.{{ $place->id }}.municipality_id"
+                                                       :province="$h['province'] ?? ''" :municipality="$h['municipality_id'] ?? ''" :towns="$towns[$h['province'] ?? ''] ?? []"
+                                                       dusk="hike-{{ $place->id }}" />
+                                @endif
+
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
+                                    @foreach([
+                                        ['masl', 'MASL', '1,200', 'Summit height'],
+                                        ['elevation_gain_m', 'Ascent', '800', 'Metres gained'],
+                                        ['distance_km', 'Distance', '10', 'Kilometres'],
+                                        ['duration_hours', 'Duration', '6', 'Hours'],
+                                    ] as [$key, $label, $ph, $hint])
+                                        <label class="block min-w-0">
+                                            <span class="flex items-center gap-1.5 text-sm font-semibold text-ink/70 mb-2 h-5">
+                                                {{ $label }}
+                                                <x-prefill-tag compact :on="in_array('hikes.'.$place->id.'.'.$key, $prefilled, true)" />
+                                            </span>
+                                            <input wire:model.blur="hikes.{{ $place->id }}.{{ $key }}" type="text" inputmode="decimal" placeholder="{{ $ph }}"
+                                                   dusk="hike-{{ $key }}-{{ $place->id }}" class="field">
+                                            <span class="block text-xs text-ink/65 mt-1.5">{{ $hint }}</span>
+                                            @error('hikes.'.$place->id.'.'.$key)<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
+                                        </label>
+                                    @endforeach
+                                </div>
+
+                                {{-- Trail grade: one strip, 1 to 9, in its three bands, that slides sideways where the screen is narrow.
+                                     Nine wide boxes in a grid were a wall on a phone; a strip is one line and the band names say what the
+                                     numbers mean. The pick scrolls to the middle so it is always in view. Every button is a tab stop, so a
+                                     keyboard moves the strip as it moves along it. --}}
+                                @php($grade = (int) ($h['difficulty'] ?? 0))
+                                @php($bands = collect(\App\Support\HikeGrades::DIFFICULTY)->keys()->groupBy(fn ($n) => \App\Support\HikeGrades::band($n)))
+                                <div class="mt-6" x-data x-init="$nextTick(() => $el.querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }))">
+                                    <span class="field-label mb-2">Trail grade <span class="font-normal text-ink/65">— 1 to 9, from a minor climb to hardcore</span></span>
+                                    <div class="-mx-5 sm:mx-0 overflow-x-auto overscroll-x-contain snap-x snap-proximity scroll-px-5 px-5 sm:px-0 pb-2 [scrollbar-width:thin]" dusk="hike-grade-strip-{{ $place->id }}">
+                                        <div class="flex w-max items-end gap-3">
+                                            @foreach($bands as $band => $numbers)
+                                                <div class="shrink-0">
+                                                    <p class="mb-1.5 px-1 text-xs font-semibold text-ink/65 whitespace-nowrap">
+                                                        {{ $band }} <span class="font-normal">· {{ $numbers->count() > 1 ? $numbers->first().'–'.$numbers->last() : $numbers->first() }}</span>
+                                                    </p>
+                                                    <div class="flex gap-1.5 rounded-2xl bg-ink/[.04] p-1.5">
+                                                        @foreach($numbers as $n)
+                                                            @php($meta = \App\Support\HikeGrades::DIFFICULTY[$n])
+                                                            <button type="button" wire:click="$set('hikes.{{ $place->id }}.difficulty', {{ $n }})" title="{{ $meta['note'] }}"
+                                                                    x-on:click="$el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })"
+                                                                    dusk="hike-difficulty-{{ $n }}-{{ $place->id }}"
+                                                                    aria-pressed="{{ $grade === $n ? 'true' : 'false' }}"
+                                                                    aria-label="Trail grade {{ $n }} — {{ $meta['label'] }}"
+                                                                    class="snap-center grid place-items-center w-14 h-14 shrink-0 rounded-xl text-lg font-bold border transition-colors
+                                                                           {{ $grade === $n ? 'bg-moss text-cream border-moss' : 'border-ink/15 bg-surface hover:border-ink/30' }}">{{ $n }}</button>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                    @if(\App\Support\HikeGrades::difficultyNote($grade))
+                                        <p class="text-sm text-ink/70 mt-2">
+                                            <b>{{ \App\Support\HikeGrades::band($grade) }} · {{ \App\Support\HikeGrades::difficultyLabel($grade) }}</b>
+                                            — {{ \App\Support\HikeGrades::difficultyNote($grade) }}
+                                        </p>
+                                    @endif
+                                    @error('hikes.'.$place->id.'.difficulty')<p class="text-terra text-xs mt-2">{{ $message }}</p>@enderror
+                                </div>
+
+                                <div class="mt-6">
+                                    <span class="field-label">Trail class <span class="font-normal text-ink/65">— hardest move on the route</span></span>
+                                    <div class="grid grid-cols-5 gap-2 max-w-[20rem]">
+                                        @foreach(\App\Support\HikeGrades::TRAIL_CLASS as $n => $meta)
+                                            <button type="button" wire:click="$set('hikes.{{ $place->id }}.trail_class', {{ $n }})" title="{{ $meta['note'] }}"
+                                                    aria-pressed="{{ (int) ($h['trail_class'] ?? 0) === $n ? 'true' : 'false' }}"
+                                                    aria-label="{{ $meta['label'] }} — {{ $meta['note'] }}"
+                                                    class="grid place-items-center h-12 rounded-xl font-bold border transition-colors
+                                                           {{ (int) ($h['trail_class'] ?? 0) === $n ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">{{ $n }}</button>
+                                        @endforeach
+                                    </div>
+                                    @if(\App\Support\HikeGrades::trailClassNote((int) ($h['trail_class'] ?? 0)))
+                                        <p class="text-sm text-ink/70 mt-2.5">{{ \App\Support\HikeGrades::trailClassNote((int) $h['trail_class']) }}</p>
+                                    @endif
+                                    @error('hikes.'.$place->id.'.trail_class')<p class="text-terra text-xs mt-2">{{ $message }}</p>@enderror
+                                </div>
+
+                                <div class="mt-6">
+                                    <span class="field-label">Trail shape</span>
+                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                        @foreach(\App\Support\HikeGrades::TRAIL_TYPE as $key => $label)
+                                            <button type="button" wire:click="$set('hikes.{{ $place->id }}.trail_type', '{{ $key }}')" dusk="hike-type-{{ $key }}-{{ $place->id }}"
+                                                    aria-pressed="{{ ($h['trail_type'] ?? '') === $key ? 'true' : 'false' }}"
+                                                    class="rounded-xl px-3 min-h-[48px] text-sm font-semibold border transition-colors
+                                                           {{ ($h['trail_type'] ?? '') === $key ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">{{ $label }}</button>
+                                        @endforeach
+                                    </div>
+                                    @error('hikes.'.$place->id.'.trail_type')<p class="text-terra text-xs mt-2">{{ $message }}</p>@enderror
+                                </div>
+
+                                {{-- Toggle pills, not a card each: a screenful of bordered boxes with a tick circle apiece hid which
+                                     few were on. A pill that fills when it is on is read at a glance; what each one means is its tooltip. --}}
+                                <div class="mt-6">
+                                    <span class="field-label">What's on the trail</span>
+                                    <div class="flex flex-wrap gap-2">
+                                        @foreach(\App\Support\TrailFeatures::CATALOG as $key => [$label, $note, $icon])
+                                            @php($on = in_array($key, $h['features'] ?? [], true))
+                                            <button type="button" wire:click="toggleFeature({{ $place->id }}, '{{ $key }}')"
+                                                    aria-pressed="{{ $on ? 'true' : 'false' }}" title="{{ $note }}"
+                                                    dusk="hike-feature-{{ $key }}-{{ $place->id }}"
+                                                    class="inline-flex items-center gap-2 rounded-full border px-4 min-h-[44px] text-sm font-semibold transition-colors
+                                                           {{ $on ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">
+                                                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 {{ $on ? 'text-cream' : 'text-ink/50' }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icon }}"/></svg>
+                                                {{ $label }}
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                </div>
+
+                                <div class="mt-6">
+                                    <span class="field-label mb-1">Conditions to expect</span>
+                                    <p class="text-xs text-ink/65 mb-2.5">Tick any that usually apply on this trail. Each one effectively adds a point of difficulty.</p>
+                                    <div class="flex flex-wrap gap-2">
+                                        @foreach(\App\Support\HikeGrades::PULAG_FACTORS as $key => $label)
+                                            <label class="inline-flex items-center gap-2.5 rounded-full border border-ink/15 px-4 min-h-[44px] text-sm cursor-pointer hover:border-ink/30 has-[:checked]:border-moss has-[:checked]:bg-moss/10">
+                                                <input type="checkbox" wire:model.live="hikes.{{ $place->id }}.pulag_factors" value="{{ $key }}" class="rounded border-ink/25 text-moss focus:ring-moss">
+                                                {{ $label }}
                                             </label>
                                         @endforeach
                                     </div>
-
-                                    <div class="mt-6">
-                                        <span class="field-label mb-1">Trail grade <span class="font-normal text-ink/65">— PinoyMountaineer 1–9</span></span>
-                                        <p class="text-xs text-ink/65 mb-2.5">1–4 minor climb · 5–8 major climb · 9 hardcore</p>
-                                        <div class="grid grid-cols-5 sm:grid-cols-9 gap-2">
-                                            @foreach(\App\Support\HikeGrades::DIFFICULTY as $n => $meta)
-                                                <button type="button" wire:click="$set('hikes.{{ $place->id }}.difficulty', {{ $n }})" title="{{ $meta['note'] }}"
-                                                        dusk="hike-difficulty-{{ $n }}-{{ $place->id }}"
-                                                        aria-pressed="{{ (int) ($h['difficulty'] ?? 0) === $n ? 'true' : 'false' }}"
-                                                        aria-label="Trail grade {{ $n }} — {{ $meta['label'] }}"
-                                                        class="grid place-items-center h-12 rounded-xl font-bold border transition-colors
-                                                               {{ (int) ($h['difficulty'] ?? 0) === $n ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">{{ $n }}</button>
-                                            @endforeach
-                                        </div>
-                                        @if(\App\Support\HikeGrades::difficultyNote((int) ($h['difficulty'] ?? 0)))
-                                            <p class="text-sm text-ink/70 mt-2.5">
-                                                <b>{{ \App\Support\HikeGrades::band((int) $h['difficulty']) }} · {{ \App\Support\HikeGrades::difficultyLabel((int) $h['difficulty']) }}</b>
-                                                — {{ \App\Support\HikeGrades::difficultyNote((int) $h['difficulty']) }}
-                                            </p>
-                                        @endif
-                                        @error('hikes.'.$place->id.'.difficulty')<p class="text-terra text-xs mt-2">{{ $message }}</p>@enderror
-                                    </div>
-
-                                    <div class="mt-6">
-                                        <span class="field-label">Trail class <span class="font-normal text-ink/65">— hardest move on the route</span></span>
-                                        <div class="grid grid-cols-5 gap-2 max-w-[20rem]">
-                                            @foreach(\App\Support\HikeGrades::TRAIL_CLASS as $n => $meta)
-                                                <button type="button" wire:click="$set('hikes.{{ $place->id }}.trail_class', {{ $n }})" title="{{ $meta['note'] }}"
-                                                        aria-pressed="{{ (int) ($h['trail_class'] ?? 0) === $n ? 'true' : 'false' }}"
-                                                        aria-label="{{ $meta['label'] }} — {{ $meta['note'] }}"
-                                                        class="grid place-items-center h-12 rounded-xl font-bold border transition-colors
-                                                               {{ (int) ($h['trail_class'] ?? 0) === $n ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">{{ $n }}</button>
-                                            @endforeach
-                                        </div>
-                                        @if(\App\Support\HikeGrades::trailClassNote((int) ($h['trail_class'] ?? 0)))
-                                            <p class="text-sm text-ink/70 mt-2.5">{{ \App\Support\HikeGrades::trailClassNote((int) $h['trail_class']) }}</p>
-                                        @endif
-                                        @error('hikes.'.$place->id.'.trail_class')<p class="text-terra text-xs mt-2">{{ $message }}</p>@enderror
-                                    </div>
-
-                                    <div class="mt-6">
-                                        <span class="field-label">Trail shape</span>
-                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                            @foreach(\App\Support\HikeGrades::TRAIL_TYPE as $key => $label)
-                                                <button type="button" wire:click="$set('hikes.{{ $place->id }}.trail_type', '{{ $key }}')" dusk="hike-type-{{ $key }}-{{ $place->id }}"
-                                                        aria-pressed="{{ ($h['trail_type'] ?? '') === $key ? 'true' : 'false' }}"
-                                                        class="rounded-xl px-3 min-h-[48px] text-sm font-semibold border transition-colors
-                                                               {{ ($h['trail_type'] ?? '') === $key ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">{{ $label }}</button>
-                                            @endforeach
-                                        </div>
-                                        @error('hikes.'.$place->id.'.trail_type')<p class="text-terra text-xs mt-2">{{ $message }}</p>@enderror
-                                    </div>
-
-                                    {{-- Always-on toggle cards. The disclosure that used to hide these
-                                         behind an "Edit" link made the selected set hard to read at a
-                                         glance and added a click to every change. --}}
-                                    <div class="mt-6">
-                                        <span class="field-label">What's on the trail</span>
-                                        <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                                            @foreach(\App\Support\TrailFeatures::CATALOG as $key => [$label, $note, $icon])
-                                                @php($on = in_array($key, $h['features'] ?? [], true))
-                                                <button type="button" wire:click="toggleFeature({{ $place->id }}, '{{ $key }}')"
-                                                        aria-pressed="{{ $on ? 'true' : 'false' }}"
-                                                        dusk="hike-feature-{{ $key }}-{{ $place->id }}"
-                                                        class="flex items-start gap-3 text-left rounded-xl border-2 px-4 py-3.5 transition-colors
-                                                               {{ $on ? 'border-moss bg-moss/10' : 'border-ink/10 hover:border-ink/25' }}">
-                                                    <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 mt-0.5 {{ $on ? 'text-moss' : 'text-ink/40' }}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icon }}"/></svg>
-                                                    <span class="min-w-0 flex-1">
-                                                        <span class="block text-sm font-semibold">{{ $label }}</span>
-                                                        <span class="block text-xs text-ink/65 leading-snug">{{ $note }}</span>
-                                                    </span>
-                                                    <span class="grid place-items-center w-5 h-5 shrink-0 rounded-full mt-0.5 {{ $on ? 'bg-moss text-cream' : 'border border-ink/15' }}">
-                                                        @if($on)
-                                                            <svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg>
-                                                        @endif
-                                                    </span>
-                                                </button>
-                                            @endforeach
-                                        </div>
-                                    </div>
-
-                                    <div class="mt-6">
-                                        <span class="field-label mb-1">Conditions to expect</span>
-                                        <p class="text-xs text-ink/65 mb-2.5">The PULAG factors — each one effectively adds a difficulty point.</p>
-                                        <div class="flex flex-wrap gap-2">
-                                            @foreach(\App\Support\HikeGrades::PULAG_FACTORS as $key => $label)
-                                                <label class="inline-flex items-center gap-2.5 rounded-xl border border-ink/12 px-4 min-h-[48px] text-sm cursor-pointer hover:border-ink/25">
-                                                    <input type="checkbox" wire:model.live="hikes.{{ $place->id }}.pulag_factors" value="{{ $key }}" class="rounded border-ink/25 text-amber focus:ring-amber">
-                                                    {{ $label }}
-                                                </label>
-                                            @endforeach
-                                        </div>
-                                    </div>
                                 </div>
-                            @endif
-                        </div>
+                            </div>
+                        @endif
                     </section>
                 @endforeach
             </div>
+            @endif
 
-            <div class="mt-4">
-                <span class="field-label">{{ count($destinations) ? 'Add another stop' : 'Destinations' }}</span>
-                <livewire:host.trips.place-search :chosen="collect($destinations)->pluck('place_id')->filter()->values()->all()" key="place-search" />
-                @error('destinations')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
-            </div>
+            {{-- Another stop is a question, not a blank to fill: most trips go to one place. Once there is a stop, the search
+                 hides behind a quiet dashed button and opens only when a host says they are going somewhere else too. --}}
+            @if(count($destinations))
+                <div class="mt-5" x-data="{ adding: false }" x-on:place-added.window="adding = false">
+                    <button type="button" x-show="!adding" x-on:click="adding = true; $nextTick(() => $refs.more.querySelector('input')?.focus())" dusk="add-stop"
+                            class="flex w-full sm:w-auto items-center gap-3 rounded-2xl border border-dashed border-ink/25 px-5 py-3 min-h-[52px] text-left text-sm font-semibold text-ink/70 hover:border-moss hover:text-pine transition-colors">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        <span>
+                            Add another stop
+                            <span class="block sm:inline sm:ml-1 font-normal text-ink/65"><span class="hidden sm:inline">· </span>only if you go somewhere else too</span>
+                        </span>
+                    </button>
+                    <div x-show="adding" x-cloak x-ref="more">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="field-label mb-0">Another stop</span>
+                            <button type="button" x-on:click="adding = false" class="-mr-3 px-3 min-h-[44px] text-sm font-semibold text-ink/70 hover:text-ink">Cancel</button>
+                        </div>
+                        <livewire:host.trips.place-search :chosen="collect($destinations)->pluck('place_id')->filter()->values()->all()" key="place-search" />
+                        @error('destinations')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+            @else
+                <div>
+                    <span class="field-label">Destinations</span>
+                    <livewire:host.trips.place-search :chosen="[]" key="place-search" />
+                    @error('destinations')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
+                </div>
+            @endif
 
             <livewire:host.trips.add-place key="add-place" />
 
@@ -323,14 +354,15 @@
             <h1 class="tracking-tight font-semibold text-3xl mb-1">The trip</h1>
             <p class="text-ink/65 mb-7">How it reads and what it costs.</p>
 
-            <div class="space-y-6">
-                <section class="rounded-2xl border border-ink/12 bg-surface p-5">
+            <div>
+                <x-section title="The basics">
                     <label class="block">
                         <span class="flex items-center gap-2 text-sm font-semibold text-ink/70 mb-2">
                             Title
                             <x-prefill-tag :on="in_array('title', $prefilled, true)" />
                         </span>
-                        <input wire:model.live="title" type="text" dusk="trip-title" placeholder="Mount Pulag Sunrise Traverse"
+                        <input wire:model.live="title" type="text" dusk="trip-title"
+                               placeholder="{{ $firstPlace ? $firstPlace->name.' weekend trip' : 'Name your trip' }}"
                                class="field tracking-tight text-xl py-4">
                         @error('title')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
                     </label>
@@ -341,10 +373,9 @@
                                   class="field"></textarea>
                         @error('description')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
                     </label>
-                </section>
+                </x-section>
 
-                <section class="rounded-2xl border border-ink/12 bg-surface p-5">
-                    <h2 class="tracking-tight font-semibold text-xl mb-4">Photos</h2>
+                <x-section title="Photos">
                     <x-upload wire:model="cover" label="Cover photo" :multiple="false" :max="1" dusk="cover"
                               hint="The single image used on cards and the trip hero." />
                     @error('cover')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
@@ -354,36 +385,208 @@
                                   hint="Shown as a carousel on the trip page." />
                         @error('photos.*')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
                     </div>
-                </section>
+                </x-section>
 
-                <section class="rounded-2xl border border-ink/12 bg-surface p-5">
-                    <h2 class="tracking-tight font-semibold text-xl mb-4">Price</h2>
-                    <x-money-input wire:model.live="price" :currency="$currency" dusk="trip-price" />
-                    @error('price')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
-                    <p class="text-sm text-ink/65 mt-3">Per person. Joiners pay you directly — joinr.ph never holds the money.</p>
+                {{--
+                    Pricing and payments, set out like the thing it is.
+
+                    This was a price box, a "windows" box and a deadlines box, each saying its part and none showing the whole. Money asks to be
+                    read as a statement: what a joiner pays, in what pieces, by when, to whom. The inputs are on the left and the schedule they
+                    make is on the right, updating as they are typed, so a host sees what they have promised before they promise it. The
+                    statement is the one bordered surface here on purpose.
+
+                    Joiners pay only after the host accepts them, so every deadline is measured from that moment, or pinned to a date the whole
+                    group works to. The down payment and the balance get their own clocks because they answer different questions: the first is
+                    "are you serious", the second is "are we going".
+                --}}
+                @php($money = fn ($v) => is_numeric($v) ? $currency.' '.number_format((float) $v) : '—')
+                @php($split = $deposit !== '' && is_numeric($deposit) && is_numeric($price) && (float) $deposit <= (float) $price)
+                {{-- A deadline in words, as the statement reads it. A date typed by hand that does not parse reads as no deadline. --}}
+                @php($dueWords = function (string $key) {
+                    $mode = $this->{$key.'DueMode'};
+                    $hours = $this->{$key.'DueHours'};
+                    $date = rescue(fn () => filled($this->{$key.'DueDate'}) ? \Illuminate\Support\Carbon::parse($this->{$key.'DueDate'})->format('j M Y') : null, null, false);
+
+                    return match (true) {
+                        $mode === 'relative' && is_numeric($hours) && (int) $hours > 0 => 'within '.\App\Support\PaymentTerms::describeHours((int) $hours).' of your go-ahead',
+                        $mode === 'fixed' && $date !== null => 'by '.$date,
+                        default => 'no deadline',
+                    };
+                })
+                <x-section title="Pricing & payments" sub="What a joiner pays, when, and where it goes. Joiners pay you directly, so joinr.ph never holds the money." dusk="pricing">
+                    <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] gap-x-12 gap-y-8 items-start">
+                        <div class="min-w-0 lg:col-start-1 lg:row-start-1">
+                            <div>
+                                <span class="field-label">Price per person</span>
+                                <x-money-input wire:model.live="price" :currency="$currency" dusk="trip-price" />
+                                @error('price')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
+                            </div>
+
+                            {{-- ── Down payment ─────────────────────────────────────────────── --}}
+                            <div class="mt-6">
+                                <span class="field-label">How joiners pay</span>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" wire:click="$set('deposit', '')" aria-pressed="{{ $deposit === '' ? 'true' : 'false' }}" dusk="pay-full"
+                                            class="rounded-xl px-5 min-h-[48px] font-semibold border {{ $deposit === '' ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">
+                                        Pay in full
+                                    </button>
+                                    <button type="button" wire:click="$set('deposit', '{{ $price !== '' ? (string) round((float) $price * 0.3) : '500' }}')"
+                                            aria-pressed="{{ $deposit !== '' ? 'true' : 'false' }}" dusk="pay-deposit"
+                                            class="rounded-xl px-5 min-h-[48px] font-semibold border {{ $deposit !== '' ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">
+                                        Down payment
+                                    </button>
+                                </div>
+                                <p class="text-sm text-ink/65 mt-2.5">Take the full amount up front, or hold a place with a down payment and settle the rest later.</p>
+
+                                @if($deposit !== '')
+                                    <label class="block max-w-xs mt-4">
+                                        <span class="field-label">Down payment ({{ $currency }})</span>
+                                        <input wire:model.live="deposit" type="text" inputmode="decimal" placeholder="500" dusk="deposit-amount" class="field">
+                                        @error('deposit')<p class="text-terra text-sm mt-1">{{ $message }}</p>@enderror
+                                    </label>
+                                    @if(is_numeric($deposit) && is_numeric($price) && (float) $deposit > (float) $price)
+                                        {{-- Live, not just on Continue: a host should not fill in three more
+                                             sections before being told this figure is impossible. --}}
+                                        <p class="text-terra text-sm mt-2 font-semibold">
+                                            A down payment can't be more than the full price of {{ $currency }} {{ number_format((float) $price) }}.
+                                        </p>
+                                    @elseif(is_numeric($deposit) && is_numeric($price))
+                                        <p class="text-sm text-ink/70 mt-2">
+                                            Joiners pay <b>{{ $currency }} {{ number_format((float) $deposit) }}</b> to hold a place,
+                                            then <b>{{ $currency }} {{ number_format((float) $price - (float) $deposit) }}</b> later.
+                                        </p>
+                                    @endif
+                                @endif
+                            </div>
+                        </div>
+
+                        {{-- ── The schedule those make ─────────────────────────────────────── --}}
+                        <aside class="lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-start lg:sticky lg:top-6 rounded-2xl border border-ink/15 bg-surface overflow-hidden" aria-label="Payment schedule for one joiner" dusk="payment-statement">
+                            <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-ink/10 bg-ink/[.03]">
+                                <p class="text-[11px] font-semibold uppercase tracking-[0.09em] text-ink/65">Payment schedule</p>
+                                <p class="text-[11px] font-semibold uppercase tracking-[0.09em] text-ink/65">Per person</p>
+                            </div>
+
+                            <dl class="px-5 divide-y divide-ink/10">
+                                @foreach($split
+                                    ? [['Down payment', 'Holds a place', 'downpayment', (float) $deposit], ['Balance', 'The rest of the price', 'full', (float) $price - (float) $deposit]]
+                                    : [['Full payment', 'Paid in one go', 'full', is_numeric($price) ? (float) $price : null]]
+                                as [$what, $note, $key, $value])
+                                    <div class="flex items-start justify-between gap-4 py-3.5">
+                                        <div class="min-w-0">
+                                            <dt class="font-semibold">{{ $what }}</dt>
+                                            <dd class="text-sm text-ink/65">{{ $note }} · {{ $dueWords($key) }}</dd>
+                                        </div>
+                                        <dd class="font-semibold tabular-nums shrink-0">{{ $value === null ? '—' : $money($value) }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+
+                            <div class="flex items-baseline justify-between gap-4 px-5 py-3.5 border-t border-ink/30">
+                                <p class="font-semibold">Total per person</p>
+                                <p class="text-xl font-semibold tabular-nums">{{ $money($price) }}</p>
+                            </div>
+                            @if($priceTiers)
+                                <p class="px-5 pb-3.5 -mt-1 text-sm text-ink/65">An early-bird window changes this on the day someone books.</p>
+                            @endif
+
+                            <div class="border-t border-ink/10 bg-ink/[.03] px-5 py-4">
+                                <p class="text-[11px] font-semibold uppercase tracking-[0.09em] text-ink/65">Joiners pay to</p>
+                                @if($payTo)
+                                    <div class="mt-2.5 flex items-center gap-3">
+                                        <x-pay-tile :label="$payTo['label']" class="w-9 h-9" />
+                                        <div class="min-w-0 flex-1">
+                                            <p class="font-semibold truncate">{{ $payTo['label'] }}</p>
+                                            <p class="text-sm text-ink/65 truncate">{{ $payTo['name'] }} · <span class="tabular-nums">{{ $payTo['detail'] }}</span></p>
+                                        </div>
+                                        <a href="{{ route('host.profile') }}#getting-paid" target="_blank" rel="noopener"
+                                           class="shrink-0 -my-2 inline-flex items-center min-h-[44px] px-1 text-sm font-semibold text-pine underline underline-offset-4">Change<span class="sr-only"> payment details (opens in a new tab)</span></a>
+                                    </div>
+                                @else
+                                    <p class="mt-1.5 text-sm font-semibold text-terra-deep">Required before this trip shows to anyone.</p>
+                                    <a href="{{ route('host.profile') }}#getting-paid" target="_blank" rel="noopener" dusk="statement-add-payment"
+                                       class="con-btn con-btn-primary mt-2.5">Add payment details<span class="sr-only"> (opens in a new tab)</span></a>
+                                @endif
+                            </div>
+                        </aside>
+
+                        {{-- ── When it is due ─────────────────────────────────────────────── --}}
+                        <div class="min-w-0 pt-6 border-t border-ink/10 lg:col-start-1 lg:row-start-2">
+                            <h3 class="font-semibold">When payment is due <span class="font-normal text-ink/65">— optional</span></h3>
+                            <p class="text-sm text-ink/65 mt-1 mb-5">
+                                Nobody is cancelled automatically. A late booking is flagged on your roster and you decide what to do about it.
+                            </p>
+
+                            <div class="space-y-5">
+                                @foreach([
+                                    ['key' => 'downpayment', 'label' => 'Down payment due', 'show' => $deposit !== ''],
+                                    ['key' => 'full', 'label' => $deposit !== '' ? 'Balance due' : 'Full payment due', 'show' => true],
+                                ] as $term)
+                                    @continue(! $term['show'])
+                                    @php($mode = $term['key'].'DueMode')
+                                    @php($hours = $term['key'].'DueHours')
+                                    @php($date = $term['key'].'DueDate')
+
+                                    <div dusk="terms-{{ $term['key'] }}">
+                                        <span class="field-label">{{ $term['label'] }}</span>
+
+                                        <div class="flex flex-wrap gap-2 mt-1.5 mb-3">
+                                            @foreach(['none' => 'No deadline', 'relative' => 'After I confirm', 'fixed' => 'On a date'] as $value => $caption)
+                                                <button type="button" wire:click="$set('{{ $mode }}', '{{ $value }}')"
+                                                        aria-pressed="{{ $this->$mode === $value ? 'true' : 'false' }}"
+                                                        dusk="{{ $term['key'] }}-{{ $value }}"
+                                                        class="rounded-xl px-4 min-h-[44px] text-sm font-semibold border transition-colors
+                                                               {{ $this->$mode === $value ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">{{ $caption }}</button>
+                                            @endforeach
+                                        </div>
+
+                                        @if($this->$mode === 'relative')
+                                            <label class="flex items-center gap-2 max-w-xs">
+                                                <input wire:model.live="{{ $hours }}" type="text" inputmode="numeric" placeholder="48"
+                                                       dusk="{{ $term['key'] }}-hours" class="field w-24">
+                                                <span class="text-sm text-ink/70">hours after I confirm the seat</span>
+                                            </label>
+                                            @error($hours)<p class="text-terra text-sm mt-1">{{ $message }}</p>@enderror
+                                            @if(is_numeric($this->$hours) && (int) $this->$hours > 0)
+                                                <p class="text-sm text-ink/70 mt-2">
+                                                    That's <b>{{ \App\Support\PaymentTerms::describeHours((int) $this->$hours) }}</b> from the moment you accept someone.
+                                                </p>
+                                            @endif
+                                        @elseif($this->$mode === 'fixed')
+                                            <label class="block max-w-xs">
+                                                <input wire:model.live="{{ $date }}" type="date" dusk="{{ $term['key'] }}-date" class="field">
+                                            </label>
+                                            @error($date)<p class="text-terra text-sm mt-1">{{ $message }}</p>@enderror
+                                            <p class="text-sm text-ink/70 mt-2">Everyone on this trip works to the same date.</p>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
 
                     {{-- ── Price windows ──────────────────────────────────────────────
                          An early-bird rate that expires on its own beats one the host has
                          to remember to change. Empty means the flat price above applies. --}}
-                    <div class="mt-6 pt-6 border-t border-ink/10">
+                    <div class="mt-8 pt-6 border-t border-ink/10">
                         <div class="flex items-center justify-between gap-3 mb-1">
                             <h3 class="font-semibold">Price windows <span class="font-normal text-ink/65">— optional</span></h3>
                             @if($priceTiers)
-                                <button type="button" wire:click="addTier" dusk="add-tier" class="text-sm font-semibold text-moss min-h-[44px]">＋ Add a window</button>
+                                <button type="button" wire:click="addTier" dusk="add-tier" class="text-sm font-semibold text-pine min-h-[44px]">＋ Add a window</button>
                             @endif
                         </div>
                         <p class="text-sm text-ink/65 mb-4">Charge less for booking early. Whichever window covers the day a joiner books is the price they pay.</p>
 
                         @if(! $priceTiers)
                             <button type="button" wire:click="addTier" dusk="add-tier"
-                                    class="inline-flex items-center gap-2 rounded-xl border border-ink/15 px-4 min-h-[44px] text-sm font-semibold hover:border-moss transition-colors">
-                                <svg viewBox="0 0 24 24" class="w-4 h-4 text-moss" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                                    class="inline-flex items-center gap-2 rounded-xl border border-dashed border-ink/25 px-4 min-h-[44px] text-sm font-semibold text-ink/70 hover:border-moss hover:text-pine transition-colors">
+                                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                                 Add an early-bird rate
                             </button>
                         @else
-                            <div class="space-y-3">
+                            <div class="divide-y divide-ink/10 border-y border-ink/10">
                                 @foreach($priceTiers as $i => $tier)
-                                    <div class="rounded-xl border border-ink/10 p-4" wire:key="tier-{{ $i }}">
+                                    <div class="py-4" wire:key="tier-{{ $i }}">
                                         <div class="flex flex-wrap gap-4">
                                             <label class="block flex-1 min-w-[9rem]">
                                                 <span class="field-label">Name</span>
@@ -418,107 +621,7 @@
                             </div>
                         @endif
                     </div>
-
-                    {{-- ── Down payment ─────────────────────────────────────────────── --}}
-                    <div class="mt-6 pt-6 border-t border-ink/10">
-                        <h3 class="font-semibold mb-1">How joiners pay</h3>
-                        <p class="text-sm text-ink/65 mb-4">Take the full amount up front, or hold a place with a down payment and settle the rest on the day.</p>
-
-                        <div class="flex flex-wrap gap-2 mb-4">
-                            <button type="button" wire:click="$set('deposit', '')" aria-pressed="{{ $deposit === '' ? 'true' : 'false' }}" dusk="pay-full"
-                                    class="rounded-xl px-5 min-h-[48px] font-semibold border {{ $deposit === '' ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">
-                                Pay in full
-                            </button>
-                            <button type="button" wire:click="$set('deposit', '{{ $price !== '' ? (string) round((float) $price * 0.3) : '500' }}')"
-                                    aria-pressed="{{ $deposit !== '' ? 'true' : 'false' }}" dusk="pay-deposit"
-                                    class="rounded-xl px-5 min-h-[48px] font-semibold border {{ $deposit !== '' ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">
-                                Down payment
-                            </button>
-                        </div>
-
-                        @if($deposit !== '')
-                            <label class="block max-w-xs">
-                                <span class="field-label">Down payment ({{ $currency }})</span>
-                                <input wire:model.live="deposit" type="text" inputmode="decimal" placeholder="500" dusk="deposit-amount" class="field">
-                                @error('deposit')<p class="text-terra text-sm mt-1">{{ $message }}</p>@enderror
-                            </label>
-                            @if(is_numeric($deposit) && is_numeric($price) && (float) $deposit > (float) $price)
-                                {{-- Live, not just on Continue: a host should not fill in three more
-                                     sections before being told this figure is impossible. --}}
-                                <p class="text-terra text-sm mt-2 font-semibold">
-                                    A down payment can't be more than the full price of {{ $currency }} {{ number_format((float) $price) }}.
-                                </p>
-                            @elseif(is_numeric($deposit) && is_numeric($price))
-                                <p class="text-sm text-ink/70 mt-2">
-                                    Joiners pay <b>{{ $currency }} {{ number_format((float) $deposit) }}</b> to hold a place,
-                                    then <b>{{ $currency }} {{ number_format((float) $price - (float) $deposit) }}</b> on the day.
-                                </p>
-                            @endif
-                        @endif
-                    </div>
-                </section>
-
-                {{--
-                    When the money is due.
-
-                    Joiners pay only after you accept them onto the trip, so every deadline here is
-                    measured from that moment — or pinned to a date the whole group works to. Two
-                    payment types get their own clock because they answer different questions: the
-                    down payment is "are you serious", the balance is "are we going".
-                --}}
-                <section class="rounded-2xl border border-ink/10 bg-surface p-5 sm:p-6">
-                    <h2 class="tracking-tight font-semibold text-xl">Payment deadlines</h2>
-                    <p class="text-ink/65 text-sm mt-1 mb-5">
-                        Optional. Nobody is cancelled automatically — a late booking is flagged on your roster
-                        and you decide what to do about it.
-                    </p>
-
-                    <div class="space-y-5">
-                        @foreach([
-                            ['key' => 'downpayment', 'label' => 'Down payment due', 'show' => $deposit !== ''],
-                            ['key' => 'full', 'label' => $deposit !== '' ? 'Balance due' : 'Full payment due', 'show' => true],
-                        ] as $term)
-                            @continue(! $term['show'])
-                            @php($mode = $term['key'].'DueMode')
-                            @php($hours = $term['key'].'DueHours')
-                            @php($date = $term['key'].'DueDate')
-
-                            <div dusk="terms-{{ $term['key'] }}">
-                                <span class="field-label">{{ $term['label'] }}</span>
-
-                                <div class="flex flex-wrap gap-2 mt-1.5 mb-3">
-                                    @foreach(['none' => 'No deadline', 'relative' => 'After I confirm', 'fixed' => 'On a date'] as $value => $caption)
-                                        <button type="button" wire:click="$set('{{ $mode }}', '{{ $value }}')"
-                                                aria-pressed="{{ $this->$mode === $value ? 'true' : 'false' }}"
-                                                dusk="{{ $term['key'] }}-{{ $value }}"
-                                                class="rounded-xl px-4 min-h-[44px] text-sm font-semibold border transition-colors
-                                                       {{ $this->$mode === $value ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">{{ $caption }}</button>
-                                    @endforeach
-                                </div>
-
-                                @if($this->$mode === 'relative')
-                                    <label class="flex items-center gap-2 max-w-xs">
-                                        <input wire:model.live="{{ $hours }}" type="text" inputmode="numeric" placeholder="48"
-                                               dusk="{{ $term['key'] }}-hours" class="field w-24">
-                                        <span class="text-sm text-ink/70">hours after I confirm the seat</span>
-                                    </label>
-                                    @error($hours)<p class="text-terra text-sm mt-1">{{ $message }}</p>@enderror
-                                    @if(is_numeric($this->$hours) && (int) $this->$hours > 0)
-                                        <p class="text-sm text-ink/70 mt-2">
-                                            That's <b>{{ \App\Support\PaymentTerms::describeHours((int) $this->$hours) }}</b> from the moment you accept someone.
-                                        </p>
-                                    @endif
-                                @elseif($this->$mode === 'fixed')
-                                    <label class="block max-w-xs">
-                                        <input wire:model.live="{{ $date }}" type="date" dusk="{{ $term['key'] }}-date" class="field">
-                                    </label>
-                                    @error($date)<p class="text-terra text-sm mt-1">{{ $message }}</p>@enderror
-                                    <p class="text-sm text-ink/70 mt-2">Everyone on this trip works to the same date.</p>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                </section>
+                </x-section>
             </div>
 
             <div class="flex gap-3 mt-7">
@@ -527,97 +630,95 @@
             </div>
         @elseif($step === 3)
             <h1 class="tracking-tight font-semibold text-3xl mb-1">What's included</h1>
-            <p class="text-ink/65 text-sm mb-7">Everything a joiner gets for the price. A photo sells it better than a word.</p>
+            <p class="text-ink/65 mb-7">What the price covers, and what a joiner should pack.</p>
 
-            <div class="space-y-3">
-                @foreach($inclusions as $i => $c)
-                    <div class="rounded-2xl border border-ink/10 bg-surface p-5" wire:key="inc-{{ $i }}">
-                        <div class="flex items-center gap-2.5">
-                            <span class="grid place-items-center w-7 h-7 rounded-full bg-moss/12 text-moss shrink-0">
-                                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>
+            <div>
+                <x-section title="In the price" sub="Everything a joiner gets. A photo sells it better than a word.">
+                    {{-- Rows divided by hairlines, not a bordered box each: a list of five boxes is a list of five things competing. --}}
+                    <div class="divide-y divide-ink/10 border-y border-ink/10">
+                        @foreach($inclusions as $i => $c)
+                            <div class="py-5" wire:key="inc-{{ $i }}">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="grid place-items-center w-7 h-7 rounded-full bg-moss/12 text-moss shrink-0">
+                                        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>
+                                    </span>
+                                    <input wire:model.live="inclusions.{{ $i }}.label" type="text" placeholder="Transport" aria-label="Inclusion {{ $i + 1 }}"
+                                           class="field flex-1 min-w-0 font-semibold">
+                                    @if(count($inclusions) > 1)
+                                        <button type="button" wire:click="removeInclusion({{ $i }})" aria-label="Remove inclusion {{ $i + 1 }}"
+                                                class="grid place-items-center w-11 h-11 shrink-0 rounded-lg text-ink/65 hover:text-terra hover:bg-ink/5">
+                                            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                                        </button>
+                                    @endif
+                                </div>
+                                @error('inclusions.'.$i.'.label')<p class="text-terra text-xs mt-1.5">{{ $message }}</p>@enderror
+
+                                <input wire:model="inclusions.{{ $i }}.note" type="text" placeholder="A detail worth knowing" aria-label="Details for inclusion {{ $i + 1 }}"
+                                       class="field text-sm mt-2.5">
+
+                                <div class="mt-3">
+                                    <x-upload wire:model="inclusions.{{ $i }}.image" label="" :multiple="false" :max="1" compact />
+                                    @error('inclusions.'.$i.'.image')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <button type="button" wire:click="addInclusion" dusk="add-inclusion"
+                            class="inline-flex items-center gap-1.5 mt-2 -ml-2 px-2 min-h-[44px] rounded-lg text-sm font-semibold text-pine hover:bg-moss/10 transition-colors">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        Add an inclusion
+                    </button>
+                </x-section>
+
+                {{--
+                    ═══ WHAT TO BRING ═══
+
+                    A picker, not another repeater. Inclusions are yours to describe, but what a joiner packs is the same
+                    short list on every trip, so it is toggles over an allow-list. One vocabulary means the trip page can
+                    render it the same way every time, and it can be searched on later. Pills like the trail features: what
+                    each one means is its tooltip, and the few that are on read at a glance.
+                --}}
+                <x-section title="What to bring" sub="Tap everything a joiner needs to pack. This shows on the trip page and on their booking.">
+                    @foreach(\App\Support\PackingItems::CATALOG as $group => $items)
+                        <div class="mb-6 last:mb-0">
+                            <span class="field-label">{{ $group }}</span>
+                            <div class="flex flex-wrap gap-2">
+                                @foreach($items as $key => [$label, $note, $icon])
+                                    @php($on = in_array($key, $packing, true))
+                                    <button type="button" wire:click="togglePacking('{{ $key }}')"
+                                            aria-pressed="{{ $on ? 'true' : 'false' }}" title="{{ $note }}"
+                                            dusk="packing-{{ $key }}"
+                                            class="inline-flex items-center gap-2 rounded-full border px-4 min-h-[44px] text-sm font-semibold transition-colors
+                                                   {{ $on ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">
+                                        <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 {{ $on ? 'text-cream' : 'text-ink/50' }}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icon }}"/></svg>
+                                        {{ $label }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+
+                    <p class="text-sm text-ink/65 mt-5" dusk="packing-count">
+                        {{ count($packing) }} {{ \Illuminate\Support\Str::plural('item', count($packing)) }} selected.
+                        @if(count($packing) === 0) Optional, but joiners turn up better prepared when it is filled in. @endif
+                    </p>
+                </x-section>
+
+                {{-- A permit-controlled climb needs an ID from every head; a beach day does not. Off by default, because asking a
+                     stranger for their passport when the trip does not need one is a cost with no benefit. --}}
+                <x-section title="Photo ID">
+                    <label class="flex items-start gap-3 min-h-[44px] cursor-pointer">
+                        <input type="checkbox" wire:model="requiresId" dusk="requires-id"
+                               class="mt-1 rounded border-ink/25 text-pine focus:ring-pine">
+                        <span class="text-sm">
+                            <span class="block font-semibold">Require a photo ID from every traveller</span>
+                            <span class="block text-ink/65 mt-0.5">
+                                Joiners upload one when they register, and you see them on the roster.
+                                Turn this on for permits, boat manifests or anywhere names are checked.
                             </span>
-                            <input wire:model.live="inclusions.{{ $i }}.label" type="text" placeholder="Transport"
-                                   class="flex-1 rounded-lg border-ink/15 px-3 py-2.5 font-semibold focus:border-moss focus:ring-moss">
-                            @if(count($inclusions) > 1)
-                                <button type="button" wire:click="removeInclusion({{ $i }})" aria-label="Remove inclusion" class="text-ink/65 hover:text-terra">
-                                    <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                                </button>
-                            @endif
-                        </div>
-                        @error('inclusions.'.$i.'.label')<p class="text-terra text-xs mt-1.5">{{ $message }}</p>@enderror
-
-                        <input wire:model="inclusions.{{ $i }}.note" type="text" placeholder="Air-conditioned van, Manila round trip"
-                               class="w-full rounded-lg border-ink/15 px-3 py-2 text-sm mt-2.5 focus:border-moss focus:ring-moss">
-
-                        <div class="mt-3">
-                            <x-upload wire:model="inclusions.{{ $i }}.image" label="" :multiple="false" :max="1" />
-                            @error('inclusions.'.$i.'.image')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-            <button type="button" wire:click="addInclusion" class="mt-4 text-sm font-semibold text-moss">＋ Add an inclusion</button>
-
-            {{--
-                ═══ WHAT TO BRING ═══
-
-                A picker, not another repeater. Inclusions are yours to describe — "Transport",
-                "air-conditioned van from Manila" — but what a joiner packs is the same short list
-                on every trip, so it is toggles over an allow-list. One vocabulary means the trip
-                page can render it the same way every time, and it can be searched on later.
-            --}}
-            <div class="mt-10 pt-8 border-t border-ink/10">
-                <h2 class="tracking-tight font-semibold text-2xl mb-1">What to bring</h2>
-                <p class="text-ink/65 mb-6">
-                    Tap everything a joiner needs to pack. This shows on the trip page and on their booking.
-                </p>
-
-                @foreach(\App\Support\PackingItems::CATALOG as $group => $items)
-                    <div class="mb-6 last:mb-0">
-                        <span class="field-label">{{ $group }}</span>
-                        <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                            @foreach($items as $key => [$label, $note, $icon])
-                                @php($on = in_array($key, $packing, true))
-                                <button type="button" wire:click="togglePacking('{{ $key }}')"
-                                        aria-pressed="{{ $on ? 'true' : 'false' }}"
-                                        dusk="packing-{{ $key }}"
-                                        class="flex items-start gap-3 text-left rounded-xl border-2 px-4 py-3.5 transition-colors
-                                               {{ $on ? 'border-moss bg-moss/10' : 'border-ink/10 hover:border-ink/25' }}">
-                                    <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 mt-0.5 {{ $on ? 'text-moss' : 'text-ink/40' }}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icon }}"/></svg>
-                                    <span class="min-w-0 flex-1">
-                                        <span class="block text-sm font-semibold">{{ $label }}</span>
-                                        <span class="block text-xs text-ink/65 leading-snug">{{ $note }}</span>
-                                    </span>
-                                    <span class="grid place-items-center w-5 h-5 shrink-0 rounded-full mt-0.5 {{ $on ? 'bg-moss text-cream' : 'border border-ink/15' }}">
-                                        @if($on)
-                                            <svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg>
-                                        @endif
-                                    </span>
-                                </button>
-                            @endforeach
-                        </div>
-                    </div>
-                @endforeach
-
-                {{-- A permit-controlled climb needs an ID from every head; a beach day does not.
-                     Off by default, because asking a stranger for their passport when the trip
-                     does not need one is a cost with no benefit. --}}
-                <label class="flex items-start gap-3 rounded-2xl border border-ink/12 p-4 mt-5 cursor-pointer hover:border-ink/25 transition-colors">
-                    <input type="checkbox" wire:model="requiresId" dusk="requires-id"
-                           class="mt-0.5 rounded border-ink/25 text-pine focus:ring-pine">
-                    <span class="text-sm">
-                        <span class="block font-semibold">Require a photo ID from every traveller</span>
-                        <span class="block text-ink/65 mt-0.5">
-                            Joiners upload one when they register, and you see them on the roster.
-                            Turn this on for permits, boat manifests or anywhere names are checked.
                         </span>
-                    </span>
-                </label>
-
-                <p class="text-sm text-ink/65 mt-4" dusk="packing-count">
-                    {{ count($packing) }} {{ \Illuminate\Support\Str::plural('item', count($packing)) }} selected.
-                    @if(count($packing) === 0) Optional, but joiners turn up better prepared when it is filled in. @endif
-                </p>
+                    </label>
+                </x-section>
             </div>
 
             <div class="flex gap-3 mt-9">
@@ -629,13 +730,13 @@
             <h1 class="tracking-tight font-semibold text-3xl mb-1">Logistics</h1>
             <p class="text-ink/65 mb-7">When you leave, where you pick people up, and where you drop them back.</p>
 
-            <div class="space-y-3">
+            <div class="divide-y divide-ink/10 border-y border-ink/10">
                 <x-form-card title="Departure dates" :open="true" :summary="$this->departureSummary()"
                              icon="M7 3v3M17 3v3M3.5 9h17M4 6h16v14H4z">
                     <p class="text-sm text-ink/65 mb-4">Each date has its own limit. Reservations stop automatically once a date is full.</p>
-                    <div class="space-y-4">
+                    <div class="divide-y divide-ink/10">
                         @foreach($departures as $i => $d)
-                            <div class="rounded-xl border border-ink/10 p-4" wire:key="dep-{{ $i }}">
+                            <div class="py-5 first:pt-1" wire:key="dep-{{ $i }}">
                                 @if($this->isEditing)
                                     {{-- Locked: people have booked these dates. Moving one under them
                                          is not an edit, it is a different trip. --}}
@@ -679,7 +780,7 @@
                         @endforeach
                     </div>
                     @unless($this->isEditing)
-                        <button type="button" wire:click="addDeparture" class="mt-4 font-semibold text-moss min-h-[44px]">＋ Add a departure</button>
+                        <button type="button" wire:click="addDeparture" class="mt-2 -ml-2 inline-flex items-center gap-1.5 px-2 min-h-[44px] rounded-lg text-sm font-semibold text-pine hover:bg-moss/10 transition-colors"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a departure</button>
                     @endunless
                     @error('departures')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
                 </x-form-card>
@@ -690,22 +791,23 @@
                              :open="collect($meetups)->contains(fn ($m) => filled($m['label'] ?? null))"
                              :summary="$this->meetupSummary()"
                              icon="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11zM12 12.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z">
-                    <div class="space-y-4">
+                    <div class="divide-y divide-ink/10">
                         @foreach($meetups as $i => $m)
-                            <div class="rounded-xl border border-ink/10 p-4" wire:key="meet-{{ $i }}">
-                                <div class="flex items-center gap-2 mb-4">
-                                    <span class="grid place-items-center w-7 h-7 rounded-full bg-terra text-cream text-xs font-bold shrink-0">{{ $i + 1 }}</span>
-                                    @if(count($meetups) > 1)
-                                        <button type="button" wire:click="removeMeetup({{ $i }})" aria-label="Remove pickup point" class="grid place-items-center w-11 h-11 ml-auto rounded-lg text-ink/65 hover:text-terra hover:bg-ink/5">
+                            <div class="py-5 first:pt-1" wire:key="meet-{{ $i }}">
+                                {{-- A number and a remove button mean nothing next to a single pickup point, so they wait for a second. --}}
+                                @if(count($meetups) > 1)
+                                    <div class="flex items-center gap-2 mb-4">
+                                        <span class="grid place-items-center w-7 h-7 rounded-full bg-terra text-cream text-xs font-bold shrink-0">{{ $i + 1 }}</span>
+                                        <button type="button" wire:click="removeMeetup({{ $i }})" aria-label="Remove pickup point {{ $i + 1 }}" class="grid place-items-center w-11 h-11 ml-auto rounded-lg text-ink/65 hover:text-terra hover:bg-ink/5">
                                             <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
                                         </button>
-                                    @endif
-                                </div>
+                                    </div>
+                                @endif
 
                                 <div class="flex flex-wrap gap-4">
                                     <label class="block flex-1 min-w-[12rem]">
                                         <span class="field-label">Where</span>
-                                        <input wire:model.live="meetups.{{ $i }}.label" type="text" placeholder="Cubao terminal" dusk="meetup-{{ $i }}-label" class="field">
+                                        <input wire:model.live="meetups.{{ $i }}.label" type="text" placeholder="Name of the spot" dusk="meetup-{{ $i }}-label" class="field">
                                         @error('meetups.'.$i.'.label')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                                     </label>
                                     <label class="block">
@@ -723,11 +825,11 @@
                                 <label class="block mt-4">
                                     <span class="field-label">{{ $philippine ? 'Rest of the address' : 'Address' }}</span>
                                     <input wire:model="meetups.{{ $i }}.address" type="text" dusk="meetup-{{ $i }}-address"
-                                           placeholder="{{ $philippine ? 'Street, barangay, landmark' : 'EDSA cor. Aurora Blvd, Quezon City' }}" class="field">
+                                           placeholder="{{ $philippine ? 'Street, barangay, landmark' : 'Street, city, landmark' }}" class="field">
                                 </label>
                                 <label class="block mt-4">
                                     <span class="field-label">Note <span class="font-normal text-ink/65">— optional</span></span>
-                                    <input wire:model="meetups.{{ $i }}.note" type="text" placeholder="Look for the blue van" class="field">
+                                    <input wire:model="meetups.{{ $i }}.note" type="text" placeholder="How people will find you" class="field">
                                 </label>
 
                                 <div x-data="{ more: false }" class="mt-4">
@@ -755,7 +857,7 @@
                                         <x-map-preview :lat="$m['lat'] ?? null" :lng="$m['lng'] ?? null" :label="$m['label'] ?: 'this pickup point'" />
 
                                         <div class="mt-4">
-                                            <x-upload wire:model="meetups.{{ $i }}.image" label="" :multiple="false" :max="1" />
+                                            <x-upload wire:model="meetups.{{ $i }}.image" label="" :multiple="false" :max="1" compact />
                                             @error('meetups.'.$i.'.image')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                                         </div>
 
@@ -778,13 +880,13 @@
                              :summary="$this->dropoffSummary()"
                              icon="M5 12h14M13 6l6 6-6 6">
                     <p class="text-sm text-ink/65 mb-4">Where the trip ends, and roughly when — so joiners can book their onward travel.</p>
-                    <div class="space-y-4">
+                    <div class="divide-y divide-ink/10">
                         @foreach($dropoffs as $i => $d)
-                            <div class="rounded-xl border border-ink/10 p-4" wire:key="drop-{{ $i }}">
+                            <div class="py-5 first:pt-1" wire:key="drop-{{ $i }}">
                                 <div class="flex flex-wrap gap-4">
                                     <label class="block flex-1 min-w-[12rem]">
                                         <span class="field-label">Where</span>
-                                        <input wire:model.live="dropoffs.{{ $i }}.label" type="text" placeholder="Cubao terminal" dusk="drop-{{ $i }}-label" class="field">
+                                        <input wire:model.live="dropoffs.{{ $i }}.label" type="text" placeholder="Name of the spot" dusk="drop-{{ $i }}-label" class="field">
                                         @error('dropoffs.'.$i.'.label')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                                     </label>
                                     <label class="block">
@@ -806,11 +908,11 @@
                                 <label class="block mt-4">
                                     <span class="field-label">{{ $philippine ? 'Rest of the address' : 'Address' }} <span class="font-normal text-ink/65">— optional</span></span>
                                     <input wire:model="dropoffs.{{ $i }}.address" type="text" dusk="drop-{{ $i }}-address"
-                                           placeholder="{{ $philippine ? 'Street, barangay, landmark' : 'EDSA cor. Aurora Blvd, Quezon City' }}" class="field">
+                                           placeholder="{{ $philippine ? 'Street, barangay, landmark' : 'Street, city, landmark' }}" class="field">
                                 </label>
                                 <label class="block mt-4">
                                     <span class="field-label">Note <span class="font-normal text-ink/65">— optional</span></span>
-                                    <input wire:model="dropoffs.{{ $i }}.note" type="text" placeholder="Traffic dependent, could be an hour later" class="field">
+                                    <input wire:model="dropoffs.{{ $i }}.note" type="text" placeholder="Anything joiners should know" class="field">
                                 </label>
 
                                 {{-- Same extras as a pickup: a drop-off is just as easy to miss. --}}
@@ -838,7 +940,7 @@
                                         <x-map-preview :lat="$d['lat'] ?? null" :lng="$d['lng'] ?? null" :label="$d['label'] ?: 'this drop-off point'" />
 
                                         <div class="mt-4">
-                                            <x-upload wire:model="dropoffs.{{ $i }}.image" label="" :multiple="false" :max="1" />
+                                            <x-upload wire:model="dropoffs.{{ $i }}.image" label="" :multiple="false" :max="1" compact />
                                             @error('dropoffs.'.$i.'.image')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                                         </div>
 
@@ -860,7 +962,7 @@
                 <button wire:click="next" dusk="wizard-next" class="flex-1 rounded-full bg-pine text-cream py-4 font-semibold text-lg hover:bg-pine/90 transition-colors">Review</button>
             </div>
         @else
-            <h1 class="tracking-tight font-semibold text-3xl mb-1">{{ $this->isEditing ? 'Review &amp; save' : 'Review &amp; publish' }}</h1>
+            <h1 class="tracking-tight font-semibold text-3xl mb-1">{{ $this->isEditing ? 'Review & save' : 'Review & publish' }}</h1>
             <p class="text-ink/65 mb-7">
                 Everything you've entered, by section. Edit any of it without losing the rest.
                 @if($this->isEditing)<span class="block mt-1">Only this schedule changes — the other dates keep their own details.</span>@endif
@@ -873,7 +975,7 @@
 
             {{-- Every section shows what it actually holds and jumps back to the step that
                  owns it. A checklist of ticks told a host nothing about what they typed. --}}
-            <div class="space-y-4">
+            <div>
 
                 {{-- ── 1 · Where & the trail ── --}}
                 <x-review-section title="Where you're going" :step="1" :label="$steps[1]">
@@ -1003,11 +1105,9 @@
                 ])
                 {{-- None of the three would list a trip that moderation took down, so a taken-down one is not asked. --}}
                 @unless($takenDown)
-                <section class="rounded-2xl border border-ink/12 bg-surface overflow-hidden">
-                    <header class="px-5 py-3.5 border-b border-ink/8 bg-cream/50">
-                        <h2 id="visibility-heading" class="font-semibold text-lg">Who can see this trip</h2>
-                    </header>
-                    <div class="p-5">
+                <section class="py-5 border-t border-ink/10">
+                    <h2 id="visibility-heading" class="font-semibold text-lg mb-3">Who can see this trip</h2>
+                    <div>
                         <div role="radiogroup" aria-labelledby="visibility-heading" class="space-y-2">
                             @foreach(\App\Support\Visibility::CATALOG as $key => $label)
                                 <label class="flex items-start gap-3 rounded-xl border p-4 cursor-pointer transition-colors

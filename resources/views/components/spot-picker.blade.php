@@ -9,7 +9,7 @@
 --}}
 <div x-data="{ open: false, held: false }" @keydown.escape.window="open = false">
     <button type="button" x-on:click="open = true" dusk="add-{{ $kind }}"
-            class="inline-flex items-center gap-2 mt-4 rounded-xl border border-ink/15 px-4 min-h-[44px] font-semibold text-moss hover:border-moss transition-colors">
+            class="inline-flex items-center gap-2 mt-3 rounded-xl border border-dashed border-ink/25 px-4 min-h-[44px] text-sm font-semibold text-ink/70 hover:border-moss hover:text-pine transition-colors">
         <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         {{ $label }}
     </button>
