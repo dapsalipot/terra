@@ -70,8 +70,6 @@ class Profile extends Component
     /** Staged QR uploads, keyed by payment-method index. Merged into payment_methods on save. */
     public array $payment_qr = [];
 
-    public string $saved = '';
-
     public function mount(): void
     {
         $user = Auth::user();
@@ -184,7 +182,10 @@ class Profile extends Component
 
         $this->location = (string) $profile->location;
         $this->reset(['avatar', 'cover']);
-        $this->saved = 'Profile updated.';
+
+        // Said in the toast, which sits where the host is looking: the Save button is at the bottom of a long page,
+        // and a note beside the title would be saying it somewhere they cannot see.
+        $this->dispatch('notify', 'Profile saved.');
     }
 
     protected function validationAttributes(): array
@@ -269,6 +270,9 @@ class Profile extends Component
             'vibeCatalog' => Vibes::CATALOG,
             'maxVibes' => Vibes::MAX,
             'previewHost' => $previewHost,
+            // What joiners are held to: the saved answer, not what is typed and not yet saved.
+            'paymentsReady' => (bool) $user->hostProfile?->payments_ready,
+            'publishedCount' => $user->trips()->published()->count(),
             'towns' => Municipality::townsOf($this->province),
             'completeness' => HostCompleteness::score([
                 'avatar' => filled($user->avatar) || $this->avatar,
