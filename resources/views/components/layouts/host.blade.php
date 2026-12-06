@@ -20,8 +20,8 @@
     ['host.trips.create', 'New trip', 'M12 5.5v13M5.5 12h13', null],
     ['host.meetup-presets', 'Meetup points', 'M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z', null],
     ['host.profile', 'Your page', 'M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2', null],
-    ['host.payments', 'Payments', 'M4.8 6.5h14.4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4.8a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6.2 9.8h.01M17.8 14.2h.01', null],
     $u?->handle ? ['hosts.show', 'My page &amp; wall', 'M4 7h16M4 12h16M4 17h16', $u] : null,
+    ['host.payments', 'Payments', 'M4.8 6.5h14.4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4.8a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6.2 9.8h.01M17.8 14.2h.01', null],
     ['profile', 'Settings', 'M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2', null],
 ]))
 
@@ -40,13 +40,38 @@
             </a>
         </div>
 
-        <nav class="flex-1 px-3 py-4 space-y-1" aria-label="Host">
-            @foreach($nav as [$route, $label, $path, $param])
+        {{-- The two things done most sit on their own panel at the top: where you are, and the one action that starts a trip. The rest
+             is grouped under a label each, so a long list reads as four short ones. --}}
+        @php($groups = ['host.trips.index' => 'Trips', 'host.profile' => 'Profile', 'host.payments' => 'Money', 'profile' => 'Account'])
+        @php($link = 'flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream/70')
+        <nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="Host">
+            <div class="space-y-1.5 rounded-2xl bg-cream/[.07] p-1.5">
+                @foreach(array_filter($nav, fn ($n) => in_array($n[0], ['host.dashboard', 'host.trips.create'], true)) as [$route, $label, $path])
+                    @php($active = request()->routeIs($route === 'host.trips.create' ? ['host.trips.create', 'host.trips.duplicate'] : $route))
+                    @if($route === 'host.trips.create')
+                        <a href="{{ route($route) }}" @if($active) aria-current="page" @endif dusk="side-new-trip"
+                           class="{{ $link }} justify-center bg-terra text-white shadow-sm hover:bg-terra-deep {{ $active ? 'ring-2 ring-cream/70' : '' }}">
+                            <svg viewBox="0 0 24 24" class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="{{ $path }}"/></svg>
+                            {{ $label }}
+                        </a>
+                    @else
+                        <a href="{{ route($route) }}" @if($active) aria-current="page" @endif
+                           class="{{ $link }} {{ $active ? 'bg-cream/15 text-cream' : 'text-cream/90 hover:text-cream hover:bg-cream/10' }}">
+                            <svg viewBox="0 0 24 24" class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg>
+                            {{ $label }}
+                        </a>
+                    @endif
+                @endforeach
+            </div>
+
+            @foreach(array_filter($nav, fn ($n) => ! in_array($n[0], ['host.dashboard', 'host.trips.create'], true)) as [$route, $label, $path, $param])
                 @php($active = $param ? request()->routeIs($route) && request()->route('user')?->is($param) : request()->routeIs($route))
+                @if(isset($groups[$route]))
+                    <p class="px-3 pb-1.5 pt-6 text-[11px] font-semibold uppercase tracking-widest text-cream/65">{{ $groups[$route] }}</p>
+                @endif
                 <a href="{{ $param ? route($route, $param) : route($route) }}" @if($active) aria-current="page" @endif
                    @if($route === 'hosts.show') target="_blank" rel="noopener" @endif
-                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors
-                          {{ $active ? 'bg-cream/12 text-cream' : 'text-cream/80 hover:text-cream hover:bg-cream/10' }}">
+                   class="{{ $link }} mb-0.5 {{ $active ? 'bg-cream/12 text-cream' : 'text-cream/80 hover:text-cream hover:bg-cream/10' }}">
                     <svg viewBox="0 0 24 24" class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg>
                     {!! $label !!}
                 </a>
