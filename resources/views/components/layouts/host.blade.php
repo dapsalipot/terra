@@ -76,6 +76,10 @@
                    class="{{ $link }} mb-0.5 {{ $active ? 'bg-cream/12 text-cream' : 'text-cream/80 hover:text-cream hover:bg-cream/10' }}">
                     <svg viewBox="0 0 24 24" class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg>
                     {!! $label !!}
+                    @if($route === 'hosts.show')
+                        <svg viewBox="0 0 24 24" class="ml-auto h-4 w-4 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M18 14v3.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 17.5v-9A1.5 1.5 0 0 1 7.5 7H11"/></svg>
+                        <span class="sr-only">(opens in a new tab)</span>
+                    @endif
                     @if($route === 'host.payments' && $pending > 0)
                         <span class="ml-auto grid min-w-[22px] place-items-center rounded-full bg-terra px-1.5 text-xs font-semibold leading-[22px] text-white tabular-nums" dusk="nav-pending-payments">{{ $pending }}<span class="sr-only"> waiting for review</span></span>
                     @endif
