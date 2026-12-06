@@ -299,32 +299,42 @@ body {
 }
 
 /* ── mobile tab bar (components/tabbar.blade.php) ─────────────────────────────
-   Below `md` only. The bar pads for the home indicator, and `.has-tabbar` on the body keeps the
-   last of the page from sitting underneath it. */
-:root { --tabbar-h: 60px; }
+   Below `md` only. The bar floats: it keeps a gap from both sides and from the bottom, above the home indicator, so a
+   thumb aimed at a tab never lands in the screen edge where the phone's own back, home and app-switch gestures live.
+   `.has-tabbar` on the body keeps the last of the page from sitting underneath it. */
+:root {
+    --tabbar-h: 60px;
+    --tabbar-gap: 12px;
+    /* from the bottom of the screen to the top of the bar: what a toast, a sheet or the end of a page must clear */
+    --tabbar-top: calc(var(--tabbar-h) + var(--tabbar-gap) + env(safe-area-inset-bottom));
+}
 
 .tabbar {
-    padding-bottom: env(safe-area-inset-bottom);
-    padding-left: env(safe-area-inset-left);
-    padding-right: env(safe-area-inset-right);
+    left: max(var(--tabbar-gap), env(safe-area-inset-left));
+    right: max(var(--tabbar-gap), env(safe-area-inset-right));
+    bottom: calc(var(--tabbar-gap) + env(safe-area-inset-bottom));
+    border-radius: 24px;
     transition: transform .28s cubic-bezier(.2, .7, .2, 1);
     -webkit-tap-highlight-color: transparent;
 }
-.tabbar.is-away { transform: translateY(100%); }
+/* gone past its own margin as well as past the edge, or a sliver would show while the keyboard is up */
+.tabbar.is-away { transform: translateY(calc(100% + var(--tabbar-gap) + env(safe-area-inset-bottom) + 8px)); }
 
 .tabbar[data-tone="light"] {
     --tab-on: #2C3826; --tab-off: rgba(31, 28, 21, .65); --tab-pill: rgba(44, 56, 38, .12);
-    background: rgba(251, 249, 244, .9);
+    background: rgba(251, 249, 244, .92);
     -webkit-backdrop-filter: blur(22px) saturate(180%);
     backdrop-filter: blur(22px) saturate(180%);
-    border-top: 1px solid rgba(31, 28, 21, .08);
+    border: 1px solid rgba(31, 28, 21, .1);
+    box-shadow: 0 14px 32px -14px rgba(31, 28, 21, .4), 0 2px 8px rgba(31, 28, 21, .08);
 }
 .tabbar[data-tone="dark"] {
     --tab-on: #F7F4EC; --tab-off: rgba(247, 244, 236, .72); --tab-pill: rgba(247, 244, 236, .16);
-    background: rgba(44, 56, 38, .92);
+    background: rgba(44, 56, 38, .94);
     -webkit-backdrop-filter: blur(22px) saturate(160%);
     backdrop-filter: blur(22px) saturate(160%);
-    border-top: 1px solid rgba(247, 244, 236, .1);
+    border: 1px solid rgba(247, 244, 236, .12);
+    box-shadow: 0 14px 32px -12px rgba(26, 34, 22, .6), 0 2px 8px rgba(26, 34, 22, .18);
 }
 @media (prefers-reduced-transparency: reduce) {
     .tabbar[data-tone="light"] { background: #FBF9F4; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -360,7 +370,7 @@ body {
 .tabbar-pill.is-ready { transition: transform .5s cubic-bezier(.3, 1.35, .5, 1), opacity .2s ease; }
 .tabbar-pill.is-none { opacity: 0; }
 
-.has-tabbar { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+.has-tabbar { padding-bottom: calc(var(--tabbar-top) + 16px); }
 @media (min-width: 768px) { .has-tabbar { padding-bottom: 0; } }
 
 @media (prefers-reduced-motion: reduce) {

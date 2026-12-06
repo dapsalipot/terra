@@ -14,7 +14,8 @@
 
     It only exists below `md`; desktop keeps the top nav. Five things make it feel native rather
     than like a footer:
-      · it stays put, docked to the bottom edge, and pads for the home indicator
+      · it stays put and floats, a gap from the sides and from the bottom (above the home indicator), so a thumb
+        aimed at it never lands in the edge where the phone's own back / home / app-switch gestures live
       · the active tab is marked by a pill that slides to its new place, not by a colour that flips
       · a press shrinks the icon under the thumb, and landing on a tab gives it a small pop
       · it steps out of the way while the keyboard is up, instead of riding over the input
@@ -66,7 +67,7 @@
      @focusin.window="typing = $event.target.matches('input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=button],[type=submit],[type=hidden]),textarea,select,[contenteditable=true]')"
      @focusout.window="typing = false"
      :class="{ 'is-away': typing }"
-     class="tabbar md:hidden fixed inset-x-0 bottom-0 z-40">
+     class="tabbar md:hidden fixed z-40">
 
     <div class="tabbar-track relative grid h-[60px]" style="grid-template-columns: repeat({{ count($tabs) }}, minmax(0, 1fr));">
         {{-- Behind the icons. Hidden until Alpine places it, so it never flashes at the wrong tab. --}}

@@ -23,14 +23,14 @@
     <div x-show="more"
          x-effect="if (more) $nextTick(() => onScreen = more); else onScreen = false"
          x-trap.inert="onScreen"
-         x-transition:enter="transition ease-out duration-300" x-transition:enter-start="translate-y-full" x-transition:enter-end="translate-y-0"
-         x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-full"
+         x-transition:enter="transition ease-out duration-300" x-transition:enter-start="translate-y-[calc(100%+3rem)]" x-transition:enter-end="translate-y-0"
+         x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-[calc(100%+3rem)]"
          x-data="{ dy: 0, y0: null, onScreen: false }"
          @touchstart.passive="y0 = $event.touches[0].clientY"
          @touchmove.passive="if (y0 !== null) dy = Math.max(0, $event.touches[0].clientY - y0)"
          @touchend="if (dy > 90) more = false; dy = 0; y0 = null"
          :style="dy ? `transform: translateY(${dy}px); transition: none` : ''"
-         class="absolute inset-x-0 bottom-0 rounded-t-3xl bg-canvas text-ink shadow-[0_-20px_60px_-20px_rgba(31,28,21,.5)] pb-[max(1rem,env(safe-area-inset-bottom))]">
+         class="absolute inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] rounded-3xl bg-canvas text-ink shadow-[0_24px_60px_-18px_rgba(31,28,21,.55)] ring-1 ring-ink/10 pb-2">
         <div class="pt-3 pb-2 grid place-items-center"><span class="h-1 w-10 rounded-full bg-ink/20"></span></div>
 
         <nav class="px-3" aria-label="{{ $label }}">

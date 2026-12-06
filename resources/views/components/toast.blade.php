@@ -5,7 +5,7 @@
      x-on:notify.window="const d = $event.detail; message = typeof d === 'string' ? d : (Object.values(d ?? {})[0] ?? '')"
      role="status" aria-live="polite" dusk="toast">
     <div x-show="message" x-cloak
-         class="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-start gap-2 rounded-2xl bg-ink py-1.5 pl-4 pr-1.5 text-sm text-cream shadow-lg md:bottom-6">
+         class="fixed inset-x-4 bottom-[calc(var(--tabbar-top)+0.75rem)] z-50 mx-auto flex max-w-md items-start gap-2 rounded-2xl bg-ink py-1.5 pl-4 pr-1.5 text-sm text-cream shadow-lg md:bottom-6">
         <p class="flex-1 py-2.5" x-text="message"></p>
         <button type="button" x-on:click="message = ''" aria-label="Close"
                 class="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-cream/80 hover:text-cream focus:outline-none focus-visible:ring-2 focus-visible:ring-cream">
