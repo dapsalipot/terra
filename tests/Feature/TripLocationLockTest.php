@@ -174,6 +174,20 @@ it('shows the town and province after the address on the review step', function 
         ->assertSee('EDSA cor. Aurora Blvd, Quezon City, Metro Manila');
 });
 
+it('takes the host to the earliest step that wants an answer when publish finds one missing', function () {
+    // a form on its review step can hold what an earlier step now refuses: a draft saved before the lock, or a blank title
+    $wizard = philippineWizard(townIn('benguet', 'Kabayan'))->set('title', '')->set('price', '500')
+        ->set('meetups.0.label', 'Cubao terminal')
+        ->call('goToStep', Create::LAST_STEP)->call('publish');
+
+    $wizard->assertHasErrors(['title'])->assertSet('step', 2);
+
+    $wizard->set('title', 'Lock Trip')->call('goToStep', Create::LAST_STEP)->call('publish')
+        ->assertHasErrors(['meetups.0.municipality_id' => 'required_with'])->assertSet('step', 4);
+
+    expect(Trip::where('title', 'Lock Trip')->exists())->toBeFalse();
+});
+
 // ── the trail's jump-off ────────────────────────────────────────
 
 it('starts the jump-off at the mountain\'s own town, and at none for a mountain abroad', function () {

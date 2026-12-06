@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -820,11 +821,17 @@ class Create extends Component
             return null;
         }
 
-        $this->validateWhere();
-        $this->validateTrip();
-        $this->validateInclusions();
-        $this->validateLogistics();
-        $this->validateListing();
+        // The review step draws no field, so a step that refuses what the form holds (a draft saved before a rule
+        // existed, a title wiped on the way) is shown to the host where its field lives, with the message beside it.
+        foreach ([1 => 'validateWhere', 2 => 'validateTrip', 3 => 'validateInclusions', 4 => 'validateLogistics', 5 => 'validateListing'] as $step => $validate) {
+            try {
+                $this->$validate();
+            } catch (ValidationException $e) {
+                $this->step = $step;
+
+                throw $e;
+            }
+        }
 
         // Free hosts post to 3 places at a time. New trips, copies, several dates at once and edits all pass here.
         if (($limit = $this->placeLimit) && $limit['over']) {
