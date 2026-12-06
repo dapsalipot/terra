@@ -1,6 +1,8 @@
 <div class="mx-auto w-full max-w-6xl">
     @if($tab === 'overview')
         @include('livewire.admin.partials.overview')
+    @elseif($tab === 'finance')
+        @include('livewire.admin.partials.finance')
     @else
         @php
             // [title, what it is for, the search box's hint, what an empty list says (nothing matched, nothing yet, what comes next), the empty list's icon]

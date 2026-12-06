@@ -20,6 +20,7 @@
 {{-- One nav definition: the desktop sidebar lists all of it, the phone splits it between the tab bar and the More sheet. --}}
 @php($nav = [
     ['overview', 'Overview', 'M4 4h6.6v8H4zM13.4 4H20v4.6h-6.6zM13.4 11.6H20V20h-6.6zM4 15.4h6.6V20H4z', null],
+    ['finance', 'Finance', 'M4.8 6.5h14.4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4.8a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6.2 9.8h.01M17.8 14.2h.01', null],
     ['trips', 'Trips', 'M9 5 4.5 7v12L9 17l6 2 4.5-2V5L15 7zM9 5v12M15 7v12', 'Moderate'],
     ['hosts', 'Hosts', 'M9 11.6a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.4 19.6c0-3.1 2.5-5 5.6-5s5.6 1.9 5.6 5M15.6 5.4a3 3 0 0 1 0 6M17.4 14.9c2 .5 3.2 2.1 3.2 4.7', null],
     ['reviews', 'Reviews', 'm12 4.4 2.3 4.8 5.3.7-3.9 3.7 1 5.2-4.7-2.6-4.7 2.6 1-5.2-3.9-3.7 5.3-.7z', null],
@@ -103,11 +104,11 @@
         ['label' => 'Overview', 'href' => $href('overview'), 'icon' => 'grid', 'active' => $active === 'overview', 'dusk' => 'mtab-overview'],
         ['label' => 'Trips', 'href' => $href('trips'), 'icon' => 'map', 'active' => $active === 'trips', 'dusk' => 'mtab-trips'],
         ['label' => 'Hosts', 'href' => $href('hosts'), 'icon' => 'users', 'active' => $active === 'hosts', 'dusk' => 'mtab-hosts'],
-        ['label' => 'Reviews', 'href' => $href('reviews'), 'icon' => 'star', 'active' => $active === 'reviews', 'dusk' => 'mtab-reviews'],
-        ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => in_array($active, ['places', 'premium', 'account'], true), 'dusk' => 'tab-more'],
+        ['label' => 'Finance', 'href' => $href('finance'), 'icon' => 'finance', 'active' => $active === 'finance', 'dusk' => 'mtab-finance'],
+        ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => in_array($active, ['reviews', 'places', 'premium', 'account'], true), 'dusk' => 'tab-more'],
     ])
     @php($moreLinks = collect($nav)
-        ->filter(fn ($n) => in_array($n[0], ['places', 'premium'], true))
+        ->filter(fn ($n) => in_array($n[0], ['reviews', 'places', 'premium'], true))
         ->map(fn ($n) => ['href' => $href($n[0]), 'label' => $n[1], 'icon' => $n[2], 'active' => $active === $n[0]])
         ->push(['href' => route('profile'), 'label' => 'Account settings', 'icon' => 'M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2', 'active' => $active === 'account'])
         ->all())

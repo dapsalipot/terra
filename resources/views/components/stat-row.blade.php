@@ -7,6 +7,9 @@
     'cell' => 'bg-surface',
     // Where the cells go from two a row to one row: md beside the host console's full-width page, lg beside the admin's sidebar.
     'at' => 'md',
+    // Cells that carry money. A figure like PHP 2,188,743 needs more room than a count, so these are one to a row on a phone, two a
+    // row after that (four on a wide screen), and the figure is a size smaller. `at` does not apply.
+    'figures' => false,
 ])
 
 {{--
@@ -17,15 +20,17 @@
     is the only thing in it with colour. The 1px gap over a tinted base is the divider, so it stays right
     whether the cells sit in one row or wrap to two on a phone.
 --}}
-@php($cols = [
-    'md' => ['2' => 'md:grid-cols-2', '3' => 'md:grid-cols-3', '4' => 'md:grid-cols-4'],
-    'lg' => ['2' => 'lg:grid-cols-2', '3' => 'lg:grid-cols-3', '4' => 'lg:grid-cols-4'],
-][$at][(string) min(4, max(2, count($items)))])
+@php($cols = $figures
+    ? (count($items) > 2 ? 'sm:grid-cols-2 xl:grid-cols-4' : 'sm:grid-cols-2')
+    : [
+        'md' => ['2' => 'md:grid-cols-2', '3' => 'md:grid-cols-3', '4' => 'md:grid-cols-4'],
+        'lg' => ['2' => 'lg:grid-cols-2', '3' => 'lg:grid-cols-3', '4' => 'lg:grid-cols-4'],
+    ][$at][(string) min(4, max(2, count($items)))])
 @php($lastCell = ['md' => 'md:col-span-1', 'lg' => 'lg:col-span-1'][$at])
-<div {{ $attributes->class(['grid grid-cols-2 gap-px bg-ink/10', 'glass-card overflow-hidden' => ! $flush, $cols]) }}>
+<div {{ $attributes->class(['grid gap-px bg-ink/10', 'grid-cols-1' => $figures, 'grid-cols-2' => ! $figures, 'glass-card overflow-hidden' => ! $flush, $cols]) }}>
     @foreach($items as $i)
         @php($hot = ($i['tone'] ?? null) === 'terra')
-        @php($odd = $loop->last && count($items) % 2 === 1)
+        @php($odd = ! $figures && $loop->last && count($items) % 2 === 1)
         @php($tag = ($i['href'] ?? null) ? 'a' : 'div')
         <{{ $tag }} @if($tag === 'a') href="{{ $i['href'] }}" wire:navigate @endif
             @if(! empty($i['dusk'])) dusk="{{ $i['dusk'] }}" @endif
@@ -35,7 +40,7 @@
                 <svg viewBox="0 0 24 24" class="absolute right-4 top-4 w-4 h-4 text-ink/50 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
             @endif
             <p class="text-sm font-semibold {{ $hot ? 'text-terra-deep' : 'text-ink/70' }}">{{ $i['label'] }}</p>
-            <p class="mt-1 text-3xl font-semibold leading-none tracking-tight tabular-nums">{{ $i['value'] }}</p>
+            <p class="mt-1 {{ $figures ? 'text-2xl' : 'text-3xl' }} font-semibold leading-none tracking-tight tabular-nums">{{ $i['value'] }}</p>
             @if(! empty($i['note']))<p class="mt-1.5 text-sm text-ink/65">{{ $i['note'] }}</p>@endif
         </{{ $tag }}>
     @endforeach

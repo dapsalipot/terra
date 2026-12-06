@@ -579,11 +579,15 @@ JS;
                 'rating' => $rating, 'body' => $body, 'hidden_at' => $hidden]);
         }
 
+        // A cancelled booking with a refund still to send, so Finance draws its refund figure and column in terra. The world already
+        // holds a booking past its deadline and one that is paid up, which is what the overdue list and the received months need.
+        $w['pending']->forceFill(['status' => 'cancelled', 'refund_due' => 500])->save();
+
         $this->browse(function (Browser $browser) use ($admin) {
             $browser->loginAs($admin);
 
             $this->assertClean($this->audit($browser, [
-                'admin' => '/admin', 'admin trips' => '/admin?tab=trips', 'admin hosts' => '/admin?tab=hosts',
+                'admin' => '/admin', 'admin finance' => '/admin?tab=finance', 'admin trips' => '/admin?tab=trips', 'admin hosts' => '/admin?tab=hosts',
                 'admin reviews' => '/admin?tab=reviews', 'admin places' => '/admin?tab=places', 'admin premium' => '/admin?tab=premium',
             ]));
         });

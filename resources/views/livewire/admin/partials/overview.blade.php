@@ -3,6 +3,7 @@
 @php
     $to = fn (string $tab, ?string $filter = null) => route('admin.dashboard', array_filter(['tab' => $tab, 'filter' => $filter]));
     $week = fn (int $n) => $n > 0 ? '+'.number_format($n).' this week' : 'None new this week';
+    $fmt = fn ($n) => \App\Services\FinanceReport::CURRENCY.' '.number_format($n);
 
     // [what it is, how many, where it opens, what the dot says]: only what there is something of.
     $items = array_filter([
@@ -25,6 +26,13 @@
             ['label' => 'Hosts', 'value' => number_format($counts['hosts']), 'note' => $week($counts['hostsNew']), 'href' => $to('hosts')],
             ['label' => 'Joiners', 'value' => number_format($counts['joiners']), 'note' => $week($counts['joinersNew'])],
             ['label' => 'Bookings', 'value' => number_format($counts['bookings']), 'note' => $week($counts['bookingsNew'])],
+        ]" />
+    </x-admin.card>
+
+    <x-admin.card title="Host money" sub="What hosts were paid this month and what is still to arrive. Joiners pay hosts directly. Each number opens Finance." flush>
+        <x-stat-row flush cell="bg-canvas" figures :items="[
+            ['label' => 'Received this month', 'value' => $fmt($money['collected_month']), 'href' => $to('finance')],
+            ['label' => 'Still to arrive', 'value' => $fmt($money['owed']), 'note' => $money['overdue'] ? $money['overdue'].' overdue' : null, 'href' => $to('finance')],
         ]" />
     </x-admin.card>
 

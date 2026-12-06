@@ -7,6 +7,7 @@ use App\Models\Reservation;
 use App\Models\Review;
 use App\Models\Trip;
 use App\Models\User;
+use App\Services\FinanceReport;
 use App\Services\ModerationService;
 use App\Services\PlaceService;
 use App\Support\PlaceNames;
@@ -33,7 +34,7 @@ class Dashboard extends Component
     public string $search = '';
 
     #[Url]
-    public string $tab = 'overview';   // overview | trips | hosts | reviews | places | premium
+    public string $tab = 'overview';   // overview | finance | trips | hosts | reviews | places | premium
 
     /** One of FILTERS[$tab]: the lists are narrowed by status, as well as by what is typed in the search. */
     #[Url]
@@ -43,7 +44,7 @@ class Dashboard extends Component
     #[Url]
     public int|string|null $host = null;
 
-    public const TABS = ['overview' => 'Overview', 'trips' => 'Trips', 'hosts' => 'Hosts', 'reviews' => 'Reviews', 'places' => 'Places', 'premium' => 'Premium'];
+    public const TABS = ['overview' => 'Overview', 'finance' => 'Finance', 'trips' => 'Trips', 'hosts' => 'Hosts', 'reviews' => 'Reviews', 'places' => 'Places', 'premium' => 'Premium'];
 
     public const FILTERS = [
         'trips' => ['all' => 'All', 'live' => 'Live', 'down' => 'Taken down'],
@@ -248,6 +249,7 @@ class Dashboard extends Component
         $term = trim($this->search);
 
         $data = match ($this->tab) {
+            'finance' => $this->finance(),
             'trips' => $this->trips($term),
             'hosts' => $this->hosts($term),
             'reviews' => $this->reviews($term),
@@ -417,11 +419,37 @@ class Dashboard extends Component
         ];
     }
 
+    /**
+     * What hosts have booked and been paid, read off their bookings and the payments they recorded: the platform holds no money.
+     *
+     * One load of every money-moving booking feeds the totals, the host table and the overdue list, so the page is a fixed
+     * handful of queries however many hosts there are. At many thousands of bookings this wants an aggregate in SQL instead.
+     */
+    private function finance(): array
+    {
+        $hosts = FinanceReport::hostsPricedIn();
+        $reservations = FinanceReport::reservations($hosts);
+
+        return [
+            'money' => FinanceReport::totals($hosts, $reservations),
+            'months' => FinanceReport::months(12, $hosts),
+            'byHost' => FinanceReport::byHost($reservations),
+            'overdue' => FinanceReport::overdue($reservations),
+            'otherHosts' => FinanceReport::hostsInOtherCurrencies(),
+            // Counts only: Premium is arranged by email, so no money for it passes through here.
+            'premium' => [
+                'on' => User::premiumNow()->count(),
+                'waiting' => User::whereNotNull('premium_asked_at')->whereNull('premium_since')->count(),
+            ],
+        ];
+    }
+
     private function overview(): array
     {
         $week = now()->subDays(7);
 
         return [
+            'money' => FinanceReport::totals(FinanceReport::hostsPricedIn()),
             'counts' => [
                 'trips' => Trip::where('status', 'published')->count(),
                 'tripsNew' => Trip::where('status', 'published')->where('created_at', '>=', $week)->count(),
