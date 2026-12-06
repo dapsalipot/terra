@@ -1,7 +1,7 @@
 @props([
     // [['label' => 'Home', 'href' => '/', 'icon' => 'home', 'active' => true]]
     //   'action' => true   raised primary action (a filled disc), never marked active
-    //   'click'  => '...'  an Alpine expression: renders a button instead of a link (the "More" sheet)
+    //   'click'  => '...'  an Alpine expression: renders a button instead of a link (the "More" sheet, the site's Actions tray)
     //   'dusk'   => '...'  test hook
     'tabs',
     'tone' => 'light',   // light: over canvas · dark: over the pine host console
@@ -38,6 +38,7 @@
         'grid' => '<rect x="4" y="4" width="6.6" height="8" rx="1.6"/><rect x="13.4" y="4" width="6.6" height="4.6" rx="1.6"/><rect x="13.4" y="11.6" width="6.6" height="8.4" rx="1.6"/><rect x="4" y="15.4" width="6.6" height="4.6" rx="1.6"/>',
         'star' => '<path d="m12 4.4 2.3 4.8 5.3.7-3.9 3.7 1 5.2-4.7-2.6-4.7 2.6 1-5.2-3.9-3.7 5.3-.7z"/>',
         'plus' => '<path d="M12 5.5v13M5.5 12h13"/>',
+        'apps' => '<rect x="4.5" y="4.5" width="6.2" height="6.2" rx="1.7"/><rect x="13.3" y="4.5" width="6.2" height="6.2" rx="1.7"/><rect x="4.5" y="13.3" width="6.2" height="6.2" rx="1.7"/><rect x="13.3" y="13.3" width="6.2" height="6.2" rx="1.7"/>',
         'dots' => '<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>',
     ];
 
@@ -81,7 +82,7 @@
             @endphp
 
             @if(! empty($tab['click']))
-                <button type="button" @click="navigator.vibrate?.(8); {{ $tab['click'] }}" class="{{ $classes }}"
+                <button type="button" @click="navigator.vibrate?.(8); {{ $tab['click'] }}" class="{{ $classes }}" aria-haspopup="dialog"
                         @if(! empty($tab['dusk'])) dusk="{{ $tab['dusk'] }}" @endif>
                     <span class="tab-icon">{!! $svg !!}</span>
                     <span class="tab-label">{{ $tab['label'] }}</span>

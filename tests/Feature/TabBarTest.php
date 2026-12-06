@@ -15,38 +15,106 @@ function tabbarHost(): User
     return $host;
 }
 
-it('gives a guest tabs that end in a way to log in', function () {
-    $this->get('/')
-        ->assertOk()
+/** The phone bar of the public site as [test hook => where it goes], in the order it is drawn; null for the button that opens the tray. */
+function siteTabs(string $html): array
+{
+    $tabs = [];
+
+    foreach (siteXpath($html)->query('//nav[@data-tabbar="site"]//*[@dusk]') as $tab) {
+        $tabs[$tab->getAttribute('dusk')] = $tab->getAttribute('href') ?: null;
+    }
+
+    return $tabs;
+}
+
+/** Where each row of the Actions tray goes, in order. */
+function trayLinks(string $html): array
+{
+    $links = [];
+
+    foreach (siteXpath($html)->query('//*[@dusk="actions-sheet"]//nav//a') as $link) {
+        $links[] = $link->getAttribute('href');
+    }
+
+    return $links;
+}
+
+function siteXpath(string $html): DOMXPath
+{
+    $dom = new DOMDocument();
+    @$dom->loadHTML($html);
+
+    return new DOMXPath($dom);
+}
+
+it('gives a guest Home, Explore, Actions, Discover and a way to log in, in that order', function () {
+    $html = $this->get('/trips')->assertOk()
         ->assertSee('data-tabbar="site"', false)
         ->assertSee("const key = 'joinr.tab.site'", false)
-        ->assertSee('dusk="tab-login"', false)
-        ->assertDontSee('dusk="tab-trips"', false);
+        ->getContent();
+
+    expect(siteTabs($html))->toBe([
+        'tab-home' => route('home'),
+        'tab-explore' => route('trips.index'),
+        'tab-actions' => null,
+        'tab-discover' => route('discover'),
+        'tab-login' => route('login'),
+    ]);
 });
 
-// Home is their dashboard once they have an account, so the bar leads with that and has no Home of its own.
-it('gives a joiner their trips and their account instead', function () {
-    $this->actingAs(User::factory()->create(['role' => 'joiner']))
-        ->get('/trips')
-        ->assertSee('dusk="tab-trips"', false)
-        ->assertSee('dusk="tab-account"', false)
-        ->assertDontSee('dusk="tab-login"', false)
-        ->assertDontSee('dusk="tab-home"', false);
+// Home is where an account lands, so the first tab leads there; the bar has the same five places for everyone.
+it('leads a joiner home to their trips and ends on their account', function () {
+    $html = $this->actingAs(User::factory()->create(['role' => 'joiner']))->get('/trips')->assertOk()->getContent();
+
+    expect(siteTabs($html))->toBe([
+        'tab-home' => route('my.trips'),
+        'tab-explore' => route('trips.index'),
+        'tab-actions' => null,
+        'tab-discover' => route('discover'),
+        'tab-account' => route('profile'),
+    ]);
 });
 
-it('sends a host back to the console from the public site', function () {
-    $this->actingAs(tabbarHost())
-        ->get('/trips')
-        ->assertSee('dusk="tab-dashboard"', false)
-        ->assertDontSee('dusk="tab-trips"', false)
-        ->assertDontSee('dusk="tab-home"', false);
+it('sends a host home to the console from the public site', function () {
+    $html = $this->actingAs(tabbarHost())->get('/trips')->assertOk()->getContent();
+
+    expect(siteTabs($html))->toHaveKey('tab-home', route('host.dashboard'))
+        ->toHaveKeys(['tab-explore', 'tab-actions', 'tab-discover', 'tab-account']);
 });
 
-it('leads a signed-in bar with their dashboard, where Home sits for a guest', function () {
-    $first = fn (string $html) => preg_match('/dusk="(tab-[a-z]+)"/', Str::after($html, 'data-tabbar="site"'), $m) ? $m[1] : null;
+it('raises Actions in the middle as the one button that opens a tray rather than a page', function () {
+    $html = $this->get('/trips')->assertOk()->getContent();
 
-    expect($first($this->get('/trips')->getContent()))->toBe('tab-home')
-        ->and($first($this->actingAs(User::factory()->create(['role' => 'joiner']))->get('/trips')->getContent()))->toBe('tab-trips');
+    expect(array_keys(siteTabs($html))[2])->toBe('tab-actions')
+        ->and(Str::between($html, 'dusk="tab-actions"', '</button>'))->not->toContain('href=')
+        ->and($html)->toMatch('/<button[^>]*aria-haspopup="dialog"[^>]*dusk="tab-actions"/')
+        ->and($html)->toMatch('/class="tab\s+is-action"[^>]*>\s*<span class="tab-icon">/')
+        ->and($html)->toContain('dusk="actions-sheet"');
+});
+
+it('keeps Home lit on the pages of a joiner\'s trips', function () {
+    $html = $this->actingAs(User::factory()->create(['role' => 'joiner']))->get(route('my.trips'))->assertOk()->getContent();
+
+    expect($html)->toMatch('/aria-current="page"\s+dusk="tab-home"/');
+});
+
+it('offers a guest the hosts, hosting and signing up in the tray, and no way to log out', function () {
+    $html = $this->get('/trips')->assertOk()->assertDontSee('dusk="more-logout"', false)->getContent();
+
+    expect(trayLinks($html))->toBe([route('hosts.index'), route('register', ['role' => 'host']), route('register')]);
+});
+
+it('offers a joiner their map and the hosts in the tray, with a way to log out', function () {
+    $html = $this->actingAs(User::factory()->create(['role' => 'joiner']))->get('/trips')->assertOk()
+        ->assertSee('dusk="more-logout"', false)->getContent();
+
+    expect(trayLinks($html))->toBe([route('my.map'), route('hosts.index')]);
+});
+
+it('offers a host a new trip, their trips and the hosts in the tray', function () {
+    $html = $this->actingAs(tabbarHost())->get('/trips')->assertOk()->assertSee('dusk="more-logout"', false)->getContent();
+
+    expect(trayLinks($html))->toBe([route('host.trips.create'), route('host.trips.index'), route('hosts.index')]);
 });
 
 it('marks the tab for the page you are on', function () {

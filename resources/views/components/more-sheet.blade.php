@@ -4,6 +4,7 @@
     'label' => 'More',          // what the sheet is called to a screen reader
     'dusk' => 'more-sheet',
     'publicSite' => true,       // the consoles end on a way out to the public site; the public site is already there
+    'logout' => true,           // a guest has nothing to log out of
 ])
 
 {{--
@@ -49,12 +50,14 @@
             @endif
         </nav>
 
-        <form method="POST" action="{{ route('logout') }}" class="px-3 mt-1 pt-1 border-t border-ink/8">
-            @csrf
-            <button class="flex items-center gap-3 w-full px-3 min-h-[52px] rounded-xl text-[15px] font-semibold text-terra-deep active:bg-terra/5" dusk="more-logout">
-                <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 12h9M16 8l4 4-4 4"/></svg>
-                Log out
-            </button>
-        </form>
+        @if($logout)
+            <form method="POST" action="{{ route('logout') }}" class="px-3 mt-1 pt-1 border-t border-ink/8">
+                @csrf
+                <button class="flex items-center gap-3 w-full px-3 min-h-[52px] rounded-xl text-[15px] font-semibold text-terra-deep active:bg-terra/5" dusk="more-logout">
+                    <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 12h9M16 8l4 4-4 4"/></svg>
+                    Log out
+                </button>
+            </form>
+        @endif
     </div>
 </div>

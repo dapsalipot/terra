@@ -58,7 +58,7 @@
                 <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(31,28,21,.85)_0,rgba(31,28,21,.65)_10%,rgba(31,28,21,0)_30%,rgba(31,28,21,0)_44%,rgba(31,28,21,.7)_64%,rgba(31,28,21,.95)_100%)]" aria-hidden="true"></div>
 
                 {{-- the host's picture, and the button that slides their reviews up --}}
-                <div class="absolute bottom-[196px] right-3 flex flex-col items-center gap-4 text-center">
+                <div class="absolute bottom-[208px] right-3 flex flex-col items-center gap-4 text-center">
                     @php($face = 'grid h-12 w-12 place-items-center overflow-hidden rounded-full border-2 border-cream bg-pine text-[15px] font-semibold text-cream')
                     @if($host['url'])
                         <a href="{{ $host['url'] }}" wire:navigate dusk="screen-host" class="{{ $face }}" aria-label="{{ $host['name'] }}'s page">
@@ -83,8 +83,8 @@
                     </button>
                 </div>
 
-                {{-- the words, the trip and booking --}}
-                <div class="absolute inset-x-4 bottom-3.5 flex flex-col gap-2">
+                {{-- the words, the trip and booking; the foot sits 12px above the bar's edge so the Actions button, which rises over that edge, never covers Book --}}
+                <div class="absolute inset-x-4 bottom-[26px] flex flex-col gap-2">
                     @if($host['url'])
                         <a href="{{ $host['url'] }}" wire:navigate dusk="screen-host" class="inline-flex min-h-[44px] max-w-[calc(100%-4rem)] items-center self-start text-[15px] font-semibold"><span class="truncate">{{ $host['name'] }}</span></a>
                     @else

@@ -300,9 +300,9 @@ it('credits the boundary data and reserves the route name', function () {
         ->and(Handles::RESERVED)->toContain('my-map');
 });
 
-it('keeps the Trips tab lit on the map', function () {
+it('keeps the Home tab lit on the map', function () {
     $page = $this->actingAs(mapTraveler())->get(route('my.map'));
-    $tab = mapDom($page->getContent())->query('//a[@dusk="tab-trips"]')->item(0);
+    $tab = mapDom($page->getContent())->query('//a[@dusk="tab-home"]')->item(0);
 
     expect($tab?->getAttribute('aria-current'))->toBe('page')
         ->and($tab->getAttribute('class'))->toContain('is-active');

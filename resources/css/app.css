@@ -363,10 +363,10 @@ body {
 .tab-label { margin-top: 1px; }
 @keyframes tab-pop { 0% { transform: scale(.78); } 55% { transform: scale(1.14); } 100% { transform: scale(1); } }
 
-/* the raised primary action: a disc that breaks the top edge of the bar */
+/* the raised primary action: a disc that breaks the top edge of the bar; the 3px under it keeps its label level with its neighbours' */
 .tab.is-action { color: var(--tab-on); }
 .tab.is-action .tab-icon {
-    width: 48px; height: 48px; margin-top: -15px; border-radius: 9999px; background: #BC4B26; color: #F7F4EC;
+    width: 48px; height: 48px; margin-top: -15px; margin-bottom: -3px; border-radius: 9999px; background: #BC4B26; color: #F7F4EC;
     box-shadow: 0 10px 20px -10px rgba(188, 75, 38, .85), inset 0 1px 0 rgba(255, 255, 255, .25);
 }
 .tab.is-action .tab-icon svg { width: 24px; height: 24px; stroke-width: 2.2; }

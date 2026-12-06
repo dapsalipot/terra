@@ -119,6 +119,11 @@ class MobileNavTest extends DuskTestCase
                 ->waitForLocation('/trips')
                 ->waitFor('@tab-explore')
                 ->assertAttribute('@tab-explore', 'aria-current', 'page')
+                // Home is where an account lands: their trips
+                ->click('@tab-home')
+                ->waitForLocation('/my-trips')
+                ->waitFor('@tab-home')
+                ->assertAttribute('@tab-home', 'aria-current', 'page')
                 ->click('@tab-account')
                 ->waitForLocation('/profile')
                 // the top bar no longer carries Log out on a phone, so the account page has to
@@ -127,6 +132,46 @@ class MobileNavTest extends DuskTestCase
                 ->click('@account-logout')
                 ->waitForLocation('/')
                 ->waitFor('@tab-login');
+        });
+    }
+
+    public function test_the_actions_tray_opens_from_the_middle_of_the_bar_keeps_the_keyboard_and_gives_it_back(): void
+    {
+        $joiner = User::factory()->create(['role' => 'joiner']);
+
+        $this->browse(function (Browser $browser) use ($joiner) {
+            $inTray = "document.querySelector('[dusk=actions-sheet]').contains(document.activeElement)";
+            $onActions = "document.activeElement.getAttribute('dusk') === 'tab-actions'";
+            $press = fn (string $key) => $browser->driver->switchTo()->activeElement()->sendKeys($key);
+
+            $browser->loginAs($joiner)->resize(390, 844)->visit('/trips')->waitFor('@tab-actions')->script(self::SLOW_FRAMES);
+
+            // Home, Explore, Discover and the account are on the bar, so the tray is what is left, and the way out
+            $browser->assertMissing('@actions-sheet')
+                ->click('@tab-actions')->waitFor('@actions-sheet')->waitUntil($inTray, 3)
+                ->assertSeeIn('@actions-sheet', 'Your Philippines')
+                ->assertSeeIn('@actions-sheet', 'Hosts')
+                ->assertSeeIn('@actions-sheet', 'Log out');
+
+            // Tab goes round inside the tray, however often it is pressed
+            foreach (range(1, 8) as $tab) {
+                $press(WebDriverKeys::TAB);
+                $browser->assertScript($inTray, true);
+            }
+
+            // closing it, by Escape or by a tap outside, gives the focus back to Actions
+            $press(WebDriverKeys::ESCAPE);
+            $browser->waitUntilMissing('@actions-sheet')->waitUntil($onActions, 3)
+                ->click('@tab-actions')->waitFor('@actions-sheet')->waitUntil($inTray, 3)
+                ->script('document.elementFromPoint(20, 20).click()');
+            $browser->waitUntilMissing('@actions-sheet')->waitUntil($onActions, 3)
+                // and a row in it really goes there
+                ->click('@tab-actions')->waitFor('@actions-sheet')
+                ->clickLink('Hosts', '[dusk=actions-sheet] a')->waitForLocation('/hosts')
+                ->assertMissing('@actions-sheet');
+
+            // The browser is shared with the tests that follow.
+            $browser->logout()->resize(1920, 1080);
         });
     }
 
