@@ -56,6 +56,16 @@ class TripHikeDetail extends Model
     {
         return filled($this->masl) || filled($this->distance_km) || filled($this->difficulty)
             || filled($this->trail_class) || filled($this->trail_type) || filled($this->features)
-            || filled($this->elevation_gain_m) || filled($this->duration_hours) || filled($this->trail_name);
+            || filled($this->elevation_gain_m) || filled($this->duration_hours) || filled($this->trail_name)
+            || filled($this->jump_off);
+    }
+
+    /**
+     * Where the trail starts as a joiner reads it: the barangay or trailhead the host typed, then its town and
+     * province. A line typed before the town was asked for reads as it was typed; null when there is neither.
+     */
+    public function jumpOffLabel(): ?string
+    {
+        return collect([$this->jump_off, $this->municipality?->label()])->filter()->implode(', ') ?: null;
     }
 }

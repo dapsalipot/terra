@@ -160,16 +160,26 @@
                                     </div>
                                     <p class="text-sm text-ink/65 mb-5">What hikers want to know about {{ $place?->name }} before they commit.</p>
 
+                                    {{-- A mountain in the Philippines files the jump-off under a town of the list, and the line is the rest of it.
+                                         One abroad has no town to pick, so it keeps the open line. --}}
+                                    @php($townLocked = $place->country === 'Philippines')
                                     <div class="grid sm:grid-cols-2 gap-4">
                                         <label class="block min-w-0">
                                             <span class="field-label">Trail / route name</span>
                                             <input wire:model.blur="hikes.{{ $place->id }}.trail_name" type="text" placeholder="Akiki–Ambangeg traverse" class="field">
                                         </label>
                                         <label class="block min-w-0">
-                                            <span class="field-label">Jump-off point</span>
-                                            <input wire:model.blur="hikes.{{ $place->id }}.jump_off" type="text" placeholder="Brgy. Ambangeg, Bokod" class="field">
+                                            <span class="field-label">{{ $townLocked ? 'Barangay or trailhead' : 'Jump-off point' }}</span>
+                                            <input wire:model.blur="hikes.{{ $place->id }}.jump_off" type="text"
+                                                   placeholder="{{ $townLocked ? 'Brgy. Ambangeg' : 'Brgy. Ambangeg, Bokod' }}"
+                                                   dusk="hike-jump-off-{{ $place->id }}" class="field">
                                         </label>
                                     </div>
+                                    @if($townLocked)
+                                        <x-location-picker class="mt-4" province-path="hikes.{{ $place->id }}.province" municipality-path="hikes.{{ $place->id }}.municipality_id"
+                                                           :province="$h['province'] ?? ''" :municipality="$h['municipality_id'] ?? ''" :towns="$towns[$h['province'] ?? ''] ?? []"
+                                                           dusk="hike-{{ $place->id }}" />
+                                    @endif
 
                                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
                                         @foreach([

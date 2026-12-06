@@ -185,10 +185,10 @@
                     @endif
                 @endif
 
-                @if($h->jump_off)
+                @if($where = $h->jumpOffLabel())
                     <p class="flex items-center gap-2 text-sm text-ink/70 mb-4">
                         <svg viewBox="0 0 24 24" class="w-4 h-4 text-terra shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
-                        Jump-off · <b class="font-semibold text-ink/80">{{ $h->jump_off }}</b>
+                        Jump-off · <b class="font-semibold text-ink/80">{{ $where }}</b>
                     </p>
                 @endif
 

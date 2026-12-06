@@ -6,18 +6,15 @@
 
     Changing the province empties the town here in the browser, in the same update, instead of in a server hook: when
     the server changes a key of a list the component holds, Livewire swaps the whole list in the browser and anything
-    typed meanwhile goes with it (resources/js/join-form.js says more).
+    typed meanwhile goes with it (resources/js/join-form.js says more). `$set(path, value, false)` writes the value
+    without a request of its own, and makes the card or row it lives in if the browser holds none yet.
 --}}
-@php
-    $province = (string) $province;
-    // Alpine writes a numbered key of a list as `meetups[0].municipality_id`.
-    $clear = preg_replace('/\.(\d+)/', '[$1]', $municipalityPath);
-@endphp
+@php($province = (string) $province)
 
 <div {{ $attributes->class('grid gap-3.5 sm:grid-cols-2') }}>
     <div>
         <label for="{{ $dusk }}-province" class="field-label">Province</label>
-        <select wire:model.live="{{ $provincePath }}" x-on:change="$wire.{{ $clear }} = ''" id="{{ $dusk }}-province" dusk="{{ $dusk }}-province" class="field">
+        <select wire:model.live="{{ $provincePath }}" x-on:change="$wire.$set('{{ $municipalityPath }}', '', false)" id="{{ $dusk }}-province" dusk="{{ $dusk }}-province" class="field">
             <option value="">Pick a province</option>
             @foreach(\App\Support\Provinces::CATALOG as $key => $label)
                 <option value="{{ $key }}" @selected($province === $key)>{{ $label }}</option>

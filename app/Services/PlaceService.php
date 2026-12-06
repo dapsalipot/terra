@@ -317,9 +317,10 @@ class PlaceService
         return [$stops, $hikes];
     }
 
+    /** A trail card the host has not filled in. The town it starts with is not something they filled in. */
     private function isBlankTrail(array $trail): bool
     {
-        return collect($trail)->every(fn ($value) => is_array($value) ? $value === [] : blank($value));
+        return collect($trail)->except(['province', 'municipality_id'])->every(fn ($value) => is_array($value) ? $value === [] : blank($value));
     }
 
     /**

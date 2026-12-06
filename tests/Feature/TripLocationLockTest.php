@@ -5,6 +5,7 @@ use App\Models\HostMeetupPreset;
 use App\Models\Place;
 use App\Models\Trip;
 use App\Models\TripDraft;
+use App\Models\TripHikeDetail;
 use App\Models\TripMeetup;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -171,4 +172,134 @@ it('shows the town and province after the address on the review step', function 
         ->set('meetups.0', ['label' => 'Cubao terminal', 'address' => 'EDSA cor. Aurora Blvd', 'province' => 'metro-manila', 'municipality_id' => (string) $quezon->id] + Create::BLANK_SPOT)
         ->call('goToStep', Create::LAST_STEP)
         ->assertSee('EDSA cor. Aurora Blvd, Quezon City, Metro Manila');
+});
+
+// ── the trail's jump-off ────────────────────────────────────────
+
+it('starts the jump-off at the mountain\'s own town, and at none for a mountain abroad', function () {
+    $kabayan = townIn('benguet', 'Kabayan');
+    $pulag = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Mt. Pulag']);
+    $fuji = Place::factory()->create(['name' => 'Mount Fuji']);
+
+    trailWizard($pulag, $fuji)
+        ->assertSet("hikes.{$pulag->id}.province", 'benguet')->assertSet("hikes.{$pulag->id}.municipality_id", (string) $kabayan->id)
+        ->assertSet("hikes.{$fuji->id}.province", '')->assertSet("hikes.{$fuji->id}.municipality_id", '');
+});
+
+it('wants a town for a typed jump-off line and keeps it inside the province', function () {
+    $elNido = townIn('palawan', 'El Nido');
+    $kabayan = townIn('benguet', 'Kabayan');
+    $pulag = Place::factory()->inMunicipality($kabayan)->create();
+    $card = "hikes.{$pulag->id}";
+
+    $wizard = trailWizard($pulag)->set("$card.jump_off", 'Brgy. Ambangeg')->set("$card.province", '')->set("$card.municipality_id", '')->call('next');
+    $wizard->assertHasErrors(["$card.province" => 'required_with', "$card.municipality_id" => 'required_with'])->assertSet('step', 1);
+    expect($wizard->html())->toContain('Pick the province.')->toContain('Pick the city or municipality.');
+
+    // a town of another province, and a town that is not on the list at all
+    $wizard->set("$card.province", 'benguet')->set("$card.municipality_id", (string) $elNido->id)->call('next')->assertHasErrors(["$card.municipality_id"]);
+    $wizard->set("$card.municipality_id", '999999')->call('next')->assertHasErrors(["$card.municipality_id"]);
+
+    // inside its province it goes on
+    $wizard->set("$card.municipality_id", (string) $kabayan->id)->call('next')->assertHasNoErrors()->assertSet('step', 2);
+});
+
+it('asks nothing of a card with no jump-off line, a mountain abroad, or a stop taken off the trip', function () {
+    $pulag = Place::factory()->inMunicipality(townIn('benguet', 'Kabayan'))->create();
+    $fuji = Place::factory()->create();   // abroad, on a trip that also has a Philippine stop
+    $legacy = Place::factory()->inProvince('benguet')->create();   // no town filed
+
+    trailWizard($pulag, $fuji, $legacy)
+        // no line: the town the card started with is not needed, and neither is any
+        ->set("hikes.{$pulag->id}.province", '')->set("hikes.{$pulag->id}.municipality_id", '')
+        // abroad there is no Philippine town to pick
+        ->set("hikes.{$fuji->id}.jump_off", 'Fujinomiya 5th Station')
+        // a card the host cannot see any more is not asked either
+        ->set("hikes.{$legacy->id}.jump_off", 'Brgy. Somewhere')->call('removeDestination', 2)
+        ->call('next')->assertHasNoErrors()->assertSet('step', 2);
+});
+
+it('writes no trail detail for a card that only holds the default town, and the trail is still to do', function () {
+    $pulag = Place::factory()->inMunicipality(townIn('benguet', 'Kabayan'))->create(['elevation_m' => null]);
+    $wizard = trailWizard($pulag);
+
+    expect(collect($wizard->instance()->readiness())->firstWhere(0, 'Trail detail'))->toBe(['Trail detail', false]);
+
+    $wizard->call('publish')->assertHasNoErrors();
+
+    expect(Trip::count())->toBe(1)->and(TripHikeDetail::count())->toBe(0);
+});
+
+it('files the jump-off line under its town, and keeps no town for a trail with no line', function () {
+    $bokod = townIn('benguet', 'Bokod');
+    $pulag = Place::factory()->inMunicipality(townIn('benguet', 'Kabayan'))->create(['elevation_m' => null]);
+    $card = "hikes.{$pulag->id}";
+
+    trailWizard($pulag)->set("$card.jump_off", 'Brgy. Ambangeg')->set("$card.municipality_id", (string) $bokod->id)->call('publish')->assertHasNoErrors();
+    $detail = TripHikeDetail::sole();
+    expect($detail->jump_off)->toBe('Brgy. Ambangeg')->and($detail->municipality_id)->toBe($bokod->id)
+        ->and($detail->jumpOffLabel())->toBe('Brgy. Ambangeg, Bokod, Benguet');
+
+    // a trail with numbers and no line says nothing of where it starts: the card's own town was only a starting point
+    TripHikeDetail::query()->delete();
+    trailWizard($pulag)->set("$card.masl", '2922')->call('publish')->assertHasNoErrors();
+    expect(TripHikeDetail::sole()->masl)->toBe(2922)->and(TripHikeDetail::sole()->municipality_id)->toBeNull();
+});
+
+it('keeps the town off a trail on a mountain abroad', function () {
+    $fuji = Place::factory()->create();
+    $abroad = trailWizard($fuji)->set("hikes.{$fuji->id}.jump_off", 'Fujinomiya 5th Station')
+        ->set("hikes.{$fuji->id}.province", 'benguet')->set("hikes.{$fuji->id}.municipality_id", (string) townIn()->id);
+
+    $abroad->call('publish')->assertHasNoErrors();
+
+    expect(TripHikeDetail::sole()->jump_off)->toBe('Fujinomiya 5th Station')->and(TripHikeDetail::sole()->municipality_id)->toBeNull();
+});
+
+it('shows the province and town pickers on a Philippine mountain\'s trail, and an open line on one abroad', function () {
+    $kabayan = townIn('benguet', 'Kabayan');
+    $pulag = Place::factory()->inMunicipality($kabayan)->create();
+    $fuji = Place::factory()->create();
+
+    trailWizard($pulag, $fuji)
+        ->assertSeeHtml("dusk=\"hike-{$pulag->id}-province\"")->assertSeeHtml("dusk=\"hike-{$pulag->id}-municipality\"")
+        ->assertSeeHtml('<option value="'.$kabayan->id.'"')->assertSee('Barangay or trailhead')
+        ->assertDontSeeHtml("dusk=\"hike-{$fuji->id}-province\"")->assertSee('Jump-off point');
+});
+
+it('lists the towns of the trail cards\' provinces with the rows\' in one query', function () {
+    $kabayan = townIn('benguet', 'Kabayan');
+    townIn('palawan', 'El Nido');
+    townIn('cebu', 'Moalboal');   // a province nothing names stays out
+    $pulag = Place::factory()->inMunicipality($kabayan)->create();
+
+    // benguet is named by the trail card alone, palawan by the pickup alone
+    $wizard = trailWizard($pulag)->set('meetups.0.province', 'palawan');
+
+    $wizard->assertViewHas('towns', fn ($towns) => $towns->keys()->sort()->values()->all() === ['benguet', 'palawan']);
+
+    DB::enableQueryLog();
+    $wizard->set("hikes.{$pulag->id}.trail_name", 'Akiki');
+    expect(collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "municipalities" where "province" in'))->count())->toBe(1);
+});
+
+it('copies the jump-off town of a trip the host has run, and loads one without a town blank', function () {
+    $host = newWizardHost();
+    $bokod = townIn('benguet', 'Bokod');
+    $pulag = Place::factory()->inMunicipality($bokod)->create();
+    $trip = Trip::factory()->published()->create(['host_id' => $host->id, 'place_id' => $pulag->id]);
+    $trip->syncDestinations([['place_id' => $pulag->id, 'days' => ['']]]);
+    $detail = $trip->destinations->sole()->hikeDetail()->create(['masl' => 2922, 'jump_off' => 'Brgy. Ambangeg', 'municipality_id' => $bokod->id]);
+
+    Livewire::actingAs($host)->test(Create::class, ['from' => $trip->fresh()])
+        ->assertSet("hikes.{$pulag->id}.jump_off", 'Brgy. Ambangeg')
+        ->assertSet("hikes.{$pulag->id}.province", 'benguet')->assertSet("hikes.{$pulag->id}.municipality_id", (string) $bokod->id);
+
+    // a line typed before the list existed has no town: the form loads it blank and asks on save
+    $detail->update(['municipality_id' => null]);
+
+    Livewire::actingAs($host)->test(Create::class, ['trip' => $trip->fresh()])
+        ->assertSet("hikes.{$pulag->id}.jump_off", 'Brgy. Ambangeg')
+        ->assertSet("hikes.{$pulag->id}.province", '')->assertSet("hikes.{$pulag->id}.municipality_id", '')
+        ->call('publish')->assertHasErrors(["hikes.{$pulag->id}.municipality_id" => 'required_with']);
 });

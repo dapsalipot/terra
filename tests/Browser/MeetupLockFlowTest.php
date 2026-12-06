@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
-/** A pickup's province and town, picked while the host keeps typing on a slow connection. */
+/** A pickup's or a trail's province and town, picked while the host keeps typing on a slow connection. */
 class MeetupLockFlowTest extends DuskTestCase
 {
     use DatabaseTruncation;
@@ -109,6 +109,54 @@ class MeetupLockFlowTest extends DuskTestCase
 
             $browser->select('@meetup-0-municipality', (string) $elNido->id)
                 ->click('@wizard-next')->waitForText('Gate 3, El Nido, Palawan', 15);
+        });
+    }
+
+    /**
+     * The same on a trail card: the jump-off's town is cleared in the browser when its province changes, so what the
+     * host types into the card while the answer is on its way (the line, the height) is still there when it lands.
+     */
+    public function test_changing_the_jump_off_province_while_typing_the_trail_loses_nothing(): void
+    {
+        $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);
+        HostProfile::factory()->for($host)->create(['currency' => 'PHP']);
+        $kabayan = Municipality::factory()->inProvince('benguet')->create(['name' => 'Kabayan']);
+        $elNido = Municipality::factory()->inProvince('palawan')->create(['name' => 'El Nido']);
+        $pulag = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Mount Pulag', 'elevation_m' => null]);
+
+        // what adding the mountain leaves behind: a trail card that starts at the mountain's own town
+        TripDraft::create(['host_id' => $host->id, 'step' => 1, 'payload' => [
+            'destinations' => [['place_id' => $pulag->id, 'days' => ['']]],
+            'hikes' => [$pulag->id => ['province' => 'benguet', 'municipality_id' => (string) $kabayan->id]],
+        ]]);
+
+        $this->browse(function (Browser $browser) use ($host, $elNido, $pulag) {
+            $browser->loginAs($host)->visit('/host/trips/create')
+                ->waitFor("@hike-{$pulag->id}-province")
+                ->assertSelected("@hike-{$pulag->id}-province", 'benguet')
+                ->script(self::SLOW_CONNECTION);
+
+            // the province's answer is a second away; the line and the height are typed while it is
+            $browser->select("@hike-{$pulag->id}-province", 'palawan')
+                ->type("@hike-jump-off-{$pulag->id}", 'Brgy. Ambangeg')
+                ->type("@hike-masl-{$pulag->id}", '2922')
+                ->waitFor("@hike-{$pulag->id}-municipality option[value=\"{$elNido->id}\"]", 15)
+                ->script('document.activeElement.blur()');
+            $browser->pause(2500);
+
+            $browser->assertInputValue("@hike-jump-off-{$pulag->id}", 'Brgy. Ambangeg')
+                ->assertInputValue("@hike-masl-{$pulag->id}", '2922')
+                ->assertSelected("@hike-{$pulag->id}-province", 'palawan')
+                // Benguet's town is not left standing on a Palawan trail
+                ->assertSelected("@hike-{$pulag->id}-municipality", '');
+
+            // and the server has it all: the draft saved with the next change holds the lot
+            $browser->select("@hike-{$pulag->id}-municipality", (string) $elNido->id)
+                ->click('@wizard-next')->waitForText('How it reads and what it costs.', 15);
+            $card = TripDraft::where('host_id', $host->id)->sole()->payload['hikes'][$pulag->id];
+
+            $this->assertSame(['Brgy. Ambangeg', '2922', 'palawan', (string) $elNido->id],
+                [$card['jump_off'], $card['masl'], $card['province'], (string) $card['municipality_id']]);
         });
     }
 }

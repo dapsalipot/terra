@@ -146,6 +146,19 @@ function philippineWizard(Municipality $town): Testable
         ->assertSet('step', 4);
 }
 
+/** The wizard on step 1 with these stops, a title, a price and one valid departure: `next` and `publish` both run as they stand. */
+function trailWizard(Place ...$stops): Testable
+{
+    $wizard = Livewire::actingAs(newWizardHost())->test(Create::class);
+
+    foreach ($stops as $stop) {
+        $wizard->call('addDestination', $stop->id);
+    }
+
+    return $wizard->set('title', 'Trail Trip')->set('price', '500')
+        ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 9]]);
+}
+
 /** Publish through the wizard as a new host, with `$set` applied on the review step. The trips it made, oldest first. */
 function publishViaWizard(array $set = [], int $dates = 1): Collection
 {

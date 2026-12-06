@@ -3,10 +3,12 @@
 use App\Livewire\Host\Trips\Create;
 use App\Livewire\Trips\Show;
 use App\Models\HostProfile;
+use App\Models\Municipality;
 use App\Models\Place;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
+use App\Services\PlaceService;
 use App\Support\HikeGrades;
 use Livewire\Livewire;
 
@@ -379,4 +381,45 @@ it('keeps the trail panel off a trip with no trail detail', function () {
 
     Livewire::test(Show::class, ['trip' => $trip])
         ->assertDontSee('The trail');
+});
+
+it('shows the town and province after the jump-off line, and an old line on its own', function () {
+    $host = hikeHost();
+    $bokod = Municipality::factory()->inProvince('benguet')->create(['name' => 'Bokod']);
+    $pulag = Place::factory()->inMunicipality($bokod)->create(['name' => 'Mount Pulag', 'category' => 'hike']);
+
+    $trip = publishTrip($host, [$pulag], [$pulag->id => ['jump_off' => 'Brgy. Ambangeg', 'masl' => '2922']]);
+    TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addMonth()]);
+
+    Livewire::test(Show::class, ['trip' => $trip])->assertSee('Brgy. Ambangeg, Bokod, Benguet');
+
+    // a line saved before the list existed has no town; it reads as it did
+    trailFor($trip, $pulag)->update(['municipality_id' => null]);
+    Livewire::test(Show::class, ['trip' => $trip->fresh()])->assertSee('Brgy. Ambangeg')->assertDontSee('Bokod');
+});
+
+it('shows a jump-off typed alone, with no numbers beside it', function () {
+    $trip = Trip::factory()->published()->create();
+    $trip->syncDestinations([['place_id' => $trip->place_id, 'days' => ['']]]);
+    $trip->destinations->sole()->hikeDetail()->create(['jump_off' => 'Brgy. Ambangeg']);
+    TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addMonth()]);
+
+    Livewire::test(Show::class, ['trip' => $trip->fresh()])->assertSee('Jump-off')->assertSee('Brgy. Ambangeg');
+});
+
+it('counts a trail card holding only the default town as blank when two stops merge', function () {
+    $host = hikeHost();
+    $kabayan = Municipality::factory()->inProvince('benguet')->create(['name' => 'Kabayan']);
+    $keep = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Mount Pulag', 'elevation_m' => null]);
+    $dupe = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Pulag Summit', 'elevation_m' => null, 'added_by' => $host->id, 'added_at' => now()]);
+
+    // both cards start at the town; the host typed a trail name on the one that is about to be merged away
+    $open = Livewire::actingAs($host)->test(Create::class)
+        ->call('addDestination', $dupe->id)->call('addDestination', $keep->id)
+        ->set("hikes.{$dupe->id}.trail_name", 'Akiki');
+
+    app(PlaceService::class)->merge($dupe, $keep);
+
+    $open->set('title', 'Still Open')
+        ->assertCount('destinations', 1)->assertSet("hikes.{$keep->id}.trail_name", 'Akiki');
 });

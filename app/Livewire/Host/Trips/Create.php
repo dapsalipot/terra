@@ -84,8 +84,12 @@ class Create extends Component
      */
     public array $hikes = [];
 
+    /**
+     * `municipality_id` is the town the jump-off line is in. `province` is only there to pick it from, as on a pickup:
+     * it is never saved, and neither key counts as something the host filled in (trailFilledCount, applyTo).
+     */
     public const BLANK_HIKE = [
-        'trail_name' => '', 'jump_off' => '', 'masl' => '', 'elevation_gain_m' => '',
+        'trail_name' => '', 'jump_off' => '', 'province' => '', 'municipality_id' => '', 'masl' => '', 'elevation_gain_m' => '',
         'distance_km' => '', 'duration_hours' => '', 'difficulty' => '', 'trail_class' => '',
         'trail_type' => '', 'features' => [], 'pulag_factors' => [],
     ];
@@ -232,6 +236,12 @@ class Create extends Component
         }
 
         $this->hikes[$place->id] ??= self::BLANK_HIKE;
+
+        // the jump-off starts in the mountain's own town; most trails start there or next to it, and the host moves it
+        if ($place->municipality_id && blank($this->hikes[$place->id]['municipality_id'] ?? null)) {
+            $this->hikes[$place->id]['province'] = (string) $place->province;
+            $this->hikes[$place->id]['municipality_id'] = (string) $place->municipality_id;
+        }
 
         if ($place->elevation_m && blank($this->hikes[$place->id]['masl'])) {
             $this->hikes[$place->id]['masl'] = (string) $place->elevation_m;
@@ -453,6 +463,8 @@ class Create extends Component
             'meetups.*.municipality_id' => 'city or municipality',
             'dropoffs.*.province' => 'province',
             'dropoffs.*.municipality_id' => 'city or municipality',
+            'hikes.*.province' => 'province',
+            'hikes.*.municipality_id' => 'city or municipality',
             'meetups.*.lat' => 'latitude',
             'meetups.*.lng' => 'longitude',
             'meetups.*.image' => 'meetup photo',
@@ -496,6 +508,8 @@ class Create extends Component
             'meetups.*.municipality_id.required_with' => 'Pick the city or municipality.',
             'dropoffs.*.province.required_with' => 'Pick the province.',
             'dropoffs.*.municipality_id.required_with' => 'Pick the city or municipality.',
+            'hikes.*.province.required_with' => 'Pick the province.',
+            'hikes.*.municipality_id.required_with' => 'Pick the city or municipality.',
             'meetups.*.lat.between' => "That doesn't look like a valid map pin. Copy the coordinates from Google Maps.",
             'meetups.*.lng.between' => "That doesn't look like a valid map pin. Copy the coordinates from Google Maps.",
             'meetups.*.lat.numeric' => 'The latitude should be a number like 14.6220.',
@@ -529,7 +543,31 @@ class Create extends Component
             'hikes.*.features.*' => [Rule::in(TrailFeatures::keys())],
             'hikes.*.pulag_factors' => ['array'],
             'hikes.*.pulag_factors.*' => [Rule::in(array_keys(HikeGrades::PULAG_FACTORS))],
+            ...$this->jumpOffRules(),
         ]);
+    }
+
+    /**
+     * The jump-off town of each trail card on a mountain in the Philippines that is on the trip: a province, and a town
+     * in it, asked for once a line is typed. A mountain abroad has no town on the list to pick, and a card for a stop
+     * the host took off the trip is one they can no longer see to fix, so neither is asked. Like a pickup's, the check
+     * lives here and never in an updated hook (see townRules).
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private function jumpOffRules(): array
+    {
+        $cards = $this->hikeStops->where('country', 'Philippines')->pluck('id')->filter(fn ($id) => isset($this->hikes[$id]));
+        $inItsProvince = $this->townInItsProvince($cards->map(fn ($id) => $this->hikes[$id]['municipality_id'] ?? null));
+
+        $rules = [];
+
+        foreach ($cards as $id) {
+            $rules["hikes.{$id}.province"] = ['nullable', "required_with:hikes.{$id}.jump_off", Rule::in(Provinces::keys())];
+            $rules["hikes.{$id}.municipality_id"] = ['nullable', "required_with:hikes.{$id}.jump_off", 'integer', $inItsProvince];
+        }
+
+        return $rules;
     }
 
     /** Step 2 — how the trip is presented and what it costs. */
@@ -683,17 +721,7 @@ class Create extends Component
      */
     private function townRules(): array
     {
-        // every town the rows name, in one query, so the check does not ask once per row
-        $provinceOf = Municipality::whereIn('id', collect([...$this->meetups, ...$this->dropoffs])->pluck('municipality_id')->filter(fn ($id) => is_numeric($id))->all())
-            ->pluck('province', 'id');
-
-        $inItsProvince = function (string $attribute, mixed $town, Closure $fail) use ($provinceOf) {
-            $province = data_get($this, Str::beforeLast($attribute, '.').'.province');
-
-            if (($provinceOf[(int) $town] ?? null) !== $province) {
-                $fail('That city or municipality is not in the province you picked.');
-            }
-        };
+        $inItsProvince = $this->townInItsProvince(collect([...$this->meetups, ...$this->dropoffs])->pluck('municipality_id'));
 
         $rules = [];
 
@@ -703,6 +731,23 @@ class Create extends Component
         }
 
         return $rules;
+    }
+
+    /**
+     * A rule that fails a town that is not in the province its own row or card names. Every town asked about is read
+     * in one query, so the check does not ask once per row.
+     *
+     * @param  Collection<int, mixed>  $towns  the municipality ids the rows or cards hold, blank or not
+     */
+    private function townInItsProvince(Collection $towns): Closure
+    {
+        $provinceOf = Municipality::whereIn('id', $towns->filter(fn ($id) => is_numeric($id))->all())->pluck('province', 'id');
+
+        return function (string $attribute, mixed $town, Closure $fail) use ($provinceOf) {
+            if (($provinceOf[(int) $town] ?? null) !== data_get($this, Str::beforeLast($attribute, '.').'.province')) {
+                $fail('That city or municipality is not in the province you picked.');
+            }
+        };
     }
 
     /** Step 5 — who can find the trip. `required` too: an empty string would slip past `in`. */
@@ -923,10 +968,18 @@ class Create extends Component
             }
 
             $row = collect($this->hikeFor($destination->place_id))
+                ->except('province')
                 ->map(fn ($v) => is_array($v) ? array_values($v) : ($v === '' ? null : $v))
                 ->all();
 
-            if (collect($row)->filter(fn ($v) => is_array($v) ? $v !== [] : $v !== null)->isNotEmpty()) {
+            // The town the card started with is not something the host filled in, so it never makes a row by itself.
+            if (collect($row)->except('municipality_id')->filter(fn ($v) => is_array($v) ? $v !== [] : $v !== null)->isNotEmpty()) {
+                // The town belongs to the jump-off line: with no line the host has not said where the trail starts,
+                // and a mountain abroad has no town on the list.
+                $row['municipality_id'] = $destination->place->country === 'Philippines' && filled($row['jump_off']) && $row['municipality_id'] !== null
+                    ? (int) $row['municipality_id']
+                    : null;
+
                 $destination->hikeDetail()->create($row);
             }
         }
@@ -1330,7 +1383,10 @@ class Create extends Component
         $this->meetups = $this->spotRows($trip->meetups->map($fromSpot), $this->meetups);
         $this->dropoffs = $this->spotRows($trip->dropoffs->map($fromSpot), $this->dropoffs);
 
-        // trail detail comes back keyed by place, so a two-summit trip keeps both
+        // trail detail comes back keyed by place, so a two-summit trip keeps both; a jump-off typed before the town was
+        // asked for has none, and the host is asked for it on the next step
+        $trip->loadMissing('destinations.hikeDetail.municipality');
+
         foreach ($trip->destinations as $destination) {
             if (! $hike = $destination->hikeDetail) {
                 continue;
@@ -1339,6 +1395,8 @@ class Create extends Component
             $this->hikes[$destination->place_id] = [
                 'trail_name' => (string) $hike->trail_name,
                 'jump_off' => (string) $hike->jump_off,
+                'province' => (string) $hike->municipality?->province,
+                'municipality_id' => (string) $hike->municipality_id,
                 'masl' => (string) $hike->masl,
                 'elevation_gain_m' => (string) $hike->elevation_gain_m,
                 'distance_km' => (string) $hike->distance_km,
@@ -1374,10 +1432,14 @@ class Create extends Component
         return array_merge(self::BLANK_HIKE, $this->hikes[$placeId] ?? []);
     }
 
-    /** How many of one stop's trail fields carry a value. Drives that card's badge. */
+    /**
+     * How many of one stop's trail fields carry a value. Drives that card's badge, and the "Trail detail" nudge. The
+     * town the card starts with is not one: it is there before the host has typed anything.
+     */
     public function trailFilledCount(int $placeId): int
     {
         return collect($this->hikeFor($placeId))
+            ->except(['province', 'municipality_id'])
             ->filter(fn ($v) => is_array($v) ? $v !== [] : filled($v))
             ->count();
     }
@@ -1421,13 +1483,14 @@ class Create extends Component
     }
 
     /**
-     * The towns of every province a pickup or drop-off row has picked, by province: one query for all the rows.
+     * The towns of every province a pickup, a drop-off or a trail card has picked, by province: one query for all of
+     * them.
      *
      * @return Collection<string, Collection<int, Municipality>>
      */
     private function townsOfRows(): Collection
     {
-        $provinces = collect([...$this->meetups, ...$this->dropoffs])->pluck('province')->filter()->unique()->values();
+        $provinces = collect([...$this->meetups, ...$this->dropoffs, ...array_values($this->hikes)])->pluck('province')->filter()->unique()->values();
 
         return $provinces->isEmpty()
             ? collect()
