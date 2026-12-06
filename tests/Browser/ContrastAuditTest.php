@@ -3,6 +3,7 @@
 namespace Tests\Browser;
 
 use App\Livewire\Host\Trips\Create;
+use App\Models\HostMeetupPreset;
 use App\Models\HostProfile;
 use App\Models\Municipality;
 use App\Models\PaymentSubmission;
@@ -396,9 +397,15 @@ JS;
         TripDraft::create(['host_id' => $w['host']->id, 'step' => 1, 'payload' => [
             'destinations' => [['place_id' => Place::factory()->inProvince('ifugao')->create(['name' => 'Mount Amuyao'])->id, 'days' => ['']]],
         ]]);
+        // Two spots on the meetup page: one with a town, a note and a pin, one with only a name, which has no photo either.
+        $spot = HostMeetupPreset::create([
+            'host_id' => $w['host']->id, 'label' => 'Cubao terminal', 'address' => 'EDSA cor. Aurora Blvd', 'note' => 'Look for the blue van',
+            'municipality_id' => Municipality::factory()->inProvince('benguet')->create()->id, 'lat' => 14.622, 'lng' => 121.053,
+        ]);
+        HostMeetupPreset::create(['host_id' => $w['host']->id, 'label' => 'Ambangeg jump-off']);
         $roster = '/host/departures/'.$w['open']->id.'/roster';
 
-        $this->browse(function (Browser $browser) use ($w, $roster) {
+        $this->browse(function (Browser $browser) use ($w, $roster, $spot) {
             $browser->loginAs($w['host']);
 
             $failures = $this->audit($browser, [
@@ -431,6 +438,26 @@ JS;
 
                 foreach ($browser->script(self::PROBE)[0] as $f) {
                     $failures[] = sprintf('add a place @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
+            }
+
+            // The meetup page's two dialogs, over the cards: the form to add a spot, and the question before one is deleted.
+            // Each is measured once it has finished rising in, as text mid-way is partly see-through.
+            foreach (self::WIDTHS as [$width, $height]) {
+                $browser->resize($width, $height)->visit('/host/meetup-points')
+                    ->waitFor('@add-spot')->click('@add-spot')
+                    ->waitFor('@spot-dialog')->waitUntil("document.getAnimations().every(a => a.playState !== 'running')")->pause(300);
+
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('add a spot @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
+
+                $browser->visit('/host/meetup-points')
+                    ->waitFor('@delete-preset-'.$spot->id)->tap(fn (Browser $b) => $this->centre($b, 'delete-preset-'.$spot->id))->click('@delete-preset-'.$spot->id)
+                    ->waitFor('@delete-preset-'.$spot->id.'-yes')->waitUntil("document.getAnimations().every(a => a.playState !== 'running')")->pause(300);
+
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('delete a spot @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
                 }
             }
 

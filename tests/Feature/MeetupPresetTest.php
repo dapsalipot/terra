@@ -122,3 +122,98 @@ it('rejects coordinates outside the valid range with a friendly message', functi
         ->call('save')
         ->assertHasErrors(['lat']);
 });
+
+it('keeps the form out of the page until Add a spot is pressed, then opens it empty with the Google Maps button', function () {
+    $host = presetHost();
+
+    Livewire::actingAs($host)->test(MeetupPresets::class)
+        ->assertSet('open', false)
+        ->assertDontSee('Open Google Maps')
+        ->call('create')
+        ->assertSet('open', true)
+        ->assertSet('label', '')
+        ->assertSee('Add a spot')
+        ->assertSee('Open Google Maps')
+        ->assertSeeHtml('https://www.google.com/maps');
+});
+
+it('opens a spot in the dialog to edit, shows its photo, and starts the next Add a spot empty', function () {
+    $host = presetHost();
+    $kabayan = townIn('benguet', 'Kabayan');
+    $preset = HostMeetupPreset::create([
+        'host_id' => $host->id, 'label' => 'Baguio terminal', 'municipality_id' => $kabayan->id,
+        'image' => 'meetups/terminal.jpg', 'lat' => 16.4, 'lng' => 120.6,
+    ]);
+
+    Livewire::actingAs($host)->test(MeetupPresets::class)
+        ->call('edit', $preset->id)
+        ->assertSet('open', true)
+        ->assertSet('label', 'Baguio terminal')
+        ->assertSee('Edit spot')
+        ->assertSee('Save changes')
+        ->assertSee('This is the photo now.')
+        ->call('create')
+        ->assertSet('open', true)
+        ->assertSet('editingId', null)
+        ->assertSet('label', '')
+        ->assertSet('lat', '')
+        ->assertSee('Add a spot');
+});
+
+it('shuts the dialog on cancel and clears what was typed and any error', function () {
+    $host = presetHost();
+
+    Livewire::actingAs($host)->test(MeetupPresets::class)
+        ->call('create')
+        ->set('label', 'Half typed')
+        ->call('save')
+        ->assertHasErrors(['province'])
+        ->call('cancel')
+        ->assertSet('open', false)
+        ->assertSet('label', '')
+        ->assertHasNoErrors();
+});
+
+it('closes the dialog and says so when a spot is saved, and the spot is a card', function () {
+    $host = presetHost();
+    $kabayan = townIn('benguet', 'Kabayan');
+
+    Livewire::actingAs($host)->test(MeetupPresets::class)
+        ->call('create')
+        ->set('label', 'Cubao terminal')
+        ->set('province', 'benguet')
+        ->set('municipality_id', (string) $kabayan->id)
+        ->set('lat', '14.6220')
+        ->set('lng', '121.0530')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertSet('open', false)
+        ->assertDispatched('notify', 'Meetup point saved.')
+        ->assertSee('Cubao terminal')
+        ->assertSee('Kabayan, Benguet')
+        ->assertSeeHtml('https://www.google.com/maps/search/?api=1&amp;query=14.622%2C121.053');
+});
+
+it('keeps the dialog open with its errors when a spot cannot be saved', function () {
+    $host = presetHost();
+
+    Livewire::actingAs($host)->test(MeetupPresets::class)
+        ->call('create')
+        ->call('save')
+        ->assertSet('open', true)
+        ->assertHasErrors(['label', 'province', 'municipality_id']);
+});
+
+it('deletes a spot from its card and says so', function () {
+    $host = presetHost();
+    $preset = HostMeetupPreset::create(['host_id' => $host->id, 'label' => 'Gone soon']);
+
+    Livewire::actingAs($host)->test(MeetupPresets::class)
+        ->assertSee('Gone soon')
+        ->call('delete', $preset->id)
+        ->assertDispatched('notify', 'Meetup point deleted.')
+        ->assertDontSee('Gone soon')
+        ->assertSee('No saved spots yet.');
+
+    expect(HostMeetupPreset::count())->toBe(0);
+});

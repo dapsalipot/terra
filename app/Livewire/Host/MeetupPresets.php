@@ -36,7 +36,8 @@ class MeetupPresets extends Component
 
     public $image = null;
 
-    public string $saved = '';
+    /** The add and edit form's dialog is up. */
+    public bool $open = false;
 
     protected function rules(): array
     {
@@ -76,6 +77,13 @@ class MeetupPresets extends Component
         ];
     }
 
+    /** "Add a spot": an empty form in the dialog. */
+    public function create(): void
+    {
+        $this->cancel();
+        $this->open = true;
+    }
+
     public function edit(int $id): void
     {
         $preset = Auth::user()->meetupPresets()->findOrFail($id);
@@ -89,11 +97,16 @@ class MeetupPresets extends Component
         $this->lat = (string) ($preset->lat ?? '');
         $this->lng = (string) ($preset->lng ?? '');
         $this->note = (string) $preset->note;
+        $this->image = null;
+        $this->resetValidation();
+        $this->open = true;
     }
 
+    /** Shuts the dialog and puts the form back as it was, so the next spot starts empty. */
     public function cancel(): void
     {
-        $this->reset(['editingId', 'label', 'address', 'province', 'municipality_id', 'lat', 'lng', 'note', 'image', 'saved']);
+        $this->reset(['editingId', 'label', 'address', 'province', 'municipality_id', 'lat', 'lng', 'note', 'image', 'open']);
+        $this->resetValidation();
     }
 
     public function save(): void
@@ -122,7 +135,7 @@ class MeetupPresets extends Component
         ])->save();
 
         $this->cancel();
-        $this->saved = 'Meetup point saved.';
+        $this->dispatch('notify', 'Meetup point saved.');
     }
 
     public function delete(int $id): void
@@ -134,12 +147,16 @@ class MeetupPresets extends Component
         }
 
         $preset->delete();
+        $this->dispatch('notify', 'Meetup point deleted.');
     }
 
     public function render()
     {
+        $presets = Auth::user()->meetupPresets()->with('municipality')->get();
+
         return view('livewire.host.meetup-presets', [
-            'presets' => Auth::user()->meetupPresets()->with('municipality')->get(),
+            'presets' => $presets,
+            'editing' => $this->editingId ? $presets->firstWhere('id', $this->editingId) : null,
             'towns' => Municipality::townsOf($this->province),
         ])->layout('components.layouts.host', ['title' => 'joinr.ph · Meetup points']);
     }
