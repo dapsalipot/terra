@@ -8,8 +8,10 @@
     5 => 'Publish',
 ])
 
-{{-- Rail + form. No preview column: the form gets everything the rail does not. --}}
-<div class="grid lg:grid-cols-[13rem_minmax(0,1fr)] gap-10 items-start">
+{{-- Rail + form. No preview column: the form gets everything the rail does not.
+     A step opens at its top. Continue sits at the foot of the one before, so without this the next step is shown from wherever that was
+     scrolled to, heading out of sight. --}}
+<div x-data x-init="$wire.$watch('step', () => window.scrollTo({ top: 0 }))" class="grid lg:grid-cols-[13rem_minmax(0,1fr)] gap-10 items-start">
 
     {{-- ══ RAIL ══ --}}
     <nav class="hidden lg:block sticky top-8" aria-label="Wizard steps">

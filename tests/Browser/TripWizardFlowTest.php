@@ -39,8 +39,11 @@ class TripWizardFlowTest extends DuskTestCase
                 ->waitFor('@trip-title')
                 ->type('@trip-title', 'Dusk Traverse')
                 ->type('@trip-price', '1500')
+                // Continue is at the foot of a long step, and the next one has to open at its top, not wherever this was scrolled to.
+                ->tap(fn (Browser $b) => $b->script('window.scrollTo(0, document.body.scrollHeight)'))
                 ->click('@wizard-next')
                 ->waitForText('Everything a joiner gets')
+                ->waitUntil('window.scrollY === 0')
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
