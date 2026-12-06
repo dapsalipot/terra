@@ -19,6 +19,9 @@ export default {
                 pine: '#2C3826',
                 moss: '#5E6B44',
                 ink: '#1F1C15',
+                // The quiet grey for a description under a title. A solid colour, not ink at some opacity, so it is
+                // the same on a white page and on an off-white card: 4.7:1 on canvas, 4.8:1 on white, the quietest that is still legible.
+                'ink-soft': '#73706A',
                 terra: '#BC4B26',
                 amber: '#A8761F',
                 // Text-safe siblings of amber and terra. On their own tints the brand tones read 3.2:1 and

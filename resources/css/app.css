@@ -240,6 +240,14 @@ body {
     .host-ui     { background-image: none; }
 }
 
+/* ── ADMIN CONSOLE ────────────────────────────────────────────────────────────
+   The admin's page is pure white and a card is the off-white the page used to be, held by a hairline, so a part of the page
+   is a quiet surface to read inside, not a pane of glass over a wash. One card per part, with its title and a muted line in
+   it, and nothing boxed inside a card. */
+@layer components {
+    .admin-card { @apply rounded-2xl border border-ink/10 bg-canvas; }
+}
+
 /* ── CONSOLE CONTROLS ─────────────────────────────────────────────────────────
    Every action on a row in a console list: 44px to tap, and one shape, so a row of them reads as a row of buttons and
    not as a scatter of small different ones. Primary is the one thing a row is for; danger is for what cannot be

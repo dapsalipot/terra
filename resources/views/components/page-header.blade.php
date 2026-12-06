@@ -4,6 +4,8 @@
     'crumbs' => [],
     // The words under the title. Pass them as the slot's text, or as this prop.
     'sub' => null,
+    // The line under the title smaller and in the muted grey, for a console whose cards carry their own descriptions (the admin's).
+    'quiet' => false,
 ])
 
 {{--
@@ -46,7 +48,7 @@
             <h1 class="tracking-tight font-semibold text-3xl leading-tight">{{ $title }}</h1>
             @php($subtitle = trim((string) $slot) !== '' ? $slot : $sub)
             @if($subtitle)
-                <p class="mt-1.5 max-w-2xl text-ink/65">{{ $subtitle }}</p>
+                <p @class(['mt-1.5 max-w-2xl', 'text-sm text-ink-soft' => $quiet, 'text-ink/65' => ! $quiet])>{{ $subtitle }}</p>
             @endif
         </div>
 

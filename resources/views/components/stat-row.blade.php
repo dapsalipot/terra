@@ -1,6 +1,12 @@
 @props([
     // [['label' => …, 'value' => …, 'note' => …, 'href' => …, 'tone' => 'terra'|null], …]. `value` is shown as given.
     'items',
+    // Inside a card that is already the surface (the admin's): the cells and their hairlines only, with no panel of their own, on the
+    // colour of what holds them.
+    'flush' => false,
+    'cell' => 'bg-surface',
+    // Where the cells go from two a row to one row: md beside the host console's full-width page, lg beside the admin's sidebar.
+    'at' => 'md',
 ])
 
 {{--
@@ -11,15 +17,19 @@
     is the only thing in it with colour. The 1px gap over a tinted base is the divider, so it stays right
     whether the cells sit in one row or wrap to two on a phone.
 --}}
-@php($cols = ['2' => 'md:grid-cols-2', '3' => 'md:grid-cols-3', '4' => 'md:grid-cols-4'][(string) min(4, max(2, count($items)))])
-<div {{ $attributes->class(['glass-card overflow-hidden grid grid-cols-2 gap-px bg-ink/10', $cols]) }}>
+@php($cols = [
+    'md' => ['2' => 'md:grid-cols-2', '3' => 'md:grid-cols-3', '4' => 'md:grid-cols-4'],
+    'lg' => ['2' => 'lg:grid-cols-2', '3' => 'lg:grid-cols-3', '4' => 'lg:grid-cols-4'],
+][$at][(string) min(4, max(2, count($items)))])
+@php($lastCell = ['md' => 'md:col-span-1', 'lg' => 'lg:col-span-1'][$at])
+<div {{ $attributes->class(['grid grid-cols-2 gap-px bg-ink/10', 'glass-card overflow-hidden' => ! $flush, $cols]) }}>
     @foreach($items as $i)
         @php($hot = ($i['tone'] ?? null) === 'terra')
         @php($odd = $loop->last && count($items) % 2 === 1)
         @php($tag = ($i['href'] ?? null) ? 'a' : 'div')
         <{{ $tag }} @if($tag === 'a') href="{{ $i['href'] }}" wire:navigate @endif
             @if(! empty($i['dusk'])) dusk="{{ $i['dusk'] }}" @endif
-            class="group relative block px-5 py-4 bg-surface {{ $hot ? 'bg-gradient-to-b from-terra/[.09] to-terra/[.09]' : '' }} {{ $odd ? 'col-span-2 md:col-span-1' : '' }}
+            class="group relative block px-5 py-4 {{ $cell }} {{ $hot ? 'bg-gradient-to-b from-terra/[.09] to-terra/[.09]' : '' }} {{ $odd ? 'col-span-2 '.$lastCell : '' }}
                    {{ $tag === 'a' ? 'transition-colors hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-moss/60' : '' }}">
             @if($tag === 'a')
                 <svg viewBox="0 0 24 24" class="absolute right-4 top-4 w-4 h-4 text-ink/50 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>

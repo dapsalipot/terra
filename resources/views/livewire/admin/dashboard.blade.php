@@ -32,6 +32,13 @@
 
             $narrowed = trim($search) !== '' || $filter !== 'all' || $host;
 
+            // Every page of the console can say where it sits and take you up a level: a host's trips sit under Hosts.
+            $crumbs = [['Overview', route('admin.dashboard')]];
+
+            if ($tab === 'trips' && $host) {
+                $crumbs[] = ['Hosts', route('admin.dashboard', ['tab' => 'hosts'])];
+            }
+
             [$emptyTitle, $emptyBody, $emptyIcon] = match (true) {
                 $quiet !== null && trim($search) === '' && ! $host => [...$quiet, 'm5 12.5 4.5 4.5L19 7.5'],
                 (bool) $narrowed => [$empty[0], 'Try another word, or show everything.', $icon],
@@ -39,12 +46,12 @@
             };
         @endphp
 
-        <x-admin.head :title="$title">
+        <x-page-header :title="$title" :crumbs="$crumbs" quiet>
             {{ $about }}
             @isset($premiumTotals)
                 <span class="whitespace-nowrap font-semibold text-ink/80">{{ $premiumTotals['asked'] }} asked · {{ $premiumTotals['on'] }} with Premium now</span>
             @endisset
-        </x-admin.head>
+        </x-page-header>
 
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <x-admin.filters :options="\App\Livewire\Admin\Dashboard::FILTERS[$tab]" :counts="$filterCounts" :current="$filter" />
@@ -70,7 +77,7 @@
             @endforeach
         @endif
 
-        <div class="glass-card overflow-hidden" wire:loading.class="opacity-60" wire:target="search,filter,host,gotoPage,nextPage,previousPage">
+        <x-admin.card flush wire:loading.class="opacity-60" wire:target="search,filter,host,gotoPage,nextPage,previousPage">
             @if($rows->isEmpty())
                 <x-admin.empty :icon="$emptyIcon" :title="$emptyTitle">
                     {{ $emptyBody }}
@@ -81,11 +88,11 @@
                     @endif
                 </x-admin.empty>
             @else
-                <ul class="divide-y divide-ink/8">
+                <ul class="divide-y divide-ink/10">
                     @include('livewire.admin.partials.'.$tab.'-rows')
                 </ul>
             @endif
-        </div>
+        </x-admin.card>
 
         @if($rows->hasPages())
             <div class="mt-6">{{ $rows->links() }}</div>

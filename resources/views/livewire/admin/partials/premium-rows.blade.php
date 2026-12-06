@@ -21,7 +21,7 @@
         <p class="text-sm text-ink/65">{{ $account->premium_asked_at ? 'Asked '.$account->premium_asked_at->timezone('Asia/Manila')->format('j M Y') : 'Never asked' }}</p>
 
         <x-slot:below>
-            <div class="flex flex-col gap-3 rounded-xl bg-ink/[.04] p-4 sm:flex-row sm:flex-wrap sm:items-end">
+            <div class="flex flex-col gap-3 border-t border-ink/10 pt-4 sm:flex-row sm:flex-wrap sm:items-end">
                 <label class="block text-sm font-semibold text-ink/70">Ends after <span class="font-normal">(optional)</span>
                     <input type="date" wire:model="premiumUntil.{{ $account->id }}" min="{{ \App\Support\Premium::today() }}"
                            class="field mt-1.5 font-normal text-ink sm:w-auto">

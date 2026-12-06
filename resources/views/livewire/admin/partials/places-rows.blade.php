@@ -42,7 +42,7 @@
             {{-- The merge picker: shown on request, so the row's own controls stay few. A duplicate is in the same province, so
                  the menu lists that province's places that match what is typed, not every place there is. --}}
             @php($targets = $mergeTargets[$place->id] ?? collect())
-            <div x-show="merge" x-cloak id="merge-{{ $place->id }}" class="flex flex-col gap-3 rounded-xl bg-ink/[.04] p-4 sm:flex-row sm:items-end">
+            <div x-show="merge" x-cloak id="merge-{{ $place->id }}" class="flex flex-col gap-3 border-t border-ink/10 pt-4 sm:flex-row sm:items-end">
                 <label class="block flex-1 text-sm font-semibold text-ink/70">Merge {{ $place->name }} into
                     <input wire:model.live.debounce.300ms="mergeSearch.{{ $place->id }}" type="search" autocomplete="off" dusk="merge-search-{{ $place->id }}"
                            placeholder="Type two letters of its name" class="field mt-1.5 font-normal text-ink">
@@ -67,7 +67,7 @@
             </div>
 
             @if($editingPlaceId === $place->id)
-                <form wire:submit="savePlace" class="grid gap-3 rounded-xl bg-ink/[.04] p-4 md:grid-cols-3">
+                <form wire:submit="savePlace" class="grid gap-3 border-t border-ink/10 pt-4 md:grid-cols-3">
                     <label class="block text-sm font-semibold text-ink/70">Name
                         <input wire:model="placeName" type="text" dusk="place-name" class="field mt-1.5 font-normal text-ink">
                     </label>

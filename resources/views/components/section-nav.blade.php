@@ -9,6 +9,8 @@
     'rail' => false,
     // Where it sticks: just under the phone's top bar, and (for a rail) clear of the top of the screen on a desktop.
     'top' => 'top-[56px] md:top-0',
+    // What the strip is painted over the page in, so it is the page's own colour: canvas, or the admin's white.
+    'bg' => 'bg-canvas/90',
     'dusk' => null,
 ])
 
@@ -38,7 +40,7 @@
                  if (chip) strip.scrollBy({ left: chip.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
              }));"
      x-on:scroll.window.passive="spy()" x-on:resize.window.passive="spy()"
-     class="sticky {{ $top }} z-20 -mx-5 sm:-mx-6 md:-mx-10 lg:mx-0 mb-6 px-5 sm:px-6 md:px-10 lg:px-0 border-b border-ink/10 bg-canvas/90 backdrop-blur-sm
+     class="sticky {{ $top }} z-20 -mx-5 sm:-mx-6 md:-mx-10 lg:mx-0 mb-6 px-5 sm:px-6 md:px-10 lg:px-0 border-b border-ink/10 {{ $bg }} backdrop-blur-sm
             {{ $rail ? 'lg:mb-0 lg:border-b-0 lg:bg-transparent lg:backdrop-blur-none' : '' }}">
     <ul x-ref="strip" class="flex gap-1 overflow-x-auto py-1.5 [scrollbar-width:none] {{ $rail ? 'lg:flex-col lg:overflow-visible lg:py-0' : '' }}">
         @foreach($sections as $id => $text)
