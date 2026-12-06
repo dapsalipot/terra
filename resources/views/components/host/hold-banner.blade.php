@@ -33,10 +33,10 @@
     </div>
     {{-- Mid-wizard it opens beside the form, so a host fills the details in without leaving what they have typed. --}}
     @if($about === 'trip')
-        <a href="{{ route('host.payments') }}" target="_blank" rel="noopener" dusk="hold-banner-action"
+        <a href="{{ route('host.payments', ['tab' => 'accounts']) }}" target="_blank" rel="noopener" dusk="hold-banner-action"
            class="con-btn con-btn-primary mt-4 sm:mt-0 shrink-0">Add payment details<span class="sr-only"> (opens in a new tab)</span></a>
     @else
-        <a href="{{ route('host.payments') }}" wire:navigate dusk="hold-banner-action"
+        <a href="{{ route('host.payments', ['tab' => 'accounts']) }}" wire:navigate dusk="hold-banner-action"
            class="con-btn con-btn-primary mt-4 sm:mt-0 shrink-0">Add payment details</a>
     @endif
 </div>

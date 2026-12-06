@@ -161,7 +161,7 @@
             {{-- ══════════ THE RAIL ══════════ --}}
             <aside class="mt-10 lg:mt-0 lg:sticky lg:top-6 lg:border-l lg:border-ink/10 lg:pl-8" aria-label="How your page looks to joiners">
                 {{-- The one thing that holds everything else back, first: it has its own page. --}}
-                <a href="{{ route('host.payments') }}" wire:navigate dusk="payout-status"
+                <a href="{{ route('host.payments', ['tab' => 'accounts']) }}" wire:navigate dusk="payout-status"
                    class="-mx-3 flex items-center gap-3 rounded-xl px-3 py-3 min-h-[56px] transition-colors hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
                     <span class="grid place-items-center w-9 h-9 shrink-0 rounded-full {{ $paymentsReady ? 'bg-moss/12 text-pine' : 'bg-terra/10 text-terra-deep' }}" aria-hidden="true">
                         @if($paymentsReady)

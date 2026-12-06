@@ -80,20 +80,24 @@
                 $isAction = ! empty($tab['action']);
                 $classes = 'tab '.(! empty($tab['active']) && ! $isAction ? 'is-active' : '').($isAction ? ' is-action' : '');
                 $svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.($icons[$tab['icon']] ?? '').'</svg>';
+                // 'badge' => a count of things waiting, as a small terra pill on the icon and in words for a screen reader.
+                if (! empty($tab['badge'])) {
+                    $svg .= '<span class="absolute left-[calc(50%+4px)] top-0 grid min-w-[18px] place-items-center rounded-full bg-terra px-1 text-[10px] font-semibold leading-[18px] text-white" aria-hidden="true">'.e($tab['badge']).'</span>';
+                }
             @endphp
 
             @if(! empty($tab['click']))
                 <button type="button" @click="navigator.vibrate?.(8); {{ $tab['click'] }}" class="{{ $classes }}" aria-haspopup="dialog"
                         @if(! empty($tab['dusk'])) dusk="{{ $tab['dusk'] }}" @endif>
                     <span class="tab-icon">{!! $svg !!}</span>
-                    <span class="tab-label">{{ $tab['label'] }}</span>
+                    <span class="tab-label">{{ $tab['label'] }}@if(! empty($tab['badge']))<span class="sr-only">, {{ $tab['badge'] }} waiting</span>@endif</span>
                 </button>
             @else
                 <a href="{{ $tab['href'] }}" wire:navigate @click="navigator.vibrate?.(8)" class="{{ $classes }}"
                    @if(! empty($tab['active']) && ! $isAction) aria-current="page" @endif
                    @if(! empty($tab['dusk'])) dusk="{{ $tab['dusk'] }}" @endif>
                     <span class="tab-icon">{!! $svg !!}</span>
-                    <span class="tab-label">{{ $tab['label'] }}</span>
+                    <span class="tab-label">{{ $tab['label'] }}@if(! empty($tab['badge']))<span class="sr-only">, {{ $tab['badge'] }} waiting</span>@endif</span>
                 </a>
             @endif
         @endforeach

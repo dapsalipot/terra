@@ -12,6 +12,8 @@
 </head>
 <body class="min-h-full font-sans antialiased bg-white text-ink has-tabbar">
 @php($u = auth()->user())
+{{-- Proofs of payment waiting for this host: the number the Payments links wear. --}}
+@php($pending = $u ? \App\Models\PaymentSubmission::pendingCountFor($u->id) : 0)
 
 {{-- One nav definition: the desktop sidebar renders all of it, the phone splits it between the tab bar and the More sheet. --}}
 @php($nav = array_filter([
@@ -74,6 +76,9 @@
                    class="{{ $link }} mb-0.5 {{ $active ? 'bg-cream/12 text-cream' : 'text-cream/80 hover:text-cream hover:bg-cream/10' }}">
                     <svg viewBox="0 0 24 24" class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg>
                     {!! $label !!}
+                    @if($route === 'host.payments' && $pending > 0)
+                        <span class="ml-auto grid min-w-[22px] place-items-center rounded-full bg-terra px-1.5 text-xs font-semibold leading-[22px] text-white tabular-nums" dusk="nav-pending-payments">{{ $pending }}<span class="sr-only"> waiting for review</span></span>
+                    @endif
                 </a>
             @endforeach
         </nav>
@@ -121,11 +126,11 @@
         ['label' => 'Trips', 'href' => route('host.trips.index'), 'icon' => 'map', 'active' => request()->routeIs('host.trips.index', 'host.trips.edit', 'host.roster', 'host.checkin'), 'dusk' => 'tab-trips'],
         ['label' => 'New trip', 'href' => route('host.trips.create'), 'icon' => 'plus', 'action' => true, 'active' => request()->routeIs('host.trips.create', 'host.trips.duplicate'), 'dusk' => 'tab-new'],
         ['label' => 'Your page', 'href' => route('host.profile'), 'icon' => 'user', 'active' => request()->routeIs('host.profile'), 'dusk' => 'tab-page'],
-        ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => request()->routeIs('host.meetup-presets', 'host.payments', 'profile'), 'dusk' => 'tab-more'],
+        ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => request()->routeIs('host.meetup-presets', 'host.payments', 'profile'), 'dusk' => 'tab-more', 'badge' => $pending ?: null],
     ])
     @php($moreLinks = collect($nav)
         ->filter(fn ($n) => in_array($n[0], ['host.meetup-presets', 'host.payments', 'hosts.show', 'profile'], true))
-        ->map(fn ($n) => ['href' => $n[3] ? route($n[0], $n[3]) : route($n[0]), 'label' => $n[1], 'icon' => $n[2]])
+        ->map(fn ($n) => ['href' => $n[3] ? route($n[0], $n[3]) : route($n[0]), 'label' => $n[1], 'icon' => $n[2], 'badge' => $n[0] === 'host.payments' ? ($pending ?: null) : null])
         ->all())
 
     <x-tabbar :tabs="$tabs" tone="dark" name="host" label="Host" />

@@ -1,6 +1,6 @@
 @props([
     // [['href' => '/host/presets', 'label' => 'Meetup points', 'icon' => 'M12 21s7-…', 'active' => false]]: the pages that did not fit on the tab bar.
-    'links' => [],
+    'links' => [],   // a link may carry 'badge' => a count of things waiting
     'label' => 'More',          // what the sheet is called to a screen reader
     'dusk' => 'more-sheet',
     'publicSite' => true,       // the consoles end on a way out to the public site; the public site is already there
@@ -40,6 +40,9 @@
                    class="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] font-semibold active:bg-ink/5 {{ ! empty($link['active']) ? 'bg-ink/5' : '' }}">
                     <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $link['icon'] }}"/></svg>
                     {!! $link['label'] !!}
+                    @if(! empty($link['badge']))
+                        <span class="ml-auto grid min-w-[24px] place-items-center rounded-full bg-terra px-2 text-xs font-semibold leading-6 text-white tabular-nums">{{ $link['badge'] }}<span class="sr-only"> waiting for review</span></span>
+                    @endif
                 </a>
             @endforeach
             @if($publicSite)

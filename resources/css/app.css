@@ -362,7 +362,7 @@ body {
     font-size: 11px; line-height: 1; font-weight: 500; transition: color .2s ease;
 }
 .tab.is-active { color: var(--tab-on); font-weight: 600; }
-.tab-icon { display: grid; place-items: center; width: 60px; height: 30px; transition: transform .18s cubic-bezier(.2, .7, .2, 1); }
+.tab-icon { position: relative; display: grid; place-items: center; width: 60px; height: 30px; transition: transform .18s cubic-bezier(.2, .7, .2, 1); }
 .tab-icon svg { width: 23px; height: 23px; transition: stroke-width .2s ease; }
 .tab.is-active .tab-icon svg { stroke-width: 2.1; }
 .tab:active .tab-icon { transform: scale(.84); }
