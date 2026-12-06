@@ -8,73 +8,65 @@ new class extends Component
 {
     public string $password = '';
 
+    /** What an account with no password types instead: its own email. */
+    public string $confirmation = '';
+
     /**
-     * Delete the currently authenticated user.
+     * Delete the currently authenticated user, once they have proved it is them at the keyboard: with the password, or, for
+     * an account that has none, by typing its own email.
      */
     public function deleteUser(Logout $logout): void
     {
-        $this->validate([
-            'password' => ['required', 'string', 'current_password'],
-        ]);
+        $user = Auth::user();
 
-        tap(Auth::user(), $logout(...))->delete();
+        if ($user->hasPassword()) {
+            $this->validate([
+                'password' => ['required', 'string', 'current_password'],
+            ]);
+        } elseif (mb_strtolower(trim($this->confirmation)) !== mb_strtolower($user->email)) {
+            $this->addError('confirmation', 'That is not the email on this account.');
+
+            return;
+        }
+
+        tap($user, $logout(...))->delete();
 
         $this->redirect('/', navigate: true);
     }
 }; ?>
 
-<section class="space-y-6">
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Delete Account') }}
-        </h2>
+@php($hasPassword = auth()->user()->hasPassword())
 
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
-        </p>
-    </header>
+{{-- The heading and what it does are on the page above. A root element for Livewire to own, holding the button and its dialog. --}}
+<div>
+    <button type="button" dusk="delete-account" class="con-btn con-btn-danger" x-data x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')">Delete my account</button>
 
-    <x-danger-button
-        x-data=""
-        dusk="delete-account"
-        x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
-    >{{ __('Delete Account') }}</x-danger-button>
-
-    <x-modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable>
-        <form wire:submit="deleteUser" class="p-6">
-
-            <h2 class="text-lg font-medium text-gray-900">
-                {{ __('Are you sure you want to delete your account?') }}
-            </h2>
-
-            <p class="mt-1 text-sm text-gray-600">
-                {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
+    <x-modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable max-width="md">
+        <form wire:submit="deleteUser" class="p-6 sm:p-7">
+            <h2 class="tracking-tight font-semibold text-xl">Delete your account?</h2>
+            <p class="mt-1.5 text-sm text-ink/70">
+                This permanently removes your account and what is attached to it. It cannot be undone.
+                {{ $hasPassword ? 'Enter your password to confirm.' : 'Type your email to confirm.' }}
             </p>
 
-            <div class="mt-6">
-                <x-input-label for="password" value="{{ __('Password') }}" class="sr-only" />
+            @if($hasPassword)
+                <label class="mt-5 block">
+                    <span class="field-label">Your password</span>
+                    <input wire:model="password" type="password" autocomplete="current-password" class="field">
+                    @error('password')<p class="text-terra-deep text-sm mt-1.5">{{ $message }}</p>@enderror
+                </label>
+            @else
+                <label class="mt-5 block">
+                    <span class="field-label">Your email</span>
+                    <input wire:model="confirmation" type="email" autocomplete="off" placeholder="{{ auth()->user()->email }}" class="field">
+                    @error('confirmation')<p class="text-terra-deep text-sm mt-1.5">{{ $message }}</p>@enderror
+                </label>
+            @endif
 
-                <x-text-input
-                    wire:model="password"
-                    id="password"
-                    name="password"
-                    type="password"
-                    class="mt-1 block w-3/4"
-                    placeholder="{{ __('Password') }}"
-                />
-
-                <x-input-error :messages="$errors->get('password')" class="mt-2" />
-            </div>
-
-            <div class="mt-6 flex justify-end">
-                <x-secondary-button x-on:click="$dispatch('close')">
-                    {{ __('Cancel') }}
-                </x-secondary-button>
-
-                <x-danger-button class="ms-3">
-                    {{ __('Delete Account') }}
-                </x-danger-button>
+            <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" class="con-btn" x-on:click="$dispatch('close')">Cancel</button>
+                <button class="con-btn border-terra-deep bg-terra-deep text-cream hover:border-terra-deep hover:bg-terra-deep/90">Delete account</button>
             </div>
         </form>
     </x-modal>
-</section>
+</div>

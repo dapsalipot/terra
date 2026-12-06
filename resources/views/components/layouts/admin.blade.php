@@ -58,6 +58,13 @@
         </nav>
 
         <div class="p-3 border-t border-cream/10">
+            {{-- Account settings are not a tab of the dashboard, so they are down here with the person they belong to. --}}
+            <a href="{{ route('profile') }}" wire:navigate @if($active === 'account') aria-current="page" @endif dusk="tab-account"
+               class="mb-0.5 flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream/70
+                      {{ $active === 'account' ? 'bg-cream/12 text-cream' : 'text-cream/80 hover:bg-cream/10 hover:text-cream' }}">
+                <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2"/></svg>
+                Account settings
+            </a>
             <a href="{{ route('trips.index') }}" class="mb-1 flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-semibold text-cream/80 transition-colors hover:bg-cream/10 hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream/70">
                 <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2 12 4.6l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19z"/></svg>
                 View public site
@@ -97,11 +104,12 @@
         ['label' => 'Trips', 'href' => $href('trips'), 'icon' => 'map', 'active' => $active === 'trips', 'dusk' => 'mtab-trips'],
         ['label' => 'Hosts', 'href' => $href('hosts'), 'icon' => 'users', 'active' => $active === 'hosts', 'dusk' => 'mtab-hosts'],
         ['label' => 'Reviews', 'href' => $href('reviews'), 'icon' => 'star', 'active' => $active === 'reviews', 'dusk' => 'mtab-reviews'],
-        ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => in_array($active, ['places', 'premium'], true), 'dusk' => 'tab-more'],
+        ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => in_array($active, ['places', 'premium', 'account'], true), 'dusk' => 'tab-more'],
     ])
     @php($moreLinks = collect($nav)
         ->filter(fn ($n) => in_array($n[0], ['places', 'premium'], true))
-        ->map(fn ($n) => ['href' => $href($n[0]), 'label' => $n[1], 'icon' => $n[2]])
+        ->map(fn ($n) => ['href' => $href($n[0]), 'label' => $n[1], 'icon' => $n[2], 'active' => $active === $n[0]])
+        ->push(['href' => route('profile'), 'label' => 'Account settings', 'icon' => 'M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2', 'active' => $active === 'account'])
         ->all())
 
     <x-tabbar :tabs="$tabs" tone="dark" name="admin" label="Admin" />

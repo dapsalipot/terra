@@ -13,13 +13,17 @@ new class extends Component
     public string $password_confirmation = '';
 
     /**
-     * Update the password for the currently authenticated user.
+     * Update the password for the currently authenticated user, or set the first one: an account made by an email link or by
+     * Google or Facebook has none, so there is no current password for it to prove.
      */
     public function updatePassword(): void
     {
+        $user = Auth::user();
+        $hadPassword = $user->hasPassword();
+
         try {
             $validated = $this->validate([
-                'current_password' => ['required', 'string', 'current_password'],
+                'current_password' => $hadPassword ? ['required', 'string', 'current_password'] : ['nullable'],
                 'password' => ['required', 'string', Password::defaults(), 'confirmed'],
             ]);
         } catch (ValidationException $e) {
@@ -28,52 +32,51 @@ new class extends Component
             throw $e;
         }
 
-        Auth::user()->update([
+        $user->update([
             'password' => Hash::make($validated['password']),
         ]);
 
         $this->reset('current_password', 'password', 'password_confirmation');
 
-        $this->dispatch('password-updated');
+        $this->dispatch('notify', $hadPassword ? 'Password updated.' : 'Password set.');
     }
 }; ?>
 
-<section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Update Password') }}
-        </h2>
+@php($hasPassword = auth()->user()->hasPassword())
 
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
+{{-- Only the form: the page puts the heading above it. The eye is one switch for all three fields, so a typo can be seen. --}}
+<form wire:submit="updatePassword" class="space-y-5" x-data="{ show: false }">
+    @unless($hasPassword)
+        <p class="text-sm text-ink/70">
+            You sign in with an email link or a social account, so this account has no password yet. Set one if you want to sign in with it too.
         </p>
-    </header>
+    @endunless
 
-    <form wire:submit="updatePassword" class="mt-6 space-y-6">
-        <div>
-            <x-input-label for="update_password_current_password" :value="__('Current Password')" />
-            <x-text-input wire:model="current_password" id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->get('current_password')" class="mt-2" />
-        </div>
+    @if($hasPassword)
+        <label class="block">
+            <span class="field-label">Current password</span>
+            <input wire:model="current_password" type="password" x-bind:type="show ? 'text' : 'password'" autocomplete="current-password" class="field">
+            @error('current_password')<p class="text-terra-deep text-sm mt-1.5">{{ $message }}</p>@enderror
+        </label>
+    @endif
 
-        <div>
-            <x-input-label for="update_password_password" :value="__('New Password')" />
-            <x-text-input wire:model="password" id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
+    <label class="block">
+        <span class="field-label">{{ $hasPassword ? 'New password' : 'Password' }}</span>
+        <input wire:model="password" type="password" x-bind:type="show ? 'text' : 'password'" autocomplete="new-password" class="field">
+        @error('password')<p class="text-terra-deep text-sm mt-1.5">{{ $message }}</p>@enderror
+    </label>
 
-        <div>
-            <x-input-label for="update_password_password_confirmation" :value="__('Confirm Password')" />
-            <x-text-input wire:model="password_confirmation" id="update_password_password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
+    <label class="block">
+        <span class="field-label">Confirm {{ $hasPassword ? 'new ' : '' }}password</span>
+        <input wire:model="password_confirmation" type="password" x-bind:type="show ? 'text' : 'password'" autocomplete="new-password" class="field">
+    </label>
 
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
+    <label class="-ml-1 inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 pl-1 pr-3 text-sm font-semibold text-ink/70">
+        <input type="checkbox" x-model="show" class="h-5 w-5 rounded border-ink/30 text-pine focus:ring-moss">
+        Show password
+    </label>
 
-            <x-action-message class="me-3" on="password-updated">
-                {{ __('Saved.') }}
-            </x-action-message>
-        </div>
-    </form>
-</section>
+    <div>
+        <button class="con-btn con-btn-primary" wire:loading.attr="disabled" wire:target="updatePassword">{{ $hasPassword ? 'Update password' : 'Set password' }}</button>
+    </div>
+</form>

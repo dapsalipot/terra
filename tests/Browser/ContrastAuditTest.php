@@ -409,6 +409,7 @@ JS;
                 'own trip' => '/t/'.$w['trip']->slug,
                 'new trip' => '/host/trips/create',
                 'host profile' => '/host/profile',
+                'account settings' => '/profile',
                 'meetup points' => '/host/meetup-points',
                 'roster: money' => $roster,
                 'roster: overdue' => '/host/departures/'.$w['soon']->id.'/roster',

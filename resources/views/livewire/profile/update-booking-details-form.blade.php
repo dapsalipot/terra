@@ -29,28 +29,15 @@ new class extends Component
         // Show what was kept, such as a number written the way a booking writes it.
         $this->fill(array_map(fn ($value) => (string) $value, $saved));
 
-        $this->dispatch('booking-details-updated');
+        $this->dispatch('notify', 'Booking details saved.');
     }
 }; ?>
 
-<section>
-    <header>
-        <h2 class="text-lg font-medium text-ink">Booking details</h2>
+{{-- Only the form: the page puts the heading above it. --}}
+<form wire:submit="save" class="space-y-5">
+    <x-booking-details-fields />
 
-        <p class="mt-1 text-sm text-ink/65">
-            Optional. A booking fills these in for you, so you only type them once. A host sees them only for a trip you book.
-        </p>
-    </header>
-
-    <form wire:submit="save" class="mt-6 space-y-6">
-        <x-booking-details-fields />
-
-        <div class="flex items-center gap-4">
-            <x-primary-button dusk="save-booking-details">{{ __('Save') }}</x-primary-button>
-
-            <x-action-message class="me-3" on="booking-details-updated">
-                {{ __('Saved.') }}
-            </x-action-message>
-        </div>
-    </form>
-</section>
+    <div>
+        <button class="con-btn con-btn-primary" dusk="save-booking-details" wire:loading.attr="disabled" wire:target="save">Save booking details</button>
+    </div>
+</form>

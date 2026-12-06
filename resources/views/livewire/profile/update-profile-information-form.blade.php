@@ -3,7 +3,6 @@
 use App\Models\User;
 use App\Support\Handles;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rule;
 use Livewire\Volt\Component;
 
@@ -48,98 +47,47 @@ new class extends Component
         $user->save();
 
         $this->dispatch('profile-updated', name: $user->name);
-    }
-
-    /**
-     * Send an email verification notification to the current user.
-     */
-    public function sendVerification(): void
-    {
-        $user = Auth::user();
-
-        if ($user->hasVerifiedEmail()) {
-            $this->redirectIntended(default: route('dashboard', absolute: false));
-
-            return;
-        }
-
-        $user->sendEmailVerificationNotification();
-
-        Session::flash('status', 'verification-link-sent');
+        $this->dispatch('notify', 'Profile saved.');
     }
 }; ?>
 
-<section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Profile Information') }}
-        </h2>
+{{-- Only the form: the page puts the heading above it. A form is the root so there is one element for Livewire to own. --}}
+<form wire:submit="updateProfileInformation" class="space-y-5">
+    <label class="block">
+        <span class="field-label">Name</span>
+        <input wire:model="name" type="text" autocomplete="name" required class="field">
+        @error('name')<p class="text-terra-deep text-sm mt-1.5">{{ $message }}</p>@enderror
+    </label>
 
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __("Update your account's profile information and email address.") }}
-        </p>
-    </header>
-
-    <form wire:submit="updateProfileInformation" class="mt-6 space-y-6">
+    {{-- The handle is a host's public address, so show it as the URL it becomes. Nobody else has a page at one. --}}
+    @if(auth()->user()->isHost())
         <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input wire:model="name" id="name" name="name" type="text" class="mt-1 block w-full" required autofocus autocomplete="name" />
-            <x-input-error class="mt-2" :messages="$errors->get('name')" />
-        </div>
-
-        {{-- The handle is the host's public address, so show it as the URL it becomes. --}}
-        <div>
-            <x-input-label for="handle" :value="__('Handle')" />
-            <div class="mt-1 flex items-stretch rounded-md border border-gray-300 overflow-hidden focus-within:border-moss focus-within:ring-1 focus-within:ring-moss">
-                <span class="grid place-items-center px-3 bg-ink/[.04] text-sm text-ink/65 border-r border-gray-300 whitespace-nowrap">
+            <label for="handle" class="field-label">Page address</label>
+            <div class="flex items-stretch overflow-hidden rounded-xl border border-ink/15 bg-surface focus-within:border-moss focus-within:ring-1 focus-within:ring-moss">
+                <span class="grid place-items-center whitespace-nowrap border-r border-ink/15 bg-ink/[.04] px-3.5 text-base text-ink/65">
                     {{ rtrim(parse_url(config('app.url'), PHP_URL_HOST) ?: config('app.url'), '/') }}/
                 </span>
-                <input wire:model.blur="handle" id="handle" name="handle" type="text" dusk="handle"
-                       placeholder="trailco" autocomplete="off" spellcheck="false"
-                       class="flex-1 min-w-0 border-0 focus:ring-0 px-3 py-2">
+                <input wire:model.blur="handle" id="handle" type="text" dusk="handle" placeholder="trailco" autocomplete="off" spellcheck="false" autocapitalize="none"
+                       class="min-w-0 flex-1 border-0 bg-transparent px-3 py-3 text-base placeholder:text-ink/65 focus:ring-0">
             </div>
-            <p class="mt-1 text-sm text-gray-600">
+            <p class="mt-1.5 text-sm text-ink/65">
                 @if($handle)
                     Your page is at
-                    <a href="{{ url('/'.$handle) }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-moss hover:underline">{{ url('/'.$handle) }}</a>
-                    · people can find you as <b>&commat;{{ $handle }}</b>.
+                    <a href="{{ url('/'.$handle) }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-pine underline underline-offset-4">{{ url('/'.$handle) }}</a>.
                 @else
                     Pick a handle to get a public page. Leave it blank to stay unlisted.
                 @endif
+                What is on it is edited on <a href="{{ route('host.profile') }}" wire:navigate class="font-semibold text-pine underline underline-offset-4">Your page</a>.
             </p>
-            <x-input-error class="mt-2" :messages="$errors->get('handle')" />
+            @error('handle')<p class="text-terra-deep text-sm mt-1.5">{{ $message }}</p>@enderror
         </div>
+    @endif
 
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input wire:model="email" id="email" name="email" type="email" class="mt-1 block w-full" required autocomplete="username" />
-            <x-input-error class="mt-2" :messages="$errors->get('email')" />
+    <label class="block">
+        <span class="field-label">Email</span>
+        <input wire:model="email" type="email" autocomplete="username" required class="field">
+        @error('email')<p class="text-terra-deep text-sm mt-1.5">{{ $message }}</p>@enderror
+    </label>
 
-            @if (auth()->user() instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! auth()->user()->hasVerifiedEmail())
-                <div>
-                    <p class="text-sm mt-2 text-gray-800">
-                        {{ __('Your email address is unverified.') }}
-
-                        <button wire:click.prevent="sendVerification" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                            {{ __('Click here to re-send the verification email.') }}
-                        </button>
-                    </p>
-
-                    @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-sm text-green-600">
-                            {{ __('A new verification link has been sent to your email address.') }}
-                        </p>
-                    @endif
-                </div>
-            @endif
-        </div>
-
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
-
-            <x-action-message class="me-3" on="profile-updated">
-                {{ __('Saved.') }}
-            </x-action-message>
-        </div>
-    </form>
-</section>
+    <button class="con-btn con-btn-primary" wire:loading.attr="disabled" wire:target="updateProfileInformation">Save changes</button>
+</form>

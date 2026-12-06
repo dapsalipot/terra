@@ -451,6 +451,7 @@ class SystemAuditTest extends DuskTestCase
                 '/host/trips/create' => ['trip wizard', 'Where'],
                 '/host/meetup-points' => ['meetup points', 'Meetup'],
                 '/host/profile' => ['host profile', 'page'],
+                '/profile' => ['account settings', 'Account settings'],
             ];
 
             foreach ($pages as $url => [$where, $expect]) {

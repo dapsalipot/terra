@@ -104,6 +104,15 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * Accounts made by an email link or by Google or Facebook have no password at all. The account page asks those for a
+     * new one to set, and for their email to confirm a deletion, rather than for a password they have never had.
+     */
+    public function hasPassword(): bool
+    {
+        return filled($this->getAuthPassword());
+    }
+
     /** Switched on, and not past its end date if it has one. The days are Philippine days. */
     public function isPremium(): bool
     {

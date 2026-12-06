@@ -29,35 +29,10 @@
         <div class="min-w-0">
 
             {{-- ══════════ WHERE YOU ARE ══════════
-                 A strip of jump links, sticking under the phone's top bar. The one for the part on screen is filled in, and
-                 Getting paid carries a dot until it is done, because it is the one part that holds everything else back. --}}
-            <nav aria-label="Sections of your page" dusk="profile-sections"
-                 x-data="{ current: 'identity' }"
-                 x-init="const io = new IntersectionObserver((seen) => seen.forEach((e) => { if (e.isIntersecting) current = e.target.id }), { rootMargin: '-15% 0px -75% 0px' });
-                         document.querySelectorAll('[data-spy]').forEach((el) => io.observe(el));
-                         {{-- Keep the current chip in the strip: on a phone the later ones sit past its edge. --}}
-                         $watch('current', () => $nextTick(() => {
-                             const strip = $refs.strip, chip = strip.querySelector('[aria-current]');
-                             if (chip) strip.scrollBy({ left: chip.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
-                         }));"
-                 class="sticky top-[56px] md:top-0 z-20 -mx-5 sm:-mx-6 md:-mx-10 lg:mx-0 mb-6 px-5 sm:px-6 md:px-10 lg:px-0 border-b border-ink/10 bg-canvas/90 backdrop-blur-sm">
-                <ul x-ref="strip" class="flex gap-1 overflow-x-auto py-1.5 [scrollbar-width:none]">
-                    @foreach($sections as $id => $label)
-                        <li class="shrink-0">
-                            <a href="#{{ $id }}" x-on:click="current = '{{ $id }}'" dusk="jump-{{ $id }}"
-                               :aria-current="current === '{{ $id }}' ? 'location' : null"
-                               :class="current === '{{ $id }}' ? 'bg-pine text-cream' : 'text-ink/70 hover:bg-ink/5 hover:text-ink'"
-                               class="inline-flex items-center gap-2 min-h-[44px] rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors">
-                                {{ $label }}
-                                @if($id === 'getting-paid' && ! $paymentsReady)
-                                    <span class="w-2 h-2 rounded-full bg-terra" aria-hidden="true"></span>
-                                    <span class="sr-only">— required</span>
-                                @endif
-                            </a>
-                        </li>
-                    @endforeach
-                </ul>
-            </nav>
+                 A strip of jump links, sticking under the phone's top bar. Getting paid carries a dot until it is done, because it
+                 is the one part that holds everything else back. --}}
+            <x-section-nav :sections="$sections" label="Sections of your page" dusk="profile-sections"
+                           :flagged="$paymentsReady ? [] : ['getting-paid' => 'required']" />
 
             <form wire:submit="save">
                 {{-- ══════════ IDENTITY ══════════ --}}
