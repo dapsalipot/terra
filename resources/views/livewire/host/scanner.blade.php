@@ -48,7 +48,7 @@
      }"
      x-on:livewire:navigating.window="stop()">
 
-    <x-page-header title="Check-in" :crumbs="[['Roster', route('host.roster', $departure)]]" contain="mx-auto max-w-2xl">
+    <x-page-header title="Check-in" icon="M4 8V5.6A1.6 1.6 0 0 1 5.6 4H8M16 4h2.4A1.6 1.6 0 0 1 20 5.6V8M20 16v2.4a1.6 1.6 0 0 1-1.6 1.6H16M8 20H5.6A1.6 1.6 0 0 1 4 18.4V16M4 12h16" :crumbs="[['Roster', route('host.roster', $departure)]]" contain="mx-auto max-w-2xl">
         {{ $trip->title }} · {{ $departure->starts_at->format('D, j M Y') }}
     </x-page-header>
 

@@ -11,6 +11,8 @@
     'bar' => true,
     // Classes for the row inside the bar, so its title and actions line up with a page whose content is narrower than the column.
     'contain' => '',
+    // The page's own glyph, as the path of a 24px stroke icon (the sidebar's, so the bar and the nav say the same thing). Bar only.
+    'icon' => null,
 ])
 
 {{--
@@ -32,8 +34,10 @@
 @php($subtitle = trim((string) $slot) !== '' ? $slot : $sub)
 
 @if($bar)
-    <header {{ $attributes->class('page-bar flex min-h-[68px] items-center border-b border-ink/10 bg-canvas') }}>
-        <div @class(['w-full py-2', $contain])>
+    <header {{ $attributes->class('page-bar flex min-h-[68px] items-stretch border-b border-ink/10 bg-canvas') }}>
+        {{-- Relative so the terracotta tick can sit on the hairline under the title. --}}
+        <div @class(['relative flex w-full flex-col justify-center py-2', $contain])>
+            <span class="absolute -bottom-px left-0 h-[3px] w-10 rounded-t-full bg-terra" aria-hidden="true"></span>
             @if(count($crumbs))
                 @php($parent = end($crumbs))
                 <nav aria-label="Breadcrumb" class="mb-0.5">
@@ -58,12 +62,19 @@
             @endif
 
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                <div class="min-w-0">
-                    {{-- text-2xl brings its own 32px line; 28px keeps a title and one line under it inside the sidebar's 68px row. --}}
-                    <h1 class="text-xl font-semibold leading-7 tracking-tight sm:text-2xl sm:leading-7">{{ $title }}</h1>
-                    @if($subtitle)
-                        <p class="max-w-2xl text-sm leading-5 text-ink-soft">{{ $subtitle }}</p>
+                <div class="flex min-w-0 items-center gap-3.5">
+                    @if($icon)
+                        <span class="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-pine ring-1 ring-ink/10 sm:grid" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $icon }}"/></svg>
+                        </span>
                     @endif
+                    <div class="min-w-0">
+                        {{-- text-2xl brings its own 32px line; 28px keeps a title and one line under it inside the sidebar's 68px row. --}}
+                        <h1 class="text-xl font-semibold leading-7 tracking-tight sm:text-2xl sm:leading-7">{{ $title }}</h1>
+                        @if($subtitle)
+                            <p class="max-w-2xl text-sm leading-5 text-ink-soft">{{ $subtitle }}</p>
+                        @endif
+                    </div>
                 </div>
 
                 @isset($actions)

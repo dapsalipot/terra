@@ -23,7 +23,7 @@
 <x-dynamic-component :component="$shell" title="joinr.ph · Account settings" active="account">
     {{-- A console's header is a bar across the column, so it sits outside the width the parts are held to; the public site's stays in its page. --}}
     <div @class(['mx-auto max-w-5xl px-5 py-8 sm:px-6 md:py-12' => ! $console])>
-        <x-page-header title="Account settings" :crumbs="$crumbs" :quiet="$cards" :bar="$console">
+        <x-page-header title="Account settings" icon="M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2" :crumbs="$crumbs" :quiet="$cards" :bar="$console">
             Signed in as <span class="font-semibold text-ink">{{ $me->email }}</span> · {{ $me->isAdmin() ? 'Admin' : ($me->isHost() ? 'Host' : 'Joiner') }} account.
         </x-page-header>
 

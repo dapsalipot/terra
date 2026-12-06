@@ -1,5 +1,5 @@
 <div>
-    <x-page-header title="Host dashboard">
+    <x-page-header title="Host dashboard" icon="M4 11l8-6.6 8 6.6v8a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19z">
         Welcome back, {{ $host->name }}.
         <x-slot:actions>
             {{-- On a phone the tab bar's raised "New trip" disc is this same action. --}}
