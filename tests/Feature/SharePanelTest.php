@@ -84,20 +84,50 @@ it('shows the trip page share panel to its host and to nobody else', function ()
     $this->actingAs($trip->host)->get(route('trips.show', $trip))->assertSee('dusk="share-url"', false);
 });
 
-it('opens the panel for the host right after publishing', function () {
-    $created = publishViaWizard()->first();
+it('sends a host back to their trips after publishing, with the new trip\'s link open and ready', function () {
+    $host = newWizardHost();
+
+    wizardAtReview($host)->call('publish')->assertHasNoErrors()->assertRedirect(route('host.trips.index'));
+
+    $created = Trip::where('host_id', $host->id)->sole();
     expect(session('just_published'))->toBe($created->id);
-    $this->actingAs($created->host)->withSession(['just_published' => $created->id])
-        ->get(route('trips.show', $created))->assertSee('open: true', false);
+
+    // the list says so at the top, with that trip's panel already open
+    Livewire::actingAs($host)->test(HostTripsIndex::class)
+        ->assertSeeHtml('dusk="just-published"')
+        ->assertSee('is published')
+        ->assertSeeHtml('open: true');
 });
 
-it('opens the panel for the first of the schedules a host just published', function () {
-    [$first, $second] = publishViaWizard(dates: 2)->all();
+it('opens the link of the first of the schedules a host just published', function () {
+    $host = newWizardHost();
+    wizardAtReview($host, 2)->call('publish');
 
-    // the redirect lands on the first one, so that is the one that is meant
+    [$first] = Trip::where('host_id', $host->id)->orderBy('id')->get()->all();
     expect(session('just_published'))->toBe($first->id);
-    $this->actingAs($second->host)->withSession(['just_published' => $first->id])
-        ->get(route('trips.show', $second))->assertSee('dusk="share-url"', false)->assertDontSee('open: true', false);
+
+    // one callout for the lot, on its own ids, so it never doubles the panel on that trip's own row
+    $html = Livewire::actingAs($host)->test(HostTripsIndex::class)->html();
+    expect(substr_count($html, 'dusk="just-published"'))->toBe(1)
+        ->and($html)->toContain('wire:key="share-');
+});
+
+it('says nothing to share to a host whose trips are held, since nobody could open the link', function () {
+    $host = shareHost();
+    $host->hostProfile->update(['payment_methods' => []]);
+    $trip = shareTrip($host);
+    session(['just_published' => $trip->id]);
+
+    Livewire::actingAs($host)->test(HostTripsIndex::class)
+        ->assertDontSeeHtml('dusk="just-published"')
+        ->assertSeeHtml('dusk="hold-banner"');
+});
+
+it('shows no callout on an ordinary visit to the list', function () {
+    $host = shareHost();
+    shareTrip($host);
+
+    Livewire::actingAs($host)->test(HostTripsIndex::class)->assertDontSeeHtml('dusk="just-published"');
 });
 
 it('leaves the panel closed on an ordinary visit and after an edit', function () {

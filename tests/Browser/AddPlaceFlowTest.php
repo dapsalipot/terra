@@ -54,7 +54,7 @@ class AddPlaceFlowTest extends DuskTestCase
                 ->type('@trip-title', 'Ulap Day Hike')
                 ->type('@trip-price', '1500')
                 ->click('@wizard-next')
-                ->waitForText('Everything a joiner gets for the price.')
+                ->waitForText('Everything a joiner gets')
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
@@ -97,7 +97,7 @@ class AddPlaceFlowTest extends DuskTestCase
                 ->waitUntilMissing('@place-option-'.$pulag->id)
                 ->assertSee('Mount Pulag')
                 // another stop sits behind a ghost button until the host says they want one
-                ->waitFor('@add-stop')->click('@add-stop')->waitFor('@destination-search')
+                ->waitFor('@add-stop')->tap(fn (Browser $b) => $this->centre($b, 'add-stop'))->click('@add-stop')->waitFor('@destination-search')
                 // a name the list lacks
                 ->type('@destination-search', 'Mt. Ulap')
                 ->waitFor('@add-place-open')
@@ -118,7 +118,7 @@ class AddPlaceFlowTest extends DuskTestCase
                 ->type('@trip-price', '1500')
                 ->tap(fn (Browser $b) => $this->centre($b, 'wizard-next'))
                 ->click('@wizard-next')
-                ->waitForText('Everything a joiner gets for the price.')
+                ->waitForText('Everything a joiner gets')
                 ->waitFor('@wizard-next')
                 ->tap(fn (Browser $b) => $this->centre($b, 'wizard-next'))
                 ->click('@wizard-next')
@@ -143,16 +143,5 @@ class AddPlaceFlowTest extends DuskTestCase
         $trip = Trip::where('title', 'Pulag and Ulap')->sole();
         $this->assertSame('published', $trip->status);
         $this->assertEqualsCanonicalizing([$pulag->id, $ulap->id], $trip->destinations->pluck('place_id')->all());
-    }
-
-    /**
-     * WebDriver scrolls a button to the very bottom edge of the screen, which on a phone is under the fixed tab bar. The
-     * page leaves room under its last element for the bar, so a thumb reaches it; the click is what needs the help.
-     */
-    private function centre(Browser $browser, string $dusk): Browser
-    {
-        $browser->script("document.querySelector('[dusk=\"{$dusk}\"]').scrollIntoView({ block: 'center' })");
-
-        return $browser;
     }
 }

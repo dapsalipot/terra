@@ -2,7 +2,8 @@
     'url',              // the address to hand out
     'title',            // what it is called: the group's label, and the title on the phone's share sheet
     'qr' => null,       // where that address's QR image is served; no QR link without one
-    'open' => false,    // start open, for the page a host lands on straight after publishing
+    'open' => false,    // start open, for the callout a host lands on straight after publishing
+    'scope' => '',      // names a second panel for the same address on one page, so the two do not share ids or a key
 ])
 
 {{--
@@ -31,7 +32,7 @@
     This only draws the panel. Whose it is to see is for the page that places it to decide.
 --}}
 @php
-    $id = 'share-'.substr(md5($url), 0, 8);
+    $id = 'share-'.substr(md5($scope.$url), 0, 8);
     $row = 'flex w-full items-center gap-3 rounded-xl px-2 min-h-[44px] text-left text-sm font-semibold hover:bg-ink/5 transition-colors';
 @endphp
 

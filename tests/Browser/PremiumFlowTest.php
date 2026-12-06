@@ -47,7 +47,7 @@ class PremiumFlowTest extends DuskTestCase
                 ->type('@trip-title', 'Amuyao Traverse')
                 ->type('@trip-price', '1500')
                 ->click('@wizard-next')
-                ->waitForText('Everything a joiner gets for the price.')
+                ->waitForText('Everything a joiner gets')
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')

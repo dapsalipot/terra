@@ -123,6 +123,7 @@ class MobileNavTest extends DuskTestCase
                 ->waitForLocation('/profile')
                 // the top bar no longer carries Log out on a phone, so the account page has to
                 ->waitFor('@account-logout')
+                ->tap(fn (Browser $b) => $this->centre($b, 'account-logout'))
                 ->click('@account-logout')
                 ->waitForLocation('/')
                 ->waitFor('@tab-login');

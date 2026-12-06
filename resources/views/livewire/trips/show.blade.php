@@ -34,14 +34,13 @@
 
     {{-- ═══ THE HOST'S OWN BAR ═══
          Under the hero rather than over the photograph: the panel's text has to sit on a flat colour. It is the host's
-         and nobody else's, and straight after they publish it is already open, because getting the link out is the
-         next thing they came to do. --}}
+         and nobody else's. Straight after publishing a new trip the host is on My trips, not here, and that is where the
+         panel is open for them. --}}
     @if(auth()->id() === $trip->host_id)
         <div class="border-b border-ink/10 bg-surface">
             <div class="max-w-[1600px] mx-auto px-6 lg:px-10 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <p class="mr-auto text-sm text-ink/70">You host this trip. Share it so your group can join.</p>
-                <x-share-panel :url="route('trips.show', $trip)" :title="$trip->title" :qr="route('host.trips.qr', $trip)"
-                               :open="session('just_published') === $trip->id" />
+                <x-share-panel :url="route('trips.show', $trip)" :title="$trip->title" :qr="route('host.trips.qr', $trip)" />
                 @if(\App\Support\TripCard::hostMay(auth()->user(), $trip))
                     <x-trip-card-panel :card="\App\Support\TripCard::data($trip, auth()->user(), 'host')" />
                 @endif

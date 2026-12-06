@@ -4,6 +4,7 @@ namespace Tests\Browser;
 
 use App\Models\HostProfile;
 use App\Models\Place;
+use App\Models\Trip;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
@@ -39,7 +40,7 @@ class TripWizardFlowTest extends DuskTestCase
                 ->type('@trip-title', 'Dusk Traverse')
                 ->type('@trip-price', '1500')
                 ->click('@wizard-next')
-                ->waitForText('Everything a joiner gets for the price.')
+                ->waitForText('Everything a joiner gets')
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
@@ -52,7 +53,7 @@ class TripWizardFlowTest extends DuskTestCase
                 ->waitFor('@wizard-publish')
                 ->click('@wizard-publish')
                 // The title is on the wizard's own review step too, so it cannot say the publish went
-                // through. The publish button only goes when the trip page replaces the wizard.
+                // through. The publish button only goes when the trips list replaces the wizard.
                 ->waitUntilMissing('@wizard-publish')
                 ->waitForText('Dusk Traverse');
         });
@@ -91,7 +92,7 @@ class TripWizardFlowTest extends DuskTestCase
                 ->type('@trip-title', 'Graded Traverse')
                 ->type('@trip-price', '1500')
                 ->click('@wizard-next')
-                ->waitForText('Everything a joiner gets for the price.')
+                ->waitForText('Everything a joiner gets')
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
@@ -103,8 +104,14 @@ class TripWizardFlowTest extends DuskTestCase
                 ->waitForText('Review')
                 ->waitFor('@wizard-publish')
                 ->click('@wizard-publish')
+                // The publish button only goes when the trips list replaces the wizard, with the new trip's link ready.
                 ->waitUntilMissing('@wizard-publish')
-                // The trail section only exists on the trip page, which is what we are waiting for.
+                ->waitFor('@just-published');
+
+            // The trail section only exists on the trip page, so that is where the host's link leads.
+            $slug = Trip::where('title', 'Graded Traverse')->sole()->slug;
+
+            $browser->visit('/t/'.$slug)
                 ->waitForText('The trail')
                 ->assertSee('Graded Traverse')
                 ->assertSee('2,922 m')

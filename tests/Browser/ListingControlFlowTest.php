@@ -105,7 +105,7 @@ class ListingControlFlowTest extends DuskTestCase
                 ->type('@trip-title', 'Link Only Traverse')
                 ->type('@trip-price', '1500')
                 ->click('@wizard-next')
-                ->waitForText('Everything a joiner gets for the price.')
+                ->waitForText('Everything a joiner gets')
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
@@ -121,7 +121,7 @@ class ListingControlFlowTest extends DuskTestCase
                 // (clicking it then does nothing). The chosen option's card gets its ring only once the answer is back.
                 ->waitFor('label.ring-moss [dusk="visibility-link"]')
                 ->click('@wizard-publish')
-                // The publish button only goes when the trip page replaces the wizard, so that is what this waits for.
+                // The publish button only goes when the trips list replaces the wizard, so that is what this waits for.
                 ->waitUntilMissing('@wizard-publish')
                 ->waitFor('@share-url')
                 ->assertVisible('@share-url')

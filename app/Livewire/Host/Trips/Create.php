@@ -880,10 +880,14 @@ class Create extends Component
 
         TripDraft::where('host_id', Auth::id())->delete();
 
-        // The trip page this lands on is where a new trip gets sent out, so it opens its share panel for that trip.
-        // Saving a change to a trip that has been out for weeks is not a launch.
+        // A new trip sends its host back to their trips, not out to the public page. That list is in the console they were
+        // working in, it is where a missing payment account is said (a held trip has no public page worth looking at), and it
+        // opens the new trip's link, ready to hand out. Saving a change to a trip that has been out for weeks is not a launch:
+        // that one goes on to the trip page, to see it.
         if (! $this->isEditing) {
             session()->flash('just_published', $trip->id);
+
+            return $this->redirectRoute('host.trips.index', navigate: true);
         }
 
         // A taken-down trip has no public page to land on (it is a 404), so its host goes back to their list.

@@ -83,6 +83,17 @@ abstract class DuskTestCase extends BaseTestCase
     }
 
     /**
+     * WebDriver scrolls a button to the very bottom edge of the screen, which on a phone is under the fixed tab bar. The
+     * page leaves room under its last element for the bar, so a thumb reaches it; the click is what needs the help.
+     */
+    protected function centre(Browser $browser, string $dusk): Browser
+    {
+        $browser->script("document.querySelector('[dusk=\"{$dusk}\"]').scrollIntoView({ block: 'center' })");
+
+        return $browser;
+    }
+
+    /**
      * Create the RemoteWebDriver instance.
      */
     protected function driver(): RemoteWebDriver

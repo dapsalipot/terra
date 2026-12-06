@@ -14,6 +14,18 @@
         </x-slot:actions>
     </x-page-header>
 
+    {{-- Straight after publishing: a line to say it went through, and that trip's link open and ready to hand out. A host whose
+         trips are held gets the hold notice below instead. --}}
+    @if($publishedTrip)
+        <div dusk="just-published" role="status" class="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl bg-moss/10 px-5 py-4">
+            <p class="min-w-0"><span class="font-semibold">{{ $publishedTrip->title }}</span> is published. Share the link so your group can join.</p>
+            <div class="flex flex-wrap items-center gap-2">
+                <x-share-panel scope="published" :url="route('trips.show', $publishedTrip)" :title="$publishedTrip->title" :qr="route('host.trips.qr', $publishedTrip)" :open="true" />
+                <a href="{{ route('trips.show', $publishedTrip) }}" target="_blank" rel="noopener" class="con-btn">View trip page<span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+            </div>
+        </div>
+    @endif
+
     @if($onHold)
         <x-host.hold-banner :missing="$missingPayment" :published="$publishedCount" />
     @endif
