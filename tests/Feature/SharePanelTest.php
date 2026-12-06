@@ -168,16 +168,20 @@ it('shows no host-page panel or QR for a host without a handle', function () {
     $this->actingAs($noHandleHost)->get(route('host.profile.qr'))->assertNotFound();
 });
 
-it('shows a share panel on every schedule in My trips', function () {
+it('shows a share panel on every schedule of the trip open in My trips', function () {
     $host = shareHost();
     $first = shareTrip($host);
     $second = shareTrip($host);
 
     $page = Livewire::actingAs($host)->test(HostTripsIndex::class);
 
+    // One trip is open at a time, and its schedules are the ones with a panel.
     foreach ([$first, $second] as $trip) {
-        $page->assertSeeHtml('value="'.route('trips.show', $trip).'"')->assertSeeHtml('href="'.route('host.trips.qr', $trip).'"');
+        $page->set('open', 'solo-'.$trip->id)
+            ->assertSeeHtml('value="'.route('trips.show', $trip).'"')->assertSeeHtml('href="'.route('host.trips.qr', $trip).'"');
     }
+
+    $page->assertDontSeeHtml('value="'.route('trips.show', $first).'"');
 });
 
 it('serves the host page QR as a PNG to signed-in hosts only', function () {

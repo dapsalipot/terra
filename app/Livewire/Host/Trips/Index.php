@@ -33,6 +33,15 @@ class Index extends Component
     #[Locked]
     public ?int $justPublished = null;
 
+    /**
+     * The offering open on the right, by the key the page groups by. Empty is the first one on the tab.
+     *
+     * It is in the address, and every choice is its own history entry, so a phone (where the list and the open trip are two screens)
+     * goes back to the list with its back button, and a link or a reload lands on the same trip.
+     */
+    #[Url(as: 'trip', except: '', history: true)]
+    public string $open = '';
+
     public function mount(): void
     {
         $this->justPublished = session('just_published');
@@ -202,7 +211,13 @@ class Index extends Component
             ? $all->first(fn ($t) => $t->id == $this->justPublished && ! $t->isTakenDown())
             : null;
 
+        // A key that is not on this tab (another filter, a search, a stale link) opens the first trip instead of nothing.
+        $chosen = $this->open !== '' && $groups->has($this->open);
+
         return view('livewire.host.trips.index', [
+            'current' => $chosen ? $this->open : $groups->keys()->first(),
+            // A phone shows the list, or the open trip once one is chosen. From lg both show.
+            'chosen' => $chosen,
             // A host without usable payment details has none of their trips shown to anyone (Trip::scopePayable).
             'onHold' => $missingPayment !== [],
             'missingPayment' => $missingPayment,

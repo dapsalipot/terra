@@ -264,15 +264,13 @@ it('says how each offering is listed on its own button, and flags only a schedul
     $solo = Trip::factory()->published()->followersFirst()->create(['host_id' => $host->id]);
     $group = $first->trip_group_id;
 
-    $page = Livewire::actingAs($host)->test(HostTripsIndex::class)->set('filter', 'all')
+    // One offering is open at a time, so each is looked at in turn.
+    $page = Livewire::actingAs($host)->test(HostTripsIndex::class)->set('filter', 'all')->set('open', $group)
         // the two schedules are listed differently, so the one that is link only says so itself, and the public one says nothing
         ->assertSeeHtml('dusk="chip-'.$first->id.'"')
         ->assertDontSeeHtml('dusk="chip-'.$second->id.'"')
-        // an offering whose schedules agree says it once, on its button, and not again on every row
-        ->assertDontSeeHtml('dusk="chip-'.$solo->id.'"')
         // one choice group per offering, named for what it reaches, with each choice once and the three windows under Followers first
         ->assertSeeHtml('dusk="visibility-'.$group.'"')
-        ->assertSeeHtml('dusk="visibility-solo-'.$solo->id.'"')
         ->assertSeeHtml('aria-label="Who can see it, for all 2 schedules of Mount Pulag Traverse"')
         ->assertSeeHtmlInOrder([
             'value="public"',
@@ -284,8 +282,14 @@ it('says how each offering is listed on its own button, and flags only a schedul
 
     $text = fn (string $dusk) => preg_replace('/\s+/', ' ', trim(strip_tags(Str::between($page->html(), 'dusk="'.$dusk.'"', '</button>'))));
 
-    expect($text('visibility-state-'.$group))->toContain('Differs by schedule')
-        ->and($text('visibility-state-solo-'.$solo->id))->toContain('Followers first until');
+    expect($text('visibility-state-'.$group))->toContain('Differs by schedule');
+
+    // an offering whose schedules agree says it once, on its button, and not again on every row
+    $page->set('open', 'solo-'.$solo->id)
+        ->assertDontSeeHtml('dusk="chip-'.$solo->id.'"')
+        ->assertSeeHtml('dusk="visibility-solo-'.$solo->id.'"');
+
+    expect($text('visibility-state-solo-'.$solo->id))->toContain('Followers first until');
 });
 
 it('says Everyone on the button of an offering listed to everyone', function () {
@@ -303,7 +307,7 @@ it('holds a pick in the choices and applies it only from the Apply button', func
     $group = myTripsOffering($host, 2, ['title' => 'Mount Pulag Traverse'])->first()->trip_group_id;
     $solo = Trip::factory()->published()->create(['host_id' => $host->id]);
 
-    Livewire::actingAs($host)->test(HostTripsIndex::class)->set('filter', 'all')
+    $page = Livewire::actingAs($host)->test(HostTripsIndex::class)->set('filter', 'all')->set('open', $group)
         // On Windows and Linux every arrow key on a radio group changes the pick, so a control that saved on
         // change would flip a private trip to Everyone on a stray keystroke. It only holds the pick.
         ->assertDontSeeHtml('wire:change')
@@ -311,16 +315,20 @@ it('holds a pick in the choices and applies it only from the Apply button', func
         // One Apply per offering, off until something is picked, named for its offering, sending the pick and
         // then clearing it, so the choices never claim to be the state (the offering's button says that).
         ->assertSeeHtml('dusk="visibility-apply-'.$group.'"')
-        ->assertSeeHtml('dusk="visibility-apply-solo-'.$solo->id.'"')
         ->assertSeeHtml('aria-label="Apply to all 2 schedules of Mount Pulag Traverse"')
         ->assertSeeHtml('type="button"')
         ->assertSeeHtml(':disabled="choice === \'\'"')
         ->assertSeeHtml("\$wire.setVisibility('{$group}', choice); choice = ''")
-        ->assertSeeHtml("\$wire.setVisibility('solo-{$solo->id}', choice); choice = ''")
         // Each offering is its own morph unit, so a pick pending on one cannot carry onto another when the
-        // filter swaps the list.
+        // open trip changes.
         ->assertSeeHtml('wire:key="offering-'.$group.'"')
-        ->assertSeeHtml('wire:key="offering-solo-'.$solo->id.'"');
+        ->assertDontSeeHtml('wire:key="offering-solo-'.$solo->id.'"');
+
+    $page->set('open', 'solo-'.$solo->id)
+        ->assertSeeHtml('dusk="visibility-apply-solo-'.$solo->id.'"')
+        ->assertSeeHtml("\$wire.setVisibility('solo-{$solo->id}', choice); choice = ''")
+        ->assertSeeHtml('wire:key="offering-solo-'.$solo->id.'"')
+        ->assertDontSeeHtml('wire:key="offering-'.$group.'"');
 });
 
 it('announces the new setting for a screen reader', function () {

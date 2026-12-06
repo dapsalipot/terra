@@ -50,18 +50,19 @@ class ListSearchFlowTest extends DuskTestCase
             $browser->loginAs($host)
                 ->visit('/host/trips')
                 ->waitFor('@search')
-                ->assertVisible('@edit-'.$pulag->id)->assertVisible('@edit-'.$surf->id)
+                // every trip is in the list down the side, however many dates the open one has
+                ->assertVisible('@open-solo-'.$pulag->id)->assertVisible('@open-solo-'.$surf->id)
                 // the place a trip goes to is searched, not only its title
                 ->type('@search', 'mt pulag')
-                ->waitUntilMissing('@edit-'.$surf->id)
-                ->assertVisible('@edit-'.$pulag->id)
+                ->waitUntilMissing('@open-solo-'.$surf->id)
+                ->assertVisible('@open-solo-'.$pulag->id)
                 // a word nothing has says so, and the button puts the list back
                 ->clear('@search')->type('@search', 'zzz')
                 ->waitFor('@no-match')
                 ->assertSee('No trip matches')
                 ->click('@clear-search')
-                ->waitFor('@edit-'.$surf->id)
-                ->assertVisible('@edit-'.$pulag->id)
+                ->waitFor('@open-solo-'.$surf->id)
+                ->assertVisible('@open-solo-'.$pulag->id)
                 ->assertInputValue('@search', '');
         });
     }

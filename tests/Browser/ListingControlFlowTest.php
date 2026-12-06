@@ -179,7 +179,13 @@ class ListingControlFlowTest extends DuskTestCase
             $browser->loginAs($host)
                 ->resize(390, 844)
                 ->visit('/host/trips')
+                // a phone is shown the list of trips first, and the trip once it is tapped
+                ->waitFor('@open-solo-'.$trip->id)
+                ->assertMissing($state)
+                ->click('@open-solo-'.$trip->id)
                 ->waitFor($state)
+                // WebDriver would scroll the button to the bottom edge, which on a phone is under the tab bar
+                ->tap(fn (Browser $b) => $this->centre($b, 'visibility-state-solo-'.$trip->id))
                 ->click($state)
                 ->waitFor($apply);
 
