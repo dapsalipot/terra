@@ -393,9 +393,9 @@ it('shows the town and province after the jump-off line, and an old line on its 
 
     Livewire::test(Show::class, ['trip' => $trip])->assertSee('Brgy. Ambangeg, Bokod, Benguet');
 
-    // a line saved before the list existed has no town; it reads as it did
+    // a line saved before the list existed has no town; it reads as it did (the page names the mountain's town elsewhere, in the card)
     trailFor($trip, $pulag)->update(['municipality_id' => null]);
-    Livewire::test(Show::class, ['trip' => $trip->fresh()])->assertSee('Brgy. Ambangeg')->assertDontSee('Bokod');
+    Livewire::test(Show::class, ['trip' => $trip->fresh()])->assertSee('Brgy. Ambangeg')->assertDontSee('Brgy. Ambangeg, Bokod');
 });
 
 it('shows a jump-off typed alone, with no numbers beside it', function () {
