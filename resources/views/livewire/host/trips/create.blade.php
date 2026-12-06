@@ -866,6 +866,11 @@
                 @if($this->isEditing)<span class="block mt-1">Only this schedule changes — the other dates keep their own details.</span>@endif
             </p>
 
+            {{-- Publishing still works without them, but nobody is shown the trip until a host can say where to send the money. --}}
+            @if($missingPayment !== [])
+                <x-host.hold-banner :missing="$missingPayment" about="trip" />
+            @endif
+
             {{-- Every section shows what it actually holds and jumps back to the step that
                  owns it. A checklist of ticks told a host nothing about what they typed. --}}
             <div class="space-y-4">

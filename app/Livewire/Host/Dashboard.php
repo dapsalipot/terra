@@ -4,8 +4,13 @@ namespace App\Livewire\Host;
 
 use App\Models\Reservation;
 use App\Models\TripDeparture;
+use App\Services\FinanceReport;
 use App\Support\DaySpan;
+use App\Support\HostCompleteness;
+use App\Support\PaymentDetails;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -70,9 +75,42 @@ class Dashboard extends Component
         }
     }
 
+    /**
+     * What is waiting on the host, one row each, soonest departure first.
+     *
+     * Two kinds, both things only the host can clear: a payment proof to confirm, and a refund to
+     * send. Counted per departure in one grouped query each, so the list costs three queries however
+     * many bookings there are, and every row opens the roster where the work is done.
+     *
+     * @param  Collection<int, int>  $departureIds
+     * @return Collection<int, array{key: string, text: string, departure: TripDeparture}>
+     */
+    private function needs(Collection $departureIds): Collection
+    {
+        $count = fn ($query) => $query->whereIn('trip_departure_id', $departureIds)
+            ->selectRaw('trip_departure_id, count(*) as n')->groupBy('trip_departure_id')->pluck('n', 'trip_departure_id');
+
+        $proofs = $count(Reservation::where('status', 'payment_submitted'));
+        $refunds = $count(Reservation::where('refund_due', '>', 0)->whereNull('refunded_at'));
+
+        return TripDeparture::with('trip')
+            ->whereIn('id', $proofs->keys()->merge($refunds->keys())->unique())
+            ->orderBy('starts_at')
+            ->get()
+            ->flatMap(fn (TripDeparture $d) => array_filter([
+                $proofs->has($d->id) ? ['key' => 'proof-'.$d->id, 'departure' => $d,
+                    'text' => $proofs[$d->id].' '.Str::plural('payment', $proofs[$d->id]).' to confirm'] : null,
+                $refunds->has($d->id) ? ['key' => 'refund-'.$d->id, 'departure' => $d,
+                    'text' => $refunds[$d->id].' '.Str::plural('refund', $refunds[$d->id]).' to send'] : null,
+            ]))
+            ->take(6)
+            ->values();
+    }
+
     public function render()
     {
         $host = Auth::user();
+        $missingPayment = PaymentDetails::missing($host->hostProfile?->payment_methods);
         $tripIds = $host->trips()->pluck('id');
         $departureIds = TripDeparture::whereIn('trip_id', $tripIds)->pluck('id');
 
@@ -125,6 +163,15 @@ class Dashboard extends Component
             // trips, not trip-days.
             'monthDepartures' => $departures->flatten()->unique('id')->values(),
             'isList' => $this->view === 'list',
+            // The gate: a host without usable payment details has no trip shown to anyone (Trip::scopePayable).
+            'onHold' => $missingPayment !== [],
+            'missingPayment' => $missingPayment,
+            'publishedCount' => $host->trips()->published()->count(),
+            'tripCount' => $tripIds->count(),
+            'completeness' => HostCompleteness::for($host),
+            'money' => FinanceReport::totals([$host->id]),
+            'currency' => $host->hostProfile?->currency ?? 'PHP',
+            'needs' => $this->needs($departureIds),
             'selectedDepartures' => $departures->get($this->selectedDate, collect()),
             'toConfirm' => Reservation::whereIn('trip_departure_id', $departureIds)
                 ->where('status', 'payment_submitted')->count(),

@@ -5,6 +5,7 @@ namespace App\Livewire\Host\Trips;
 use App\Models\Reservation;
 use App\Models\Trip;
 use App\Support\HostPlaceLimit;
+use App\Support\PaymentDetails;
 use App\Support\Visibility;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
@@ -111,7 +112,13 @@ class Index extends Component
         $groups = $trips->groupBy($groupKey);
         $up = $all->reject->isTakenDown()->countBy($groupKey);
 
+        $missingPayment = PaymentDetails::missing(Auth::user()->hostProfile?->payment_methods);
+
         return view('livewire.host.trips.index', [
+            // A host without usable payment details has none of their trips shown to anyone (Trip::scopePayable).
+            'onHold' => $missingPayment !== [],
+            'missingPayment' => $missingPayment,
+            'publishedCount' => $all->where('status', 'published')->count(),
             // A free host's places in use against the limit; null with Premium, which has none.
             'placesInUse' => Auth::user()->isPremium() ? null : count(HostPlaceLimit::inUse(Auth::user())),
             // Trips published together are one offering with several schedules, so they

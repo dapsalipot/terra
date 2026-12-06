@@ -8,6 +8,7 @@ use App\Models\TripDeparture;
 use App\Models\User;
 use App\Services\RegistrationService;
 use App\Support\PaymentDetails;
+use Livewire\Livewire;
 
 /*
  * A joiner pays the host directly, so a trip with nowhere to send the money is not one to show anybody. Until its host has
@@ -162,4 +163,40 @@ it('leaves a booking that was made before the hold exactly as it was', function 
     $host->hostProfile->update(['payment_methods' => null]);
 
     $this->get(route('reservations.show', ['token' => $reservation->public_token]))->assertOk();
+});
+
+it('marks a held trip as not live on My trips, and says what to add', function () {
+    $host = gateHost(null);
+    $trip = gateTrip($host);
+
+    Livewire::actingAs($host)->test(\App\Livewire\Host\Trips\Index::class)
+        ->assertSeeHtml('dusk="hold-banner"')
+        ->assertSeeHtml('dusk="hold-chip-'.$trip->id.'"')
+        ->assertSee('Not live yet')
+        ->assertSee('1 published trip is hidden until then');
+});
+
+it('shows neither the banner nor the chip on My trips once the details are saved', function () {
+    $host = gateHost();
+    $trip = gateTrip($host);
+
+    Livewire::actingAs($host)->test(\App\Livewire\Host\Trips\Index::class)
+        ->assertDontSeeHtml('dusk="hold-banner"')
+        ->assertDontSeeHtml('dusk="hold-chip-'.$trip->id.'"')
+        ->assertSee($trip->title);
+});
+
+it('warns on the wizard\'s review step that a trip will not show, and stays quiet once the details are saved', function () {
+    $held = gateHost(null);
+    $place = \App\Models\Place::factory()->create();
+
+    $review = fn ($host) => Livewire::actingAs($host)->test(\App\Livewire\Host\Trips\Create::class)
+        ->call('addDestination', $place->id)->call('next')
+        ->set('title', 'Warned Trip')->set('price', '2000')
+        ->call('next')->call('next')
+        ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 10]])
+        ->call('next');
+
+    $review($held)->assertSee('This trip will not show until you add payment details')->assertSeeHtml('dusk="hold-banner"');
+    $review(gateHost(GATE_READY, 'readyreview'))->assertDontSeeHtml('dusk="hold-banner"');
 });

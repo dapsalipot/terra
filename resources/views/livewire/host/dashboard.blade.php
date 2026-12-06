@@ -1,41 +1,128 @@
 <div>
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-7">
-        <div>
-            <h1 class="tracking-tight font-semibold text-3xl mb-1">Host dashboard</h1>
-            <p class="text-ink/65">Welcome back, {{ $host->name }}.</p>
-        </div>
-        {{-- On a phone the tab bar's raised "New trip" disc is this same action. --}}
-        <a href="{{ route('host.trips.create') }}" wire:navigate
-           class="max-md:hidden inline-flex items-center gap-2 rounded-full bg-pine text-cream px-6 min-h-[48px] font-semibold hover:bg-pine/90 transition-colors">
-            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            New trip
-        </a>
-    </div>
+    <x-page-header title="Host dashboard">
+        Welcome back, {{ $host->name }}.
+        <x-slot:actions>
+            {{-- On a phone the tab bar's raised "New trip" disc is this same action. --}}
+            <a href="{{ route('host.trips.create') }}" wire:navigate
+               class="max-md:hidden inline-flex items-center gap-2 rounded-full bg-pine text-cream px-6 min-h-[48px] font-semibold hover:bg-pine/90 transition-colors">
+                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                New trip
+            </a>
+        </x-slot:actions>
+    </x-page-header>
 
-    {{-- Only numbers a host can act on. "0 followers" was never a task. --}}
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
-        <a href="{{ route('host.trips.index') }}" wire:navigate
-           class="glass-card glass-interactive px-5 py-4">
-            <div class="marker text-[10px] font-semibold text-ink/65">Confirmed guests</div>
-            <div class="tracking-tight font-bold text-3xl leading-none mt-1.5 tabular-nums">{{ $confirmedGuests }}</div>
-            <div class="text-sm text-ink/65 mt-1">across all schedules</div>
-        </a>
+    {{-- A trip with nowhere to send the money is not shown to anybody, so say so first and say what fixes it. --}}
+    @if($onHold)
+        <x-host.hold-banner :missing="$missingPayment" :published="$publishedCount" />
+    @endif
 
-        <div class="{{ $toConfirm ? 'glass-terra rounded-2xl' : 'glass-card' }} px-5 py-4">
-            <div class="marker text-[10px] font-semibold {{ $toConfirm ? 'text-ink/75' : 'text-ink/65' }}">Payments to confirm</div>
-            <div class="tracking-tight font-bold text-3xl leading-none mt-1.5 tabular-nums">{{ $toConfirm }}</div>
-            <div class="text-sm text-ink/65 mt-1">{{ $toConfirm ? 'joiners waiting on you' : 'nothing waiting' }}</div>
-        </div>
+    {{-- Only numbers a host can act on. "0 followers" was never a task. One surface, so they read as one line of facts. --}}
+    <x-stat-row :items="[
+        ['label' => 'Confirmed guests', 'value' => $confirmedGuests, 'note' => 'across all schedules', 'href' => route('host.trips.index')],
+        ['label' => 'Payments to confirm', 'value' => $toConfirm, 'note' => $toConfirm ? 'joiners waiting on you' : 'nothing waiting', 'tone' => $toConfirm ? 'terra' : null],
+        ['label' => 'Holds awaiting payment', 'value' => $awaitingPayment, 'note' => 'places reserved but unpaid'],
+    ]" />
 
-        <div class="glass-card px-5 py-4 col-span-2 lg:col-span-1">
-            <div class="marker text-[10px] font-semibold text-ink/65">Holds awaiting payment</div>
-            <div class="tracking-tight font-bold text-3xl leading-none mt-1.5 tabular-nums">{{ $awaitingPayment }}</div>
-            <div class="text-sm text-ink/65 mt-1">places reserved but unpaid</div>
-        </div>
+    {{-- ═══ GO LIVE ═══ --}}
+    @if($onHold || $completeness['percent'] < 100)
+        <x-section :title="$onHold ? 'Get ready to go live' : 'Finish your page'" sub="Joiners choose a host by their page, and can only book a host who says how to be paid." dusk="go-live">
+            <ul class="divide-y divide-ink/10 border-y border-ink/10">
+                <li class="flex items-center gap-4 py-3.5">
+                    <span class="grid place-items-center w-9 h-9 rounded-full shrink-0 {{ $onHold ? 'bg-terra/[.12] text-terra-deep' : 'bg-moss/[.15] text-pine' }}" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $onHold ? 'M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 6zM7 14.5h4' : 'M5 12.5l4.5 4.5L19 7.5' }}"/></svg>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold">Payment details
+                            <x-badge :tone="$onHold ? 'terra' : 'moss'" class="ml-1.5 align-middle">{{ $onHold ? 'Required' : 'Saved' }}</x-badge>
+                        </p>
+                        <p class="text-sm text-ink/65">
+                            {{ $onHold ? 'Still needed: '.implode(', ', $missingPayment).'.' : 'Joiners are shown where to send their payment.' }}
+                        </p>
+                    </div>
+                    <a href="{{ route('host.profile') }}#getting-paid" wire:navigate dusk="go-live-payment"
+                       class="con-btn shrink-0 {{ $onHold ? 'con-btn-primary' : '' }}">{{ $onHold ? 'Add details' : 'Review' }}</a>
+                </li>
+
+                @if($completeness['percent'] < 100)
+                    <li class="py-3.5">
+                        <div class="flex items-center gap-4">
+                            <span class="grid place-items-center w-9 h-9 rounded-full bg-moss/[.15] text-pine shrink-0 text-xs font-bold tabular-nums" aria-hidden="true">{{ $completeness['percent'] }}%</span>
+                            <div class="min-w-0 flex-1">
+                                <p class="font-semibold">Your page is {{ $completeness['percent'] }}% complete</p>
+                                <div class="mt-1.5 h-1.5 rounded-full bg-ink/10 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $completeness['percent'] }}" aria-label="Page completeness">
+                                    <div class="h-full bg-moss" style="width: {{ $completeness['percent'] }}%"></div>
+                                </div>
+                            </div>
+                            <a href="{{ route('host.profile') }}" wire:navigate class="con-btn shrink-0">Finish page</a>
+                        </div>
+                        <ul class="mt-3 space-y-1.5 pl-[3.25rem]">
+                            @foreach(array_slice($completeness['todo'], 0, 3) as $item)
+                                <li class="text-sm text-ink/70"><span class="font-semibold text-ink/85">{{ $item['label'] }}</span> · {{ $item['hint'] }}</li>
+                            @endforeach
+                        </ul>
+                    </li>
+                @endif
+            </ul>
+        </x-section>
+    @endif
+
+    {{-- ═══ NEEDS YOU + MONEY ═══ --}}
+    <div class="grid lg:grid-cols-2 gap-x-12 mt-7 {{ $onHold || $completeness['percent'] < 100 ? 'border-t border-ink/10 pt-6' : '' }}">
+        <x-section title="Needs you" dusk="needs-you">
+            @forelse($needs as $row)
+                @if($loop->first)<ul class="divide-y divide-ink/10 border-y border-ink/10">@endif
+                <li>
+                    <a href="{{ route('host.roster', $row['departure']) }}" wire:navigate dusk="need-{{ $row['key'] }}"
+                       class="flex items-center gap-3 py-3.5 min-h-[56px] transition-colors hover:bg-ink/[.02]">
+                        <span class="w-1.5 self-stretch rounded-full bg-terra" aria-hidden="true"></span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block font-semibold">{{ $row['text'] }}</span>
+                            <span class="block text-sm text-ink/65 truncate">{{ $row['departure']->trip->title }} · {{ $row['departure']->starts_at->format('D j M') }}</span>
+                        </span>
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 text-ink/40 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>
+                    </a>
+                </li>
+                @if($loop->last)</ul>@endif
+            @empty
+                <p class="text-ink/65">
+                    @if($tripCount === 0)
+                        You have no trips yet.
+                        <a href="{{ route('host.trips.create') }}" wire:navigate class="font-semibold text-pine underline underline-offset-4">Start your first one.</a>
+                    @else
+                        Nothing is waiting on you.
+                    @endif
+                </p>
+            @endforelse
+        </x-section>
+
+        {{-- What the roster has recorded, as a statement: joiners pay the host directly, so this is a record, not a balance held. --}}
+        <x-section title="Money" :more="['Payment details', route('host.profile').'#getting-paid']" dusk="money" class="lg:border-t-0 lg:pt-0 lg:mt-0">
+            @php($fmt = fn ($n) => $currency.' '.number_format($n))
+            @if($money['booked'] <= 0 && $money['refunds_owed'] <= 0)
+                <p class="text-ink/65">Nothing booked yet. What joiners pay shows here once you confirm someone.</p>
+            @else
+                <dl class="divide-y divide-ink/10 border-y border-ink/10">
+                    @foreach([
+                        ['Received this month', $fmt($money['collected_month']), null, false],
+                        ['Received in total', $fmt($money['collected']), 'of '.$fmt($money['booked']).' booked', false],
+                        ['Still to arrive', $fmt($money['owed']), $money['overdue'] ? $money['overdue'].' overdue · '.$fmt($money['overdue_amount']) : null, (bool) $money['overdue']],
+                        ['Refunds to send', $fmt($money['refunds_owed']), $money['refunds_owed_count'] ? $money['refunds_owed_count'].' '.\Illuminate\Support\Str::plural('booking', $money['refunds_owed_count']) : null, $money['refunds_owed_count'] > 0],
+                    ] as [$label, $amount, $note, $hot])
+                        <div class="flex items-baseline justify-between gap-4 py-3">
+                            <div class="min-w-0">
+                                <dt class="font-semibold text-ink/85">{{ $label }}</dt>
+                                @if($note)<dd class="text-sm {{ $hot ? 'font-semibold text-terra-deep' : 'text-ink/65' }}">{{ $note }}</dd>@endif
+                            </div>
+                            <dd class="text-lg font-semibold tabular-nums shrink-0">{{ $amount }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            @endif
+        </x-section>
     </div>
 
     {{-- ═══ CALENDAR ═══ --}}
-    <section class="glass-card overflow-hidden">
+    <section class="glass-card overflow-hidden mt-8" aria-label="Calendar" dusk="calendar">
         {{-- Stacked on a phone: the month, the toggle and the pager cannot share a 375px
              row without the title wrapping a word per line. --}}
         <header class="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4 border-b border-ink/8">
@@ -249,27 +336,37 @@
 
     {{-- ═══ NEXT UP ═══ --}}
     @if($nextUp->isNotEmpty())
-        <h2 class="tracking-tight font-semibold text-xl mt-8 mb-3">Next up</h2>
-        <div class="grid sm:grid-cols-3 gap-3">
-            @foreach($nextUp as $dep)
-                @php($down = $dep->trip->isTakenDown())
-                <a href="{{ route('host.roster', $dep) }}" wire:navigate dusk="next-up-{{ $dep->id }}"
-                   class="glass-card glass-interactive p-5">
-                    <div class="marker text-[10px] font-semibold text-ink/65">{{ $dep->starts_at->diffForHumans() }}</div>
-                    <div class="font-semibold text-lg leading-tight mt-1">{{ $dep->trip->title }}</div>
-                    <div class="text-sm text-ink/65 mt-1">{{ $dep->starts_at->format('D j M Y') }}</div>
-                    {{-- Its bookings are still the host's to run, so it stays here, but it must not read as a trip filling up. --}}
-                    @if($down)
-                        <x-badge tone="terra" class="mt-2">Taken down</x-badge>
-                    @endif
-                    <div class="flex items-center gap-2 mt-3">
-                        <div class="flex-1 h-1.5 rounded-full bg-ink/10 overflow-hidden">
-                            <div class="h-full {{ $down ? 'bg-ink/40' : 'bg-moss' }}" style="width: {{ $dep->capacity ? min(100, (int) round($dep->heldCount() / $dep->capacity * 100)) : 0 }}%"></div>
-                        </div>
-                        <span class="text-xs font-bold text-ink/70 shrink-0 tabular-nums">{{ $dep->heldCount() }}/{{ $dep->capacity }}</span>
-                    </div>
-                </a>
-            @endforeach
-        </div>
+        <x-section title="Next up" :more="['All trips', route('host.trips.index')]">
+            <ul class="divide-y divide-ink/10 border-y border-ink/10">
+                @foreach($nextUp as $dep)
+                    @php($down = $dep->trip->isTakenDown())
+                    <li>
+                        <a href="{{ route('host.roster', $dep) }}" wire:navigate dusk="next-up-{{ $dep->id }}"
+                           class="flex items-center gap-4 py-3.5 min-h-[64px] transition-colors hover:bg-ink/[.02]">
+                            <span class="text-center shrink-0 w-12">
+                                <span class="marker block text-[10px] font-semibold text-ink/65">{{ $dep->starts_at->format('M') }}</span>
+                                <span class="block tracking-tight font-bold text-2xl leading-none tabular-nums">{{ $dep->starts_at->format('j') }}</span>
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block font-semibold truncate">{{ $dep->trip->title }}</span>
+                                <span class="block text-sm text-ink/65">{{ $dep->starts_at->diffForHumans() }} · {{ $dep->starts_at->format('D j M Y') }}</span>
+                                {{-- Its bookings are still the host's to run, so it stays here, but it must not read as a trip filling up. --}}
+                                @if($down)
+                                    <x-badge tone="terra" class="mt-1">Taken down</x-badge>
+                                @endif
+                            </span>
+                            <span class="hidden sm:flex items-center gap-3 w-44 shrink-0">
+                                <span class="flex-1 h-1.5 rounded-full bg-ink/10 overflow-hidden">
+                                    <span class="block h-full {{ $down ? 'bg-ink/40' : 'bg-moss' }}" style="width: {{ $dep->capacity ? min(100, (int) round($dep->heldCount() / $dep->capacity * 100)) : 0 }}%"></span>
+                                </span>
+                                <span class="text-sm font-bold text-ink/70 shrink-0 tabular-nums">{{ $dep->heldCount() }}/{{ $dep->capacity }}</span>
+                            </span>
+                            <span class="sm:hidden text-sm font-bold text-ink/70 shrink-0 tabular-nums">{{ $dep->heldCount() }}/{{ $dep->capacity }}</span>
+                            <svg viewBox="0 0 24 24" class="w-4 h-4 text-ink/40 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </x-section>
     @endif
 </div>

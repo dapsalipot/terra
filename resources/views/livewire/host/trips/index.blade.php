@@ -3,18 +3,20 @@
          the region has to be on the page already, empty, for a screen reader to speak into it. --}}
     <p class="sr-only" role="status" aria-live="polite" dusk="visibility-status">{{ $announcement }}</p>
 
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-7">
-        <div>
-            <h1 class="tracking-tight font-semibold text-3xl mb-1">My trips</h1>
-            <p class="text-ink/65">Each date is its own schedule, so you can price and run them differently.</p>
-        </div>
-        {{-- On a phone the tab bar's raised "New trip" disc is this same action. --}}
-        <a href="{{ route('host.trips.create') }}" wire:navigate
-           class="max-md:hidden inline-flex items-center gap-2 rounded-full bg-pine text-cream px-6 min-h-[48px] font-semibold hover:bg-pine/90 transition-colors">
-            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            New trip
-        </a>
-    </div>
+    <x-page-header title="My trips" sub="Each date is its own schedule, so you can price and run them differently.">
+        <x-slot:actions>
+            {{-- On a phone the tab bar's raised "New trip" disc is this same action. --}}
+            <a href="{{ route('host.trips.create') }}" wire:navigate
+               class="max-md:hidden inline-flex items-center gap-2 rounded-full bg-pine text-cream px-6 min-h-[48px] font-semibold hover:bg-pine/90 transition-colors">
+                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                New trip
+            </a>
+        </x-slot:actions>
+    </x-page-header>
+
+    @if($onHold)
+        <x-host.hold-banner :missing="$missingPayment" :published="$publishedCount" />
+    @endif
 
     @if($placesInUse !== null)
         @php($free = \App\Support\HostPlaceLimit::FREE)
@@ -161,6 +163,10 @@
                                 </p>
                             @endif
                             <x-visibility-chip :trip="$trip" dusk="chip-{{ $trip->id }}" class="mt-1.5" />
+                            {{-- Published but not shown: the host's payment details are missing. The banner above says what to add. --}}
+                            @if($onHold && $trip->status === 'published')
+                                <x-badge tone="terra" dot class="mt-1.5" dusk="hold-chip-{{ $trip->id }}">Not live yet</x-badge>
+                            @endif
                         </div>
 
                         <div class="min-w-0">

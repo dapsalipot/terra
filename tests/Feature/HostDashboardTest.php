@@ -475,3 +475,108 @@ it('leaves a cancelled departure out of Next up, where there is nothing left to 
     expect(calendarEntry($html, 'next-up-'.$off->departure->id))->toBe('');
     expect(calendarEntry($html, 'next-up-'.$live->departure->id))->toContain('Still Going');
 });
+
+// ──────────────────────────────────────── go-live, needs-you and money
+
+/** A host whose saved methods cannot take a payment yet. */
+function unpaidHost(?array $methods = null): User
+{
+    $host = dashHost();
+    $host->hostProfile->update(['payment_methods' => $methods]);
+
+    return $host->fresh();
+}
+
+it('shows no hold banner to a host who can be paid', function () {
+    Livewire::actingAs(dashHost())->test(Dashboard::class)
+        ->assertDontSeeHtml('dusk="hold-banner"')
+        ->assertSeeHtml('dusk="go-live-payment"')   // the checklist still lists payment details, as done
+        ->assertSee('Saved');
+});
+
+it('tells a host with no payment details that their trips are held, and where to fix it', function () {
+    $host = unpaidHost();
+    schedule($host, now()->addWeek()->toDateString());
+
+    Livewire::actingAs($host)->test(Dashboard::class)
+        ->assertSeeHtml('dusk="hold-banner"')
+        ->assertSee('Your trips are not showing yet')
+        ->assertSee('1 published trip is hidden until then')
+        ->assertSee('Still needed: payment method')
+        ->assertSee(route('host.profile').'#getting-paid', false);
+});
+
+it('asks before a first trip rather than speaking of trips that are hidden', function () {
+    Livewire::actingAs(unpaidHost())->test(Dashboard::class)
+        ->assertSee('Add payment details before you go live')
+        ->assertDontSee('hidden until then');
+});
+
+it('names the part of a half-filled method that is still missing', function () {
+    Livewire::actingAs(unpaidHost([['label' => 'GCash', 'detail' => '0917 000 0000']]))->test(Dashboard::class)
+        ->assertSee('Still needed: account name');
+});
+
+it('lets a host go once the details are saved, with no banner and the checklist marked saved', function () {
+    $host = unpaidHost();
+    $host->hostProfile->update(['payment_methods' => [['label' => 'GCash', 'name' => 'Juan Dela Cruz', 'detail' => '0917 000 0000']]]);
+
+    Livewire::actingAs($host->fresh())->test(Dashboard::class)
+        ->assertDontSeeHtml('dusk="hold-banner"')
+        ->assertSee('Saved');
+});
+
+it('lists what waits on the host, each row opening that roster', function () {
+    $host = dashHost();
+    $trip = schedule($host, now()->addWeek()->toDateString(), [], 'Needy Trip');
+    $departure = $trip->departures->sole();
+
+    Reservation::create(['trip_departure_id' => $departure->id, 'joiner_id' => User::factory()->create()->id, 'party_size' => 1, 'status' => 'payment_submitted']);
+    Reservation::create(['trip_departure_id' => $departure->id, 'joiner_id' => User::factory()->create()->id, 'party_size' => 1, 'status' => 'payment_submitted']);
+    Reservation::create(['trip_departure_id' => $departure->id, 'joiner_id' => User::factory()->create()->id, 'party_size' => 1, 'status' => 'cancelled', 'refund_due' => 500]);
+    // a refund already sent is not waiting on anyone
+    Reservation::create(['trip_departure_id' => $departure->id, 'joiner_id' => User::factory()->create()->id, 'party_size' => 1, 'status' => 'cancelled', 'refund_due' => 900, 'refunded_at' => now()]);
+
+    $html = Livewire::actingAs($host)->test(Dashboard::class)->html();
+
+    expect(calendarEntry($html, 'need-proof-'.$departure->id))->toContain('2 payments to confirm')->toContain('Needy Trip')->toContain(route('host.roster', $departure))
+        ->and(calendarEntry($html, 'need-refund-'.$departure->id))->toContain('1 refund to send');
+});
+
+it('says nothing waits when nothing does, and offers a first trip to a host with none', function () {
+    $host = dashHost();
+
+    Livewire::actingAs($host)->test(Dashboard::class)
+        ->assertSee('You have no trips yet.')->assertSee(route('host.trips.create'), false);
+
+    schedule($host, now()->addWeek()->toDateString());
+
+    Livewire::actingAs($host)->test(Dashboard::class)->assertSee('Nothing is waiting on you.');
+});
+
+it('states what has been received, what is still to arrive, and what is overdue or owed back', function () {
+    $host = dashHost();
+    $trip = schedule($host, now()->addWeek()->toDateString(), ['deposit' => '500']);   // 2000 each, 500 up front
+    $departure = $trip->departures->sole();
+
+    // 2 seats: 4000 booked, 1000 received, 3000 to arrive — and the balance was due yesterday
+    $late = withVerifiedPayment(Reservation::create(['trip_departure_id' => $departure->id, 'joiner_id' => User::factory()->create()->id,
+        'party_size' => 2, 'status' => 'confirmed', 'full_payment_due_at' => now()->subDay()]), $host);
+    Reservation::create(['trip_departure_id' => $departure->id, 'joiner_id' => User::factory()->create()->id, 'party_size' => 1,
+        'status' => 'cancelled', 'refund_due' => 700]);
+
+    $html = Livewire::actingAs($host)->test(Dashboard::class)->html();
+
+    expect($late->fresh()->paymentOverdue())->toBeTrue()
+        ->and(strip_tags($html))->toContain('of PHP 4,000 booked')
+        ->toContain('PHP 3,000')
+        ->toContain('1 overdue · PHP 3,000')
+        ->toContain('PHP 700')
+        ->toContain('1 booking');
+});
+
+it('keeps a quiet dashboard from showing a statement of nothing', function () {
+    Livewire::actingAs(dashHost())->test(Dashboard::class)
+        ->assertSee('Nothing booked yet.')
+        ->assertDontSee('Still to arrive');
+});

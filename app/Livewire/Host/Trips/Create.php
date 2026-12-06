@@ -14,6 +14,7 @@ use App\Services\WaitlistService;
 use App\Support\HikeGrades;
 use App\Support\HostPlaceLimit;
 use App\Support\PackingItems;
+use App\Support\PaymentDetails;
 use App\Support\PaymentTerms;
 use App\Support\Provinces;
 use App\Support\TrailFeatures;
@@ -1535,6 +1536,8 @@ class Create extends Component
                 Trip::where('host_id', Auth::id())->where('status', '!=', 'archived')->with('departures')->latest()->take(24)->get()
             )->take(4),
             'takenDown' => $this->isEditing && Trip::find($this->editingId)?->isTakenDown(),
+            // The review step says so before a host publishes a trip nobody will be shown (Trip::scopePayable).
+            'missingPayment' => PaymentDetails::missing(Auth::user()->hostProfile?->payment_methods),
         ])->layout('components.layouts.host', ['title' => 'joinr.ph · New trip']);
     }
 
