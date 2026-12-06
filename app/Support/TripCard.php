@@ -25,7 +25,7 @@ class TripCard
      */
     public static function data(Trip $trip, ?User $viewer, string $as, ?Reservation $booking = null): array
     {
-        $place = $trip->place;
+        $place = $trip->loadMissing('place.municipality')->place;
         $departure = $booking?->departure ?? $trip->departure;
         $joiners = $departure ? (int) $departure->reservations()->where('status', 'confirmed')->sum('party_size') : 0;
         $trail = self::trailFigures($trip);
@@ -43,7 +43,7 @@ class TripCard
             'title' => $trip->title,
             'place' => (string) $place?->name,
             'name' => $name,
-            'where' => implode(', ', array_filter([$place?->provinceLabel(), $place?->country])),
+            'where' => implode(', ', array_filter([$place?->locationLabel(), $place?->country])),
             'date' => $date,
             'top' => $as === 'host' ? 'HOSTED BY '.Str::upper($host).' · '.$date : ($name ? Str::upper($name).' · '.$date : $date),
             'line' => $as === 'host'

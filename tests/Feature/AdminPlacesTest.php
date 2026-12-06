@@ -9,6 +9,7 @@ use App\Models\Trip;
 use App\Models\TripDraft;
 use App\Models\User;
 use App\Services\PlaceService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
@@ -228,4 +229,64 @@ it('takes a deleted place off a draft and off a form being published', function 
     $open->call('publish')->assertHasErrors('destinations')->assertSet('step', 1)
         ->assertSee('A stop on this trip was removed from joinr.ph. Check your stops, then publish again.');
     expect(Trip::count())->toBe(0);
+});
+
+it('lists unchecked host-added places under Needs review and confirms one', function () {
+    $mine = Place::factory()->inMunicipality(townIn())->create(['name' => 'Mt. Ulap', 'added_by' => User::factory(), 'added_at' => now(), 'source' => 'host']);
+    Place::factory()->inMunicipality(townIn())->create(['name' => 'Mt. Done', 'added_by' => User::factory(), 'added_at' => now(), 'source' => 'host', 'checked_at' => now()]);
+
+    Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->set('tab', 'places')->set('filter', 'review')
+        ->assertSee('Mt. Ulap')->assertDontSee('Mt. Done')
+        ->assertSeeHtml('dusk="confirm-place-'.$mine->id.'"')
+        ->assertViewHas('filterCounts', fn ($counts) => $counts['review'] === 1 && $counts['all'] === 2)
+        ->call('confirmPlace', $mine->id)->assertDontSee('Mt. Ulap')->assertSee('Nothing is waiting for a look.');
+
+    expect($mine->fresh()->isChecked())->toBeTrue();
+});
+
+it('marks a place Unchecked until staff confirm it, and says where it is by its town', function () {
+    $place = addedPlace('Mt. Ulap', townIn('benguet', 'Kabayan'));
+
+    Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->set('tab', 'places')
+        ->assertSee('Unchecked')->assertSee('Kabayan, Benguet')
+        ->call('confirmPlace', $place->id)
+        ->assertDontSee('Unchecked')->assertDontSeeHtml('dusk="confirm-place-'.$place->id.'"');
+});
+
+it('does not confirm a place that no host added', function () {
+    $builtIn = Place::factory()->inProvince('benguet')->create();
+
+    Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->set('tab', 'places')
+        ->call('confirmPlace', $builtIn->id)->assertHasErrors(['place']);
+});
+
+it('offers the merge menu only places of the same province, after two letters, eight at most', function () {
+    $town = townIn('benguet');
+    $dup = Place::factory()->inMunicipality($town)->create(['name' => 'Mt. Ulap', 'added_by' => User::factory(), 'added_at' => now()]);
+    Place::factory()->count(12)->sequence(fn ($s) => ['name' => 'Ulap Ridge '.$s->index])->inMunicipality($town)->create();
+    $elsewhere = Place::factory()->inProvince('palawan')->create(['name' => 'Ulap Beach']);
+
+    Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->set('tab', 'places')
+        ->assertDontSee('Ulap Ridge 3')->set("mergeSearch.{$dup->id}", 'u')->assertDontSee('Ulap Ridge 3')
+        ->set("mergeSearch.{$dup->id}", 'ulap')->assertViewHas('mergeTargets', fn ($targets) => $targets[$dup->id]->count() === 8 && ! $targets[$dup->id]->contains($elsewhere));
+});
+
+it('keeps the picked merge target in the menu as the text moves on, and looks only for rows with text typed', function () {
+    $town = townIn('benguet');
+    [$dup, $other] = [addedPlace('Pulag Summit', $town), addedPlace('Pulag Ambangeg', $town)];
+    $keep = Place::factory()->inMunicipality($town)->create(['name' => 'Mount Pulag']);
+    $admin = Livewire::actingAs(User::factory()->create(['role' => 'admin']))->test(Dashboard::class)->set('tab', 'places');
+
+    $lookups = fn () => collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], '"name_key" like'))->count();
+
+    DB::enableQueryLog();
+    $admin->set('search', '');   // a render with two rows and nothing typed
+    expect($lookups())->toBe(0);
+
+    $admin->set("mergeSearch.{$dup->id}", 'pulag')->set("mergeInto.{$dup->id}", (string) $keep->id)->set("mergeSearch.{$dup->id}", 'zz');
+    DB::flushQueryLog();
+    $admin->set('search', '');
+    expect($lookups())->toBe(1);
+
+    $admin->assertViewHas('mergeTargets', fn ($targets) => $targets[$dup->id]->pluck('id')->all() === [$keep->id] && $targets[$other->id]->isEmpty());
 });

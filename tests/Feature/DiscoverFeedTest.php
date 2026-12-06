@@ -10,6 +10,7 @@ use App\Models\TripPhoto;
 use App\Models\User;
 use App\Support\DiscoverFeed;
 use App\Support\Visibility;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -326,4 +327,25 @@ it('shapes a post screen and a trip screen', function () {
 
     expect($plain)->toMatchArray(['kind' => 'trip', 'words' => 'Plain Trip', 'rating' => null, 'reviews' => 0])
         ->and($plain['host']['url'])->toBeNull();
+});
+
+it('says where a screen is by its town before its province, reading the towns of a batch once', function () {
+    $trips = collect(['Mt. Ulap' => 'Itogon', 'Mt. Ugo' => 'Kabayan', 'Mt. Pulag' => 'Bokod'])->map(
+        fn ($town, $name) => discoverTrip(['place_id' => Place::factory()->inMunicipality(townIn('benguet', $town))->create(['name' => $name])->id]),
+    )->values();
+
+    DB::enableQueryLog();
+    $screens = collect(DiscoverFeed::next(null))->keyBy('key');
+
+    expect($screens['trip-'.$trips[0]->id]['trip']['place'])->toBe('Mt. Ulap, Itogon, Benguet')
+        ->and($screens['trip-'.$trips[1]->id]['trip']['place'])->toBe('Mt. Ugo, Kabayan, Benguet')
+        ->and($screens['trip-'.$trips[2]->id]['trip']['place'])->toBe('Mt. Pulag, Bokod, Benguet')
+        ->and(collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "municipalities"'))->count())->toBe(1);
+});
+
+it('says where a post screen is by its town too', function () {
+    $trip = discoverTrip(['place_id' => Place::factory()->inMunicipality(townIn('benguet', 'Kabayan'))->create(['name' => 'Mt. Ugo'])->id]);
+    $post = discoverPost($trip);
+
+    expect(collect(DiscoverFeed::next(null))->keyBy('key')['post-'.$post->id]['trip']['place'])->toBe('Mt. Ugo, Kabayan, Benguet');
 });

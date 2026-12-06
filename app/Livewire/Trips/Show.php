@@ -43,7 +43,7 @@ class Show extends Component
     public function mount(Trip $trip): void
     {
         abort_unless($trip->status === 'published', 404);
-        $this->trip = $trip->load(['host.hostProfile.municipality', 'place', 'openDepartures', 'meetups.municipality', 'dropoffs.municipality', 'inclusionItems', 'destinations.place', 'destinations.hikeDetail.municipality', 'photos']);
+        $this->trip = $trip->load(['host.hostProfile.municipality', 'place.municipality', 'openDepartures', 'meetups.municipality', 'dropoffs.municipality', 'inclusionItems', 'destinations.place', 'destinations.hikeDetail.municipality', 'photos']);
         $this->departureId = $this->trip->openDepartures->first()?->id;
     }
 

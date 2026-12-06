@@ -172,6 +172,14 @@ it('draws the province outline, and none outside the Philippines or without a pr
         ->and($unmatched)->toMatchArray(['where' => 'Philippines', 'outline' => null]);
 });
 
+it('says the town before the province on a card, and does not say a town twice', function () {
+    $kabayan = Place::factory()->inMunicipality(townIn('benguet', 'Kabayan'))->create(['name' => 'Mount Pulag']);
+    $baguio = Place::factory()->inMunicipality(townIn('benguet', 'Baguio City'))->create(['name' => 'Baguio City']);
+
+    expect(TripCard::data(cardTrip([], ['2026-12-14', '2026-12-14'], [], $kabayan), null, 'host')['where'])->toBe('Kabayan, Benguet, Philippines')
+        ->and(TripCard::data(cardTrip([], ['2026-12-14', '2026-12-14'], [], $baguio), null, 'host')['where'])->toBe('Benguet, Philippines');
+});
+
 it('offers the cover only when the host uploaded one', function () {
     $with = cardTrip([], ['2026-12-14', '2026-12-14'], ['cover_photo' => 'trips/pulag.jpg']);
     $without = cardTrip([], ['2026-12-14', '2026-12-14'], ['cover_photo' => null]);

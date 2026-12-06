@@ -98,7 +98,7 @@ class DiscoverFeed
             ->where('in_discover', true)
             ->whereHas('images')
             ->whereHas('trip', fn ($trip) => $trip->listedFor($viewer)->whereHas('openDepartures')->whereColumn('trips.host_id', 'posts.host_id'))
-            ->with(['images', 'trip.host.hostProfile', 'trip.place', 'trip.destinations', 'trip.openDepartures'])
+            ->with(['images', 'trip.host.hostProfile', 'trip.place.municipality', 'trip.destinations', 'trip.openDepartures'])
             ->orderByDesc('created_at')->orderByDesc('id')
             ->limit(self::CAP)
             ->get()
@@ -112,7 +112,7 @@ class DiscoverFeed
             ->listedFor($viewer)
             ->whereHas('openDepartures')
             ->where(fn ($trip) => $trip->whereNotNull('cover_photo')->orWhereHas('photos'))
-            ->with(['photos', 'host.hostProfile', 'place', 'destinations', 'openDepartures'])
+            ->with(['photos', 'host.hostProfile', 'place.municipality', 'destinations', 'openDepartures'])
             ->orderByDesc('created_at')->orderByDesc('id')
             ->limit(self::CAP)
             ->get()
@@ -194,7 +194,7 @@ class DiscoverFeed
         $host = $trip->host;
         $profile = $host->hostProfile;
         $place = $trip->place;
-        $province = $place?->provinceLabel();
+        $where = $place?->locationLabel();
         $cover = $trip->cover_photo ? [Storage::disk('public')->url($trip->cover_photo)] : [];
 
         return [
@@ -211,7 +211,7 @@ class DiscoverFeed
             ],
             'trip' => [
                 'title' => $trip->title,
-                'place' => $place ? trim($place->name.($province ? ', '.$province : '')) : null,
+                'place' => $place ? trim($place->name.($where ? ', '.$where : '')) : null,
                 'date' => $trip->openDepartures->first()->starts_at->format('M j'),
                 'price' => ($profile?->currency ?? 'PHP').' '.number_format($trip->current_price),
                 'show' => route('trips.show', $trip),

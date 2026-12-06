@@ -11,7 +11,7 @@
                     ['No hosts match that', 'No hosts yet', 'Hosts appear here when they sign up.'], 'M9 11.6a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.4 19.6c0-3.1 2.5-5 5.6-5s5.6 1.9 5.6 5M15.6 5.4a3 3 0 0 1 0 6M17.4 14.9c2 .5 3.2 2.1 3.2 4.7'],
                 'reviews' => ['Reviews', 'What joiners wrote. A hidden review stops showing and stops counting toward the rating; its words are kept.', 'Search review text',
                     ['No reviews match that', 'No reviews yet', 'Reviews appear here as joiners write them after a trip.'], 'm12 4.4 2.3 4.8 5.3.7-3.9 3.7 1 5.2-4.7-2.6-4.7 2.6 1-5.2-3.9-3.7 5.3-.7z'],
-                'places' => ['Places', 'Places that hosts added while writing a trip. Fix a name or province, merge a duplicate into the right place, or delete one that nothing uses. Merging and deleting cannot be undone.', 'Search places',
+                'places' => ['Places', 'Places that hosts added while writing a trip. Each waits here for a look: confirm one that is right, fix its name or town, merge a duplicate into the right place, or delete one that nothing uses. Merging and deleting cannot be undone.', 'Search places',
                     ['No places match that', 'No places added yet', 'When a host adds a place while writing a trip, it appears here to rename, merge or delete.'], 'M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z'],
                 'premium' => ['Premium', 'Premium is arranged by email. Switch it on here once it is agreed, with an end date if there is one.', 'Find any account by name or email',
                     ['No account matches that', 'No one has asked for Premium yet', 'Search by name or email to switch it on for any account.'], 'M12 3.8l1.9 5.3 5.3 1.9-5.3 1.9L12 18.2l-1.9-5.3L4.8 11l5.3-1.9z'],
@@ -22,7 +22,7 @@
                 'trips' => ['live' => ['No trips are live', 'Nothing is showing in discovery right now.'], 'down' => ['Nothing is taken down', 'Every trip is live.']],
                 'hosts' => ['suspended' => ['No one is suspended', 'Every host can publish trips.']],
                 'reviews' => ['hidden' => ['No review is hidden', 'Every review is showing.']],
-                'places' => ['unused' => ['Every place is in use', 'Each one has a trip.']],
+                'places' => ['review' => ['Every place is checked', 'Nothing is waiting for a look.'], 'unused' => ['Every place is in use', 'Each one has a trip.']],
                 'premium' => [
                     'waiting' => ['Nobody is waiting', 'Every request has an answer.'],
                     'on' => ['No one has Premium now', 'Switch it on from a request.'],

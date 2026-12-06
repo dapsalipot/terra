@@ -1,4 +1,4 @@
-{{-- Places hosts added, for staff to rename, move, merge into another or delete. --}}
+{{-- Places hosts added, for staff to confirm, rename, move, merge into another or delete. Until one is confirmed it says so. --}}
 @foreach($rows as $place)
     @php($used = $placeTrips[$place->id] ?? 0)
     {{-- `merge` is only whether this row's merge picker is showing; Alpine keeps it across Livewire's updates because the row has a key. --}}
@@ -12,11 +12,17 @@
         <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span class="font-semibold">{{ $place->name }}</span>
             <x-badge :tone="$used ? 'moss' : 'ink'">{{ $used }} {{ \Illuminate\Support\Str::plural('trip', $used) }}</x-badge>
+            @unless($place->isChecked())
+                <x-badge tone="amber" :dot="true">Unchecked</x-badge>
+            @endunless
         </div>
-        <p class="mt-0.5 text-sm text-ink/65">{{ $place->provinceLabel() }} · {{ \App\Support\PlaceCategories::label($place->category) }}</p>
+        <p class="mt-0.5 text-sm text-ink/65">{{ collect([$place->locationLabel(), \App\Support\PlaceCategories::label($place->category)])->filter()->implode(' · ') }}</p>
         <p class="text-sm text-ink/65">Added by {{ $place->addedBy?->name ?? 'a deleted account' }} · {{ $place->added_at->timezone('Asia/Manila')->format('j M Y') }}</p>
 
         <x-slot:actions>
+            @unless($place->isChecked())
+                <button type="button" wire:click="confirmPlace({{ $place->id }})" dusk="confirm-place-{{ $place->id }}" class="con-btn con-btn-primary">Confirm</button>
+            @endunless
             <button type="button" wire:click="editPlace({{ $place->id }})" dusk="edit-place-{{ $place->id }}" class="con-btn">Edit</button>
             <button type="button" x-on:click="merge = ! merge" x-bind:aria-expanded="merge" aria-controls="merge-{{ $place->id }}" class="con-btn">Merge…</button>
             @if($used === 0)
@@ -33,14 +39,19 @@
         </x-slot:actions>
 
         <x-slot:below>
-            {{-- The merge picker: shown on request, so the row's own controls stay three, not four. --}}
+            {{-- The merge picker: shown on request, so the row's own controls stay few. A duplicate is in the same province, so
+                 the menu lists that province's places that match what is typed, not every place there is. --}}
+            @php($targets = $mergeTargets[$place->id] ?? collect())
             <div x-show="merge" x-cloak id="merge-{{ $place->id }}" class="flex flex-col gap-3 rounded-xl bg-ink/[.04] p-4 sm:flex-row sm:items-end">
                 <label class="block flex-1 text-sm font-semibold text-ink/70">Merge {{ $place->name }} into
-                    <select wire:model="mergeInto.{{ $place->id }}" dusk="merge-into-{{ $place->id }}" class="field mt-1.5 font-normal text-ink">
-                        <option value="">Pick a place…</option>
-                        @foreach($mergeTargets as $target)
-                            @continue($target->id === $place->id)
-                            <option value="{{ $target->id }}">{{ $target->name }} · {{ $target->provinceLabel() }}</option>
+                    <input wire:model.live.debounce.300ms="mergeSearch.{{ $place->id }}" type="search" autocomplete="off" dusk="merge-search-{{ $place->id }}"
+                           placeholder="Type two letters of its name" class="field mt-1.5 font-normal text-ink">
+                </label>
+                <label class="block flex-1 text-sm font-semibold text-ink/70"><span class="sr-only">Place to merge {{ $place->name }} into</span>
+                    <select wire:model="mergeInto.{{ $place->id }}" dusk="merge-into-{{ $place->id }}" class="field font-normal text-ink">
+                        <option value="">{{ $targets->isEmpty() ? 'Type two letters to find it in '.($place->provinceLabel() ?? 'its province') : 'Pick a place…' }}</option>
+                        @foreach($targets as $target)
+                            <option value="{{ $target->id }}">{{ $target->name }} · {{ $target->locationLabel() }}</option>
                         @endforeach
                     </select>
                 </label>

@@ -103,7 +103,7 @@ class Show extends Component
     public function mount(string $token): void
     {
         $this->reservation = Reservation::where('public_token', $token)
-            ->with('departure.trip.host.hostProfile', 'departure.trip.photos', 'departure.trip.place', 'latestPayment', 'participants')
+            ->with('departure.trip.host.hostProfile', 'departure.trip.photos', 'departure.trip.place.municipality', 'latestPayment', 'participants')
             ->firstOrFail();
 
         /*

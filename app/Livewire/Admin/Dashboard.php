@@ -9,7 +9,9 @@ use App\Models\Trip;
 use App\Models\User;
 use App\Services\ModerationService;
 use App\Services\PlaceService;
+use App\Support\PlaceNames;
 use App\Support\Premium;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
@@ -47,7 +49,7 @@ class Dashboard extends Component
         'trips' => ['all' => 'All', 'live' => 'Live', 'down' => 'Taken down'],
         'hosts' => ['all' => 'All', 'active' => 'Active', 'suspended' => 'Suspended'],
         'reviews' => ['all' => 'All', 'visible' => 'Visible', 'hidden' => 'Hidden'],
-        'places' => ['all' => 'All', 'unused' => 'Unused'],
+        'places' => ['all' => 'All', 'review' => 'Needs review', 'unused' => 'Unused'],
         'premium' => ['all' => 'Asked or on', 'waiting' => 'Waiting', 'on' => 'On now', 'ended' => 'Ended'],
     ];
 
@@ -69,6 +71,9 @@ class Dashboard extends Component
 
     /** @var array<int, string> place id => the id picked for it to be merged into */
     public array $mergeInto = [];
+
+    /** @var array<int, string> place id => what was typed to find the place it duplicates */
+    public array $mergeSearch = [];
 
     public function mount(): void
     {
@@ -180,6 +185,13 @@ class Dashboard extends Component
         $this->dispatch('notify', 'Place saved.');
     }
 
+    /** A host-added place that is right as it stands: staff have looked at it. */
+    public function confirmPlace(int $id, PlaceService $places): void
+    {
+        $places->confirm(Place::findOrFail($id));
+        $this->dispatch('notify', 'Place confirmed.');
+    }
+
     public function cancelPlaceEdit(): void
     {
         $this->reset('editingPlaceId', 'placeName', 'placeProvince', 'placeMunicipalityId', 'placeCategory');
@@ -204,7 +216,7 @@ class Dashboard extends Component
         }
 
         $places->merge(Place::findOrFail($id), $into);
-        unset($this->mergeInto[$id]);
+        unset($this->mergeInto[$id], $this->mergeSearch[$id]);
         $this->dispatch('notify', 'Merged into '.$into->name.'.');
     }
 
@@ -320,19 +332,48 @@ class Dashboard extends Component
         $rows = Place::query()
             ->whereNotNull('added_at')
             ->when($this->filter === 'unused', fn ($q) => $this->unused($q))
+            ->when($this->filter === 'review', fn ($q) => $q->whereNull('checked_at'))
             ->when($term !== '', fn ($q) => $q->where('name', 'like', $this->like($term)))
-            ->with('addedBy')
+            ->with(['addedBy', 'municipality'])
             ->latest('added_at')
             ->latest('id')
             ->paginate(25);
 
         return [
             'rows' => $rows,
-            'filterCounts' => ['all' => (clone $added)->count(), 'unused' => $this->unused(clone $added)->count()],
+            'filterCounts' => [
+                'all' => (clone $added)->count(),
+                'review' => (clone $added)->whereNull('checked_at')->count(),
+                'unused' => $this->unused(clone $added)->count(),
+            ],
             'placeTrips' => app(PlaceService::class)->tripCounts($rows->pluck('id')->all()),
-            // Where a duplicate can go: any other Philippine place with a province.
-            'mergeTargets' => Place::where('country', 'Philippines')->whereNotNull('province')->orderBy('name')->get(['id', 'name', 'province']),
+            'mergeTargets' => $this->mergeTargets($rows->getCollection()),
         ];
+    }
+
+    /**
+     * What each row's merge menu lists: the places of the row's own province that match what staff typed, once it is two
+     * letters, eight at most, and the one already picked so a change of text does not empty the menu. A row with
+     * neither asks for nothing, so a page of rows is not a page of searches. A row with no province yet is
+     * filed under a town by Edit first.
+     *
+     * @param  EloquentCollection<int, Place>  $rows
+     * @return array<int, EloquentCollection<int, Place>>
+     */
+    private function mergeTargets(EloquentCollection $rows): array
+    {
+        $picked = collect($this->mergeInto)->only($rows->modelKeys())->map(fn ($id) => (int) $id)->filter();
+        $pickedPlaces = $picked->isEmpty() ? collect() : Place::with('municipality')->findMany($picked->unique()->all())->keyBy('id');
+
+        return $rows->mapWithKeys(function (Place $row) use ($picked, $pickedPlaces) {
+            $typed = (string) ($this->mergeSearch[$row->id] ?? '');
+            $found = $row->province !== null && mb_strlen(PlaceNames::normalize($typed)) >= 2
+                ? Place::with('municipality')->where('province', $row->province)->whereKeyNot($row->id)->matching($typed)->limit(8)->get()
+                : new EloquentCollection;
+            $target = $pickedPlaces->get($picked->get($row->id));
+
+            return [$row->id => $target && ! $found->contains('id', $target->id) ? $found->push($target) : $found];
+        })->all();
     }
 
     /** Places no trip uses, as its own or as a stop: the ones that can be deleted. */

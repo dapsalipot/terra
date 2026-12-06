@@ -4,6 +4,7 @@ namespace Tests\Browser;
 
 use App\Livewire\Host\Trips\Create;
 use App\Models\HostProfile;
+use App\Models\Municipality;
 use App\Models\PaymentSubmission;
 use App\Models\Place;
 use App\Models\Reservation;
@@ -446,8 +447,13 @@ JS;
     public function test_the_trip_wizard_reads_clearly(): void
     {
         $w = $this->world();
+        // A stop in a town and a named pickup, so the trail card and the logistics step draw their province and town selects
+        $kabayan = Municipality::factory()->inProvince('benguet')->create(['name' => 'Kabayan']);
+        $pulag = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Mount Pulag']);
         $draft = TripDraft::create(['host_id' => $w['host']->id, 'step' => 1, 'payload' => [
-            'destinations' => [['place_id' => Place::factory()->inProvince('benguet')->create(['name' => 'Mount Pulag'])->id, 'days' => ['']]],
+            'destinations' => [['place_id' => $pulag->id, 'days' => ['']]],
+            'hikes' => [$pulag->id => [...Create::BLANK_HIKE, 'jump_off' => 'Brgy. Ambangeg', 'province' => 'benguet', 'municipality_id' => (string) $kabayan->id]],
+            'meetups' => [[...Create::BLANK_SPOT, 'label' => 'Baguio terminal', 'province' => 'benguet', 'municipality_id' => (string) $kabayan->id, 'time' => '22:00']],
             'title' => 'Review Step Trip', 'price' => '600',
             'departures' => [['starts_at' => now()->addWeeks(2)->toDateString(), 'ends_at' => '', 'capacity' => 9]],
             'visibility' => 'followers', 'followersWindow' => '3d',
@@ -457,7 +463,7 @@ JS;
         ]);
         TripDeparture::factory()->for($early)->create(['capacity' => 10, 'starts_at' => now()->addDays(20)]);
 
-        $this->browse(function (Browser $browser) use ($w, $draft, $early) {
+        $this->browse(function (Browser $browser) use ($w, $draft, $early, $kabayan) {
             $browser->loginAs($w['host']);
             $failures = [];
             $buttons = [];
@@ -473,6 +479,21 @@ JS;
 
             $failures = [...$failures, ...$this->audit($browser, ['edit a followers-first trip' => '/host/trips/'.$early->slug.'/edit'])];
 
+            // The add-a-place form, with a province picked so its town select is drawn open as well.
+            $draft->update(['step' => 1]);
+            foreach (self::WIDTHS as [$width, $height]) {
+                $browser->resize($width, $height)->visit('/host/trips/create')
+                    ->waitFor('@destination-search')->type('@destination-search', 'Mt. Nowhere')
+                    ->waitFor('@add-place-open')->click('@add-place-open')->waitFor('@add-place-form')
+                    ->select('@new-place-province', 'benguet')
+                    ->waitFor('@new-place-municipality option[value="'.$kabayan->id.'"]')->pause(500);
+
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('add a place, province picked @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
+            }
+
+            $browser->resize(1920, 1080);
             $this->assertClean($failures);
         });
     }
