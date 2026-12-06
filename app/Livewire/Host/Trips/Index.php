@@ -127,8 +127,11 @@ class Index extends Component
 
         $missingPayment = PaymentDetails::missing(Auth::user()->hostProfile?->payment_methods);
 
-        // Only while it can be opened: a held trip has no public page worth sending anyone to, and the hold notice says so.
-        $publishedTrip = $this->justPublished && $missingPayment === [] ? $all->firstWhere('id', $this->justPublished) : null;
+        // Only while it can be opened: a held trip has no public page worth sending anyone to, and the hold notice says so. Nor
+        // has one that was taken down since, and its link is not handed out again on a page they open a second time.
+        $publishedTrip = $this->justPublished && $missingPayment === []
+            ? $all->first(fn ($t) => $t->id == $this->justPublished && ! $t->isTakenDown())
+            : null;
 
         return view('livewire.host.trips.index', [
             // A host without usable payment details has none of their trips shown to anyone (Trip::scopePayable).
