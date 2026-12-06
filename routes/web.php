@@ -115,6 +115,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'host'])->prefix('host')->group(function () {
     Route::get('/', \App\Livewire\Host\Dashboard::class)->name('host.dashboard');
     Route::get('/profile', \App\Livewire\Host\Profile::class)->name('host.profile');
+    Route::get('/payments', \App\Livewire\Host\Payments::class)->name('host.payments');
     Route::get('/meetup-points', \App\Livewire\Host\MeetupPresets::class)->name('host.meetup-presets');
     Route::get('/trips', \App\Livewire\Host\Trips\Index::class)->name('host.trips.index');
     Route::get('/trips/create', \App\Livewire\Host\Trips\Create::class)->name('host.trips.create');

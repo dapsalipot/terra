@@ -1,13 +1,16 @@
 <?php
 
+use App\Livewire\Host\Payments;
 use App\Livewire\Host\Profile;
 use App\Models\HostProfile;
 use App\Models\Trip;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 /*
- * "Getting paid" on Your page is where a host makes their trips visible: until one account carries a method, an account number
+ * The Payments page is where a host makes their trips visible: until one account carries a method, an account number
  * and the name on it, nothing they publish is shown. So the page says which of the two states they are in, in words, says what each
  * account still lacks, and sends them to the right part of the page from everywhere that asks for it.
  */
@@ -27,25 +30,23 @@ function payoutHost(array $methods): User
 it('says plainly that a host with no usable account is not live yet', function () {
     $host = payoutHost([['label' => 'GCash', 'name' => '', 'detail' => '0917 000 0000', 'qr' => null]]);
 
-    Livewire::actingAs($host)->test(Profile::class)
+    Livewire::actingAs($host)->test(Payments::class)
         ->assertSeeHtml('dusk="payout-state"')
         ->assertSee('Required to go live')
         ->assertDontSee('Ready to receive payments')
-        // the rail says it too, as a link to the part that fixes it
-        ->assertSee('Required before your trips show')
-        ->assertSeeHtml('href="#getting-paid"');
+        ->assertSee('Your trips stay hidden until one account below');
 });
 
 it('says what an account still lacks, and nothing about one that is ready', function () {
     $incomplete = payoutHost([['label' => 'GCash', 'name' => '', 'detail' => '', 'qr' => null]]);
 
-    Livewire::actingAs($incomplete)->test(Profile::class)
+    Livewire::actingAs($incomplete)->test(Payments::class)
         ->assertSee('Still needed: account number, account name')
         ->assertDontSee('Ready for joiners');
 
     $ready = payoutHost(PAYOUT_READY);
 
-    Livewire::actingAs($ready)->test(Profile::class)
+    Livewire::actingAs($ready)->test(Payments::class)
         ->assertSee('Ready to receive payments')
         ->assertSee('Ready for joiners')
         ->assertDontSee('Required to go live')
@@ -56,19 +57,19 @@ it('counts the published trips a missing account is holding back', function () {
     $host = payoutHost([]);
     Trip::factory()->published()->count(2)->create(['host_id' => $host->id]);
 
-    Livewire::actingAs($host)->test(Profile::class)
+    Livewire::actingAs($host)->test(Payments::class)
         ->assertSee('2 published trips are waiting on this');
 
     $one = payoutHost([]);
     Trip::factory()->published()->create(['host_id' => $one->id]);
 
-    Livewire::actingAs($one)->test(Profile::class)->assertSee('1 published trip is waiting on this');
+    Livewire::actingAs($one)->test(Payments::class)->assertSee('1 published trip is waiting on this');
 });
 
 it('shows a blank row as not filled in rather than as an error', function () {
     $host = payoutHost([['label' => '', 'name' => '', 'detail' => '', 'qr' => null]]);
 
-    Livewire::actingAs($host)->test(Profile::class)
+    Livewire::actingAs($host)->test(Payments::class)
         ->assertSee('Not filled in yet')
         ->assertDontSee('Still needed');
 });
@@ -76,7 +77,7 @@ it('shows a blank row as not filled in rather than as an error', function () {
 it('turns the state over as soon as the details are saved', function () {
     $host = payoutHost([]);
 
-    Livewire::actingAs($host)->test(Profile::class)
+    Livewire::actingAs($host)->test(Payments::class)
         ->assertSee('Required to go live')
         ->set('payment_methods', PAYOUT_READY)
         ->call('save')
@@ -90,26 +91,29 @@ it('turns the state over as soon as the details are saved', function () {
 it('tells the host a save worked through the toast, where they are looking', function () {
     $host = payoutHost(PAYOUT_READY);
 
-    Livewire::actingAs($host)->test(Profile::class)
+    Livewire::actingAs($host)->test(Payments::class)
         ->call('save')
-        ->assertDispatched('notify', 'Profile saved.');
+        ->assertDispatched('notify', 'Payment details saved.');
 });
 
-it('has a jump link for every part of the page, and marks the one that is holding trips back', function () {
+it('keeps the payout form off Your page, and points the rail at the Payments page', function () {
     $held = payoutHost([]);
 
     $html = Livewire::actingAs($held)->test(Profile::class)->html();
 
-    foreach (['identity', 'personality', 'look', 'links', 'getting-paid'] as $id) {
-        expect($html)->toContain('href="#'.$id.'"')->toContain('id="'.$id.'"');
-    }
-
-    // a dot and its words, so it is not colour alone
-    expect($html)->toContain('— required');
+    expect($html)->not->toContain('id="getting-paid"')->not->toContain('dusk="payout-accounts"')
+        ->and($html)->toContain('href="'.route('host.payments').'"')
+        ->and($html)->toContain('Required before your trips show');
 
     $ready = payoutHost(PAYOUT_READY);
 
-    expect(Livewire::actingAs($ready)->test(Profile::class)->html())->not->toContain('— required');
+    expect(Livewire::actingAs($ready)->test(Profile::class)->html())->toContain('Ready. Your trips can show.');
+});
+
+it('opens for a host and is out of reach of everyone else', function () {
+    $this->actingAs(payoutHost([]))->get(route('host.payments'))->assertOk()->assertSee('Payments');
+
+    $this->actingAs(User::factory()->create(['role' => 'joiner']))->get(route('host.payments'))->assertForbidden();
 });
 
 it('links each unfinished item on the completeness list to where it is filled in', function () {
@@ -118,4 +122,62 @@ it('links each unfinished item on the completeness list to where it is filled in
     Livewire::actingAs($host)->test(Profile::class)
         ->assertSeeHtml('href="#look"')
         ->assertSeeHtml('href="#identity"');
+});
+
+it('stores an e-wallet QR against its payment method', function () {
+    Storage::fake('public');
+    $host = payoutHost([]);
+
+    Livewire::actingAs($host)->test(Payments::class)
+        ->set('payment_methods', [
+            ['label' => 'GCash', 'detail' => '0917 000 0000', 'qr' => null],
+            ['label' => 'Bank transfer', 'detail' => '•••• 4821', 'qr' => null],
+        ])
+        ->set('payment_qr.0', UploadedFile::fake()->image('gcash-qr.png'))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $methods = $host->hostProfile->fresh()->payment_methods;
+
+    expect($methods[0]['qr'])->not->toBeNull()
+        // the QR belongs to the method it was uploaded against, not to all of them
+        ->and($methods[1]['qr'] ?? null)->toBeNull();
+
+    Storage::disk('public')->assertExists($methods[0]['qr']);
+});
+
+it('removes a QR without deleting the payment method', function () {
+    Storage::fake('public');
+    $host = payoutHost([]);
+
+    $component = Livewire::actingAs($host)->test(Payments::class)
+        ->set('payment_methods', [['label' => 'GCash', 'detail' => '0917 000 0000', 'qr' => null]])
+        ->set('payment_qr.0', UploadedFile::fake()->image('qr.png'))
+        ->call('save');
+
+    $stored = $host->hostProfile->fresh()->payment_methods[0]['qr'];
+
+    $component->call('removeQr', 0)->call('save');
+
+    $methods = $host->hostProfile->fresh()->payment_methods;
+
+    expect($methods)->toHaveCount(1)
+        ->and($methods[0]['label'])->toBe('GCash')
+        ->and($methods[0]['qr'])->toBeNull();
+
+    Storage::disk('public')->assertMissing($stored);
+});
+
+it('drops payment methods left blank', function () {
+    $host = payoutHost([]);
+
+    Livewire::actingAs($host)->test(Payments::class)
+        ->set('payment_methods', [
+            ['label' => 'GCash', 'detail' => '0917 000 0000'],
+            ['label' => '', 'detail' => ''],
+        ])
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($host->hostProfile->fresh()->payment_methods)->toHaveCount(1);
 });

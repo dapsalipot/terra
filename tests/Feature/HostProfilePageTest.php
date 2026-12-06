@@ -231,64 +231,6 @@ it('stores avatar and cover uploads on the public disk', function () {
     Storage::disk('public')->assertExists($host->hostProfile->cover_photo);
 });
 
-it('stores an e-wallet QR against its payment method', function () {
-    Storage::fake('public');
-    $host = profileHost();
-
-    Livewire::actingAs($host)->test(Profile::class)
-        ->set('payment_methods', [
-            ['label' => 'GCash', 'detail' => '0917 000 0000', 'qr' => null],
-            ['label' => 'Bank transfer', 'detail' => '•••• 4821', 'qr' => null],
-        ])
-        ->set('payment_qr.0', UploadedFile::fake()->image('gcash-qr.png'))
-        ->call('save')
-        ->assertHasNoErrors();
-
-    $methods = $host->hostProfile->fresh()->payment_methods;
-
-    expect($methods[0]['qr'])->not->toBeNull()
-        // the QR belongs to the method it was uploaded against, not to all of them
-        ->and($methods[1]['qr'] ?? null)->toBeNull();
-
-    Storage::disk('public')->assertExists($methods[0]['qr']);
-});
-
-it('removes a QR without deleting the payment method', function () {
-    Storage::fake('public');
-    $host = profileHost();
-
-    $component = Livewire::actingAs($host)->test(Profile::class)
-        ->set('payment_methods', [['label' => 'GCash', 'detail' => '0917 000 0000', 'qr' => null]])
-        ->set('payment_qr.0', UploadedFile::fake()->image('qr.png'))
-        ->call('save');
-
-    $stored = $host->hostProfile->fresh()->payment_methods[0]['qr'];
-
-    $component->call('removeQr', 0)->call('save');
-
-    $methods = $host->hostProfile->fresh()->payment_methods;
-
-    expect($methods)->toHaveCount(1)
-        ->and($methods[0]['label'])->toBe('GCash')
-        ->and($methods[0]['qr'])->toBeNull();
-
-    Storage::disk('public')->assertMissing($stored);
-});
-
-it('drops payment methods left blank', function () {
-    $host = profileHost();
-
-    Livewire::actingAs($host)->test(Profile::class)
-        ->set('payment_methods', [
-            ['label' => 'GCash', 'detail' => '0917 000 0000'],
-            ['label' => '', 'detail' => ''],
-        ])
-        ->call('save')
-        ->assertHasNoErrors();
-
-    expect($host->hostProfile->fresh()->payment_methods)->toHaveCount(1);
-});
-
 it('shows the tagline and tabs on the public page', function () {
     $host = profileHost(['tagline' => 'Above the clouds', 'location' => 'Benguet']);
 

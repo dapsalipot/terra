@@ -39,7 +39,7 @@
                             {{ $onHold ? 'Still needed: '.implode(', ', $missingPayment).'.' : 'Joiners are shown where to send their payment.' }}
                         </p>
                     </div>
-                    <a href="{{ route('host.profile') }}#getting-paid" wire:navigate dusk="go-live-payment"
+                    <a href="{{ route('host.payments') }}" wire:navigate dusk="go-live-payment"
                        class="con-btn shrink-0 {{ $onHold ? 'con-btn-primary' : '' }}">{{ $onHold ? 'Add details' : 'Review' }}</a>
                 </li>
 
@@ -96,7 +96,7 @@
         </x-section>
 
         {{-- What the roster has recorded, as a statement: joiners pay the host directly, so this is a record, not a balance held. --}}
-        <x-section title="Money" :more="['Payment details', route('host.profile').'#getting-paid']" dusk="money" class="lg:mt-0">
+        <x-section title="Money" :more="['Payment details', route('host.payments')]" dusk="money" class="lg:mt-0">
             @php($fmt = fn ($n) => $currency.' '.number_format($n))
             @if($money['booked'] <= 0 && $money['refunds_owed'] <= 0)
                 <p class="text-ink/65">Nothing booked yet. What joiners pay shows here once you confirm someone.</p>

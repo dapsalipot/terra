@@ -508,12 +508,12 @@
                                             <p class="font-semibold truncate">{{ $payTo['label'] }}</p>
                                             <p class="text-sm text-ink/65 truncate">{{ $payTo['name'] }} · <span class="tabular-nums">{{ $payTo['detail'] }}</span></p>
                                         </div>
-                                        <a href="{{ route('host.profile') }}#getting-paid" target="_blank" rel="noopener"
+                                        <a href="{{ route('host.payments') }}" target="_blank" rel="noopener"
                                            class="shrink-0 -my-2 inline-flex items-center min-h-[44px] px-1 text-sm font-semibold text-pine underline underline-offset-4">Change<span class="sr-only"> payment details (opens in a new tab)</span></a>
                                     </div>
                                 @else
                                     <p class="mt-1.5 text-sm font-semibold text-terra-deep">Required before this trip shows to anyone.</p>
-                                    <a href="{{ route('host.profile') }}#getting-paid" target="_blank" rel="noopener" dusk="statement-add-payment"
+                                    <a href="{{ route('host.payments') }}" target="_blank" rel="noopener" dusk="statement-add-payment"
                                        class="con-btn con-btn-primary mt-2.5">Add payment details<span class="sr-only"> (opens in a new tab)</span></a>
                                 @endif
                             </div>

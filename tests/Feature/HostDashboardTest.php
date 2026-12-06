@@ -503,7 +503,7 @@ it('tells a host with no payment details that their trips are held, and where to
         ->assertSee('Your trips are not showing yet')
         ->assertSee('1 published trip is hidden until then')
         ->assertSee('Still needed: payment method')
-        ->assertSee(route('host.profile').'#getting-paid', false);
+        ->assertSee(route('host.payments'), false);
 });
 
 it('asks before a first trip rather than speaking of trips that are hidden', function () {

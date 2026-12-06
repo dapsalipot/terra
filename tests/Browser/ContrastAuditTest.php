@@ -416,6 +416,7 @@ JS;
                 'own trip' => '/t/'.$w['trip']->slug,
                 'new trip' => '/host/trips/create',
                 'host profile' => '/host/profile',
+                'payments' => '/host/payments',
                 'account settings' => '/profile',
                 'meetup points' => '/host/meetup-points',
                 'roster: money' => $roster,

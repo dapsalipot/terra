@@ -94,5 +94,5 @@ it('says payment details are required, and links to them, when the host has none
         ->set('price', '2000')
         ->assertSee('Required before this trip shows to anyone.')
         ->assertSeeHtml('dusk="statement-add-payment"')
-        ->assertSeeHtml('/host/profile#getting-paid');
+        ->assertSeeHtml('/host/payments');
 });
