@@ -7,18 +7,21 @@
     'more' => null,
     // Rows or a table running to the card's edges, divided from the header by a line, instead of padded content.
     'flush' => false,
+    // Goes white, raised a little, while a field or button inside has focus: the part you are working in. For forms; a card that
+    // only lists things stays off-white.
+    'lift' => false,
 ])
 
 {{--
-    A part of an admin page: the title, a muted line about it, and what it holds, on one surface.
+    A part of a console page, the admin's or the host's: the title, a muted line about it, and what it holds, on one surface.
 
-    The admin used to put a title above a card and a number inside it, so a page read as a heap of boxes with no names.
+    The console used to put a title above a card and a number inside it, so a page read as a heap of boxes with no names.
     Here the name is inside the box it belongs to. The line under it is the quietest grey that still reads (ink-soft), small
     and plain, so a page of cards explains itself without every card shouting. Nothing is boxed inside a card: a
     list is rows divided by lines, and a figure is a cell, never another card.
 --}}
 @php($label = $title ? 'card-'.\Illuminate\Support\Str::slug($title) : null)
-<section {{ $attributes->class(['admin-card', 'overflow-hidden' => $flush]) }} @if($label) aria-labelledby="{{ $label }}" @endif>
+<section {{ $attributes->class(['card', 'card-lift' => $lift, 'overflow-hidden' => $flush]) }} @if($label) aria-labelledby="{{ $label }}" @endif>
     @if($title)
         <header @class(['flex items-start justify-between gap-4 px-5 pt-5', 'border-b border-ink/10 pb-4' => $flush, 'pb-3' => ! $flush])>
             <div class="min-w-0">

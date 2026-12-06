@@ -27,7 +27,7 @@
         'lg' => ['2' => 'lg:grid-cols-2', '3' => 'lg:grid-cols-3', '4' => 'lg:grid-cols-4'],
     ][$at][(string) min(4, max(2, count($items)))])
 @php($lastCell = ['md' => 'md:col-span-1', 'lg' => 'lg:col-span-1'][$at])
-<div {{ $attributes->class(['grid gap-px bg-ink/10', 'grid-cols-1' => $figures, 'grid-cols-2' => ! $figures, 'glass-card overflow-hidden' => ! $flush, $cols]) }}>
+<div {{ $attributes->class(['grid gap-px bg-ink/10', 'grid-cols-1' => $figures, 'grid-cols-2' => ! $figures, 'card overflow-hidden' => ! $flush, $cols]) }}>
     @foreach($items as $i)
         @php($hot = ($i['tone'] ?? null) === 'terra')
         @php($odd = ! $figures && $loop->last && count($items) % 2 === 1)

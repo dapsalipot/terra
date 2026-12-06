@@ -5,7 +5,7 @@
     content, so a host who spots a wrong price on the last screen does not have to walk
     backwards through every step to reach it.
 --}}
-<section class="py-5 first:pt-0 border-t border-ink/10 first:border-t-0">
+<section class="card mt-5 px-5 py-5 first:mt-0">
     <header class="flex items-center gap-3 mb-3">
         <h2 class="flex-1 min-w-0 font-semibold text-lg truncate">{{ $title }}</h2>
         <button type="button" wire:click="goToStep({{ $step }})" dusk="edit-step-{{ $step }}"

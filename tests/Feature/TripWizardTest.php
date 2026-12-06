@@ -5,6 +5,7 @@ use App\Models\HostMeetupPreset;
 use App\Models\HostProfile;
 use App\Models\Place;
 use App\Models\Trip;
+use App\Models\TripDestination;
 use App\Models\User;
 use App\Support\PackingItems;
 use Illuminate\Http\UploadedFile;
@@ -465,4 +466,82 @@ it('leaves the what-to-bring section out entirely when there is nothing in it', 
     $this->get(route('trips.show', $trip))
         ->assertOk()
         ->assertDontSee('What to bring');
+});
+
+it('keeps each day\'s note with its day when a day is added or removed', function () {
+    $host = wizardHost();
+    $place = Place::factory()->create();
+
+    Livewire::actingAs($host)->test(Create::class)
+        ->call('addDestination', $place->id)
+        ->set('destinations.0.days.0', 'Arrive')
+        ->set('destinations.0.day_notes.0', 'Meet at the terminal at 6am.')
+        ->call('addDay', 0)
+        ->set('destinations.0.days.1', 'Hike')
+        ->set('destinations.0.day_notes.1', 'Bring a headlamp.')
+        ->call('addDay', 0)
+        ->assertSet('destinations.0.day_notes', ['Meet at the terminal at 6am.', 'Bring a headlamp.', ''])
+        ->call('removeDay', 0, 0)
+        ->assertSet('destinations.0.days', ['Hike', ''])
+        ->assertSet('destinations.0.day_notes', ['Bring a headlamp.', '']);
+});
+
+it('refuses a day\'s note that runs past 1,000 characters', function () {
+    $host = wizardHost();
+    $place = Place::factory()->create();
+
+    Livewire::actingAs($host)->test(Create::class)
+        ->call('addDestination', $place->id)
+        ->set('destinations.0.day_notes.0', str_repeat('a', 1001))
+        ->call('next')
+        ->assertHasErrors(['destinations.0.day_notes.0' => 'max'])
+        ->assertSet('step', 1);
+});
+
+it('saves a note for each day and shows it to joiners on the trip page', function () {
+    $host = wizardHost();
+    $place = Place::factory()->create(['name' => 'Mount Ulap']);
+
+    Livewire::actingAs($host)->test(Create::class)
+        ->call('addDestination', $place->id)
+        ->set('destinations.0.days.0', 'Up to the ridge')
+        ->set('destinations.0.day_notes.0', "Meet at the jump-off at 5am.\nBring two litres of water.")
+        ->call('addDay', 0)
+        ->set('destinations.0.day_notes.1', 'Slow walk down, lunch in town.')
+        ->set('title', 'Ulap Weekend')
+        ->call('next')->call('next')
+        ->set('price', '1800')
+        ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 8]])
+        ->call('next')
+        ->call('publish');
+
+    $trip = Trip::where('title', 'Ulap Weekend')->sole();
+    $stop = $trip->destinations->sole();
+
+    expect($stop->days)->toBe(['Up to the ridge', ''])
+        ->and($stop->dayNotes())->toBe(["Meet at the jump-off at 5am.\nBring two litres of water.", 'Slow walk down, lunch in town.']);
+
+    // a joiner reads the short line and the note, with the host's own line breaks
+    $this->get('/t/'.$trip->slug)->assertOk()
+        ->assertSee('Up to the ridge')
+        ->assertSee('Meet at the jump-off at 5am.')
+        ->assertSee('Bring two litres of water.')
+        ->assertSee('Slow walk down, lunch in town.');
+});
+
+it('shows a day that has only a note, and a stop saved before notes existed', function () {
+    $host = wizardHost();
+    $trip = Trip::factory()->published()->create(['host_id' => $host->id, 'title' => 'Mixed Route']);
+    $a = Place::factory()->create(['name' => 'Taal View']);
+    $b = Place::factory()->create(['name' => 'Tagaytay Ridge']);
+
+    $trip->syncDestinations([
+        ['place_id' => $a->id, 'days' => [''], 'day_notes' => ['Coffee first, then the viewpoint.']],
+        ['place_id' => $b->id, 'days' => ['Lunch stop']],
+    ]);
+    TripDestination::where('place_id', $b->id)->update(['day_notes' => null]);
+
+    $this->get('/t/'.$trip->slug)->assertOk()
+        ->assertSee('Coffee first, then the viewpoint.')
+        ->assertSee('Lunch stop');
 });

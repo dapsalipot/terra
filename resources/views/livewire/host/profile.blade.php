@@ -204,7 +204,7 @@
                     </datalist>
 
                     @if(count($payment_methods))
-                        <div class="mt-2 divide-y divide-ink/10 border-y border-ink/10" dusk="payout-accounts">
+                        <div class="mt-2 divide-y divide-ink/10 border-t border-ink/10" dusk="payout-accounts">
                             @foreach($payment_methods as $i => $m)
                                 @php($blank = ! filled($m['label'] ?? null) && ! filled($m['detail'] ?? null) && ! filled($m['name'] ?? null))
                                 @php($lacking = \App\Support\PaymentDetails::missing([$m]))

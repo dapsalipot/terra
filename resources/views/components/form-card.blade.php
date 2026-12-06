@@ -14,14 +14,13 @@
     filling in right now collapse to a single readable line, so the summary is
     required reading, not decoration.
 
-    Flat on purpose: the parent draws one hairline between these, so three of them read as three
-    rows in a list, not three boxes. The icon is a plain glyph, no tile, and an open section needs
-    no shadow because its own content is what changes.
+    One card each. A closed one is off-white and says its state in a line; the one that is open goes white and
+    raised (`is-active`), which is how a long form shows the part you are in. The icon is a plain glyph, no tile.
 --}}
-<section x-data="{ open: @js($open) }">
+<section x-data="{ open: @js($open) }" class="card" :class="{ 'is-active': open }">
     <h3>
         <button type="button" x-on:click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-controls="{{ $id }}" dusk="{{ $id }}"
-                class="w-full flex items-center gap-3.5 py-4 min-h-[64px] text-left rounded-lg hover:bg-ink/[.02] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
+                class="w-full flex items-center gap-3.5 px-5 py-4 min-h-[64px] text-left rounded-2xl hover:bg-ink/[.02] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
             @if($icon)
                 <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 transition-colors" :class="open ? 'text-moss' : 'text-ink/50'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icon }}"/></svg>
             @endif
@@ -46,6 +45,6 @@
     </h3>
 
     <div x-show="open" x-collapse id="{{ $id }}" x-cloak>
-        <div class="pb-6 pt-1">{{ $slot }}</div>
+        <div class="px-5 pb-5 pt-1">{{ $slot }}</div>
     </div>
 </section>

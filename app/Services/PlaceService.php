@@ -240,7 +240,11 @@ class PlaceService
                 $second->hikeDetail()->update(['trip_destination_id' => $first->id]);
             }
 
-            $first->update(['place_id' => $into->id, 'days' => [...($first->days ?? []), ...($second->days ?? [])]]);
+            $first->update([
+                'place_id' => $into->id,
+                'days' => [...($first->days ?? []), ...($second->days ?? [])],
+                'day_notes' => [...$first->dayNotes(), ...$second->dayNotes()],
+            ]);
             $second->delete();
         }
     }
@@ -337,7 +341,12 @@ class PlaceService
             $key = $stop['place_id'] ?? null;
 
             if (isset($folded[$key])) {
-                $folded[$key]['days'] = [...($folded[$key]['days'] ?? []), ...($stop['days'] ?? [])];
+                $kept = $folded[$key];
+                $folded[$key]['days'] = [...($kept['days'] ?? []), ...($stop['days'] ?? [])];
+                $folded[$key]['day_notes'] = [
+                    ...TripDestination::alignNotes($kept['days'] ?? [], $kept['day_notes'] ?? []),
+                    ...TripDestination::alignNotes($stop['days'] ?? [], $stop['day_notes'] ?? []),
+                ];
 
                 continue;
             }

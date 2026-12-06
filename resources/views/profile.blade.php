@@ -8,9 +8,9 @@
 --}}
 @php($me = auth()->user())
 @php($console = $me->isAdmin() || $me->isHost())
-@php($cards = $me->isAdmin())
+@php($cards = $console)
 @php($shell = $me->isAdmin() ? 'layouts.admin' : ($me->isHost() ? 'layouts.host' : 'layouts.site'))
-@php($block = $cards ? 'admin.card' : 'section')
+@php($block = $cards ? 'card' : 'flat-section')
 
 {{-- Joiners only get booking details: a host does not book, so there is nothing for these to fill in. --}}
 @php($sections = ['profile' => 'Profile'] + ($me->role === 'joiner' ? ['booking' => 'Booking details'] : []) + ['password' => 'Password', 'delete' => 'Delete account'])
@@ -30,19 +30,19 @@
             <x-section-nav :sections="$sections" label="Sections of account settings" dusk="account-sections" :top="$top" :bg="$cards ? 'bg-white/90' : 'bg-canvas/90'" rail />
 
             <div @class(['min-w-0 max-w-2xl', 'space-y-4' => $cards])>
-                <x-dynamic-component :component="$block" id="profile" data-spy title="Profile" :class="$jump"
+                <x-dynamic-component :component="$block" :lift="$cards" id="profile" data-spy title="Profile" :class="$jump"
                            :sub="$me->isHost() ? 'Your name, the email you sign in with, and the address of your page.' : 'Your name and the email you sign in with.'">
                     <livewire:profile.update-profile-information-form />
                 </x-dynamic-component>
 
                 @if($me->role === 'joiner')
-                    <x-dynamic-component :component="$block" id="booking" data-spy title="Booking details" :class="$jump"
+                    <x-dynamic-component :component="$block" :lift="$cards" id="booking" data-spy title="Booking details" :class="$jump"
                                sub="Optional. A booking fills these in for you, so you only type them once. A host sees them only for a trip you book.">
                         <livewire:profile.update-booking-details-form />
                     </x-dynamic-component>
                 @endif
 
-                <x-dynamic-component :component="$block" id="password" data-spy title="Password" :class="$jump">
+                <x-dynamic-component :component="$block" :lift="$cards" id="password" data-spy title="Password" :class="$jump">
                     <livewire:profile.update-password-form />
                 </x-dynamic-component>
 
@@ -55,10 +55,10 @@
                 </x-dynamic-component>
 
                 @if($cards)
-                    <x-admin.card id="delete" data-spy title="Delete account" sub="Permanently removes your account and what is attached to it. This cannot be undone."
+                    <x-card lift id="delete" data-spy title="Delete account" sub="Permanently removes your account and what is attached to it. This cannot be undone."
                                   class="{{ $jump }} border-terra/30 [&_h2]:text-terra-deep">
                         <livewire:profile.delete-user-form />
-                    </x-admin.card>
+                    </x-card>
                 @else
                     <section id="delete" data-spy class="{{ $jump }} mt-10 border-t border-terra/30 pt-6">
                         <h2 class="tracking-tight font-semibold text-xl text-terra-deep">Delete account</h2>

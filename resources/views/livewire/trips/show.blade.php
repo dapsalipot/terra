@@ -227,7 +227,7 @@
             {{-- ═══ ITINERARY ═══ --}}
             {{-- Shown for a single stop too, now that a stop can span several described days. --}}
             @php($hasItinerary = $trip->destinations->count() > 1
-                || $trip->destinations->contains(fn ($s) => collect($s->days ?? [])->filter()->isNotEmpty()))
+                || $trip->destinations->contains(fn ($s) => collect($s->days ?? [])->filter()->isNotEmpty() || collect($s->dayNotes())->filter()->isNotEmpty()))
             @if($hasItinerary)
                 <h2 class="tracking-tight font-semibold text-xl mt-9 mb-1">The route</h2>
                 @if($trip->day_count)
@@ -242,13 +242,18 @@
                             <span class="grid place-items-center w-7 h-7 rounded-full bg-moss text-cream text-xs font-bold shrink-0">{{ $i + 1 }}</span>
                             <div class="min-w-0">
                                 <div class="font-semibold">{{ $stop->place?->name }}<span class="text-ink/65 font-normal"> · {{ $stop->place?->country }}</span></div>
-                                @if(collect($stop->days ?? [])->filter()->isNotEmpty())
-                                    <ul class="mt-1.5 space-y-1">
-                                        @foreach($stop->days as $label)
+                                @php($notes = $stop->dayNotes())
+                                @if(collect($stop->days ?? [])->filter()->isNotEmpty() || collect($notes)->filter()->isNotEmpty())
+                                    {{-- A day is a short line, and the host's own few sentences about it where they wrote them. --}}
+                                    <ul class="mt-1.5 space-y-2.5">
+                                        @foreach($stop->days as $d => $label)
                                             @php($dayNo++)
-                                            @continue(blank($label))
+                                            @continue(blank($label) && blank($notes[$d] ?? ''))
                                             <li class="text-sm text-ink/70">
-                                                <span class="font-semibold text-ink/80">Day {{ $dayNo }}</span> · {{ $label }}
+                                                <span class="font-semibold text-ink/80">Day {{ $dayNo }}</span>@if(filled($label)) · {{ $label }}@endif
+                                                @if(filled($notes[$d] ?? ''))
+                                                    <p class="mt-1 max-w-2xl whitespace-pre-line leading-relaxed text-ink/75" dusk="day-note-{{ $dayNo }}">{{ $notes[$d] }}</p>
+                                                @endif
                                             </li>
                                         @endforeach
                                     </ul>

@@ -79,7 +79,7 @@
             @endforeach
         @endif
 
-        <x-admin.card flush wire:loading.class="opacity-60" wire:target="search,filter,host,gotoPage,nextPage,previousPage">
+        <x-card flush wire:loading.class="opacity-60" wire:target="search,filter,host,gotoPage,nextPage,previousPage">
             @if($rows->isEmpty())
                 <x-admin.empty :icon="$emptyIcon" :title="$emptyTitle">
                     {{ $emptyBody }}
@@ -94,7 +94,7 @@
                     @include('livewire.admin.partials.'.$tab.'-rows')
                 </ul>
             @endif
-        </x-admin.card>
+        </x-card>
 
         @if($rows->hasPages())
             <div class="mt-6">{{ $rows->links() }}</div>

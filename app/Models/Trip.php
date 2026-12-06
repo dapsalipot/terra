@@ -231,7 +231,7 @@ class Trip extends Model
      * Replace this trip's itinerary. `trips.place_id` is kept in sync with the first stop
      * so the ~20 existing read sites that still query place_id keep working unchanged.
      *
-     * @param  array<int, array{place_id: int, days: list<string>}>  $rows
+     * @param  array<int, array{place_id: int, days: list<string>, day_notes?: list<string>}>  $rows
      */
     public function syncDestinations(array $rows): void
     {
@@ -241,6 +241,7 @@ class Trip extends Model
             $this->destinations()->create([
                 'place_id' => $row['place_id'],
                 'days' => array_values($row['days'] ?? []),
+                'day_notes' => TripDestination::alignNotes($row['days'] ?? [], $row['day_notes'] ?? []),
                 'position' => $i,
             ]);
         }

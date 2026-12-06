@@ -26,7 +26,7 @@
     {{-- ═══ GO LIVE ═══ --}}
     @if($onHold || $completeness['percent'] < 100)
         <x-section :title="$onHold ? 'Get ready to go live' : 'Finish your page'" sub="Joiners choose a host by their page, and can only book a host who says how to be paid." dusk="go-live">
-            <ul class="divide-y divide-ink/10 border-y border-ink/10">
+            <ul class="divide-y divide-ink/10 border-t border-ink/10">
                 <li class="flex items-center gap-4 py-3.5">
                     <span class="grid place-items-center w-9 h-9 rounded-full shrink-0 {{ $onHold ? 'bg-terra/[.12] text-terra-deep' : 'bg-moss/[.15] text-pine' }}" aria-hidden="true">
                         <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $onHold ? 'M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 6zM7 14.5h4' : 'M5 12.5l4.5 4.5L19 7.5' }}"/></svg>
@@ -67,10 +67,10 @@
     @endif
 
     {{-- ═══ NEEDS YOU + MONEY ═══ --}}
-    <div class="grid lg:grid-cols-2 gap-x-12 mt-7 {{ $onHold || $completeness['percent'] < 100 ? 'border-t border-ink/10 pt-6' : '' }}">
+    <div class="mt-5 grid gap-x-5 lg:grid-cols-2">
         <x-section title="Needs you" dusk="needs-you">
             @forelse($needs as $row)
-                @if($loop->first)<ul class="divide-y divide-ink/10 border-y border-ink/10">@endif
+                @if($loop->first)<ul class="divide-y divide-ink/10 border-t border-ink/10">@endif
                 <li>
                     <a href="{{ route('host.roster', $row['departure']) }}" wire:navigate dusk="need-{{ $row['key'] }}"
                        class="flex items-center gap-3 py-3.5 min-h-[56px] transition-colors hover:bg-ink/[.02]">
@@ -96,12 +96,12 @@
         </x-section>
 
         {{-- What the roster has recorded, as a statement: joiners pay the host directly, so this is a record, not a balance held. --}}
-        <x-section title="Money" :more="['Payment details', route('host.profile').'#getting-paid']" dusk="money" class="lg:border-t-0 lg:pt-0 lg:mt-0">
+        <x-section title="Money" :more="['Payment details', route('host.profile').'#getting-paid']" dusk="money" class="lg:mt-0">
             @php($fmt = fn ($n) => $currency.' '.number_format($n))
             @if($money['booked'] <= 0 && $money['refunds_owed'] <= 0)
                 <p class="text-ink/65">Nothing booked yet. What joiners pay shows here once you confirm someone.</p>
             @else
-                <dl class="divide-y divide-ink/10 border-y border-ink/10">
+                <dl class="divide-y divide-ink/10 border-t border-ink/10">
                     @foreach([
                         ['Received this month', $fmt($money['collected_month']), null, false],
                         ['Received in total', $fmt($money['collected']), 'of '.$fmt($money['booked']).' booked', false],
@@ -122,7 +122,7 @@
     </div>
 
     {{-- ═══ CALENDAR ═══ --}}
-    <section class="glass-card overflow-hidden mt-8" aria-label="Calendar" dusk="calendar">
+    <section class="card overflow-hidden mt-5" aria-label="Calendar" dusk="calendar">
         {{-- Stacked on a phone: the month, the toggle and the pager cannot share a 375px
              row without the title wrapping a word per line. --}}
         <header class="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4 border-b border-ink/8">
@@ -337,7 +337,7 @@
     {{-- ═══ NEXT UP ═══ --}}
     @if($nextUp->isNotEmpty())
         <x-section title="Next up" :more="['All trips', route('host.trips.index')]">
-            <ul class="divide-y divide-ink/10 border-y border-ink/10">
+            <ul class="divide-y divide-ink/10 border-t border-ink/10">
                 @foreach($nextUp as $dep)
                     @php($down = $dep->trip->isTakenDown())
                     <li>

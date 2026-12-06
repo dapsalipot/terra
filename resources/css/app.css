@@ -172,32 +172,9 @@ body {
 }
 
 /* ── HOST CONSOLE ─────────────────────────────────────────────────────────────
-   Glass needs something behind it. The note further up this file is right that glass
-   over flat canvas is decoration pretending to be material, so the console gets a soft
-   ambient wash for its cards to actually refract. Fixed attachment keeps the wash
-   still while content scrolls, which is what sells the depth. */
-.host-ui {
-    background-image:
-        radial-gradient(58rem 38rem at 10% -12%, rgba(94, 107, 68, .11), transparent 62%),
-        radial-gradient(48rem 34rem at 102% -4%, rgba(168, 118, 31, .09), transparent 58%),
-        radial-gradient(40rem 30rem at 50% 108%, rgba(44, 56, 38, .06), transparent 60%);
-    background-attachment: fixed;
-}
-
+   The console's page is pure white and its parts are cards (see CARDS below), so there is no wash for glass to refract. The trip
+   tiles on the calendar are the one glass left, and they sit on a card. */
 @layer components {
-    /* Console card. Lighter veil than .glass because it sits over a pale wash rather
-       than over host photography, so it needs less body to stay legible. */
-    .glass-card {
-        @apply rounded-2xl;
-        background: rgba(255, 255, 255, .58);
-        border: 1px solid rgba(255, 255, 255, .70);
-        -webkit-backdrop-filter: blur(20px) saturate(180%);
-        backdrop-filter: blur(20px) saturate(180%);
-        box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, .75),
-            0 8px 30px -18px rgba(31, 28, 21, .40);
-    }
-
     /* The trip card in the calendar. Deliberately the loudest surface in the console:
        it is the one thing a host is scanning the grid for. */
     .glass-moss {
@@ -228,24 +205,34 @@ body {
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass-card  { background: rgba(255, 255, 255, .95); }
     .glass-moss  { background: rgba(212, 219, 200, 1); }
     .glass-terra { background: rgba(245, 216, 206, 1); }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-    .glass-card  { background: rgba(255, 255, 255, .97); backdrop-filter: none; -webkit-backdrop-filter: none; }
     .glass-moss  { background: rgba(212, 219, 200, 1); backdrop-filter: none; -webkit-backdrop-filter: none; }
     .glass-terra { background: rgba(245, 216, 206, 1); backdrop-filter: none; -webkit-backdrop-filter: none; }
-    .host-ui     { background-image: none; }
 }
 
-/* ── ADMIN CONSOLE ────────────────────────────────────────────────────────────
-   The admin's page is pure white and a card is the off-white the page used to be, held by a hairline, so a part of the page
-   is a quiet surface to read inside, not a pane of glass over a wash. One card per part, with its title and a muted line in
-   it, and nothing boxed inside a card. */
+/* ── CARDS ────────────────────────────────────────────────────────────────────
+   The console's one surface, in the admin and the host's alike. The page is pure white and a card is the off-white the page used
+   to be, held by a hairline, so a part of the page is a quiet surface to read inside, not a pane of glass over a wash. One card
+   per part, with its title and a muted line in it, and nothing boxed inside a card.
+
+   The part you are working in is the white one. A card with `card-lift` goes white, with a darker hairline and a soft shadow,
+   while a field or a button inside it has focus; an open accordion (`is-active`) is white the same way. Off-white is rest and
+   white is "here", so a long form shows where you are without a marker. */
 @layer components {
-    .admin-card { @apply rounded-2xl border border-ink/10 bg-canvas; }
+    .card { @apply rounded-2xl border border-ink/10 bg-canvas transition-[background-color,border-color,box-shadow] duration-150; }
+    .card-lift:focus-within,
+    .card.is-active {
+        @apply border-ink/25 bg-white;
+        box-shadow: 0 1px 2px rgba(31, 28, 21, .06), 0 14px 30px -18px rgba(31, 28, 21, .30);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card { transition: none; }
 }
 
 /* ── CONSOLE CONTROLS ─────────────────────────────────────────────────────────

@@ -101,7 +101,10 @@ it('merges a place into another, folding two stops on one trip into one', functi
     $keep = Place::factory()->inProvince('benguet')->create(['name' => 'Mount Pulag']);
     $dupe = addedPlace('Pulag Summit');
     $both = Trip::factory()->create(['place_id' => $dupe->id]);
-    $both->syncDestinations([['place_id' => $dupe->id, 'days' => ['Jump-off', 'Camp']], ['place_id' => $keep->id, 'days' => ['Summit']]]);
+    $both->syncDestinations([
+        ['place_id' => $dupe->id, 'days' => ['Jump-off', 'Camp'], 'day_notes' => ['Meet at 5am.']],
+        ['place_id' => $keep->id, 'days' => ['Summit'], 'day_notes' => ['Start at midnight.']],
+    ]);
     $both->destinations()->where('place_id', $keep->id)->sole()->hikeDetail()->create(['masl' => 2922]);
     $own = Trip::factory()->create(['place_id' => $dupe->id]);
 
@@ -109,6 +112,7 @@ it('merges a place into another, folding two stops on one trip into one', functi
 
     $stop = $both->fresh()->destinations->sole();
     expect($stop->place_id)->toBe($keep->id)->and($stop->days)->toBe(['Jump-off', 'Camp', 'Summit'])
+        ->and($stop->dayNotes())->toBe(['Meet at 5am.', '', 'Start at midnight.'])   // a day with no note keeps its place in the list
         ->and($stop->hikeDetail->masl)->toBe(2922)
         ->and($both->fresh()->place_id)->toBe($keep->id)->and($own->fresh()->place_id)->toBe($keep->id)
         ->and(Place::find($dupe->id))->toBeNull();
@@ -176,7 +180,10 @@ it('folds the two stops of a form left open when staff merge them', function () 
     $keep = Place::factory()->inProvince('benguet')->create(['name' => 'Mount Pulag']);
     $dupe = addedPlace('Pulag Summit');
     $open = wizardAtReview(newWizardHost())
-        ->set('destinations', [['place_id' => $dupe->id, 'days' => ['Jump-off']], ['place_id' => $keep->id, 'days' => ['Summit']]])
+        ->set('destinations', [
+            ['place_id' => $dupe->id, 'days' => ['Jump-off'], 'day_notes' => ['Meet at 5am.']],
+            ['place_id' => $keep->id, 'days' => ['Summit'], 'day_notes' => ['']],
+        ])
         ->set("hikes.{$dupe->id}.trail_name", 'Akiki')
         ->set("hikes.{$keep->id}.trail_name", ''); // a card opened and left blank
 
@@ -184,7 +191,8 @@ it('folds the two stops of a form left open when staff merge them', function () 
 
     $open->set('title', 'Still Open')
         ->assertCount('destinations', 1)->assertSet('destinations.0.place_id', $keep->id)
-        ->assertSet('destinations.0.days', ['Jump-off', 'Summit'])->assertSet("hikes.{$keep->id}.trail_name", 'Akiki');
+        ->assertSet('destinations.0.days', ['Jump-off', 'Summit'])->assertSet('destinations.0.day_notes', ['Meet at 5am.', ''])
+        ->assertSet("hikes.{$keep->id}.trail_name", 'Akiki');
 });
 
 it('follows a place merged more than once', function () {

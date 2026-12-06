@@ -10,7 +10,7 @@
     // Where it sticks: just under the phone's top bar, and (for a rail) clear of the top of the screen on a desktop.
     'top' => 'top-[56px] md:top-0',
     // What the strip is painted over the page in, so it is the page's own colour: canvas, or the admin's white.
-    'bg' => 'bg-canvas/90',
+    'bg' => 'bg-white/90',
     'dusk' => null,
 ])
 

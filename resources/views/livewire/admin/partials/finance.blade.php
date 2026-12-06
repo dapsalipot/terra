@@ -35,7 +35,7 @@
 </x-page-header>
 
 <div class="space-y-4">
-    <x-admin.card title="Host money" :sub="'Everything hosts have booked, in '.\App\Services\FinanceReport::CURRENCY.'. A cancelled booking is not counted as booked.'" flush>
+    <x-card title="Host money" :sub="'Everything hosts have booked, in '.\App\Services\FinanceReport::CURRENCY.'. A cancelled booking is not counted as booked.'" flush>
         @if($quiet)
             <x-admin.empty title="No money has moved yet" icon="M4.8 6.5h14.4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4.8a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z">
                 Figures appear here once a host confirms a booking and records what a joiner paid.
@@ -48,11 +48,11 @@
                 ['label' => 'Refunds to send', 'value' => $fmt($money['refunds_owed']), 'note' => $refundNote, 'tone' => $money['refunds_owed_count'] ? 'terra' : null],
             ]" />
         @endif
-    </x-admin.card>
+    </x-card>
 
     @unless($quiet)
         <div class="grid gap-4 lg:grid-cols-2">
-            <x-admin.card title="Received by month" sub="Every payment a host confirmed in each of the last 12 months, by the Philippine calendar, including on bookings cancelled since.">
+            <x-card title="Received by month" sub="Every payment a host confirmed in each of the last 12 months, by the Philippine calendar, including on bookings cancelled since.">
                 <table class="w-full text-sm">
                     <caption class="sr-only">Money hosts recorded as received, month by month</caption>
                     <tbody>
@@ -67,9 +67,9 @@
                         @endforeach
                     </tbody>
                 </table>
-            </x-admin.card>
+            </x-card>
 
-            <x-admin.card title="Overdue payments" sub="Confirmed bookings past a payment deadline with money still owing, the longest waiting first." flush>
+            <x-card title="Overdue payments" sub="Confirmed bookings past a payment deadline with money still owing, the longest waiting first." flush>
                 @if($late->isEmpty())
                     <x-admin.empty title="Nothing is overdue" icon="m5 12.5 4.5 4.5L19 7.5">Every confirmed booking is paid up or inside its deadline.</x-admin.empty>
                 @else
@@ -92,10 +92,10 @@
                         <p class="border-t border-ink/10 px-5 py-3 text-sm text-ink-soft">And {{ $overdue->count() - $late->count() }} more. Each host's count is under Hosts, below.</p>
                     @endif
                 @endif
-            </x-admin.card>
+            </x-card>
         </div>
 
-        <x-admin.card title="Hosts" sub="Where the money sits, host by host, the most still to arrive first. A name opens that host's trips." flush>
+        <x-card title="Hosts" sub="Where the money sits, host by host, the most still to arrive first. A name opens that host's trips." flush>
             {{-- Below xl the card is too narrow for five columns of money, so each host is a few lines of words instead. --}}
             <ul class="divide-y divide-ink/10 xl:hidden">
                 @foreach($listed as $id => $row)
@@ -155,15 +155,15 @@
             @if($byHost->count() > $listed->count())
                 <p class="border-t border-ink/10 px-5 py-3 text-sm text-ink-soft">Showing the {{ $listed->count() }} with the most still to arrive, of {{ $byHost->count() }} hosts with bookings.</p>
             @endif
-        </x-admin.card>
+        </x-card>
     @endunless
 
-    <x-admin.card title="Premium" sub="Premium is arranged by email, so this only counts accounts. No money for it passes through here." flush>
+    <x-card title="Premium" sub="Premium is arranged by email, so this only counts accounts. No money for it passes through here." flush>
         <x-stat-row flush cell="bg-canvas" at="md" :items="[
             ['label' => 'Premium now', 'value' => number_format($premium['on']), 'href' => $to('premium', 'on')],
             ['label' => 'Waiting for an answer', 'value' => number_format($premium['waiting']), 'href' => $to('premium', 'waiting')],
         ]" />
-    </x-admin.card>
+    </x-card>
 
     @if($otherHosts)
         <p class="px-1 text-sm text-ink-soft">{{ $otherHosts }} {{ \Illuminate\Support\Str::plural('host', $otherHosts) }} {{ $otherHosts === 1 ? 'prices' : 'price' }} in another currency and {{ $otherHosts === 1 ? 'is' : 'are' }} left out of these figures.</p>

@@ -10,7 +10,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="host-ui min-h-full font-sans antialiased bg-canvas text-ink has-tabbar">
+<body class="min-h-full font-sans antialiased bg-white text-ink has-tabbar">
 @php($u = auth()->user())
 
 {{-- One nav definition: the desktop sidebar renders all of it, the phone splits it between the tab bar and the More sheet. --}}

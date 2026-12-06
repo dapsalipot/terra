@@ -17,7 +17,7 @@
     <nav class="hidden lg:block sticky top-8" aria-label="Wizard steps">
         <ol class="space-y-1">
             @foreach($steps as $n => $name)
-                <li class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ $step === $n ? 'bg-ink/[.05]' : '' }}">
+                <li class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ $step === $n ? 'bg-canvas ring-1 ring-inset ring-ink/10' : '' }}">
                     <span class="grid place-items-center w-6 h-6 rounded-full text-[11px] font-bold shrink-0
                                  {{ $step > $n ? 'bg-moss text-cream' : ($step === $n ? 'bg-pine text-cream' : 'bg-ink/10 text-ink/65') }}">
                         @if($step > $n)
@@ -91,15 +91,15 @@
                 </div>
             @endif
 
-            {{-- The stops, as parts of one page divided by a line. A stop's days and its trail belong to it, so they sit inside it,
-                 but a stop is not a card laid on the page: boxes inside boxes were the heaviest thing on this screen. --}}
+            {{-- One card per stop. Its days and its trail belong to it, so they sit inside it as rows divided by lines, never as cards
+                 of their own, and the stop being worked in is the white one. --}}
             @if(count($destinations))
-            <div class="divide-y divide-ink/10 border-y border-ink/10">
+            <div class="space-y-5">
                 @foreach($destinations as $i => $row)
                     @php($place = $places->firstWhere('id', $row['place_id']))
                     @php($isHike = $place?->category === 'hike')
                     @php($h = $this->hikeFor($row['place_id']))
-                    <section class="py-6" wire:key="dest-{{ $row['place_id'] }}">
+                    <x-card lift wire:key="dest-{{ $row['place_id'] }}">
                         <header class="flex items-center gap-3 mb-5">
                             <span class="grid place-items-center w-8 h-8 rounded-full bg-moss text-cream text-sm font-bold shrink-0">{{ $i + 1 }}</span>
                             <span class="flex-1 min-w-0">
@@ -122,24 +122,31 @@
                             </span>
                         </header>
 
-                        {{-- Days as a list, not a count. "3 days" tells a joiner nothing;
-                             a line per day is the actual itinerary for this stop. --}}
+                        {{-- Days as a list, not a count. "3 days" tells a joiner nothing; a day is a short line, which is what a list
+                             shows, and a few sentences of its own: where to meet, what to bring, what the day holds. Joiners read both. --}}
                         @php($days = $row['days'] ?: [''])
-                        <div class="space-y-2.5">
+                        <div class="divide-y divide-ink/10 border-t border-ink/10">
                             @foreach($days as $d => $dayLabel)
-                                <div class="flex items-center gap-3" wire:key="day-{{ $row['place_id'] }}-{{ $d }}">
-                                    <span class="w-16 shrink-0 text-sm font-semibold text-ink/70">Day {{ $d + 1 }}</span>
-                                    <input wire:model.blur="destinations.{{ $i }}.days.{{ $d }}" type="text"
+                                <div class="py-4" wire:key="day-{{ $row['place_id'] }}-{{ $d }}">
+                                    <div class="flex items-center justify-between gap-3 mb-2">
+                                        <span class="text-sm font-semibold text-ink/70">Day {{ $d + 1 }}</span>
+                                        @if(count($days) > 1)
+                                            <button type="button" wire:click="removeDay({{ $i }}, {{ $d }})"
+                                                    aria-label="Remove day {{ $d + 1 }}"
+                                                    class="-my-2 -mr-2 grid place-items-center w-11 h-11 shrink-0 rounded-lg text-ink/65 hover:text-terra hover:bg-ink/5">
+                                                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                                            </button>
+                                        @endif
+                                    </div>
+                                    <input wire:model.blur="destinations.{{ $i }}.days.{{ $d }}" type="text" maxlength="120"
                                            placeholder="{{ $d === 0 ? 'Meet-up and first activity' : 'Main activity, then head back' }}"
-                                           aria-label="What happens on day {{ $d + 1 }} at {{ $place?->name }}"
-                                           dusk="day-{{ $i }}-{{ $d }}" class="field flex-1 min-w-0">
-                                    @if(count($days) > 1)
-                                        <button type="button" wire:click="removeDay({{ $i }}, {{ $d }})"
-                                                aria-label="Remove day {{ $d + 1 }}"
-                                                class="grid place-items-center w-11 h-11 shrink-0 rounded-lg text-ink/65 hover:text-terra hover:bg-ink/5">
-                                            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                                        </button>
-                                    @endif
+                                           aria-label="Day {{ $d + 1 }} at {{ $place?->name }}, in a few words"
+                                           dusk="day-{{ $i }}-{{ $d }}" class="field">
+                                    <textarea wire:model.blur="destinations.{{ $i }}.day_notes.{{ $d }}" rows="3" maxlength="1000"
+                                              placeholder="Describe the day, if you like: where you meet, what to bring, what the day holds."
+                                              aria-label="Day {{ $d + 1 }} at {{ $place?->name }}, described"
+                                              dusk="day-note-{{ $i }}-{{ $d }}" class="field mt-2.5"></textarea>
+                                    @error('destinations.'.$i.'.day_notes.'.$d)<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
                                 </div>
                             @endforeach
                         </div>
@@ -305,7 +312,7 @@
                                 </div>
                             </div>
                         @endif
-                    </section>
+                    </x-card>
                 @endforeach
             </div>
             @endif
@@ -586,7 +593,7 @@
                                 Add an early-bird rate
                             </button>
                         @else
-                            <div class="divide-y divide-ink/10 border-y border-ink/10">
+                            <div class="divide-y divide-ink/10">
                                 @foreach($priceTiers as $i => $tier)
                                     <div class="py-4" wire:key="tier-{{ $i }}">
                                         <div class="flex flex-wrap gap-4">
@@ -637,7 +644,7 @@
             <div>
                 <x-section title="In the price" sub="Everything a joiner gets. A photo sells it better than a word.">
                     {{-- Rows divided by hairlines, not a bordered box each: a list of five boxes is a list of five things competing. --}}
-                    <div class="divide-y divide-ink/10 border-y border-ink/10">
+                    <div class="divide-y divide-ink/10">
                         @foreach($inclusions as $i => $c)
                             <div class="py-5" wire:key="inc-{{ $i }}">
                                 <div class="flex items-center gap-2.5">
@@ -732,7 +739,7 @@
             <h1 class="tracking-tight font-semibold text-3xl mb-1">Logistics</h1>
             <p class="text-ink/65 mb-7">When you leave, where you pick people up, and where you drop them back.</p>
 
-            <div class="divide-y divide-ink/10 border-y border-ink/10">
+            <div class="space-y-5">
                 <x-form-card title="Departure dates" :open="true" :summary="$this->departureSummary()"
                              icon="M7 3v3M17 3v3M3.5 9h17M4 6h16v14H4z">
                     <p class="text-sm text-ink/65 mb-4">Each date has its own limit. Reservations stop automatically once a date is full.</p>
@@ -987,11 +994,13 @@
                         <div class="@if(! $loop->first) mt-4 pt-4 border-t border-ink/8 @endif">
                             <p class="font-semibold">{{ $i + 1 }}. {{ $place?->name }}
                                 <span class="font-normal text-ink/65">· {{ $place?->country }}</span></p>
-                            <ul class="mt-1.5 space-y-0.5">
+                            <ul class="mt-1.5 space-y-1.5">
                                 @foreach($row['days'] ?: [''] as $d => $dayLabel)
+                                    @php($dayNote = trim((string) ($row['day_notes'][$d] ?? '')))
                                     <li class="text-sm text-ink/70">
                                         <span class="font-semibold text-ink/80">Day {{ $d + 1 }}</span>
-                                        {{ filled($dayLabel) ? '· '.$dayLabel : '· not described yet' }}
+                                        {{ filled($dayLabel) ? '· '.$dayLabel : ($dayNote === '' ? '· not described yet' : '') }}
+                                        @if($dayNote !== '')<span class="mt-0.5 block line-clamp-2 whitespace-pre-line text-ink/65">{{ $dayNote }}</span>@endif
                                     </li>
                                 @endforeach
                             </ul>
@@ -1107,7 +1116,7 @@
                 ])
                 {{-- None of the three would list a trip that moderation took down, so a taken-down one is not asked. --}}
                 @unless($takenDown)
-                <section class="py-5 border-t border-ink/10">
+                <section class="card mt-5 px-5 py-5">
                     <h2 id="visibility-heading" class="font-semibold text-lg mb-3">Who can see this trip</h2>
                     <div>
                         <div role="radiogroup" aria-labelledby="visibility-heading" class="space-y-2">

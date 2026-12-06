@@ -12,7 +12,7 @@
 </head>
 {{-- The admin console's own shell, cut from the host console's: staff work in a tool, not in the public site's chrome, so
      there is one place to move between sections and one way back out. Its page is pure white, and a part of a page is an
-     off-white card on it (.admin-card), so there is no ambient wash behind anything. --}}
+     off-white card on it (.card), so there is no ambient wash behind anything. --}}
 <body class="min-h-full font-sans antialiased bg-white text-ink has-tabbar">
 @php($u = auth()->user())
 @php($active = $active ?? 'overview')

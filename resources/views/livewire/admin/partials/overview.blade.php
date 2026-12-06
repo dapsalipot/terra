@@ -20,23 +20,23 @@
 <x-page-header title="Overview" quiet>How joinr.ph is doing, and what is waiting on you.</x-page-header>
 
 <div class="space-y-4">
-    <x-admin.card title="The platform" sub="What is live now and who is on it. Each number opens its list." flush>
+    <x-card title="The platform" sub="What is live now and who is on it. Each number opens its list." flush>
         <x-stat-row flush cell="bg-canvas" at="lg" :items="[
             ['label' => 'Trips live', 'value' => number_format($counts['trips']), 'note' => $week($counts['tripsNew']), 'href' => $to('trips', 'live')],
             ['label' => 'Hosts', 'value' => number_format($counts['hosts']), 'note' => $week($counts['hostsNew']), 'href' => $to('hosts')],
             ['label' => 'Joiners', 'value' => number_format($counts['joiners']), 'note' => $week($counts['joinersNew'])],
             ['label' => 'Bookings', 'value' => number_format($counts['bookings']), 'note' => $week($counts['bookingsNew'])],
         ]" />
-    </x-admin.card>
+    </x-card>
 
-    <x-admin.card title="Host money" sub="What hosts were paid this month and what is still to arrive. Joiners pay hosts directly. Each number opens Finance." flush>
+    <x-card title="Host money" sub="What hosts were paid this month and what is still to arrive. Joiners pay hosts directly. Each number opens Finance." flush>
         <x-stat-row flush cell="bg-canvas" figures :items="[
             ['label' => 'Received this month', 'value' => $fmt($money['collected_month']), 'href' => $to('finance')],
             ['label' => 'Still to arrive', 'value' => $fmt($money['owed']), 'note' => $money['overdue'] ? $money['overdue'].' overdue' : null, 'href' => $to('finance')],
         ]" />
-    </x-admin.card>
+    </x-card>
 
-    <x-admin.card title="On your desk" sub="What is waiting for a decision, and what is set aside. Merging or deleting a place cannot be undone; everything else can." flush>
+    <x-card title="On your desk" sub="What is waiting for a decision, and what is set aside. Merging or deleting a place cannot be undone; everything else can." flush>
         @if($items)
             <ul class="divide-y divide-ink/10">
                 @foreach($items as [$what, $n, $link, $dot])
@@ -53,10 +53,10 @@
         @else
             <x-admin.empty title="All clear" icon="m5 12.5 4.5 4.5L19 7.5">Nothing is waiting, and nothing is set aside.</x-admin.empty>
         @endif
-    </x-admin.card>
+    </x-card>
 
     <div class="grid gap-4 lg:grid-cols-3">
-        <x-admin.card title="Newest trips" sub="The last five a host wrote." :more="['See all', $to('trips')]" flush>
+        <x-card title="Newest trips" sub="The last five a host wrote." :more="['See all', $to('trips')]" flush>
             <ul class="divide-y divide-ink/10">
                 @forelse($latestTrips as $t)
                     <li>
@@ -69,9 +69,9 @@
                     <li class="px-5 py-8 text-center text-sm text-ink/65">No trips yet.</li>
                 @endforelse
             </ul>
-        </x-admin.card>
+        </x-card>
 
-        <x-admin.card title="Newest hosts" sub="The last five to sign up to host." :more="['See all', $to('hosts')]" flush>
+        <x-card title="Newest hosts" sub="The last five to sign up to host." :more="['See all', $to('hosts')]" flush>
             <ul class="divide-y divide-ink/10">
                 @forelse($latestHosts as $h)
                     <li>
@@ -87,9 +87,9 @@
                     <li class="px-5 py-8 text-center text-sm text-ink/65">No hosts yet.</li>
                 @endforelse
             </ul>
-        </x-admin.card>
+        </x-card>
 
-        <x-admin.card title="Latest reviews" sub="The last five joiners wrote." :more="['See all', $to('reviews')]" flush>
+        <x-card title="Latest reviews" sub="The last five joiners wrote." :more="['See all', $to('reviews')]" flush>
             <ul class="divide-y divide-ink/10">
                 @forelse($latestReviews as $rev)
                     <li>
@@ -102,6 +102,6 @@
                     <li class="px-5 py-8 text-center text-sm text-ink/65">No reviews yet.</li>
                 @endforelse
             </ul>
-        </x-admin.card>
+        </x-card>
     </div>
 </div>

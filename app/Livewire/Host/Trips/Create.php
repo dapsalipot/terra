@@ -6,6 +6,7 @@ use App\Models\HostMeetupPreset;
 use App\Models\Municipality;
 use App\Models\Place;
 use App\Models\Trip;
+use App\Models\TripDestination;
 use App\Models\TripDraft;
 use App\Services\PlaceService;
 use App\Services\ReservationService;
@@ -44,7 +45,7 @@ class Create extends Component
     public int $step = 1;
 
     // Step 1 — the trip
-    /** @var array<int, array{place_id:int, days:list<string>}> — days is one label per day */
+    /** @var array<int, array{place_id:int, days:list<string>, day_notes:list<string>}> — one short line and one free-text note per day */
     public array $destinations = [];
 
     public string $title = '';
@@ -186,7 +187,7 @@ class Create extends Component
         }
 
         // every stop is at least a day; the host adds more and describes each one
-        $this->destinations[] = ['place_id' => $placeId, 'days' => ['']];
+        $this->destinations[] = ['place_id' => $placeId, 'days' => [''], 'day_notes' => ['']];
 
         $this->prefillFromPlace(Place::find($placeId));
     }
@@ -264,7 +265,14 @@ class Create extends Component
     public function addDay(int $i): void
     {
         $this->destinations[$i]['days'][] = '';
+        $this->alignNotes($i);
         $this->saveDraft();
+    }
+
+    /** Keep a stop's notes one for one with its days: a draft or a trip from before notes existed has fewer. */
+    private function alignNotes(int $i): void
+    {
+        $this->destinations[$i]['day_notes'] = TripDestination::alignNotes($this->destinations[$i]['days'] ?? [], $this->destinations[$i]['day_notes'] ?? []);
     }
 
     public function removeDay(int $i, int $d): void
@@ -274,8 +282,10 @@ class Create extends Component
             return;
         }
 
-        unset($this->destinations[$i]['days'][$d]);
+        $this->alignNotes($i);
+        unset($this->destinations[$i]['days'][$d], $this->destinations[$i]['day_notes'][$d]);
         $this->destinations[$i]['days'] = array_values($this->destinations[$i]['days']);
+        $this->destinations[$i]['day_notes'] = array_values($this->destinations[$i]['day_notes']);
         $this->saveDraft();
     }
 
@@ -473,7 +483,8 @@ class Create extends Component
             'departures.*.starts_at' => 'start date',
             'departures.*.capacity' => 'capacity',
             'destinations.*.days' => 'days at this stop',
-            'destinations.*.days.*' => 'day description',
+            'destinations.*.days.*' => 'day summary',
+            'destinations.*.day_notes.*' => 'day description',
             'deposit' => 'down payment',
             'priceTiers.*.label' => 'tier name',
             'priceTiers.*.amount' => 'tier price',
@@ -532,6 +543,8 @@ class Create extends Component
             'destinations.*.place_id' => ['required', 'exists:places,id'],
             'destinations.*.days' => ['array', 'min:1', 'max:60'],
             'destinations.*.days.*' => ['nullable', 'string', 'max:120'],
+            'destinations.*.day_notes' => ['nullable', 'array', 'max:60'],
+            'destinations.*.day_notes.*' => ['nullable', 'string', 'max:1000'],
             'hikes.*.trail_name' => ['nullable', 'string', 'max:80'],
             'hikes.*.jump_off' => ['nullable', 'string', 'max:120'],
             'hikes.*.masl' => ['nullable', 'integer', 'min:0', 'max:9000'],
@@ -1225,8 +1238,11 @@ class Create extends Component
         $this->dropoffs = $this->spotRows($this->dropoffs, [self::BLANK_SPOT]);
         $this->hikes = collect($this->hikes)->map(fn ($h) => array_merge(self::BLANK_HIKE, $h))->all();
         $this->destinations = collect($this->destinations)
-            ->map(fn ($d) => array_merge(['place_id' => null, 'days' => ['']], $d))
+            ->map(fn ($d) => array_merge(['place_id' => null, 'days' => [''], 'day_notes' => ['']], $d))
             ->all();
+        foreach (array_keys($this->destinations) as $i) {
+            $this->alignNotes($i);
+        }
 
         $this->step = $draft->step ?: 1;
         $this->draftRestored = true;
@@ -1346,7 +1362,7 @@ class Create extends Component
         ])->all();
 
         $this->destinations = $trip->destinations
-            ->map(fn ($d) => ['place_id' => $d->place_id, 'days' => $d->days ?: ['']])
+            ->map(fn ($d) => ['place_id' => $d->place_id, 'days' => $d->days ?: [''], 'day_notes' => $d->days ? $d->dayNotes() : ['']])
             ->all();
 
         $this->inclusions = $trip->inclusionItems

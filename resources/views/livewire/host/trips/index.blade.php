@@ -58,7 +58,7 @@
              the cards after it (each is its own stacking context, and a later one would paint over the panel). The
              header and footer round their own corners so the card looks the same either way. --}}
         <section wire:key="offering-{{ $groupKey }}"
-                 class="glass-card relative overflow-hidden has-[[aria-expanded=true]]:overflow-visible has-[[aria-expanded=true]]:z-20 mb-4">
+                 class="card relative overflow-hidden has-[[aria-expanded=true]]:overflow-visible has-[[aria-expanded=true]]:z-20 mb-4">
             {{-- The photo carries the identity of the offering, so it gets a real size rather
                  than a 64px chip. A 16/10 tile at the header height reads as the trip; a square
                  thumbnail that small read as an icon. --}}
