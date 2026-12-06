@@ -9,6 +9,7 @@ use App\Models\TripDeparture;
 use App\Models\User;
 use App\Support\Visibility;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Facebook\WebDriver\WebDriverKeys;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
@@ -34,37 +35,42 @@ class ListingControlFlowTest extends DuskTestCase
     public function test_a_host_can_take_an_offering_off_the_listings(): void
     {
         [$host, $trip] = $this->offering();
-        $menu = '@visibility-solo-'.$trip->id;
+        $state = '@visibility-state-solo-'.$trip->id;
+        $choices = '@visibility-solo-'.$trip->id;
         $apply = '@visibility-apply-solo-'.$trip->id;
-        $chip = '@chip-'.$trip->id;
+        $radio = 'listing-solo-'.$trip->id;
 
-        $this->browse(function (Browser $browser) use ($host, $trip, $menu, $apply, $chip) {
+        $this->browse(function (Browser $browser) use ($host, $trip, $state, $choices, $apply, $radio) {
             $browser->loginAs($host)
                 // listed to everyone to begin with, which is what gives its absence below any meaning
                 ->visit('/trips')
                 ->assertSee($trip->title)
                 ->visit('/host/trips')
-                ->waitFor($menu)
-                // The control says what it reaches: all of an offering's schedules, and this one has the one
-                ->assertAttribute($menu, 'aria-label', 'Who can see it, for this schedule of Sagada Echo Valley Hike')
+                ->waitFor($state)
+                // The button says how the trip is listed now, before anything is opened
+                ->assertSeeIn($state, 'Everyone')
+                ->assertAttribute($state, 'aria-expanded', 'false')
+                ->click($state)
+                ->waitFor($choices)
+                ->assertAttribute($state, 'aria-expanded', 'true')
+                // The choices say what they reach: all of an offering's schedules, and this one has the one
+                ->assertAttribute($choices, 'aria-label', 'Who can see it, for this schedule of Sagada Echo Valley Hike')
                 ->assertAttribute($apply, 'aria-label', 'Apply to this schedule of Sagada Echo Valley Hike')
-                // Nothing to apply until something is picked, and picking is not applying: `select` fires the same
-                // `change` an arrow key does on Windows, and it must not touch the listing.
+                // Nothing to apply until something is picked, and picking is not applying: an arrow key on a radio
+                // group changes the pick the same way, and it must not touch the listing.
                 ->assertDisabled($apply)
-                ->select($menu, 'link')
+                ->radio($radio, 'link')
                 ->assertEnabled($apply)
                 ->pause(600)
-                ->assertMissing($chip)
+                ->assertSeeIn($state, 'Everyone')
                 ->click($apply)
-                // "Link only" is also one of the menu's own options, so waiting for those words proves nothing:
-                // the chip is drawn from the saved trip, so it is only there once the change has landed
-                ->waitFor($chip)
-                ->assertSeeIn($chip, 'Link only')
-                // the menu is back on its prompt with nothing left to apply, rather than claiming to be the state,
-                // and it has the focus, because the button that was just pressed has switched itself off
-                ->assertSelected($menu, '')
-                ->assertDisabled($apply)
-                ->assertFocused($menu);
+                // "Link only" is also one of the choices' own labels, so waiting for those words in the page proves nothing:
+                // the button is drawn from the saved trip, so it only says it once the change has landed
+                ->waitForTextIn($state, 'Link only')
+                // the panel has closed with nothing left to apply, and the focus is on the button, because the
+                // button that was just pressed has switched itself off
+                ->assertMissing($apply)
+                ->assertFocused($state);
 
             // said aloud as well: the region is visually hidden, so read its text rather than look for it
             $spoken = $browser->script('return document.querySelector(\'[dusk="visibility-status"]\').textContent')[0];
@@ -76,6 +82,31 @@ class ListingControlFlowTest extends DuskTestCase
                 // off the listings is not off the internet: the link still opens it
                 ->visit('/t/'.$trip->slug)
                 ->assertSee($trip->title);
+        });
+    }
+
+    /** Escape closes the choices without changing anything, and hands the focus back to the button that opened them. */
+    public function test_escape_closes_the_choices_and_changes_nothing(): void
+    {
+        [$host, $trip] = $this->offering();
+        $state = '@visibility-state-solo-'.$trip->id;
+        $apply = '@visibility-apply-solo-'.$trip->id;
+
+        $this->browse(function (Browser $browser) use ($host, $trip, $state, $apply) {
+            $browser->loginAs($host)
+                ->visit('/host/trips')
+                ->waitFor($state)
+                ->click($state)
+                ->waitFor($apply)
+                ->radio('listing-solo-'.$trip->id, 'link');
+
+            $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::ESCAPE);
+
+            $browser->waitUntilMissing($apply)
+                ->assertFocused($state)
+                ->assertSeeIn($state, 'Everyone');
+
+            $this->assertSame('public', $trip->fresh()->visibility);
         });
     }
 
@@ -135,21 +166,22 @@ class ListingControlFlowTest extends DuskTestCase
     }
 
     /**
-     * The closed select is the only place a host reads which window they are about to apply, so every window's
-     * label has to fit in it on a small phone, and Apply has to sit under it rather than squeeze it.
+     * The choices open under a button that fills a phone's width, so they have to fit inside the screen at the narrowest
+     * phones, every row of them a 44px target, and Apply has to stay one.
      */
-    public function test_a_picked_window_can_be_read_before_it_is_applied_on_a_small_phone(): void
+    public function test_the_choices_fit_a_small_phone(): void
     {
         [$host, $trip] = $this->offering();
-        $menu = '@visibility-solo-'.$trip->id;
+        $state = '@visibility-state-solo-'.$trip->id;
+        $apply = '@visibility-apply-solo-'.$trip->id;
 
-        $this->browse(function (Browser $browser) use ($host, $trip, $menu) {
+        $this->browse(function (Browser $browser) use ($host, $trip, $state, $apply) {
             $browser->loginAs($host)
                 ->resize(390, 844)
                 ->visit('/host/trips')
-                ->waitFor($menu)
-                // text is measured in the font it is drawn in, or the widths below are for a fallback face
-                ->waitUsing(5, 100, fn () => $browser->script("return [...document.fonts].some(f => f.family.includes('Geist') && f.status === 'loaded')")[0]);
+                ->waitFor($state)
+                ->click($state)
+                ->waitFor($apply);
 
             $this->assertLessThan(640, $browser->script('return innerWidth')[0], 'The phone layout (below sm) is what this measures.');
 
@@ -157,39 +189,27 @@ class ListingControlFlowTest extends DuskTestCase
                 // Narrow the console's own column to what a phone of this width leaves it, so the test does not
                 // depend on how narrow the browser window will go.
                 $browser->script("document.getElementById('host-main').style.cssText = 'width: {$width}px; max-width: {$width}px'");
+                [$left, $right, $applyHeight, $shortest] = $this->measured($browser, $trip->id);
 
-                foreach (Visibility::WINDOWS as $window => [, $label]) {
-                    $browser->select($menu, Visibility::FOLLOWERS.':'.$window);
-                    [$needed, $room, $applyBeneath, $applyHeight] = $this->pickedLabel($browser, $trip->id);
-
-                    $this->assertLessThanOrEqual($room, $needed, "At {$width}px the closed select has {$room}px of text room for \"Followers first for {$label}\", which needs {$needed}px.");
-                    $this->assertTrue($applyBeneath, "At {$width}px Apply should wrap under the select.");
-                    $this->assertGreaterThanOrEqual(44, $applyHeight, "At {$width}px Apply should still be a 44px target.");
-                }
+                $this->assertGreaterThanOrEqual(0, $left, "At {$width}px the choices run off the left of the screen.");
+                $this->assertLessThanOrEqual($width, $right, "At {$width}px the choices run off the right of the column.");
+                $this->assertGreaterThanOrEqual(44, $applyHeight, "At {$width}px Apply should still be a 44px target.");
+                $this->assertGreaterThanOrEqual(44, $shortest, "At {$width}px every choice should be a 44px target.");
             }
 
             $browser->resize(1920, 1080);
         });
     }
 
-    /** What the picked option needs and what the closed select has for it, in px, plus where and how tall Apply is: [needed, room, Apply under the select, Apply height]. */
-    private function pickedLabel(Browser $browser, int $tripId): array
+    /** Where the choices sit and how tall their targets are, in px: [left, right, Apply height, the shortest choice]. */
+    private function measured(Browser $browser, int $tripId): array
     {
         return $browser->script(<<<JS
-            const select = document.querySelector('[dusk="visibility-solo-{$tripId}"]');
+            const panel = document.getElementById('listing-solo-{$tripId}').getBoundingClientRect();
             const apply = document.querySelector('[dusk="visibility-apply-solo-{$tripId}"]').getBoundingClientRect();
-            const style = getComputedStyle(select);
+            const heights = [...document.querySelectorAll('#listing-solo-{$tripId} label')].map(l => l.getBoundingClientRect().height);
 
-            const probe = document.createElement('span');
-            probe.style.cssText = 'position: absolute; visibility: hidden; white-space: nowrap; font: ' + style.font + '; letter-spacing: ' + style.letterSpacing;
-            probe.textContent = select.options[select.selectedIndex].text;
-            document.body.appendChild(probe);
-            const needed = probe.getBoundingClientRect().width;
-            probe.remove();
-
-            const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-
-            return [needed, room, apply.top >= select.getBoundingClientRect().bottom - 1, apply.height];
+            return [panel.left, panel.right, apply.height, Math.min(...heights)];
             JS)[0];
     }
 }

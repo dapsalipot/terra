@@ -257,44 +257,59 @@ it('says how a trip is listed on its row in the host\'s next departures, to the 
         ->and(hostPageDepartureRow($owner, $open))->not->toContain('Link only')->not->toContain('Followers first');
 });
 
-it('draws a chip on each schedule that is not public and a menu on each offering', function () {
+it('says how each offering is listed on its own button, and flags only a schedule that differs', function () {
     $host = newWizardHost();
     [$first, $second] = myTripsOffering($host, 2, ['title' => 'Mount Pulag Traverse']);
     $first->update(['visibility' => 'link']);
     $solo = Trip::factory()->published()->followersFirst()->create(['host_id' => $host->id]);
     $group = $first->trip_group_id;
 
-    Livewire::actingAs($host)->test(HostTripsIndex::class)->set('filter', 'all')
-        // a chip on the schedule that is link only and on the followers-first one, none on the public one
+    $page = Livewire::actingAs($host)->test(HostTripsIndex::class)->set('filter', 'all')
+        // the two schedules are listed differently, so the one that is link only says so itself, and the public one says nothing
         ->assertSeeHtml('dusk="chip-'.$first->id.'"')
-        ->assertSeeHtml('dusk="chip-'.$solo->id.'"')
         ->assertDontSeeHtml('dusk="chip-'.$second->id.'"')
-        // one menu per offering, named for it, resting on its prompt and offering each choice once
+        // an offering whose schedules agree says it once, on its button, and not again on every row
+        ->assertDontSeeHtml('dusk="chip-'.$solo->id.'"')
+        // one choice group per offering, named for what it reaches, with each choice once and the three windows under Followers first
         ->assertSeeHtml('dusk="visibility-'.$group.'"')
         ->assertSeeHtml('dusk="visibility-solo-'.$solo->id.'"')
         ->assertSeeHtml('aria-label="Who can see it, for all 2 schedules of Mount Pulag Traverse"')
-        ->assertSeeHtml('<option value="" selected disabled>Who can see it</option>')
         ->assertSeeHtmlInOrder([
-            '<option value="public">Everyone</option>',
-            '<option value="followers:1d">Followers first for 1 day</option>',
-            '<option value="followers:3d">Followers first for 3 days</option>',
-            '<option value="followers:1w">Followers first for 1 week</option>',
-            '<option value="link">Link only</option>',
+            'value="public"',
+            'value="followers:1d"',
+            'value="followers:3d"',
+            'value="followers:1w"',
+            'value="link"',
         ]);
+
+    $text = fn (string $dusk) => preg_replace('/\s+/', ' ', trim(strip_tags(Str::between($page->html(), 'dusk="'.$dusk.'"', '</button>'))));
+
+    expect($text('visibility-state-'.$group))->toContain('Differs by schedule')
+        ->and($text('visibility-state-solo-'.$solo->id))->toContain('Followers first until');
 });
 
-it('holds a pick in the select and applies it only from the Apply button', function () {
+it('says Everyone on the button of an offering listed to everyone', function () {
+    $host = newWizardHost();
+    $group = myTripsOffering($host)->first()->trip_group_id;
+
+    $html = Livewire::actingAs($host)->test(HostTripsIndex::class)->html();
+
+    expect(preg_replace('/\s+/', ' ', strip_tags(Str::between($html, 'dusk="visibility-state-'.$group.'"', '</button>'))))
+        ->toContain('Who can see it Everyone');
+});
+
+it('holds a pick in the choices and applies it only from the Apply button', function () {
     $host = newWizardHost();
     $group = myTripsOffering($host, 2, ['title' => 'Mount Pulag Traverse'])->first()->trip_group_id;
     $solo = Trip::factory()->published()->create(['host_id' => $host->id]);
 
     Livewire::actingAs($host)->test(HostTripsIndex::class)->set('filter', 'all')
-        // On Windows and Linux every arrow key on a closed select fires `change`, so a select that saved on
+        // On Windows and Linux every arrow key on a radio group changes the pick, so a control that saved on
         // change would flip a private trip to Everyone on a stray keystroke. It only holds the pick.
         ->assertDontSeeHtml('wire:change')
         ->assertSeeHtml('x-model="choice"')
         // One Apply per offering, off until something is picked, named for its offering, sending the pick and
-        // then clearing it so the menu is back on its prompt.
+        // then clearing it, so the choices never claim to be the state (the offering's button says that).
         ->assertSeeHtml('dusk="visibility-apply-'.$group.'"')
         ->assertSeeHtml('dusk="visibility-apply-solo-'.$solo->id.'"')
         ->assertSeeHtml('aria-label="Apply to all 2 schedules of Mount Pulag Traverse"')
@@ -343,9 +358,9 @@ it('names every schedule an offering\'s control reaches, the ones the tab hides 
 
     $page = Livewire::actingAs($host)->test(HostTripsIndex::class)->set('filter', 'past');
 
-    // The header keeps counting what the tab shows, the one date, while Apply writes both: the control says so
-    // rather than the header's number. Read as words, since the control's names are in attributes.
-    expect(preg_replace('/\s+/', ' ', strip_tags($page->html())))->toContain('1 schedule')->not->toContain('2 schedules');
+    // The header keeps counting what the tab shows, the one date, while Apply writes both: the choices say so
+    // in words of their own rather than by the header's number.
+    expect(preg_replace('/\s+/', ' ', strip_tags($page->html())))->toContain('1 schedule')->toContain('Applies to all 2 schedules of Pulag Sunrise.');
 
     foreach (['past', 'upcoming'] as $tab) {
         $page->set('filter', $tab)
@@ -383,12 +398,18 @@ it('says this schedule for an offering of one', function () {
 it('changes the listing from the page', function () {
     $host = newWizardHost();
     $offering = myTripsOffering($host);
+    $group = $offering->first()->trip_group_id;
+    $button = fn ($page) => preg_replace('/\s+/', ' ', trim(strip_tags(Str::between($page->html(), 'dusk="visibility-state-'.$group.'"', '</button>'))));
 
-    Livewire::actingAs($host)->test(HostTripsIndex::class)
-        ->assertDontSeeHtml('dusk="chip-'.$offering->first()->id.'"')
-        ->call('setVisibility', $offering->first()->trip_group_id, 'link')
-        ->assertSeeHtml('dusk="chip-'.$offering->first()->id.'"')
-        ->assertSeeHtml('dusk="chip-'.$offering->last()->id.'"');
+    $page = Livewire::actingAs($host)->test(HostTripsIndex::class);
+    expect($button($page))->toContain('Everyone');
+
+    $page->call('setVisibility', $group, 'link');
+    expect($button($page))->toContain('Link only');
+
+    // every schedule was written, so they agree again and none is flagged on its own
+    $page->assertDontSeeHtml('dusk="chip-'.$offering->first()->id.'"')->assertDontSeeHtml('dusk="chip-'.$offering->last()->id.'"');
+    expect($offering->first()->fresh()->visibility)->toBe('link')->and($offering->last()->fresh()->visibility)->toBe('link');
 });
 
 it('offers the menu on the My trips page itself', function () {

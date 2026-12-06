@@ -2,13 +2,16 @@
 
 namespace App\Livewire\Host\Trips;
 
+use App\Models\PaymentSubmission;
 use App\Models\Reservation;
 use App\Models\Trip;
+use App\Services\FinanceReport;
 use App\Support\HostPlaceLimit;
 use App\Support\PaymentDetails;
 use App\Support\PlaceNames;
 use App\Support\Provinces;
 use App\Support\Visibility;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -107,6 +110,38 @@ class Index extends Component
         return $schedules === 1 ? "this schedule of {$title}" : "all {$schedules} schedules of {$title}";
     }
 
+    /**
+     * How an offering is listed, read off every schedule of it that is still up: the same words the host sees beside a trip, the
+     * kind they stand for, and which choice (if any) is already the current one.
+     *
+     * The menu writes to every schedule, so this reads every one, the dates the tab hides included. Schedules that are listed
+     * differently (a host can edit one on its own) read as mixed, and each of those is flagged on its own row. Null when none is
+     * up: nobody can see a taken-down trip, so there is nothing to say and nothing to change.
+     *
+     * @param  Collection<int, Trip>  $dates
+     * @return array{label: string, kind: string, mixed: bool, current: string}|null
+     */
+    private static function listing(Collection $dates): ?array
+    {
+        $up = $dates->reject->isTakenDown();
+
+        if ($up->isEmpty()) {
+            return null;
+        }
+
+        $labels = $up->map(fn (Trip $t) => Visibility::chip($t) ?? Visibility::CATALOG[Visibility::PUBLIC])->unique();
+        $mixed = $labels->count() > 1;
+        $kind = $mixed ? 'mixed' : $up->first()->effectiveVisibility();
+
+        return [
+            'label' => $mixed ? 'Differs by schedule' : $labels->first(),
+            'kind' => $kind,
+            // A followers-first window is not stored, only the date it ends, so none of the three windows is "the current one".
+            'current' => in_array($kind, [Visibility::PUBLIC, Visibility::LINK], true) ? $kind : '',
+            'mixed' => $mixed,
+        ];
+    }
+
     /** Whether the words typed are on the trip: its title, the place it goes to, every stop and the province of each. */
     private function isFound(Trip $trip, string $term): bool
     {
@@ -146,7 +181,18 @@ class Index extends Component
 
         $groupKey = fn ($t) => $t->trip_group_id ?: 'solo-'.$t->id;
         $groups = $trips->groupBy($groupKey);
+        $everySchedule = $all->groupBy($groupKey);
         $up = $all->reject->isTakenDown()->countBy($groupKey);
+
+        // What each date has brought in, and how many proofs of payment wait on it, in two queries for the whole page.
+        $departureIds = $trips->map(fn ($t) => $t->departure?->id)->filter()->values();
+        $standing = $departureIds->isEmpty() ? collect() : Reservation::query()
+            ->whereIn('trip_departure_id', $departureIds)->where('status', 'confirmed')
+            ->with(['departure.trip.priceTiers', 'departure.trip.host', 'paymentSubmissions', 'latestPayment'])
+            ->get()->groupBy('trip_departure_id')->map(fn ($bookings) => FinanceReport::standing($bookings));
+        $toReview = $departureIds->isEmpty() ? collect() : PaymentSubmission::pending()
+            ->whereHas('reservation', fn ($r) => $r->whereIn('trip_departure_id', $departureIds))
+            ->with('reservation:id,trip_departure_id')->get()->countBy(fn ($p) => $p->reservation->trip_departure_id);
 
         $missingPayment = PaymentDetails::missing(Auth::user()->hostProfile?->payment_methods);
 
@@ -167,6 +213,10 @@ class Index extends Component
             // Trips published together are one offering with several schedules, so they
             // group under a single heading rather than repeating identically down the page.
             'groups' => $groups,
+            'listing' => $groups->map(fn ($group, $key) => self::listing($everySchedule[$key])),
+            'standing' => $standing,
+            'toReview' => $toReview,
+            'currency' => Auth::user()->hostProfile?->currency ?? 'PHP',
             // What each offering's menu and Apply button say they reach: all of its schedules still up, counted before
             // the tab hid any, because setVisibility() reaches them all. The header's own count stays the tab's.
             // Null where none is up, and that offering draws no menu.

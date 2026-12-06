@@ -4,6 +4,7 @@
     'qr' => null,       // where that address's QR image is served; no QR link without one
     'open' => false,    // start open, for the callout a host lands on straight after publishing
     'scope' => '',      // names a second panel for the same address on one page, so the two do not share ids or a key
+    'row' => false,     // the trigger is a row of a menu ("Share link") instead of a button of its own
 ])
 
 {{--
@@ -66,12 +67,15 @@
      @click.outside="open = false"
      @focusin.window="if (open && ! $el.contains($event.target)) open = false"
      @keydown.escape.window="if (open) { open = false; if ($el.contains(document.activeElement)) $refs.trigger.focus(); }"
-     {{ $attributes->class('relative inline-flex')->merge(['wire:key' => $id]) }}>
+     {{ $attributes->class([$row ? 'relative flex w-full' : 'relative inline-flex'])->merge(['wire:key' => $id]) }}>
     <button type="button" x-ref="trigger" dusk="share-toggle"
-            @click="open = ! open" aria-label="Share {{ $title }}" aria-expanded="{{ $open ? 'true' : 'false' }}" :aria-expanded="open" aria-controls="{{ $id }}"
-            class="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-surface px-4 min-h-[44px] text-sm font-semibold hover:border-moss transition-colors">
-        <svg viewBox="0 0 24 24" class="w-4 h-4 text-moss" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
-        Share
+            @click="open = ! open" aria-label="{{ $row ? 'Share link for' : 'Share' }} {{ $title }}" aria-expanded="{{ $open ? 'true' : 'false' }}" :aria-expanded="open" aria-controls="{{ $id }}"
+            @class([
+                $row ? 'flex w-full items-center gap-3 rounded-xl px-3 min-h-[44px] text-left text-sm font-semibold hover:bg-ink/5 transition-colors'
+                     : 'inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-surface px-4 min-h-[44px] text-sm font-semibold hover:border-moss transition-colors',
+            ])>
+        <svg viewBox="0 0 24 24" @class(['w-5 h-5 shrink-0 text-ink/65' => $row, 'w-4 h-4 text-moss' => ! $row]) fill="none" stroke="currentColor" stroke-width="{{ $row ? '1.8' : '2' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+        {{ $row ? 'Share link' : 'Share' }}
     </button>
 
     <template x-if="open">
