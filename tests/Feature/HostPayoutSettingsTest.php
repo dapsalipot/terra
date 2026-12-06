@@ -116,12 +116,14 @@ it('opens for a host and is out of reach of everyone else', function () {
     $this->actingAs(User::factory()->create(['role' => 'joiner']))->get(route('host.payments'))->assertForbidden();
 });
 
-it('links each unfinished item on the completeness list to where it is filled in', function () {
+it('lists the parts of the page, each saying what finishing it adds to the completeness bar', function () {
     $host = payoutHost([]);
 
+    // a bare host has no vibes, reasons or links: 15, 15 and 5 of the 100
     Livewire::actingAs($host)->test(Profile::class)
-        ->assertSeeHtml('href="#look"')
-        ->assertSeeHtml('href="#identity"');
+        ->assertSeeHtml(['dusk="part-top"', 'dusk="part-about"', 'dusk="part-vibes"', 'dusk="part-why"', 'dusk="part-links"'])
+        ->assertSee('Adds 15 percent to your page.')
+        ->assertSee('Adds 5 percent to your page.');
 });
 
 it('stores an e-wallet QR against its payment method', function () {

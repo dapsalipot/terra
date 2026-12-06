@@ -77,12 +77,13 @@ it('saves the base town and drops the old text', function () {
     $kabayan = townIn('benguet', 'Kabayan');
 
     Livewire::actingAs($host)->test(Profile::class)
-        ->assertSee('Currently: Baguio')
+        ->assertSee('Baguio')
+        ->assertSee('Typed before the list of towns')
         ->set('province', 'benguet')
         ->set('municipality_id', (string) $kabayan->id)
         ->call('save')
         ->assertHasNoErrors()
-        ->assertDontSee('Currently:');
+        ->assertDontSee('Typed before the list of towns');
 
     $profile = $host->hostProfile->fresh();
 
