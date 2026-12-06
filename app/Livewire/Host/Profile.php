@@ -7,6 +7,7 @@ use App\Models\Municipality;
 use App\Models\User;
 use App\Support\Accents;
 use App\Support\Backdrops;
+use App\Support\Handles;
 use App\Support\HostCompleteness;
 use App\Support\Provinces;
 use App\Support\Vibes;
@@ -121,7 +122,7 @@ class Profile extends Component
 
         $this->validate([
             'name' => ['required', 'string', 'max:80'],
-            'handle' => ['required', 'string', 'max:30', 'alpha_dash', Rule::unique('users', 'handle')->ignore($user->id)],
+            'handle' => ['required', ...Handles::rules($user->id)],
             'tagline' => ['nullable', 'string', 'max:80'],
             'province' => ['nullable', Rule::in(Provinces::keys())],
             'municipality_id' => ['nullable', 'required_with:province', 'integer', Rule::exists('municipalities', 'id')->where('province', $this->province)],
@@ -196,6 +197,7 @@ class Profile extends Component
     protected function messages(): array
     {
         return [
+            ...Handles::messages(),
             'municipality_id.required_with' => 'Pick the city or municipality.',
             'municipality_id.exists' => 'That city or municipality is not in the province you picked.',
         ];

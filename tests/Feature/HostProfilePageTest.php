@@ -348,3 +348,20 @@ it('does not let a stranger post to someone elses wall', function () {
         ->call('publishPost')
         ->assertForbidden();
 });
+
+it('refuses a handle that would shadow a route or never reach the page', function (string $handle) {
+    $host = profileHost();                            // owns @trailco
+
+    Livewire::actingAs($host)->test(Profile::class)
+        ->set('handle', $handle)
+        ->call('save')
+        ->assertHasErrors(['handle']);
+
+    expect($host->fresh()->handle)->toBe('trailco');
+})->with([
+    'a reserved word' => 'admin',
+    'a route' => 'login',
+    'too short' => 'ab',
+    'a capital' => 'Trail',
+    'a symbol' => 'trail.co',
+]);
