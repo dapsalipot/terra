@@ -106,8 +106,9 @@
 
     {{-- ══ MAIN ══ --}}
     <div class="min-w-0">
-        {{-- mobile top bar: brand and a way back to the public site. Everything else is on the tab bar. --}}
-        <div class="md:hidden sticky top-0 z-30 h-[56px] flex items-center gap-2 px-4 glass-pine text-cream">
+        {{-- mobile top bar: brand and a way back to the public site. Everything else is on the tab bar. It scrolls away with the page: nothing
+             in it is needed while reading, and a bar that stayed would take its height off the screen for the whole visit. --}}
+        <div class="md:hidden relative z-30 h-12 flex items-center gap-2 px-4 glass-pine text-cream">
             <a href="{{ route('host.dashboard') }}" class="inline-flex items-center gap-2">
                 <x-wordmark tone="dark" size="sm" />
                 <span class="text-[10px] font-semibold uppercase tracking-widest text-cream/70 mt-0.5">Host</span>

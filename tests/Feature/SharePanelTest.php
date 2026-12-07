@@ -41,6 +41,16 @@ it('renders the link, a Facebook share, the phone share hook and a QR only when 
     expect(Blade::render('<x-share-panel url="https://joinr.test/t/x" title="X" />'))->not->toContain('download');
 });
 
+it('draws its trigger as a button of its own, and as a full-width menu row only when it is one', function () {
+    // A class string once overwrote the `row` prop, so every trigger was a menu row that took a whole line to itself.
+    $button = Blade::render('<x-share-panel url="https://joinr.test/t/x" title="X" />');
+    expect($button)->toContain('aria-label="Share X"')->toContain('rounded-full border border-ink/15')
+        ->toContain('relative inline-flex')->not->toContain('Share link');
+
+    $row = Blade::render('<x-share-panel row url="https://joinr.test/t/x" title="X" />');
+    expect($row)->toContain('aria-label="Share link for X"')->toContain('relative flex w-full');
+});
+
 it('closes itself when keyboard focus moves outside it, so it never sits over the tab stops after it', function () {
     expect(Blade::render('<x-share-panel url="https://joinr.test/t/x" title="X" />'))
         ->toContain('@focusin.window="if (open && ! $el.contains($event.target)) open = false"');

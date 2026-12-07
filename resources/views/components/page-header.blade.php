@@ -20,8 +20,9 @@
 
     It is a bar, not words on the page. The title and the actions floated on the white, with the button a screen's width from the
     title it belonged to, and nothing said they were one part of the page. The bar is the off-white of a card, runs from edge to
-    edge of the column with a hairline under it, and keeps the title, the line about it and the actions in one place. Its height
-    starts where the sidebar's brand row ends, so the two hairlines meet.
+    edge of the column with a hairline under it, and keeps the title, the line about it and the actions in one place. Beside the
+    sidebar its height starts where the sidebar's brand row ends, so the two hairlines meet; on a phone, with no sidebar to meet, it is
+    only as tall as what is in it.
 
     Pages used to open with a bare title, so a host three levels down (roster → edit → a day) had no way
     back that was not the browser's, and the only way to know where they were was to remember how they
@@ -34,7 +35,7 @@
 @php($subtitle = trim((string) $slot) !== '' ? $slot : $sub)
 
 @if($bar)
-    <header {{ $attributes->class('page-bar flex min-h-[68px] items-stretch border-b border-ink/10 bg-canvas') }}>
+    <header {{ $attributes->class('page-bar flex items-stretch border-b border-ink/10 bg-canvas md:min-h-[68px]') }}>
         {{-- Relative so the terracotta tick can sit on the hairline under the title. --}}
         <div @class(['relative flex w-full flex-col justify-center py-2', $contain])>
             <span class="absolute -bottom-px left-0 h-[3px] w-10 rounded-t-full bg-terra" aria-hidden="true"></span>

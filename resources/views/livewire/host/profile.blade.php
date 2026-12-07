@@ -18,7 +18,7 @@
         <x-slot:actions>
             {{-- The saved handle, not the one being typed: until it is saved there is no page at that address to share. --}}
             @if(filled($user->handle))
-                <x-share-panel :url="route('hosts.handle', $user)" :title="$user->name" :qr="route('host.profile.qr')" />
+                <x-share-panel class="[&>button]:rounded-xl" :url="route('hosts.handle', $user)" :title="$user->name" :qr="route('host.profile.qr')" />
                 <a href="{{ route('hosts.show', $user) }}" target="_blank" rel="noopener" class="con-btn">View my page<span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
             @endif
         </x-slot:actions>

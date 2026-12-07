@@ -7,8 +7,9 @@
     'flagged' => [],
     // From lg up, stand as a column beside the page instead of a strip above it.
     'rail' => false,
-    // Where it sticks: just under the phone's top bar, and (for a rail) clear of the top of the screen on a desktop.
-    'top' => 'top-[56px] md:top-0',
+    // Where it sticks. The console's phone top bar scrolls away, so the strip sticks to the top of the screen; a page under a header that
+    // stays (the public site's) passes a `top` that clears it, and a rail on a desktop stands clear of the top too.
+    'top' => 'top-0',
     // What the strip is painted over the page in, so it is the page's own colour: canvas, or the admin's white.
     'bg' => 'bg-white/90',
     'dusk' => null,

@@ -34,7 +34,8 @@
 --}}
 @php
     $id = 'share-'.substr(md5($scope.$url), 0, 8);
-    $row = 'flex w-full items-center gap-3 rounded-xl px-2 min-h-[44px] text-left text-sm font-semibold hover:bg-ink/5 transition-colors';
+    // One line of the panel's menu. Not called $row: that is the prop above, and a class string in it made every trigger a full-width menu row.
+    $menuRow = 'flex w-full items-center gap-3 rounded-xl px-2 min-h-[44px] text-left text-sm font-semibold hover:bg-ink/5 transition-colors';
 @endphp
 
 <div x-data="{
@@ -94,16 +95,16 @@
             </div>
 
             <div class="mt-3 -mx-2 flex flex-col">
-                <button type="button" x-show="canShare" dusk="share-native" @click="share()" class="{{ $row }}">
+                <button type="button" x-show="canShare" dusk="share-native" @click="share()" class="{{ $menuRow }}">
                     <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
                     Share…
                 </button>
-                <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode($url) }}" target="_blank" rel="noopener noreferrer" dusk="share-facebook" class="{{ $row }}">
+                <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode($url) }}" target="_blank" rel="noopener noreferrer" dusk="share-facebook" class="{{ $menuRow }}">
                     <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="currentColor" aria-hidden="true"><path d="M14 8.5V7c0-.7.2-1 1.1-1H17V3.2C16.6 3.1 15.7 3 14.7 3 12.2 3 10.5 4.5 10.5 7.2v1.3H8V12h2.5v9H14v-9h2.6l.4-3.5z"/></svg>
                     Facebook<span class="sr-only"> (opens in a new tab)</span>
                 </a>
                 @if($qr)
-                    <a href="{{ $qr }}" download dusk="share-qr" class="{{ $row }}">
+                    <a href="{{ $qr }}" download dusk="share-qr" class="{{ $menuRow }}">
                         <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/></svg>
                         Download QR code
                     </a>

@@ -85,8 +85,9 @@
 
     {{-- ══ MAIN ══ --}}
     <div class="min-w-0">
-        {{-- phone top bar: where you are, and a way back to the public site. The sections are on the tab bar. --}}
-        <div class="md:hidden sticky top-0 z-30 h-[56px] flex items-center gap-2 px-4 glass-pine text-cream">
+        {{-- phone top bar: where you are, and a way back to the public site. The sections are on the tab bar. It scrolls away with the page,
+             as the host's does: a bar that stayed would take its height off the screen for the whole visit. --}}
+        <div class="md:hidden relative z-30 h-12 flex items-center gap-2 px-4 glass-pine text-cream">
             <a href="{{ $href('overview') }}" wire:navigate class="inline-flex min-h-[44px] items-center gap-2">
                 <x-wordmark tone="dark" size="sm" />
                 <span class="rounded-full bg-cream/15 px-2.5 py-0.5 text-[11px] font-semibold text-cream">Admin</span>

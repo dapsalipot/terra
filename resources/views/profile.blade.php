@@ -15,9 +15,10 @@
 {{-- Joiners only get booking details: a host does not book, so there is nothing for these to fill in. --}}
 @php($sections = ['profile' => 'Profile'] + ($me->role === 'joiner' ? ['booking' => 'Booking details'] : []) + ['password' => 'Password', 'delete' => 'Delete account'])
 
-{{-- Under the console's phone top bar, or the site's taller one; and how far a jump leaves the part from the top of the screen. --}}
-@php($top = $console ? 'top-[56px] md:top-0 lg:top-8' : 'top-[68px] lg:top-24')
-@php($jump = $console ? 'scroll-mt-[8.5rem] md:scroll-mt-24 lg:scroll-mt-8' : 'scroll-mt-[9rem] lg:scroll-mt-28')
+{{-- The console's phone top bar scrolls away, so its strip sticks to the top of the screen; the site's header stays, and its strip sticks
+     under that. And how far a jump leaves the part from the top of the screen. --}}
+@php($top = $console ? 'top-0 lg:top-8' : 'top-[68px] lg:top-24')
+@php($jump = $console ? 'scroll-mt-24 lg:scroll-mt-8' : 'scroll-mt-[9rem] lg:scroll-mt-28')
 @php($crumbs = $me->isAdmin() ? [['Overview', route('admin.dashboard')]] : ($me->isHost() ? [['Dashboard', route('host.dashboard')]] : []))
 
 <x-dynamic-component :component="$shell" title="joinr.ph · Account settings" active="account">
