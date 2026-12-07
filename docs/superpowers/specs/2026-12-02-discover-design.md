@@ -1,7 +1,7 @@
 # Discover: a feed of trip photos
 
 **Date:** 2026-12-02
-**Status:** Approved 2026-12-02.
+**Status:** Approved 2026-12-02. Look and layout refined 2026-12-07 on the user's ask for a cleaner, more modern page ("A screen" and "The reviews panel" below describe the refined one); what the page does is unchanged.
 **Replaces:** `2026-11-26-discover-feed-design.md` and its plan, which predate the joinr.ph name and today's rules and were never approved.
 
 ## Why
@@ -73,20 +73,21 @@ Screens load 8 at a time and never repeat during a visit. Only the newest 200 qu
 
 ## A screen
 
-- The photo fills the screen. Several photos swipe sideways, with dots. The first screen's photo loads straight away, later ones as they come near.
-- At the side: the host's picture (opens the host page) and a **★** button with the host's rating and number of written reviews. A host with no rating shows "No reviews yet"; a rating with no written review shows the stars alone.
-- At the bottom, over a dark shade: the host's name (opens the host page; a host without a public page is plain text, as elsewhere); then, on a post screen, the first two lines of the caption, and on a trip screen, the trip's name; then the trip line, which opens the trip page: the trip's name on a post screen or the place on a trip screen, then the date and price as trip cards show them; then **Book**, which opens the join page.
+- The photo fills the screen. Several photos swipe sideways, with a pager of dots in a small dark pill at the top (on a wide screen also a button each way). The first screen's photo loads straight away, later ones as they come near.
+- At the bottom, over a shade that is as tall as the words under it and fades into the photo (so it follows any phone and any caption): the host's picture and name in one row, which opens the host page (a host without a public page is the same row as plain text, as elsewhere), and at the row's far end a rating pill, a star with the host's rating and number of written reviews, which slides their reviews up. A host with no rating shows "No reviews yet"; a rating with no written review shows the rating alone.
+- Then, on a post screen, the first two lines of the caption, and on a trip screen, the trip's name; then one capsule holding, on the left, the trip line, which opens the trip page (the trip's name on a post screen or the place on a trip screen, then the date and price as trip cards show them), and on the right **Book**, which opens the join page.
 - A signed-in host sees **View trip** instead of Book, because hosts cannot join.
+- Icons are drawn as SVG, not typed characters, and every button gives a short press response.
 
 ## The reviews panel
 
 Trips run on one date and can be reviewed only after it, so a trip that can still be booked normally has no reviews of its own. The panel shows the host's.
 
-- Tapping **★** slides a panel up over the screen, about three quarters of its height. It loads when opened.
+- Tapping the rating pill slides a panel up over the screen, about three quarters of its height. It loads when opened.
 - The top shows the host's name, rating and number of written reviews.
 - It lists the same written reviews as the host page, newest first: reviews of the host and of their trips that have text and are not hidden. Each has the reviewer's name, stars, the text and any host reply, styled as replies are on the trip page. A trip's name shows only if this viewer could find that trip, the host page's rule.
 - It shows the latest 20, then, if the host has a public page, a link to all reviews there. With none written, it says so.
-- It closes with ✕, a tap outside or Escape. Focus moves into it and back to **★**, and the feed stays on the same screen. It follows the project's dialog pattern (`x-trap.inert`, switched on from `$afterShow`).
+- It closes with its close button, a tap outside or Escape. Focus moves into it and back to the rating pill, and the feed stays on the same screen. It follows the project's dialog pattern (`x-trap.inert`, switched on from `$afterShow`).
 
 ## The host's post box
 

@@ -48,6 +48,21 @@ it("shows the host's rating and written reviews, or No reviews yet", function ()
     $this->get('/discover')->assertSee('No reviews');
 });
 
+it('gives each screen one link to the host, with the rating pill beside it', function () {
+    $first = discoverTrip();
+    $first->host->hostProfile->update(['rating' => 4.7]);
+    discoverPost($first, ['created_at' => now()->subMinute()]);
+    discoverPost(discoverTrip());
+
+    $html = $this->get('/discover')->assertOk()->getContent();
+
+    // two screens, so two of each: the picture and the name are one link, not two to the same page
+    expect(substr_count($html, 'dusk="screen-host"'))->toBe(2)
+        ->and(substr_count($html, 'dusk="screen-stars"'))->toBe(2)
+        ->and(substr_count($html, 'dusk="screen-trip"'))->toBe(2)
+        ->and(substr_count($html, 'dusk="screen-book"'))->toBe(2);
+});
+
 it('shows a host with no handle as plain text', function () {
     $host = User::factory()->create(['role' => 'host', 'handle' => null, 'name' => 'Handleless Hosts']);
     HostProfile::factory()->for($host)->create();
