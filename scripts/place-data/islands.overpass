@@ -1,0 +1,8 @@
+[out:json][timeout:240];
+area(id:3600443174)->.ph;
+(
+  node["place"~"^(island|islet)$"]["name"](area.ph);
+  way["place"~"^(island|islet)$"]["name"](area.ph);
+  relation["place"~"^(island|islet)$"]["name"](area.ph);
+);
+out center tags;

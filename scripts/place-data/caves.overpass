@@ -1,0 +1,7 @@
+[out:json][timeout:240];
+area(id:3600443174)->.ph;
+(
+  node["natural"="cave_entrance"]["name"](area.ph);
+  way["natural"="cave_entrance"]["name"](area.ph);
+);
+out center tags;

@@ -4,12 +4,16 @@
  * Builds the two files `php artisan places:import` loads, in resources/data/places/:
  *
  *   municipalities.json  every city and municipality of the Philippine Standard Geographic Code
- *   places.json          the named peaks, volcanoes and beaches of OpenStreetMap, each filed under the town it lies in
+ *   places.json          the named peaks, volcanoes, beaches, islands, waterfalls, caves, lakes and notable attractions of
+ *                        OpenStreetMap, each filed under the town it lies in
  *
  * Run it by hand when the sources change (the README beside the data says where to get them):
  *
  *     php -d memory_limit=1G scripts/build-place-data.php <psgc-cities-municipalities.json> <psgc-provinces.json> \
- *         <adm3-simplified.geojson> <adm2-simplified.geojson> <osm.json> resources/data/places
+ *         <adm3-simplified.geojson> <adm2-simplified.geojson> <osm.json or a folder of them> resources/data/places
+ *
+ * The OpenStreetMap downloads are one per query in scripts/place-data/ (a folder of them is read together, a point two of
+ * them hold once).
  *
  * The downloads are not committed. They are downloads, so they are only ever read as JSON, and only checked
  * names and numbers worked out from them reach the output. The script makes no network call.
@@ -69,6 +73,59 @@ function readJson(string $path): array
     } catch (JsonException $e) {
         fail("{$path} is not JSON: {$e->getMessage()}");
     }
+}
+
+/**
+ * The elements of an Overpass download, or of every .json file in a folder of them. A point that two files hold (a
+ * waterfall that is also an attraction) is read once.
+ *
+ * @return list<array<string, mixed>>
+ */
+function readElements(string $path): array
+{
+    $files = is_dir($path) ? (glob(rtrim($path, '/').'/*.json') ?: []) : [$path];
+    sort($files);
+    $elements = [];
+
+    foreach ($files as $file) {
+        $data = readJson($file);
+
+        if (! isset($data['elements']) || ! is_array($data['elements'])) {
+            fail("{$file} has no elements.");
+        }
+
+        foreach ($data['elements'] as $element) {
+            $elements["{$element['type']}/{$element['id']}"] ??= $element;
+        }
+    }
+
+    if ($elements === []) {
+        fail("No OpenStreetMap elements in {$path}.");
+    }
+
+    return array_values($elements);
+}
+
+/**
+ * The kind of place an OpenStreetMap element is, or null when it is none we keep.
+ *
+ * Mount Apo, Mayon, Pinatubo and Taal are volcanoes to OpenStreetMap, not peaks. Most of the islets came in from a US
+ * government gazetteer and are a name and a rock, so an islet is kept only with a Wikipedia article or a tourism tag. Of the
+ * attractions only those with a Wikipedia or Wikidata entry are kept: the rest are shops, plazas and signboards.
+ */
+function categoryOf(array $tags): ?string
+{
+    return match (true) {
+        in_array($tags['natural'] ?? null, ['peak', 'volcano'], true) => 'hike',
+        ($tags['natural'] ?? null) === 'beach' => 'beach',
+        ($tags['waterway'] ?? null) === 'waterfall' => 'waterfall',
+        ($tags['natural'] ?? null) === 'cave_entrance' => 'cave',
+        ($tags['natural'] ?? null) === 'water' && ($tags['water'] ?? null) === 'lake' => 'lake',
+        ($tags['place'] ?? null) === 'island' => 'island',
+        ($tags['place'] ?? null) === 'islet' => isset($tags['wikipedia']) || isset($tags['tourism']) ? 'island' : null,
+        ($tags['tourism'] ?? null) === 'attraction' => isset($tags['wikipedia']) || isset($tags['wikidata']) ? 'landmark' : null,
+        default => null,
+    };
 }
 
 /** A name as the shapes and the PSGC both write it, folded to compare: no "City of", no "City", no brackets. */
@@ -221,7 +278,7 @@ function representative(array $polygons): array
 }
 
 if ($argc !== 7) {
-    fail('Usage: php -d memory_limit=1G scripts/build-place-data.php <psgc-cities-municipalities.json> <psgc-provinces.json> <adm3.geojson> <adm2.geojson> <osm.json> <out dir>');
+    fail('Usage: php -d memory_limit=1G scripts/build-place-data.php <psgc-cities-municipalities.json> <psgc-provinces.json> <adm3.geojson> <adm2.geojson> <osm.json or folder> <out dir>');
 }
 [, $psgcFile, $provincesFile, $adm3File, $adm2File, $osmFile, $outDir] = $argv;
 
@@ -318,27 +375,29 @@ foreach (readJson($adm3File)['features'] as $feature) {
     $shapes[] = ['name' => $name, 'code' => $town['code'] ?? null, 'polygons' => $polygons, 'box' => boxOf($polygons)];
 }
 
-// 4. The points: a named peak, volcano or beach, in a town, once per town.
+// 4. The points: a named peak, beach, island, waterfall, cave, lake or notable attraction, in a town, once per town.
 $kept = [];
 $skipped = $beyond = $noTown = 0;
-$elements = readJson($osmFile)['elements'] ?? fail('The OpenStreetMap file has no elements.');
+$elements = readElements($osmFile);
 usort($elements, fn (array $a, array $b) => [$a['type'], $a['id']] <=> [$b['type'], $b['id']]);
 
 foreach ($elements as $element) {
     $tags = $element['tags'] ?? [];
     $name = trim((string) ($tags['name'] ?? ''));
-    // Mount Apo, Mayon, Pinatubo and Taal are volcanoes to OpenStreetMap, not peaks.
-    $category = match ($tags['natural'] ?? null) {
-        'peak', 'volcano' => 'hike',
-        'beach' => 'beach',
-        default => null,
-    };
+    $category = categoryOf($tags);
 
     // A volcano entry that is a crater, a field or a seabed is not a mountain to climb.
     $notClimbable = ($tags['natural'] ?? null) === 'volcano'
         && (preg_match('/\b(?:caldera|volcanic field|unnamed)\b/i', $name) || (isset($tags['ele']) && is_numeric(trim($tags['ele'])) && (float) $tags['ele'] <= 0));
 
-    if ($category === null || $notClimbable || mb_strlen($name) < 2 || mb_strlen($name) > LONGEST_NAME || PlaceNames::isTooBroad($name, $category)) {
+    // A name with no word in it ("a1", "p107-9") labels a map and is no place anyone goes to. Peaks and beaches were never asked.
+    $unnamed = ! in_array($category, ['hike', 'beach'], true) && preg_match('/\p{L}{3}/u', $name) !== 1;
+
+    // A weir, a dam, a resort or a subdivision tagged as the water beside it is no place to go for the water.
+    $notAPlace = in_array($category, ['waterfall', 'cave', 'lake'], true)
+        && preg_match('/\b(?:weir|dam|forebay|spillway|diversion|resort|hotel|subdivision|mansions?)\b/iu', $name) === 1;
+
+    if ($category === null || $notClimbable || $unnamed || $notAPlace || mb_strlen($name) < 2 || mb_strlen($name) > LONGEST_NAME || PlaceNames::isTooBroad($name, $category)) {
         $skipped++;
 
         continue;
@@ -428,8 +487,9 @@ echo 'shapes whose province differs from the province map: '.count($disagree).PH
 foreach ($disagree as $line) {
     echo "  differs: {$line}".PHP_EOL;
 }
-echo 'peaks kept: '.$count('hike').PHP_EOL;
-echo 'beaches kept: '.$count('beach').PHP_EOL;
+foreach (['hike' => 'peaks', 'beach' => 'beaches', 'island' => 'islands', 'waterfall' => 'waterfalls', 'cave' => 'caves', 'lake' => 'lakes', 'landmark' => 'attractions'] as $category => $label) {
+    echo "{$label} kept: ".$count($category).PHP_EOL;
+}
 echo "dropped (beyond 3 km): {$beyond}".PHP_EOL;
 echo "dropped (in a shape with no town): {$noTown}".PHP_EOL;
 echo "skipped (broad or unnamed): {$skipped}".PHP_EOL;

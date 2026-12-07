@@ -1,0 +1,11 @@
+[out:json][timeout:240];
+area(id:3600443174)->.ph;
+(
+  node["tourism"="attraction"]["name"]["wikidata"](area.ph);
+  way["tourism"="attraction"]["name"]["wikidata"](area.ph);
+  relation["tourism"="attraction"]["name"]["wikidata"](area.ph);
+  node["tourism"="attraction"]["name"]["wikipedia"](area.ph);
+  way["tourism"="attraction"]["name"]["wikipedia"](area.ph);
+  relation["tourism"="attraction"]["name"]["wikipedia"](area.ph);
+);
+out center tags;
