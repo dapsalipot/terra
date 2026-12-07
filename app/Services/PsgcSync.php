@@ -7,6 +7,7 @@ use App\Models\Municipality;
 use App\Models\Place;
 use App\Models\Province;
 use App\Models\Region;
+use App\Support\PlaceNames;
 use App\Support\Provinces;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -64,12 +65,13 @@ class PsgcSync
 
                     continue;
                 }
-                $towns[$t['code']] = ['psgc_code' => $t['code'], 'name' => $this->displayName($t['name']), 'province' => $key, 'is_city' => (bool) ($t['isCity'] ?? false)];
+                $name = $this->displayName($t['name']);
+                $towns[$t['code']] = ['psgc_code' => $t['code'], 'name' => $name, 'name_key' => PlaceNames::key($name), 'province' => $key, 'is_city' => (bool) ($t['isCity'] ?? false)];
             }
             $stats['municipalities'] = count($towns);
 
             foreach (array_chunk($towns, 500) as $chunk) {
-                Municipality::upsert($chunk, ['psgc_code'], ['name', 'province', 'is_city']);
+                Municipality::upsert($chunk, ['psgc_code'], ['name', 'name_key', 'province', 'is_city']);
             }
             $ids = Municipality::pluck('id', 'psgc_code')->all();
 

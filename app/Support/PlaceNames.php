@@ -35,7 +35,7 @@ class PlaceNames
         'falls', 'waterfall', 'waterfalls', 'cave', 'caves', 'tour', 'tours', 'trip', 'trips', 'adventure',
         'adventures', 'destination', 'destinations', 'north', 'northern', 'south', 'southern', 'east', 'eastern',
         'west', 'western', 'central', 'all', 'and', 'the', 'of', 'in', 'at', 'area', 'areas', 'region', 'regions',
-        'province', 'provinces',
+        'province', 'provinces', 'cove', 'coves',
     ];
 
     /** Island provinces small enough to be one destination. */
@@ -74,7 +74,7 @@ class PlaceNames
         return Str::limit(self::normalize($name), 100, '');
     }
 
-    /** Whether a name only says roughly where, like "Benguet mountains", instead of naming one spot. */
+    /** Whether a name only says roughly where, like "Benguet mountains", or is only a number, instead of naming one spot. */
     public static function isTooBroad(string $name, string $category): bool
     {
         $name = self::normalize($name);
@@ -94,7 +94,8 @@ class PlaceNames
             $name = preg_replace('/\b'.$area.'\b/', ' ', $name);
         }
 
-        return array_diff(self::words($name), self::GENERAL) === [];
+        // What is left must be a name: a number is the surveyor's, "Mount 387" and "Peak 2" are not places.
+        return array_filter(array_diff(self::words($name), self::GENERAL), fn (string $word) => ! ctype_digit($word)) === [];
     }
 
     /**

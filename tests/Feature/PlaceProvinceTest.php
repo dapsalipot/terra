@@ -136,3 +136,12 @@ it('logs nothing when every Philippine place has a province', function () {
 
     Log::shouldNotHaveReceived('warning');
 });
+
+it('finds the provinces with a word that starts with what is typed', function () {
+    expect(Provinces::startingWith('la union'))->toBe(['la-union'])
+        ->and(Provinces::startingWith('union'))->toBe(['la-union'])
+        ->and(Provinces::startingWith('LA'))->toContain('la-union', 'laguna', 'lanao-del-norte', 'lanao-del-sur')
+        ->and(Provinces::startingWith('del'))->toContain('davao-del-sur', 'zamboanga-del-norte')
+        ->and(Provinces::startingWith('xyz'))->toBe([])
+        ->and(Provinces::startingWith(''))->toBe([]);
+});

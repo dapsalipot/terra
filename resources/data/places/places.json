@@ -2422,13 +2422,6 @@
         "elevation_m": 555
     },
     {
-        "ref": "osm:node/5269019421",
-        "name": "Mount 387",
-        "category": "hike",
-        "municipality": "034905000",
-        "elevation_m": 777
-    },
-    {
         "ref": "osm:node/332018933",
         "name": "Mount Anao",
         "category": "hike",
@@ -2511,20 +2504,6 @@
         "category": "hike",
         "municipality": "034907000",
         "elevation_m": 815
-    },
-    {
-        "ref": "osm:node/13362918051",
-        "name": "Peak 1",
-        "category": "hike",
-        "municipality": "034907000",
-        "elevation_m": 1420
-    },
-    {
-        "ref": "osm:node/13362921221",
-        "name": "Peak 2",
-        "category": "hike",
-        "municipality": "034907000",
-        "elevation_m": 1434
     },
     {
         "ref": "osm:node/332020823",
@@ -21436,34 +21415,6 @@
     {
         "ref": "osm:relation/10609669",
         "name": "Corong Beach",
-        "category": "beach",
-        "municipality": "175312000",
-        "elevation_m": null
-    },
-    {
-        "ref": "osm:way/504339805",
-        "name": "Cove 2",
-        "category": "beach",
-        "municipality": "175312000",
-        "elevation_m": null
-    },
-    {
-        "ref": "osm:way/504490526",
-        "name": "Cove 2.5",
-        "category": "beach",
-        "municipality": "175312000",
-        "elevation_m": null
-    },
-    {
-        "ref": "osm:way/504490691",
-        "name": "Cove 3",
-        "category": "beach",
-        "municipality": "175312000",
-        "elevation_m": null
-    },
-    {
-        "ref": "osm:way/504341023",
-        "name": "Cove 4",
         "category": "beach",
         "municipality": "175312000",
         "elevation_m": null

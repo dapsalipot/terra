@@ -63,7 +63,13 @@ class Place extends Model
         return $this->hasMany(Trip::class);
     }
 
-    /** Places whose name has a word starting with what was typed, the exact name first, then names that start with it. */
+    /**
+     * The places a typed search might mean. Each word typed has to start a word of the place's name, of another name
+     * for it, of the town it is in, or of its province's name: "la union" lists what is in La Union, "malay" what is in
+     * Malay, "underground river" the place that goes by it. The better known come first, then the closer the name is to
+     * what was typed (the exact name, a name that starts with it, a name that holds it), a spot before a town, then the
+     * shorter name.
+     */
     public function scopeMatching(Builder $query, string $typed): Builder
     {
         $key = PlaceNames::normalize($typed);
@@ -73,11 +79,35 @@ class Place extends Model
             return $query->whereRaw('1 = 0');
         }
 
+        foreach (explode(' ', $key) as $word) {
+            $provinces = Provinces::startingWith($word);
+
+            $query->where(function (Builder $q) use ($word, $provinces) {
+                $q->where('places.name_key', 'like', $word.'%')
+                    ->orWhere('places.name_key', 'like', '% '.$word.'%')
+                    ->orWhere('places.alias_key', 'like', '%|'.$word.'%')
+                    ->orWhere('places.alias_key', 'like', '% '.$word.'%')
+                    ->orWhereIn('places.municipality_id', fn ($towns) => $towns->select('id')->from('municipalities')
+                        ->where('name_key', 'like', $word.'%')->orWhere('name_key', 'like', '% '.$word.'%'));
+
+                if ($provinces !== []) {
+                    $q->orWhereIn('places.province', $provinces);
+                }
+            });
+        }
+
         return $query
-            ->where(fn (Builder $q) => $q->where('name_key', 'like', $key.'%')->orWhere('name_key', 'like', '% '.$key.'%'))
-            ->orderByRaw('name_key = ? desc', [$key])
-            ->orderByRaw('name_key like ? desc', [$key.'%'])
-            ->orderBy('name');
+            ->orderByDesc('places.importance')
+            ->orderByRaw(
+                'case when places.name_key = ? or places.alias_key like ? then 3'
+                .' when places.name_key like ? or places.alias_key like ? then 2'
+                .' when places.name_key like ? or places.alias_key like ? then 1 else 0 end desc',
+                [$key, '%|'.$key.'|%', $key.'%', '%|'.$key.'%', '% '.$key.'%', '% '.$key.'%'],
+            )
+            ->orderByRaw("case when places.category = 'city' then 1 else 0 end")
+            ->orderByRaw('length(places.name_key)')
+            ->orderBy('places.name')
+            ->orderBy('places.id');
     }
 
     /** The province's name, or null for a place that has none: outside the Philippines, or not matched yet. */

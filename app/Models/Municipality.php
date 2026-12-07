@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PlaceNames;
 use App\Support\Provinces;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -24,6 +25,12 @@ class Municipality extends Model
     protected function casts(): array
     {
         return ['is_city' => 'boolean'];
+    }
+
+    protected static function booted(): void
+    {
+        // What the place search compares a typed town by. An import writes it itself: an upsert saves no model.
+        static::saving(fn (Municipality $town) => $town->name_key = PlaceNames::key($town->name));
     }
 
     public function barangays(): HasMany

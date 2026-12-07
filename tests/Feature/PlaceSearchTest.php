@@ -2,6 +2,7 @@
 
 use App\Livewire\Host\Trips\Create;
 use App\Livewire\Host\Trips\PlaceSearch;
+use App\Models\Municipality;
 use App\Models\Place;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -110,4 +111,46 @@ it('adds a picked place to the wizard as a stop, once', function () {
     Livewire::actingAs(newWizardHost())->test(Create::class)
         ->dispatch('place-added', placeId: $place->id)->dispatch('place-added', placeId: $place->id)
         ->assertCount('destinations', 1)->assertSet('destinations.0.place_id', $place->id);
+});
+
+it('finds a place by the town or the province it is in, not only by its own name', function () {
+    $malay = Municipality::factory()->inProvince('aklan')->create(['name' => 'Malay']);
+    $sanJuan = Municipality::factory()->inProvince('la-union')->create(['name' => 'San Juan']);
+    $boracay = Place::factory()->inMunicipality($malay)->create(['name' => 'Boracay', 'category' => 'island']);
+    $urbiztondo = Place::factory()->inMunicipality($sanJuan)->create(['name' => 'Urbiztondo Beach', 'category' => 'surf']);
+    Place::factory()->inProvince('benguet')->create(['name' => 'Mount Ulap']);
+
+    Livewire::actingAs(newWizardHost())->test(PlaceSearch::class, ['chosen' => []])
+        ->set('q', 'malay')->assertViewHas('results', fn ($r) => $r->pluck('id')->all() === [$boracay->id])
+        ->set('q', 'la union')->assertViewHas('results', fn ($r) => $r->pluck('id')->all() === [$urbiztondo->id])
+        ->set('q', 'union beach')->assertViewHas('results', fn ($r) => $r->pluck('id')->all() === [$urbiztondo->id])
+        ->set('q', 'la union island')->assertViewHas('results', fn ($r) => $r->isEmpty());
+});
+
+it('finds a place by another name people know it by', function () {
+    $river = Place::factory()->inProvince('palawan')->create(['name' => 'Puerto Princesa Subterranean River', 'alias_key' => '|underground river|ppur|']);
+    Place::factory()->inProvince('palawan')->create(['name' => 'Honda Bay']);
+
+    Livewire::actingAs(newWizardHost())->test(PlaceSearch::class, ['chosen' => []])
+        ->set('q', 'underground')->assertViewHas('results', fn ($r) => $r->pluck('id')->all() === [$river->id])
+        ->set('q', 'PPUR')->assertViewHas('results', fn ($r) => $r->pluck('id')->all() === [$river->id])
+        ->set('q', 'subterranean')->assertViewHas('results', fn ($r) => $r->pluck('id')->all() === [$river->id]);
+});
+
+it('lists the better known place first, whatever the letters', function () {
+    $obscure = Place::factory()->create(['name' => 'Apo Hill']);
+    $known = Place::factory()->create(['name' => 'Mount Apo', 'importance' => 3]);
+    $middling = Place::factory()->create(['name' => 'Apo Reef', 'importance' => 2]);
+
+    Livewire::actingAs(newWizardHost())->test(PlaceSearch::class, ['chosen' => []])
+        ->set('q', 'apo')->assertViewHas('results', fn ($r) => $r->pluck('id')->all() === [$known->id, $middling->id, $obscure->id]);
+});
+
+it('puts a name that starts with what is typed above one that only holds it, among equally known places', function () {
+    $holds = Place::factory()->create(['name' => 'Little White Beach']);
+    $starts = Place::factory()->create(['name' => 'White Beach Resort Area']);
+    $exact = Place::factory()->create(['name' => 'White Beach']);
+
+    Livewire::actingAs(newWizardHost())->test(PlaceSearch::class, ['chosen' => []])
+        ->set('q', 'white beach')->assertViewHas('results', fn ($r) => $r->pluck('id')->all() === [$exact->id, $starts->id, $holds->id]);
 });

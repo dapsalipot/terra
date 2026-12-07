@@ -11,6 +11,8 @@ it('refuses names that only name an area', function (string $name, string $type)
     ['Mountain Province', 'hike'], ['All of Visayas and Mindanao', 'beach'], ['Siquijor Island', 'hike'],
     ['Dinagat Island', 'hike'], ['Bicol Beach Tour', 'beach'], ['Lanao lakes', 'hike'], ['Benguet volcanoes', 'hike'],
     ['Cagayan rivers', 'city'],
+    // a surveyor's number is not a name
+    ['Mount 387', 'hike'], ['Peak 2', 'hike'], ['Mt. 12', 'hike'], ['Cove 3', 'beach'], ['Benguet Peak 4', 'hike'],
 ]);
 
 it('accepts the name of one real place', function (string $name, string $type) {
@@ -23,6 +25,8 @@ it('accepts the name of one real place', function (string $name, string $type) {
     ['Lake Lanao', 'hike'], ['Laguna Lake', 'beach'], ['Agusan River', 'city'], ['Biliran Volcano', 'hike'],
     // longer names for spots whose short ones read as a province
     ['Mt. Camiguin de Babuyanes', 'hike'], ['Romblon Town', 'city'],
+    // a numbered summit or cove of a named place is still that place's
+    ['Makiling Peak 2', 'hike'], ['Fuego Beach 1', 'beach'],
 ]);
 
 it('reads case, accents and Mt. against Mount as the same name', function () {

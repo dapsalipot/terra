@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Municipality;
 use App\Models\Place;
 use App\Models\Trip;
 use App\Models\User;
@@ -9,7 +10,7 @@ use Illuminate\Support\Facades\File;
 it('files every municipality, its own town place, and the points inside it', function () {
     $stats = app(PlaceImporter::class)->run(base_path('tests/fixtures/places'));
 
-    expect($stats)->toBe(['municipalities' => 6, 'created' => 11, 'adopted' => 0, 'folded' => 2, 'skipped' => 3])
+    expect($stats)->toBe(['municipalities' => 6, 'created' => 11, 'adopted' => 0, 'folded' => 2, 'skipped' => 3, 'retired' => 0])
         ->and(Place::where('name', 'White Beach')->count())->toBe(3)         // one per town, never merged
         ->and(Place::where('name', 'Mt. Ulap')->sole()->elevation_m)->not->toBeNull()
         ->and(Place::whereIn('name', ['Hill', 'Benguet mountains'])->count())->toBe(0);
@@ -102,4 +103,26 @@ it('says so when the data folder is not there', function () {
     $this->artisan('places:import', ['--path' => base_path('tests/fixtures/nowhere')])->assertFailed();
 
     expect(Place::count())->toBe(0);
+});
+
+it('removes a leftover imported place whose name is only a number, and keeps one with trips', function () {
+    $kabayan = townIn('benguet', 'Kabayan');
+    $junk = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Mount 387', 'source' => 'osm', 'source_ref' => 'osm:node/9001']);
+    $used = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Peak 1', 'source' => 'osm', 'source_ref' => 'osm:node/9002']);
+    Trip::factory()->create(['place_id' => $used->id]);
+    // a name a host typed is theirs to keep, whatever it says
+    $typed = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Peak 2', 'source' => 'host', 'added_by' => User::factory(), 'added_at' => now()]);
+
+    $stats = app(PlaceImporter::class)->run(base_path('tests/fixtures/places'));
+
+    expect(Place::whereKey($junk->id)->exists())->toBeFalse()
+        ->and(Place::whereKey($used->id)->exists())->toBeTrue()
+        ->and(Place::whereKey($typed->id)->exists())->toBeTrue()
+        ->and($stats['retired'])->toBe(1);
+});
+
+it('files the towns by a search key, so a town is found whatever its accents', function () {
+    app(PlaceImporter::class)->run(base_path('tests/fixtures/places'));
+
+    expect(Municipality::where('name', 'Puerto Galera')->sole()->name_key)->toBe('puerto galera');
 });

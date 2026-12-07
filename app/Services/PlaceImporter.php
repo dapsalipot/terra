@@ -34,11 +34,11 @@ class PlaceImporter
     /** @var array<string, Place> places by "municipality id|name key": the ones a data row can fold into */
     private array $inTown = [];
 
-    /** @var array{municipalities: int, created: int, adopted: int, folded: int, skipped: int} */
+    /** @var array{municipalities: int, created: int, adopted: int, folded: int, skipped: int, retired: int} */
     private array $stats;
 
     /**
-     * @return array{municipalities: int, created: int, adopted: int, folded: int, skipped: int}
+     * @return array{municipalities: int, created: int, adopted: int, folded: int, skipped: int, retired: int}
      */
     public function run(?string $dir = null): array
     {
@@ -47,13 +47,14 @@ class PlaceImporter
         $rows = $this->read($dir.'/places.json');
 
         return DB::transaction(function () use ($towns, $rows) {
-            $this->stats = ['municipalities' => count($towns), 'created' => 0, 'adopted' => 0, 'folded' => 0, 'skipped' => 0];
+            $this->stats = ['municipalities' => count($towns), 'created' => 0, 'adopted' => 0, 'folded' => 0, 'skipped' => 0, 'retired' => 0];
 
             foreach (array_chunk($towns, 500) as $chunk) {
+                // An upsert saves no model, so the search key a town is found by is written here.
                 Municipality::upsert(
-                    array_map(fn (array $t) => ['psgc_code' => $t['code'], 'name' => $t['name'], 'province' => $t['province'], 'is_city' => $t['city']], $chunk),
+                    array_map(fn (array $t) => ['psgc_code' => $t['code'], 'name' => $t['name'], 'name_key' => PlaceNames::key($t['name']), 'province' => $t['province'], 'is_city' => $t['city']], $chunk),
                     ['psgc_code'],
-                    ['name', 'province', 'is_city'],
+                    ['name', 'name_key', 'province', 'is_city'],
                 );
             }
 
@@ -80,6 +81,7 @@ class PlaceImporter
             }
 
             $this->adoptByHand();
+            $this->retireNumbered();
 
             return $this->stats;
         });
@@ -160,6 +162,23 @@ class PlaceImporter
             'checked_at' => now(),
         ]);
         $this->stats['created']++;
+    }
+
+    /**
+     * Earlier imports kept names that are only a number ("Mount 387"), which no one means by a place. The rule that
+     * skips them now is also what removes them, unless a trip points at one: a place a host typed is never touched.
+     */
+    private function retireNumbered(): void
+    {
+        $ids = Place::where('source', 'osm')
+            ->whereDoesntHave('trips')
+            ->whereNotExists(fn ($query) => $query->from('trip_destinations')->whereColumn('trip_destinations.place_id', 'places.id'))
+            ->get(['id', 'name', 'category'])
+            ->filter(fn (Place $place) => PlaceNames::isTooBroad($place->name, $place->category))
+            ->modelKeys();
+
+        Place::whereKey($ids)->delete();
+        $this->stats['retired'] = count($ids);
     }
 
     /** The seeded places that no data row names, filed under the town a person would say they are in. */

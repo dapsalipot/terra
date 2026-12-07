@@ -112,6 +112,26 @@ class Provinces
     }
 
     /**
+     * The provinces with a word, or a run of words, that starts with what is typed, however its case or accents:
+     * "union" and "la union" both find La Union, "la" finds La Union, Laguna and the two Lanaos. Nothing typed finds none.
+     *
+     * @return list<string> keys
+     */
+    public static function startingWith(string $typed): array
+    {
+        $typed = PlaceNames::normalize($typed);
+
+        if ($typed === '') {
+            return [];
+        }
+
+        return array_keys(array_filter(
+            self::CATALOG,
+            fn (string $label) => preg_match('/(?:^| )'.preg_quote($typed, '/').'/', PlaceNames::normalize($label)) === 1,
+        ));
+    }
+
+    /**
      * Every province's outline: one SVG path in VIEWBOX, with a subpath for each island.
      * The file is read once a request.
      *
