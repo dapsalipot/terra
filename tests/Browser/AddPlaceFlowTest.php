@@ -57,9 +57,9 @@ class AddPlaceFlowTest extends DuskTestCase
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
-                ->waitFor('@dep-0-start');
+                ->waitFor('@dep-0-dates');
 
-            $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
+            $this->pickDates($browser, 'dep-0-dates', now()->addWeek()->format('Y-m-d'));
 
             $browser->click('@wizard-next')
                 ->waitFor('@trip-price')
@@ -124,9 +124,9 @@ class AddPlaceFlowTest extends DuskTestCase
                 ->tap(fn (Browser $b) => $this->centre($b, 'wizard-next'))
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
-                ->waitFor('@dep-0-start');
+                ->waitFor('@dep-0-dates');
 
-            $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
+            $this->pickDates($browser, 'dep-0-dates', now()->addWeek()->format('Y-m-d'));
 
             $this->centre($browser, 'wizard-next')->click('@wizard-next')
                 ->waitFor('@trip-price')

@@ -569,6 +569,52 @@ JS;
         });
     }
 
+    /**
+     * The calendar a host picks a departure's dates in. It only exists once a row's dates are pressed, so no audit above draws it.
+     *
+     * Each width is read twice: with a range already picked (its band and its two ends) and with a first day waiting for its last (the
+     * drawn-in end, and the band the pointer is sweeping up to it). The last step of each pass is a canary, as for the share panel: spoil
+     * the month's title and the audit has to say so, which it can only do if it can see the calendar at all.
+     */
+    public function test_the_dates_calendar_reads_clearly(): void
+    {
+        $w = $this->world();
+        $first = now()->addWeeks(2);
+        $last = $first->copy()->addDays(3);
+        TripDraft::create(['host_id' => $w['host']->id, 'step' => 4, 'payload' => [
+            'destinations' => [['place_id' => Place::factory()->create(['name' => 'Mount Pulag'])->id, 'days' => ['']]],
+            'title' => 'Calendar Trip', 'price' => '600',
+            'departures' => [['starts_at' => $first->toDateString(), 'ends_at' => $last->toDateString(), 'capacity' => 9]],
+        ]]);
+
+        $this->browse(function (Browser $browser) use ($w, $first, $last) {
+            $browser->loginAs($w['host']);
+            $failures = [];
+
+            foreach (self::WIDTHS as [$width, $height]) {
+                $browser->resize($width, $height)->visit('/host/trips/create')->waitFor('@dep-0-dates')
+                    ->tap(fn (Browser $b) => $this->centre($b, 'dep-0-dates'))
+                    ->click('@dep-0-dates')->waitFor('@date-sheet')->pause(600);
+
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('dates calendar, range picked @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
+
+                $browser->click('@day-'.$first->toDateString())->mouseover('@day-'.$last->toDateString())->pause(300);
+
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('dates calendar, last day to pick @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
+
+                $browser->script("document.querySelector('[data-date-sheet] p.text-base').style.color = 'rgba(31, 28, 21, .2)'");
+                $this->assertContains($first->format('F Y'), array_column($browser->script(self::PROBE)[0], 'text'), "The audit did not see the calendar's month title at {$width}px, so it has not been checking the calendar.");
+            }
+
+            $browser->resize(1920, 1080);
+            $this->assertClean($failures);
+        });
+    }
+
     public function test_the_roster_drawer_reads_clearly(): void
     {
         $w = $this->world();

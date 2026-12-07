@@ -180,6 +180,37 @@ class PopupKeyboardTest extends DuskTestCase
         });
     }
 
+    /** The calendar a departure's dates are picked in, from the wizard's fourth step: a centred panel on a desktop, a sheet on a phone. */
+    public function test_the_dates_calendar(): void
+    {
+        $host = $this->host();
+
+        $this->browse(function (Browser $browser) use ($host) {
+            $browser->loginAs($host)->visit('/host/trips/create')->waitFor('@wizard-next');
+            $browser->script('window.Livewire.all()[0].$wire.set("step", 4)');
+            $browser->waitFor('@dep-0-dates')->pause(500)->script(self::SLOW_FRAMES);
+            $this->clickInView($browser, 'dep-0-dates');
+            $this->assertKeyboardFollows($browser, "document.querySelector('[dusk=date-sheet]')", '[dusk=dep-0-dates]', 'dates calendar');
+            $browser->logout();
+        });
+    }
+
+    public function test_the_dates_calendar_on_a_phone(): void
+    {
+        $host = $this->host();
+
+        $this->browse(function (Browser $browser) use ($host) {
+            $browser->loginAs($host)->resize(390, 844)->visit('/host/trips/create')->waitFor('@wizard-next');
+            $browser->script('window.Livewire.all()[0].$wire.set("step", 4)');
+            $browser->waitFor('@dep-0-dates')->pause(500)->script(self::SLOW_FRAMES);
+            $this->clickInView($browser, 'dep-0-dates');
+            $this->assertKeyboardFollows($browser, "document.querySelector('[dusk=date-sheet]')", '[dusk=dep-0-dates]', 'dates calendar on a phone');
+            // the page behind it scrolls again once it is shut
+            $browser->assertScript("! document.body.classList.contains('overflow-hidden')", true);
+            $browser->logout()->resize(1920, 1080);
+        });
+    }
+
     /** A signed-in joiner fills in the booking form, as far as the button that opens the check. */
     private function bookingForm(Browser $browser, TripDeparture $departure, User $joiner): Browser
     {

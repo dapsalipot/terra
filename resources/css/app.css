@@ -276,6 +276,12 @@ body {
     .confirm-pop { animation: none; }
 }
 
+/* The band behind the days of a date range (the sheet in components/date-range-sheet). Each cell paints it edge to edge, so the days
+   between read as one stretch; the first day has it on its right half and the last on its left, so the band starts and stops at the
+   middle of those two. Moss at 15%, the tint `bg-moss/15` makes, because a gradient cannot be written in a utility. */
+.cal-band-first { background: linear-gradient(to right, transparent 50%, rgb(94 107 68 / .15) 50%); }
+.cal-band-last  { background: linear-gradient(to left, transparent 50%, rgb(94 107 68 / .15) 50%); }
+
 
 /*
  * Mobile bottom sheets.

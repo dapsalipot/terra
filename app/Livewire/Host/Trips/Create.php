@@ -407,6 +407,9 @@ class Create extends Component
     public function addDeparture(): void
     {
         $this->departures[] = ['starts_at' => '', 'ends_at' => '', 'capacity' => 12];
+
+        // A row with no dates is not a departure yet, so the page opens the calendar on it at once.
+        $this->dispatch('departure-added', index: array_key_last($this->departures));
     }
 
     public function removeDeparture(int $i): void
@@ -486,6 +489,7 @@ class Create extends Component
             'meetups.*.lng' => 'longitude',
             'meetups.*.image' => 'meetup photo',
             'departures.*.starts_at' => 'start date',
+            'departures.*.ends_at' => 'last day',
             'departures.*.capacity' => 'capacity',
             'destinations.*.days' => 'days at this stop',
             'destinations.*.days.*' => 'day summary',
@@ -724,6 +728,15 @@ class Create extends Component
             // After today: a departure is dated at midnight, so a trip dated today has started and is neither listed nor
             // bookable. An edit never changes the date (the form shows it locked), so only a new trip is held to this.
             'departures.*.starts_at' => ['required', 'date', ...($this->isEditing ? [] : ['after:'.now()->toDateString()])],
+            // The calendar cannot pick a last day before the first, but a draft saved under the two date boxes can hold one. An edit
+            // is not held to it: its dates are locked, so the host could not put an old one right.
+            'departures.*.ends_at' => ['bail', 'nullable', 'date', function (string $attribute, mixed $value, Closure $fail) {
+                $start = $this->departures[(int) explode('.', $attribute)[1]]['starts_at'] ?? null;
+
+                if (! $this->isEditing && filled($value) && filled($start) && strtotime($start) !== false && Carbon::parse($value)->lt(Carbon::parse($start))) {
+                    $fail('The last day cannot be before the first day.');
+                }
+            }],
             'departures.*.capacity' => ['bail', 'required', 'integer', 'min:1', 'max:200', function (string $attribute, mixed $value, Closure $fail) use ($held) {
                 if ((int) $value < $held) {
                     $fail($held.' seats are held by bookings already, so this cannot go below '.$held.'.');

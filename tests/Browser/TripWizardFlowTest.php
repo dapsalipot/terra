@@ -43,9 +43,9 @@ class TripWizardFlowTest extends DuskTestCase
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
-                ->waitFor('@dep-0-start');
+                ->waitFor('@dep-0-dates');
 
-            $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
+            $this->pickDates($browser, 'dep-0-dates', now()->addWeek()->format('Y-m-d'));
 
             // the price has a step of its own, after the dates
             $browser->click('@wizard-next')
@@ -101,9 +101,9 @@ class TripWizardFlowTest extends DuskTestCase
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
-                ->waitFor('@dep-0-start');
+                ->waitFor('@dep-0-dates');
 
-            $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
+            $this->pickDates($browser, 'dep-0-dates', now()->addWeek()->format('Y-m-d'));
 
             $browser->click('@wizard-next')
                 ->waitFor('@trip-price')

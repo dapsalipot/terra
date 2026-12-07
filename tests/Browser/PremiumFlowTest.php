@@ -50,10 +50,10 @@ class PremiumFlowTest extends DuskTestCase
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
-                ->waitFor('@dep-0-start');
+                ->waitFor('@dep-0-dates');
 
             // The limit only checks a trip still to come, so the date has to be right.
-            $this->fillDate($browser, 'dep-0-start', $day);
+            $this->pickDates($browser, 'dep-0-dates', $day);
 
             $browser->click('@wizard-next')
                 ->waitFor('@trip-price')

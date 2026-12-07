@@ -70,16 +70,36 @@ abstract class DuskTestCase extends BaseTestCase
     }
 
     /**
-     * Put a day into a date box, and check it stuck. Chrome's date box takes typed keys as month, day, year, so typing
-     * 2026-12-07 into it gives a day in 2007 or beyond, and the form rejects it: the value is set directly, and the
-     * page told, the way its own picker would.
+     * Choose a departure's dates the way a host does: open the row's dates field and take its days in the calendar. `$field` is the
+     * row's hook, such as dep-0-dates. A trip of one day is the first day alone, which is finished with Done.
      */
-    protected function fillDate(Browser $browser, string $dusk, string $day): void
+    protected function pickDates(Browser $browser, string $field, string $first, ?string $last = null): void
     {
-        $browser->script("const date = document.querySelector('[dusk={$dusk}]'); date.value = '{$day}';
-            date.dispatchEvent(new Event('input', { bubbles: true })); date.dispatchEvent(new Event('change', { bubbles: true }));");
+        // The sheet rises with a short keyframe, and a tap that lands mid-rise lands on the wrong day.
+        $browser->click('@'.$field)->waitFor('@date-sheet')->pause(300);
 
-        $browser->assertInputValue('@'.$dusk, $day);
+        $this->chooseDates($browser, $first, $last);
+    }
+
+    /**
+     * With the calendar already open: tap the first day and then the last, or Done, and wait for the calendar to close. The calendar
+     * draws six weeks, a few days of the next month among them, so it is only turned to a month when the day is not on show.
+     */
+    protected function chooseDates(Browser $browser, string $first, ?string $last = null): void
+    {
+        foreach (array_filter([$first, $last]) as $day) {
+            for ($turned = 0; $browser->element('@day-'.$day) === null && $turned < 24; $turned++) {
+                $browser->click('@cal-next')->pause(60);
+            }
+
+            $browser->click('@day-'.$day);
+        }
+
+        if ($last === null) {
+            $browser->click('@cal-done');
+        }
+
+        $browser->waitUntilMissing('@date-sheet');
     }
 
     /**

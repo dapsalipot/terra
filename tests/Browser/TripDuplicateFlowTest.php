@@ -56,7 +56,8 @@ class TripDuplicateFlowTest extends DuskTestCase
             $this->assertContains('Cubao return', $spots, 'copied drop-off missing');
 
             // a copy deliberately carries no dates, so supply one
-            $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
+            $browser->waitFor('@dep-0-dates');
+            $this->pickDates($browser, 'dep-0-dates', now()->addWeek()->format('Y-m-d'));
 
             // the copy keeps its price, so the pricing step has nothing to ask
             $browser

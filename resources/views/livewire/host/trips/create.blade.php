@@ -510,54 +510,77 @@
                 <x-form-card title="Departure dates" :open="true" :summary="$this->departureSummary()"
                              icon="M7 3v3M17 3v3M3.5 9h17M4 6h16v14H4z">
                     <p class="text-sm text-ink/65 mb-4">Each date has its own limit. Reservations stop automatically once a date is full.</p>
-                    <div class="divide-y divide-ink/10">
-                        @foreach($departures as $i => $d)
-                            <div class="py-5 first:pt-1" wire:key="dep-{{ $i }}">
-                                @if($this->isEditing)
-                                    {{-- Locked: people have booked these dates. Moving one under them
-                                         is not an edit, it is a different trip. --}}
-                                    <div class="flex flex-wrap items-center gap-3 mb-4">
-                                        <span class="grid place-items-center w-9 h-9 rounded-xl bg-ink/[.06] text-ink/65 shrink-0">
-                                            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z"/></svg>
-                                        </span>
-                                        <div class="min-w-0">
-                                            <p class="font-semibold">
+
+                    {{-- One line a departure: the dates as one field, then the seat limit, then remove. The labels sit once above the
+                         columns instead of over every row, which is most of what a long list of dates was spending its height on. The
+                         dates field opens the one calendar the list shares (components/date-range-sheet); a new row opens it at once,
+                         because a departure with no dates is not one yet. --}}
+                    <div x-data="dateRange({ model: 'departures', startKey: 'starts_at', endKey: 'ends_at', min: @js(now()->addDay()->toDateString()), today: @js(now()->toDateString()) })"
+                         x-on:departure-added.window="$nextTick(() => show($event.detail.index))">
+                        <div class="grid items-center gap-x-2 gap-y-2 {{ count($departures) > 1 ? 'grid-cols-[minmax(0,1fr)_4.25rem_2.75rem] sm:grid-cols-[minmax(0,1fr)_5.5rem_2.75rem]' : 'grid-cols-[minmax(0,1fr)_4.25rem] sm:grid-cols-[minmax(0,1fr)_5.5rem]' }}">
+                            <span class="text-xs font-semibold text-ink/70">{{ $this->isEditing ? 'Date' : 'Dates' }}</span>
+                            <span class="whitespace-nowrap text-center text-xs font-semibold text-ink/70">Max joiners</span>
+                            @if(count($departures) > 1)<span aria-hidden="true"></span>@endif
+
+                            @foreach($departures as $i => $d)
+                                <div class="contents" wire:key="dep-{{ $i }}">
+                                    @if($this->isEditing)
+                                        {{-- Locked: people have booked these dates. Moving one under them
+                                             is not an edit, it is a different trip. --}}
+                                        <div class="flex min-h-[52px] items-center gap-2.5 rounded-xl bg-ink/[.05] px-3">
+                                            <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z"/></svg>
+                                            <span class="min-w-0 font-semibold">
                                                 {{ $d['starts_at'] ? \Illuminate\Support\Carbon::parse($d['starts_at'])->format('D j M Y') : 'No date' }}
                                                 @if($d['ends_at']) <span class="font-normal text-ink/65">→ {{ \Illuminate\Support\Carbon::parse($d['ends_at'])->format('j M') }}</span>@endif
-                                            </p>
-                                            <p class="text-sm text-ink/65">This date is fixed. To run it on another day, publish a new schedule.</p>
+                                            </span>
                                         </div>
-                                    </div>
-                                @endif
-                                <div class="flex flex-wrap gap-4 items-end">
-                                    @unless($this->isEditing)
-                                        <label class="block flex-1 min-w-[10rem]">
-                                            <span class="field-label">Starts</span>
-                                            <input type="date" wire:model.live="departures.{{ $i }}.starts_at" min="{{ now()->addDay()->toDateString() }}" dusk="dep-{{ $i }}-start" class="field">
-                                            @error('departures.'.$i.'.starts_at')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                        </label>
-                                        <label class="block flex-1 min-w-[10rem]">
-                                            <span class="field-label">Ends</span>
-                                            <input type="date" wire:model="departures.{{ $i }}.ends_at" class="field">
-                                        </label>
-                                    @endunless
-                                    <label class="block">
-                                        <span class="field-label">Max joiners</span>
-                                        <input type="number" min="1" max="200" wire:model="departures.{{ $i }}.capacity" class="field-narrow w-28">
-                                        @error('departures.'.$i.'.capacity')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                    </label>
-                                    @if(count($departures) > 1)
-                                        <button type="button" wire:click="removeDeparture({{ $i }})" aria-label="Remove departure" class="grid place-items-center w-11 h-11 rounded-lg text-ink/65 hover:text-terra hover:bg-ink/5">
-                                            <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                                    @else
+                                        <button type="button" x-on:click="show({{ $i }})" dusk="dep-{{ $i }}-dates" aria-haspopup="dialog"
+                                                @error('departures.'.$i.'.starts_at') aria-invalid="true" @enderror
+                                                class="flex min-h-[52px] w-full items-center gap-2.5 rounded-xl border bg-surface px-3 text-left transition-colors focus-visible:border-moss focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-moss
+                                                       {{ $errors->has('departures.'.$i.'.starts_at') || $errors->has('departures.'.$i.'.ends_at') ? 'border-terra' : 'border-ink/15 hover:border-ink/30' }}">
+                                            <span class="sr-only">Departure {{ $i + 1 }} dates: </span>
+                                            {{-- Two lines on a phone, one from sm up. The text is the form's own, read in the browser, so it
+                                                 changes the moment the sheet is done and not when the server has answered. --}}
+                                            <span class="flex min-w-0 flex-1 flex-col justify-center leading-tight sm:flex-row sm:items-baseline sm:justify-start sm:gap-2.5">
+                                                <span class="break-words" :class="label({{ $i }}).dates ? 'font-semibold' : 'text-ink/70'" x-text="label({{ $i }}).dates || 'Pick dates'"></span>
+                                                <span class="truncate text-[13px] text-ink-soft" x-text="label({{ $i }}).meta"></span>
+                                            </span>
+                                            <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] shrink-0 text-ink/55" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v3M17 3v3M3.5 9h17M4 6h16v14H4z"/></svg>
                                         </button>
                                     @endif
+
+                                    <input type="number" inputmode="numeric" min="1" max="200" wire:model="departures.{{ $i }}.capacity" dusk="dep-{{ $i }}-capacity"
+                                           aria-label="Max joiners, departure {{ $i + 1 }}" x-on:focus="$el.select()"
+                                           class="field-narrow h-[52px] w-full px-1 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none {{ $errors->has('departures.'.$i.'.capacity') ? 'border-terra' : '' }}">
+
+                                    @if(count($departures) > 1)
+                                        <button type="button" wire:click="removeDeparture({{ $i }})" dusk="dep-{{ $i }}-remove" aria-label="Remove departure {{ $i + 1 }}"
+                                                class="grid h-11 w-11 place-items-center rounded-xl text-ink/65 transition-colors hover:bg-ink/5 hover:text-terra focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
+                                            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                                        </button>
+                                    @endif
+
+                                    @foreach(['starts_at', 'ends_at', 'capacity'] as $field)
+                                        @error('departures.'.$i.'.'.$field)<p class="col-span-full -mt-1 text-xs text-terra">{{ $message }}</p>@enderror
+                                    @endforeach
+                                    @if($this->isEditing)
+                                        <p class="col-span-full text-sm text-ink/65">This date is fixed. To run it on another day, publish a new schedule.</p>
+                                    @endif
                                 </div>
-                            </div>
-                        @endforeach
+                            @endforeach
+                        </div>
+
+                        @unless($this->isEditing)
+                            <button type="button" wire:click="addDeparture" dusk="add-departure"
+                                    class="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-ink/25 text-sm font-semibold text-pine transition-colors hover:border-moss hover:bg-moss/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
+                                <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                                Add a departure
+                            </button>
+
+                            <x-date-range-sheet />
+                        @endunless
                     </div>
-                    @unless($this->isEditing)
-                        <button type="button" wire:click="addDeparture" class="mt-2 -ml-2 inline-flex items-center gap-1.5 px-2 min-h-[44px] rounded-lg text-sm font-semibold text-pine hover:bg-moss/10 transition-colors"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a departure</button>
-                    @endunless
                     @error('departures')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
                 </x-form-card>
 
