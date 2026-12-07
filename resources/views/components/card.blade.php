@@ -3,6 +3,8 @@
     'title' => null,
     // One quiet line under the title, saying what the part is for.
     'sub' => null,
+    // Classes for that line, e.g. `max-sm:hidden` where a phone has no room for it.
+    'subClass' => '',
     // A link at the far end of the header to the full list behind this part: [label, href].
     'more' => null,
     // Rows or a table running to the card's edges, divided from the header by a line, instead of padded content.
@@ -26,7 +28,7 @@
         <header @class(['flex items-start justify-between gap-4 px-5 pt-5', 'border-b border-ink/10 pb-4' => $flush, 'pb-3' => ! $flush])>
             <div class="min-w-0">
                 <h2 id="{{ $label }}" class="text-base font-semibold leading-6 tracking-tight">{{ $title }}</h2>
-                @if($sub)<p class="mt-0.5 max-w-2xl text-[13px] leading-5 text-ink-soft">{{ $sub }}</p>@endif
+                @if($sub)<p class="mt-0.5 max-w-2xl text-[13px] leading-5 text-ink-soft {{ $subClass }}">{{ $sub }}</p>@endif
             </div>
             @if($more)
                 {{-- Padding with an equal negative margin: a 44px target that takes no more room than the words. --}}

@@ -17,7 +17,7 @@
     @endif
 
     {{-- Only numbers a host can act on. "0 followers" was never a task. One surface, so they read as one line of facts. --}}
-    <x-stat-row :items="[
+    <x-stat-row compact :items="[
         ['label' => 'Confirmed guests', 'value' => $confirmedGuests, 'note' => 'across all schedules', 'href' => route('host.trips.index')],
         ['label' => 'Payments to confirm', 'value' => $toConfirm, 'note' => $toConfirm ? 'joiners waiting on you' : 'nothing waiting', 'tone' => $toConfirm ? 'terra' : null],
         ['label' => 'Holds awaiting payment', 'value' => $awaitingPayment, 'note' => 'places reserved but unpaid'],
@@ -25,9 +25,9 @@
 
     {{-- ═══ GO LIVE ═══ --}}
     @if($onHold || $completeness['percent'] < 100)
-        <x-section :title="$onHold ? 'Get ready to go live' : 'Finish your page'" sub="Joiners choose a host by their page, and can only book a host who says how to be paid." dusk="go-live">
+        <x-section :title="$onHold ? 'Get ready to go live' : 'Finish your page'" sub="Joiners choose a host by their page, and can only book a host who says how to be paid." sub-class="max-sm:hidden" dusk="go-live">
             <ul class="divide-y divide-ink/10 border-t border-ink/10">
-                <li class="flex items-center gap-4 py-3.5">
+                <li class="flex items-center gap-3 py-3 sm:gap-4 sm:py-3.5">
                     <span class="grid place-items-center w-9 h-9 rounded-full shrink-0 {{ $onHold ? 'bg-terra/[.12] text-terra-deep' : 'bg-moss/[.15] text-pine' }}" aria-hidden="true">
                         <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $onHold ? 'M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 6zM7 14.5h4' : 'M5 12.5l4.5 4.5L19 7.5' }}"/></svg>
                     </span>
@@ -35,7 +35,7 @@
                         <p class="font-semibold">Payment details
                             <x-badge :tone="$onHold ? 'terra' : 'moss'" class="ml-1.5 align-middle">{{ $onHold ? 'Required' : 'Saved' }}</x-badge>
                         </p>
-                        <p class="text-sm text-ink/65">
+                        <p class="text-sm text-ink/65 {{ $onHold ? '' : 'max-sm:hidden' }}">
                             {{ $onHold ? 'Still needed: '.implode(', ', $missingPayment).'.' : 'Joiners are shown where to send their payment.' }}
                         </p>
                     </div>
@@ -57,7 +57,8 @@
                         </div>
                         <ul class="mt-3 space-y-1.5 pl-[3.25rem]">
                             @foreach(array_slice($completeness['todo'], 0, 3) as $item)
-                                <li class="text-sm text-ink/70"><span class="font-semibold text-ink/85">{{ $item['label'] }}</span> · {{ $item['hint'] }}</li>
+                                {{-- A phone is shown the first thing to do; the page it opens has the rest. --}}
+                                <li class="text-sm text-ink/70 {{ $loop->first ? '' : 'max-sm:hidden' }}"><span class="font-semibold text-ink/85">{{ $item['label'] }}</span> · {{ $item['hint'] }}</li>
                             @endforeach
                         </ul>
                     </li>
@@ -108,7 +109,7 @@
                         ['Still to arrive', $fmt($money['owed']), $money['overdue'] ? $money['overdue'].' overdue · '.$fmt($money['overdue_amount']) : null, (bool) $money['overdue']],
                         ['Refunds to send', $fmt($money['refunds_owed']), $money['refunds_owed_count'] ? $money['refunds_owed_count'].' '.\Illuminate\Support\Str::plural('booking', $money['refunds_owed_count']) : null, $money['refunds_owed_count'] > 0],
                     ] as [$label, $amount, $note, $hot])
-                        <div class="flex items-baseline justify-between gap-4 py-3">
+                        <div class="flex items-baseline justify-between gap-4 py-2.5 sm:py-3">
                             <div class="min-w-0">
                                 <dt class="font-semibold text-ink/85">{{ $label }}</dt>
                                 @if($note)<dd class="text-sm {{ $hot ? 'font-semibold text-terra-deep' : 'text-ink/65' }}">{{ $note }}</dd>@endif
@@ -123,9 +124,9 @@
 
     {{-- ═══ CALENDAR ═══ --}}
     <section class="card overflow-hidden mt-5" aria-label="Calendar" dusk="calendar">
-        {{-- Stacked on a phone: the month, the toggle and the pager cannot share a 375px
-             row without the title wrapping a word per line. --}}
-        <header class="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4 border-b border-ink/8">
+        {{-- On a phone the month takes a line, and the toggle and the pager share the one under it:
+             the three cannot share a 375px row without the title wrapping a word per line. --}}
+        <header class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 px-4 py-3 sm:px-5 sm:py-4 border-b border-ink/8">
             <h2 class="tracking-tight font-semibold text-xl sm:flex-1 sm:min-w-0">
                 {{ $cursor->format('F Y') }}
                 <span class="font-sans font-normal text-base text-ink/65">
@@ -135,22 +136,23 @@
 
             {{-- Grid or list. Below sm the grid is unusable, so the list is forced there
                  regardless of this preference. --}}
+            <div class="flex items-center justify-between gap-2 sm:contents">
             <div class="flex items-center gap-1 rounded-xl border border-ink/15 p-1 self-start sm:self-auto" role="group" aria-label="Calendar view">
                 @foreach([
                     ['grid', 'Calendar', 'M7 3v3M17 3v3M3.5 9h17M4 6h16v14H4z'],
                     ['list', 'Event list', 'M4 6h16M4 12h16M4 18h16'],
                 ] as [$key, $label, $icon])
                     <button type="button" wire:click="setView('{{ $key }}')" dusk="view-{{ $key }}"
-                            aria-pressed="{{ $view === $key ? 'true' : 'false' }}"
-                            class="inline-flex items-center gap-1.5 rounded-lg px-3 min-h-[36px] text-sm font-semibold transition-colors
+                            aria-pressed="{{ $view === $key ? 'true' : 'false' }}" aria-label="{{ $label }}"
+                            class="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 min-h-[36px] max-sm:min-w-[40px] max-sm:px-2 text-sm font-semibold transition-colors
                                    {{ $view === $key ? 'bg-moss text-cream' : 'text-ink/70 hover:bg-ink/[.05]' }}">
                         <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icon }}"/></svg>
-                        {{ $label }}
+                        <span class="max-sm:sr-only">{{ $label }}</span>
                     </button>
                 @endforeach
             </div>
 
-            <div class="flex items-center gap-1.5 self-start sm:self-auto">
+            <div class="flex items-center gap-1.5 sm:self-auto">
                 <button type="button" wire:click="shiftMonth(-1)" dusk="month-prev" aria-label="Previous month"
                         class="grid place-items-center w-11 h-11 rounded-xl border border-ink/15 hover:border-ink/30 transition-colors">
                     <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>
@@ -161,6 +163,7 @@
                         class="grid place-items-center w-11 h-11 rounded-xl border border-ink/15 hover:border-ink/30 transition-colors">
                     <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>
                 </button>
+            </div>
             </div>
         </header>
 
