@@ -32,17 +32,18 @@
 
     @if($placesInUse !== null)
         @php($free = \App\Support\HostPlaceLimit::FREE)
-        <div dusk="place-count" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink/12 bg-surface px-5 py-4">
+        {{-- About the account, not the trip: a phone showing one trip leaves it with the list, as it does the filters. --}}
+        <div dusk="place-count" @class(['mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-ink/12 bg-surface px-4 py-3 sm:mb-6 sm:gap-y-3 sm:px-5 sm:py-4', 'max-lg:hidden' => $chosen])>
             <div>
                 <p class="font-semibold">{{ $placesInUse > $free ? "{$placesInUse} places in use. Free includes {$free}." : "{$placesInUse} of {$free} places in use" }}</p>
-                <p class="text-sm text-ink/65">Premium lets you post trips to any number of places.</p>
+                <p class="text-sm text-ink/65 max-sm:hidden">Premium lets you post trips to any number of places.</p>
             </div>
             <livewire:premium.go-button />
         </div>
     @endif
 
     {{-- They narrow the list of trips, so a phone showing one trip instead of the list has no use for them. --}}
-    <div dusk="list-controls" @class(['mb-6 flex flex-wrap items-center justify-between gap-3', 'max-lg:hidden' => $chosen])>
+    <div dusk="list-controls" @class(['mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6', 'max-lg:hidden' => $chosen])>
         <x-filter-chips :options="['upcoming' => 'Upcoming', 'past' => 'Past', 'all' => 'All']" :counts="$counts" :current="$filter" />
         <x-search-field placeholder="Search by trip, place or stop" dusk="search" />
     </div>
@@ -91,31 +92,35 @@
             </nav>
 
             <section wire:key="offering-{{ $current }}" aria-labelledby="offering-title-{{ $current }}" @class(['min-w-0', 'max-lg:hidden' => ! $chosen])>
-                <button type="button" dusk="all-trips" class="con-btn mb-4 lg:hidden" @click="leave('{{ $current }}')">
+                <button type="button" dusk="all-trips" class="con-btn mb-3 lg:hidden" @click="leave('{{ $current }}')">
                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
                     All trips
                 </button>
 
-                <img src="{{ $first->cover_url }}" alt="" class="h-32 w-full rounded-2xl object-cover sm:h-36">
+                <img src="{{ $first->cover_url }}" alt="" class="h-24 w-full rounded-2xl object-cover sm:h-36">
 
-                <header class="mt-4 flex flex-wrap items-end gap-x-6 gap-y-4 border-b border-ink/10 pb-5">
+                <header class="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-ink/10 pb-4 sm:mt-4 sm:gap-y-4 sm:pb-5">
                     <div class="min-w-0 flex-1 basis-56">
                         <h2 id="offering-title-{{ $current }}" tabindex="-1" class="text-2xl font-semibold leading-tight tracking-tight focus:outline-none">{{ $first->title }}</h2>
-                        <p class="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm text-ink/65">
-                            <x-icon.pin class="h-4 w-4 shrink-0 text-moss" />
-                            <span class="truncate">{{ $first->destinations->map(fn ($d) => $d->place?->name)->filter()->join(' · ') ?: $first->place?->name }}</span>
-                        </p>
-                        <p class="mt-0.5 text-sm text-ink/65">
-                            {{ $group->count() }} {{ \Illuminate\Support\Str::plural('schedule', $group->count()) }}
-                            @if($first->reviews_count) · {{ $first->reviews_count }} {{ \Illuminate\Support\Str::plural('review', $first->reviews_count) }} @endif
-                        </p>
+                        {{-- The place and the counts share a line on a phone, where a line each costs the height of the page. --}}
+                        <div class="mt-1.5 max-sm:flex max-sm:items-center max-sm:gap-1.5">
+                            <p class="flex min-w-0 items-center gap-1.5 text-sm text-ink/65">
+                                <x-icon.pin class="h-4 w-4 shrink-0 text-moss" />
+                                <span class="truncate">{{ $first->destinations->map(fn ($d) => $d->place?->name)->filter()->join(' · ') ?: $first->place?->name }}</span>
+                            </p>
+                            <span class="shrink-0 text-sm text-ink/65 sm:hidden" aria-hidden="true">·</span>
+                            <p class="text-sm text-ink/65 max-sm:shrink-0 max-sm:whitespace-nowrap sm:mt-0.5">
+                                {{ $group->count() }} {{ \Illuminate\Support\Str::plural('schedule', $group->count()) }}
+                                @if($first->reviews_count) · {{ $first->reviews_count }} {{ \Illuminate\Support\Str::plural('review', $first->reviews_count) }} @endif
+                            </p>
+                        </div>
                     </div>
                     @if($reach[$current] && $state)
                         <x-host.listing-button :group-key="$current" :state="$state" :reach="$reach[$current]" />
                     @endif
                 </header>
 
-                <ul class="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))] gap-4">
+                <ul class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))] gap-3 sm:mt-5 sm:gap-4">
                     @foreach($group as $trip)
                         <x-host.date-card wire:key="date-{{ $trip->id }}" :trip="$trip"
                                           :standing="$trip->departure ? ($standing[$trip->departure->id] ?? null) : null"
@@ -127,7 +132,7 @@
                     @if($source)
                         <li>
                             <a href="{{ route('host.trips.duplicate', $source) }}" wire:navigate dusk="add-schedule-{{ $current }}"
-                               class="flex h-full min-h-[10rem] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink/15 px-4 text-center text-sm font-semibold text-moss transition-colors hover:border-moss/50 hover:bg-moss/[.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
+                               class="flex h-full min-h-[3.5rem] flex-row items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink/15 px-4 py-2 text-center sm:min-h-[10rem] sm:flex-col text-sm font-semibold text-moss transition-colors hover:border-moss/50 hover:bg-moss/[.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
                                 <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                                 Add another schedule
                             </a>

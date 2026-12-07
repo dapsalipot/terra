@@ -61,7 +61,7 @@
     </div>
 
     @if($dep)
-        <div class="mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 border-t border-ink/8 pt-4 tabular-nums">
+        <div class="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 border-t border-ink/8 pt-3 tabular-nums sm:mt-4 sm:pt-4">
             <div class="min-w-0">
                 <p class="text-lg font-semibold leading-tight">{{ $held }} <span class="text-sm font-normal text-ink/65">of {{ $capacity }}</span></p>
                 <p class="mt-0.5 text-sm text-ink/65">booked @if($full)<x-badge tone="terra" class="ml-1 -my-1 align-middle">Full</x-badge>@endif</p>
@@ -86,7 +86,7 @@
     {{-- Straight to this date's proofs that are waiting: the one thing here that is somebody's turn to act. --}}
     @if($waiting > 0)
         <a href="{{ route('host.payments', ['tab' => 'payments', 'show' => 'pending', 'q' => $trip->title]) }}" wire:navigate dusk="review-{{ $trip->id }}"
-           class="mt-4 flex min-h-[44px] items-center gap-2.5 rounded-xl bg-terra/[.08] px-3.5 text-sm font-semibold text-terra-deep transition-colors hover:bg-terra/[.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
+           class="mt-3 flex min-h-[44px] items-center gap-2.5 rounded-xl bg-terra/[.08] sm:mt-4 px-3.5 text-sm font-semibold text-terra-deep transition-colors hover:bg-terra/[.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
             <span class="h-2 w-2 shrink-0 rounded-full bg-terra" aria-hidden="true"></span>
             <span class="min-w-0 flex-1">{{ $waiting }} {{ \Illuminate\Support\Str::plural('payment', $waiting) }} to review</span>
             <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
@@ -97,7 +97,7 @@
         <x-taken-down-notice class="mt-4" />
     @endif
 
-    <div class="mt-auto grid grid-cols-2 gap-2 pt-4">
+    <div class="mt-auto grid grid-cols-2 gap-2 pt-3 sm:pt-4">
         @if($dep)
             <a href="{{ route('host.roster', $dep) }}" wire:navigate dusk="roster-{{ $trip->id }}" class="con-btn con-btn-primary">Roster</a>
         @endif
