@@ -1,0 +1,14 @@
+[
+    {
+        "code": "010000000",
+        "name": "Ilocos Region",
+        "regionName": "Region I",
+        "islandGroupCode": "luzon"
+    },
+    {
+        "code": "130000000",
+        "name": "National Capital Region",
+        "regionName": "NCR",
+        "islandGroupCode": "luzon"
+    }
+]

@@ -1,0 +1,42 @@
+[
+    {
+        "code": "012801001",
+        "name": "Adams (Pob.)",
+        "oldName": "",
+        "subMunicipalityCode": false,
+        "cityCode": false,
+        "municipalityCode": "012801000"
+    },
+    {
+        "code": "012805001",
+        "name": "Ablan",
+        "oldName": "Ablan Sr.",
+        "subMunicipalityCode": false,
+        "cityCode": "012805000",
+        "municipalityCode": false
+    },
+    {
+        "code": "133901001",
+        "name": "Barangay 1",
+        "oldName": "",
+        "subMunicipalityCode": "133901000",
+        "cityCode": "133900000",
+        "municipalityCode": false
+    },
+    {
+        "code": "019901001",
+        "name": "Lost",
+        "oldName": "",
+        "subMunicipalityCode": false,
+        "cityCode": false,
+        "municipalityCode": "019901000"
+    },
+    {
+        "code": "999999001",
+        "name": "Nowhere",
+        "oldName": "",
+        "subMunicipalityCode": false,
+        "cityCode": false,
+        "municipalityCode": "999999000"
+    }
+]

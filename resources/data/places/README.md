@@ -9,6 +9,8 @@ Two files, read by `php artisan places:import` and by nothing else:
 
 Both are written by `scripts/build-place-data.php` from the downloads below. The files are rebuilt by hand when a source changes; nothing here is fetched while the site runs.
 
+Regions, provinces and barangays are not in these files: `php artisan psgc:sync` fetches them from the PSGC API and saves them (it also adds any city or municipality the files above lack).
+
 ## Sources
 
 Downloaded on 3 December 2026.

@@ -1,0 +1,30 @@
+[
+    {
+        "code": "012801000",
+        "name": "Adams",
+        "isCity": false,
+        "provinceCode": "012800000",
+        "regionCode": "010000000"
+    },
+    {
+        "code": "012805000",
+        "name": "City of Batac",
+        "isCity": true,
+        "provinceCode": "012800000",
+        "regionCode": "010000000"
+    },
+    {
+        "code": "133900000",
+        "name": "City of Manila",
+        "isCity": true,
+        "provinceCode": false,
+        "regionCode": "130000000"
+    },
+    {
+        "code": "019901000",
+        "name": "Lemuria",
+        "isCity": false,
+        "provinceCode": "019900000",
+        "regionCode": "010000000"
+    }
+]

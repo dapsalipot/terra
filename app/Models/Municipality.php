@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A city or municipality of the Philippine Standard Geographic Code. Its province is a key of Provinces::CATALOG, so
@@ -23,6 +24,11 @@ class Municipality extends Model
     protected function casts(): array
     {
         return ['is_city' => 'boolean'];
+    }
+
+    public function barangays(): HasMany
+    {
+        return $this->hasMany(Barangay::class);
     }
 
     public function scopeInProvince(Builder $query, string $key): Builder
