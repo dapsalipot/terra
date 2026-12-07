@@ -543,7 +543,7 @@ it('lists what waits on the host, each row opening that roster', function () {
         ->and(calendarEntry($html, 'need-refund-'.$departure->id))->toContain('1 refund to send');
 });
 
-it('says nothing waits when nothing does, and offers a first trip to a host with none', function () {
+it('leaves out Needs you when nothing waits, and offers a first trip to a host with none', function () {
     $host = dashHost();
 
     Livewire::actingAs($host)->test(Dashboard::class)
@@ -551,7 +551,8 @@ it('says nothing waits when nothing does, and offers a first trip to a host with
 
     schedule($host, now()->addWeek()->toDateString());
 
-    Livewire::actingAs($host)->test(Dashboard::class)->assertSee('Nothing is waiting on you.');
+    Livewire::actingAs($host)->test(Dashboard::class)
+        ->assertDontSeeHtml('dusk="needs-you"')->assertDontSee('Nothing is waiting on you.')->assertSeeHtml('dusk="money"');
 });
 
 it('states what has been received, what is still to arrive, and what is overdue or owed back', function () {

@@ -68,7 +68,11 @@
     @endif
 
     {{-- ═══ NEEDS YOU + MONEY ═══ --}}
-    <div class="mt-5 grid gap-x-5 lg:grid-cols-2">
+    {{-- "Needs you" is only there when something does, so an empty card never takes a screen of its own. A host with no trip yet
+         still gets it: it is where "Start your first one" lives. Money then has the row to itself. --}}
+    @php($showNeeds = count($needs) > 0 || $tripCount === 0)
+    <div class="mt-5 grid gap-x-5 {{ $showNeeds ? 'lg:grid-cols-2' : '' }}">
+        @if($showNeeds)
         <x-section title="Needs you" dusk="needs-you">
             @forelse($needs as $row)
                 @if($loop->first)<ul class="divide-y divide-ink/10 border-t border-ink/10">@endif
@@ -95,6 +99,7 @@
                 </p>
             @endforelse
         </x-section>
+        @endif
 
         {{-- What the roster has recorded, as a statement: joiners pay the host directly, so this is a record, not a balance held. --}}
         <x-section title="Money" :more="['Payment details', route('host.payments', ['tab' => 'accounts'])]" dusk="money" class="lg:mt-0">
@@ -102,19 +107,19 @@
             @if($money['booked'] <= 0 && $money['refunds_owed'] <= 0)
                 <p class="text-ink/65">Nothing booked yet. What joiners pay shows here once you confirm someone.</p>
             @else
-                <dl class="divide-y divide-ink/10 border-t border-ink/10">
+                {{-- Two to a row on a phone (label, figure, note), a plain statement down the card from sm up. --}}
+                <dl class="border-t border-ink/10 divide-y divide-ink/10 max-sm:grid max-sm:grid-cols-2 max-sm:divide-y-0">
                     @foreach([
                         ['Received this month', $fmt($money['collected_month']), null, false],
                         ['Received in total', $fmt($money['collected']), 'of '.$fmt($money['booked']).' booked', false],
                         ['Still to arrive', $fmt($money['owed']), $money['overdue'] ? $money['overdue'].' overdue · '.$fmt($money['overdue_amount']) : null, (bool) $money['overdue']],
                         ['Refunds to send', $fmt($money['refunds_owed']), $money['refunds_owed_count'] ? $money['refunds_owed_count'].' '.\Illuminate\Support\Str::plural('booking', $money['refunds_owed_count']) : null, $money['refunds_owed_count'] > 0],
                     ] as [$label, $amount, $note, $hot])
-                        <div class="flex items-baseline justify-between gap-4 py-2.5 sm:py-3">
-                            <div class="min-w-0">
-                                <dt class="font-semibold text-ink/85">{{ $label }}</dt>
-                                @if($note)<dd class="text-sm {{ $hot ? 'font-semibold text-terra-deep' : 'text-ink/65' }}">{{ $note }}</dd>@endif
-                            </div>
-                            <dd class="text-lg font-semibold tabular-nums shrink-0">{{ $amount }}</dd>
+                        <div class="py-3 max-sm:px-3 max-sm:odd:pl-0 max-sm:even:border-l max-sm:even:border-ink/10 max-sm:even:pr-0 max-sm:[&:nth-child(-n+2)]:border-b max-sm:[&:nth-child(-n+2)]:border-ink/10
+                                    sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-4">
+                            <dt class="text-sm font-semibold text-ink/85 sm:col-start-1 sm:row-start-1">{{ $label }}</dt>
+                            <dd class="mt-0.5 text-lg font-semibold tabular-nums sm:mt-0 sm:col-start-2 sm:row-start-1">{{ $amount }}</dd>
+                            @if($note)<dd class="mt-0.5 text-[13px] leading-snug sm:text-sm sm:col-start-1 sm:row-start-2 {{ $hot ? 'font-semibold text-terra-deep' : 'text-ink/65' }}">{{ $note }}</dd>@endif
                         </div>
                     @endforeach
                 </dl>
@@ -340,31 +345,39 @@
     {{-- ═══ NEXT UP ═══ --}}
     @if($nextUp->isNotEmpty())
         <x-section title="Next up" :more="['All trips', route('host.trips.index')]">
-            <ul class="divide-y divide-ink/10 border-t border-ink/10">
+            <ul class="divide-y divide-ink/10 border-t border-ink/10 -mb-2">
                 @foreach($nextUp as $dep)
                     @php($down = $dep->trip->isTakenDown())
+                    @php($pct = $dep->capacity ? min(100, (int) round($dep->heldCount() / $dep->capacity * 100)) : 0)
                     <li>
                         <a href="{{ route('host.roster', $dep) }}" wire:navigate dusk="next-up-{{ $dep->id }}"
-                           class="flex items-center gap-4 py-3.5 min-h-[64px] transition-colors hover:bg-ink/[.02]">
-                            <span class="text-center shrink-0 w-12">
-                                <span class="marker block text-[10px] font-semibold text-ink/65">{{ $dep->starts_at->format('M') }}</span>
-                                <span class="block tracking-tight font-bold text-2xl leading-none tabular-nums">{{ $dep->starts_at->format('j') }}</span>
+                           class="flex items-center gap-3 py-3 min-h-[72px] transition-colors hover:bg-ink/[.02] sm:gap-4">
+                            {{-- The date as a tile, so the row does not have to say it twice. --}}
+                            <span class="shrink-0 w-12 rounded-xl border border-ink/10 bg-white py-1.5 text-center" aria-hidden="true">
+                                <span class="marker block text-[10px] font-semibold text-terra-deep">{{ $dep->starts_at->format('M') }}</span>
+                                <span class="block tracking-tight font-bold text-xl leading-tight tabular-nums">{{ $dep->starts_at->format('j') }}</span>
                             </span>
                             <span class="min-w-0 flex-1">
-                                <span class="block font-semibold truncate">{{ $dep->trip->title }}</span>
-                                <span class="block text-sm text-ink/65">{{ $dep->starts_at->diffForHumans() }} · {{ $dep->starts_at->format('D j M Y') }}</span>
+                                <span class="block font-semibold leading-snug line-clamp-2 sm:truncate">{{ $dep->trip->title }}</span>
+                                <span class="block text-sm text-ink/65">{{ $dep->starts_at->format('D j M'.($dep->starts_at->isCurrentYear() ? '' : ' Y')) }} · {{ $dep->starts_at->diffForHumans() }}</span>
                                 {{-- Its bookings are still the host's to run, so it stays here, but it must not read as a trip filling up. --}}
                                 @if($down)
                                     <x-badge tone="terra" class="mt-1">Taken down</x-badge>
                                 @endif
+                                {{-- A phone has no room beside the text, so the seats go under it. --}}
+                                <span class="sm:hidden mt-1.5 flex items-center gap-2">
+                                    <span class="flex-1 h-1.5 rounded-full bg-ink/10 overflow-hidden">
+                                        <span class="block h-full {{ $down ? 'bg-ink/40' : 'bg-moss' }}" style="width: {{ $pct }}%"></span>
+                                    </span>
+                                    <span class="text-[13px] font-bold text-ink/70 shrink-0 tabular-nums">{{ $dep->heldCount() }}/{{ $dep->capacity }}</span>
+                                </span>
                             </span>
                             <span class="hidden sm:flex items-center gap-3 w-44 shrink-0">
                                 <span class="flex-1 h-1.5 rounded-full bg-ink/10 overflow-hidden">
-                                    <span class="block h-full {{ $down ? 'bg-ink/40' : 'bg-moss' }}" style="width: {{ $dep->capacity ? min(100, (int) round($dep->heldCount() / $dep->capacity * 100)) : 0 }}%"></span>
+                                    <span class="block h-full {{ $down ? 'bg-ink/40' : 'bg-moss' }}" style="width: {{ $pct }}%"></span>
                                 </span>
                                 <span class="text-sm font-bold text-ink/70 shrink-0 tabular-nums">{{ $dep->heldCount() }}/{{ $dep->capacity }}</span>
                             </span>
-                            <span class="sm:hidden text-sm font-bold text-ink/70 shrink-0 tabular-nums">{{ $dep->heldCount() }}/{{ $dep->capacity }}</span>
                             <svg viewBox="0 0 24 24" class="w-4 h-4 text-ink/40 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>
                         </a>
                     </li>
