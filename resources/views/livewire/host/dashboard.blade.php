@@ -28,7 +28,7 @@
         <x-section :title="$onHold ? 'Get ready to go live' : 'Finish your page'" sub="Joiners choose a host by their page, and can only book a host who says how to be paid." sub-class="max-sm:hidden" dusk="go-live">
             <ul class="divide-y divide-ink/10 border-t border-ink/10">
                 <li class="flex items-center gap-3 py-3 sm:gap-4 sm:py-3.5">
-                    <span class="grid place-items-center w-9 h-9 rounded-full shrink-0 {{ $onHold ? 'bg-terra/[.12] text-terra-deep' : 'bg-moss/[.15] text-pine' }}" aria-hidden="true">
+                    <span class="max-sm:hidden grid place-items-center w-9 h-9 rounded-full shrink-0 {{ $onHold ? 'bg-terra/[.12] text-terra-deep' : 'bg-moss/[.15] text-pine' }}" aria-hidden="true">
                         <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $onHold ? 'M3.5 9.5h17M5 6h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 6zM7 14.5h4' : 'M5 12.5l4.5 4.5L19 7.5' }}"/></svg>
                     </span>
                     <div class="min-w-0 flex-1">
@@ -44,21 +44,21 @@
                 </li>
 
                 @if($completeness['percent'] < 100)
-                    <li class="py-3.5">
-                        <div class="flex items-center gap-4">
-                            <span class="grid place-items-center w-9 h-9 rounded-full bg-moss/[.15] text-pine shrink-0 text-xs font-bold tabular-nums" aria-hidden="true">{{ $completeness['percent'] }}%</span>
+                    <li class="py-3 sm:py-3.5">
+                        <div class="flex items-center gap-3 sm:gap-4">
+                            <span class="max-sm:hidden grid place-items-center w-9 h-9 rounded-full bg-moss/[.15] text-pine shrink-0 text-xs font-bold tabular-nums" aria-hidden="true">{{ $completeness['percent'] }}%</span>
                             <div class="min-w-0 flex-1">
-                                <p class="font-semibold">Your page is {{ $completeness['percent'] }}% complete</p>
+                                <p class="font-semibold"><span class="max-sm:hidden">Your page is </span>{{ $completeness['percent'] }}% complete</p>
                                 <div class="mt-1.5 h-1.5 rounded-full bg-ink/10 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $completeness['percent'] }}" aria-label="Page completeness">
                                     <div class="h-full bg-moss" style="width: {{ $completeness['percent'] }}%"></div>
                                 </div>
                             </div>
                             <a href="{{ route('host.profile') }}" wire:navigate class="con-btn shrink-0">Finish page</a>
                         </div>
-                        <ul class="mt-3 space-y-1.5 pl-[3.25rem]">
+                        <ul class="mt-2 space-y-1.5 sm:mt-3 sm:pl-[3.25rem]">
                             @foreach(array_slice($completeness['todo'], 0, 3) as $item)
                                 {{-- A phone is shown the first thing to do; the page it opens has the rest. --}}
-                                <li class="text-sm text-ink/70 {{ $loop->first ? '' : 'max-sm:hidden' }}"><span class="font-semibold text-ink/85">{{ $item['label'] }}</span> · {{ $item['hint'] }}</li>
+                                <li class="text-sm text-ink/70 max-sm:truncate {{ $loop->first ? '' : 'max-sm:hidden' }}"><span class="font-semibold text-ink/85">{{ $item['label'] }}</span> · {{ $item['hint'] }}</li>
                             @endforeach
                         </ul>
                     </li>
