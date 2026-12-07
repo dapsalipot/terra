@@ -106,14 +106,14 @@
 
     {{-- ══ MAIN ══ --}}
     <div class="min-w-0">
-        {{-- mobile top bar: brand and a way back to the public site. Everything else is on the tab bar. It scrolls away with the page: nothing
-             in it is needed while reading, and a bar that stayed would take its height off the screen for the whole visit. --}}
-        <div class="md:hidden relative z-30 h-12 flex items-center gap-2 px-4 glass-pine text-cream">
-            <a href="{{ route('host.dashboard') }}" class="inline-flex items-center gap-2">
-                <x-wordmark tone="dark" size="sm" />
-                <span class="text-[10px] font-semibold uppercase tracking-widest text-cream/70 mt-0.5">Host</span>
+        {{-- mobile top bar: the brand, centred, with no fill of its own so it sits on the page. It scrolls away with the page and is back at
+             the top: nothing in it is needed while reading, and a bar that stayed would take its height off the screen for the whole visit.
+             The way to the public site is in the More sheet. --}}
+        <div class="md:hidden relative z-30 flex h-12 items-center justify-center px-4">
+            <a href="{{ route('host.dashboard') }}" class="inline-flex min-h-[44px] items-center gap-2">
+                <x-wordmark size="sm" />
+                <span class="mt-0.5 text-[10px] font-semibold uppercase tracking-widest text-ink-soft">Host</span>
             </a>
-            <a href="{{ route('trips.index') }}" class="ml-auto inline-flex items-center h-11 px-3 -mr-2 rounded-xl text-sm font-semibold text-cream/80 hover:text-cream hover:bg-cream/10">View site</a>
         </div>
 
         {{-- No width cap: the console is a working tool, and a capped main left a dead

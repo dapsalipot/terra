@@ -85,14 +85,13 @@
 
     {{-- ══ MAIN ══ --}}
     <div class="min-w-0">
-        {{-- phone top bar: where you are, and a way back to the public site. The sections are on the tab bar. It scrolls away with the page,
-             as the host's does: a bar that stayed would take its height off the screen for the whole visit. --}}
-        <div class="md:hidden relative z-30 h-12 flex items-center gap-2 px-4 glass-pine text-cream">
+        {{-- phone top bar: the brand and where you are, centred, with no fill of its own. It scrolls away with the page, as the host's does.
+             The way to the public site is in the More sheet. --}}
+        <div class="md:hidden relative z-30 flex h-12 items-center justify-center px-4">
             <a href="{{ $href('overview') }}" wire:navigate class="inline-flex min-h-[44px] items-center gap-2">
-                <x-wordmark tone="dark" size="sm" />
-                <span class="rounded-full bg-cream/15 px-2.5 py-0.5 text-[11px] font-semibold text-cream">Admin</span>
+                <x-wordmark size="sm" />
+                <span class="rounded-full bg-pine/10 px-2.5 py-0.5 text-[11px] font-semibold text-pine">Admin</span>
             </a>
-            <a href="{{ route('trips.index') }}" class="ml-auto inline-flex items-center h-11 px-3 -mr-2 rounded-xl text-sm font-semibold text-cream/80 hover:text-cream hover:bg-cream/10">View site</a>
         </div>
 
         <main id="admin-main" class="console-main">{{ $slot }}</main>
