@@ -4,25 +4,21 @@
     'crumbs' => [],
     // The words under the title. Pass them as the slot's text, or as this prop.
     'sub' => null,
-    // Kept for the pages that pass it: in the bar the line under the title is always the muted grey.
+    // Only the flat heading below (a page outside a console) reads it: in the console's header the line under the title is always the muted grey.
     'quiet' => false,
-    // The header as a band across the top of the console, with the actions inside it. Off for a page outside a console (a joiner's
+    // The console's header, edge to edge of the column, with the actions beside the title. Off for a page outside a console (a joiner's
     // account page, on the public site), which keeps the plain heading it has always had.
     'bar' => true,
-    // Classes for the row inside the bar, so its title and actions line up with a page whose content is narrower than the column.
+    // Classes for the row inside the header, so its title and actions line up with a page whose content is narrower than the column.
     'contain' => '',
-    // The page's own glyph, as the path of a 24px stroke icon (the sidebar's, so the bar and the nav say the same thing). Bar only.
-    'icon' => null,
 ])
 
 {{--
     The top of every console page: where you are, what this is, what you can do here.
 
-    It is a bar, not words on the page. The title and the actions floated on the white, with the button a screen's width from the
-    title it belonged to, and nothing said they were one part of the page. The bar is the off-white of a card, runs from edge to
-    edge of the column with a hairline under it, and keeps the title, the line about it and the actions in one place. Beside the
-    sidebar its height starts where the sidebar's brand row ends, so the two hairlines meet; on a phone, with no sidebar to meet, it is
-    only as tall as what is in it.
+    White, with one hairline under it that runs from edge to edge of the column, a big Geist title, a quiet line about the page and the
+    page's actions level with the title on the right. Nothing is drawn on it, and the title is plain type: the logo's rounded face and
+    its terracotta full stop belong to the logo alone.
 
     Pages used to open with a bare title, so a host three levels down (roster → edit → a day) had no way
     back that was not the browser's, and the only way to know where they were was to remember how they
@@ -31,14 +27,13 @@
 
     Actions go in the `actions` slot and sit level with the title. On a phone the line under the title is left out so the title and
     the actions are one line; they stay beside it however long the title is, which wraps instead; their buttons tighten their padding to leave it room.
+    From a tablet up the title takes whatever room the actions leave, and where there is less than a title needs the actions drop under it.
 --}}
 @php($subtitle = trim((string) $slot) !== '' ? $slot : $sub)
 
 @if($bar)
-    <header {{ $attributes->class('page-bar flex items-stretch border-b border-ink/10 bg-gradient-to-b from-white to-canvas md:min-h-[68px]') }}>
-        {{-- Relative so the terracotta tick can sit on the hairline under the title. --}}
-        <div @class(['relative flex w-full flex-col justify-center py-2', $contain])>
-            <span class="absolute -bottom-px left-0 h-[3px] w-14 rounded-t-full bg-gradient-to-r from-terra via-terra to-moss" aria-hidden="true"></span>
+    <header {{ $attributes->class('page-bar border-b border-ink/10 bg-white') }}>
+        <div @class(['py-3 sm:py-6', $contain])>
             @if(count($crumbs))
                 @php($parent = end($crumbs))
                 <nav aria-label="Breadcrumb" class="mb-0.5">
@@ -63,19 +58,12 @@
             @endif
 
             <div class="flex items-center justify-between gap-x-3 sm:flex-wrap sm:gap-x-6 sm:gap-y-3">
-                <div class="flex min-w-0 items-center gap-3.5 max-sm:flex-1">
-                    @if($icon)
-                        <span class="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-pine text-cream shadow-[0_8px_16px_-10px_rgba(44,56,38,.8)] ring-1 ring-pine/30 sm:grid" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $icon }}"/></svg>
-                        </span>
+                <div class="min-w-0 flex-1 sm:basis-80">
+                    <h1 class="text-balance text-[22px] max-[340px]:text-lg font-semibold leading-7 tracking-[-0.025em] text-ink sm:text-[32px] sm:leading-10">{{ $title }}</h1>
+                    @if($subtitle)
+                        {{-- The quietest grey that still passes AA, and the size of a card's own muted line: the title says what this is, this only adds to it. --}}
+                        <p class="hidden max-w-2xl text-sm leading-5 text-ink-soft sm:mt-1 sm:block">{{ $subtitle }}</p>
                     @endif
-                    <div class="min-w-0">
-                        {{-- text-2xl brings its own 32px line; 28px keeps a title and one line under it inside the sidebar's 68px row. --}}
-                        <h1 class="page-title font-brand text-xl max-[340px]:text-lg font-semibold leading-7 tracking-[-0.01em] text-pine sm:text-2xl sm:leading-7">{{ $title }}</h1>
-                        @if($subtitle)
-                            <p class="hidden max-w-2xl text-sm leading-5 text-ink-soft sm:block">{{ $subtitle }}</p>
-                        @endif
-                    </div>
                 </div>
 
                 @isset($actions)

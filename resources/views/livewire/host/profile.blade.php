@@ -10,7 +10,7 @@
     My trips. The parts are ProfileParts::CATALOG.
 --}}
 <div x-data>
-    <x-page-header title="Your page" icon="M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2">
+    <x-page-header title="Your page">
         Everything here is public at
         {{-- &commat; not a literal @, which Blade would read as the start of a directive --}}
         <a href="{{ $user->handle ? route('hosts.show', $user) : '#' }}" class="font-semibold text-ink underline decoration-ink/25 underline-offset-4">joinr.ph/&commat;{{ $handle ?: 'your-handle' }}</a>.

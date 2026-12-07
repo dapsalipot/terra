@@ -3,7 +3,7 @@
          the region has to be on the page already, empty, for a screen reader to speak into it. --}}
     <p class="sr-only" role="status" aria-live="polite" dusk="visibility-status">{{ $announcement }}</p>
 
-    <x-page-header title="My trips" icon="M4 6h16M4 12h16M4 18h10" sub="Each date is its own schedule, so you can price and run them differently.">
+    <x-page-header title="My trips" sub="Each date is its own schedule, so you can price and run them differently.">
         <x-slot:actions>
             {{-- On a phone the tab bar's raised "New trip" disc is this same action. --}}
             <a href="{{ route('host.trips.create') }}" wire:navigate

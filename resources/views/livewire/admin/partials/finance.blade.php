@@ -29,7 +29,7 @@
     $link = 'transition-colors hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-moss/60';
 @endphp
 
-<x-page-header title="Finance" icon="M4.8 6.5h14.4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4.8a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6.2 9.8h.01M17.8 14.2h.01" :crumbs="[['Overview', route('admin.dashboard')]]" quiet>
+<x-page-header title="Finance" :crumbs="[['Overview', route('admin.dashboard')]]" quiet>
     What hosts have booked and been paid, and what is still on its way. Joiners pay hosts directly, so this is read from the bookings
     and the payments hosts record. The platform holds no money.
 </x-page-header>

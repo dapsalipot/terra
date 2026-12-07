@@ -12,7 +12,7 @@
 @php($pay = ['money' => $money])
 
 <div>
-    <x-page-header title="Payments" icon="M4.8 6.5h14.4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4.8a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6.2 9.8h.01M17.8 14.2h.01"
+    <x-page-header title="Payments"
                    sub="Joiners send money straight to you. joinr.ph never holds it." />
 
     <nav aria-label="Payments" class="-mt-1 mb-6 flex gap-1 overflow-x-auto border-b border-ink/10">

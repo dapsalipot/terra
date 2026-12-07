@@ -5,7 +5,7 @@
     list's own form changing under them. A card is a spot and nothing else; the dialog is the form and nothing else.
 --}}
 <div>
-    <x-page-header title="Meetup points" icon="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z" sub="Save the spots you use often, then pick them when you post a trip.">
+    <x-page-header title="Meetup points" sub="Save the spots you use often, then pick them when you post a trip.">
         <x-slot:actions>
             <button type="button" wire:click="create" dusk="add-spot" class="con-btn con-btn-primary">
                 <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>

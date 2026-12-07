@@ -54,7 +54,7 @@
             };
         @endphp
 
-        <x-page-header :title="$title" :icon="$icon" :crumbs="$crumbs" quiet>
+        <x-page-header :title="$title" :crumbs="$crumbs" quiet>
             {{ $about }}
             @isset($premiumTotals)
                 <span class="whitespace-nowrap font-semibold text-ink/80">{{ $premiumTotals['asked'] }} asked · {{ $premiumTotals['on'] }} with Premium now</span>

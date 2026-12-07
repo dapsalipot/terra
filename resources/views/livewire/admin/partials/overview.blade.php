@@ -17,7 +17,7 @@
     $row = 'group flex min-h-[56px] items-center gap-3 px-5 py-3 transition-colors hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-moss/60';
 @endphp
 
-<x-page-header title="Overview" icon="M4 4h6.6v8H4zM13.4 4H20v4.6h-6.6zM13.4 11.6H20V20h-6.6zM4 15.4h6.6V20H4z" quiet>How joinr.ph is doing, and what is waiting on you.</x-page-header>
+<x-page-header title="Overview" quiet>How joinr.ph is doing, and what is waiting on you.</x-page-header>
 
 <div>
 
