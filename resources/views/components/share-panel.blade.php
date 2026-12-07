@@ -76,7 +76,7 @@
                      : 'inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-surface px-4 min-h-[44px] text-sm font-semibold hover:border-moss transition-colors',
             ])>
         <svg viewBox="0 0 24 24" @class(['w-5 h-5 shrink-0 text-ink/65' => $row, 'w-4 h-4 text-moss' => ! $row]) fill="none" stroke="currentColor" stroke-width="{{ $row ? '1.8' : '2' }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
-        {{ $row ? 'Share link' : 'Share' }}
+        <span class="share-label">{{ $row ? 'Share link' : 'Share' }}</span>
     </button>
 
     <template x-if="open">

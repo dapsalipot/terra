@@ -71,7 +71,7 @@
                     @endif
                     <div class="min-w-0">
                         {{-- text-2xl brings its own 32px line; 28px keeps a title and one line under it inside the sidebar's 68px row. --}}
-                        <h1 class="text-xl font-semibold leading-7 tracking-tight sm:text-2xl sm:leading-7">{{ $title }}</h1>
+                        <h1 class="page-title font-brand text-xl max-[340px]:text-lg font-semibold leading-7 tracking-[-0.01em] text-pine sm:text-2xl sm:leading-7">{{ $title }}</h1>
                         @if($subtitle)
                             <p class="hidden max-w-2xl text-sm leading-5 text-ink-soft sm:block">{{ $subtitle }}</p>
                         @endif
@@ -79,7 +79,7 @@
                 </div>
 
                 @isset($actions)
-                    <div class="flex items-center gap-2 max-sm:shrink-0 max-sm:[&_.con-btn]:px-3 max-sm:[&_[dusk=share-toggle]]:px-3 sm:flex-wrap">{{ $actions }}</div>
+                    <div class="flex items-center gap-2 max-sm:shrink-0 max-sm:[&_.con-btn]:px-3 max-[340px]:[&_.con-btn]:px-2 max-[340px]:[&_.con-btn]:gap-1 max-sm:[&_[dusk=share-toggle]]:px-3 max-[400px]:[&_.share-label]:sr-only max-[400px]:[&_[dusk=share-toggle]]:min-w-[44px] max-[400px]:[&_[dusk=share-toggle]]:justify-center sm:flex-wrap">{{ $actions }}</div>
                 @endisset
             </div>
         </div>

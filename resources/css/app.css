@@ -257,6 +257,8 @@ body {
 @media (min-width: 640px) { .console-main { --gx: 1.5rem; } }
 @media (min-width: 768px) { .console-main { --gx: 2.5rem; --gy: 2rem; } }
 .page-bar { position: relative; margin: calc(var(--gy, 0px) * -1) calc(var(--gx, 0px) * -1) var(--gy, 1.75rem); padding-inline: var(--gx, 0px); }
+/* The title ends in a terracotta full stop, where the logo's ".ph" is terracotta. Drawn, not typed, so the title reads as the words alone. */
+.page-title::after { content: '.'; color: #BC4B26; }
 /* A few contour lines fading in from the right edge: the map a trip is read from. A pseudo-element masked with the drawing, never a
    background on a real element, so the contrast audit still sees the text above it. The bar's own content paints over it. */
 .page-bar::before {
