@@ -25,7 +25,7 @@
     {{-- ═══ HEADER ═══ --}}
     {{-- One primary, everything else behind the menu. Six equal buttons gave a destructive action the same weight as
          adding a guest. --}}
-    <x-page-header :title="$trip->title" icon="M9 11.6a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.4 19.6c0-3.1 2.5-5 5.6-5s5.6 1.9 5.6 5M15.6 5.4a3 3 0 0 1 0 6M17.4 14.9c2 .5 3.2 2.1 3.2 4.7" :crumbs="[['Dashboard', route('host.dashboard')]]">
+    <x-page-header :title="$trip->title" icon="M9 11.6a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.4 19.6c0-3.1 2.5-5 5.6-5s5.6 1.9 5.6 5M15.6 5.4a3 3 0 0 1 0 6M17.4 14.9c2 .5 3.2 2.1 3.2 4.7">
         {{ $departure->starts_at->format('D j M Y') }}
         @if($departure->isMultiDay()) → {{ $departure->ends_at->format('j M') }} @endif
         · {{ $fmt($trip->current_price) }} per person
@@ -102,11 +102,12 @@
         @endif
     </div>
 
-    <div class="flex flex-wrap gap-2 mb-4">
+    {{-- On a phone the filters are one row that scrolls sideways, as everywhere else, rather than three that wrap. --}}
+    <div role="group" aria-label="Show" class="-my-1 mb-3 flex gap-2 py-1 max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden sm:mb-4 sm:flex-wrap">
         @foreach($filters as $key)
             <button type="button" wire:click="setFilter('{{ $key }}')" dusk="filter-{{ $key }}"
                     aria-pressed="{{ $activeFilter === $key ? 'true' : 'false' }}"
-                    class="inline-flex items-center gap-1.5 rounded-full px-4 min-h-[44px] text-sm font-semibold border transition-colors
+                    class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 min-h-[44px] text-sm font-semibold border transition-colors
                            {{ $activeFilter === $key ? 'bg-pine text-cream border-pine' : 'border-ink/15 hover:border-ink/35' }}">
                 {{ $filterLabels[$key] ?? $key }}
                 <span class="tabular-nums {{ $activeFilter === $key ? 'text-cream/80' : 'text-ink/65' }}">{{ $counts[$key] ?? 0 }}</span>
