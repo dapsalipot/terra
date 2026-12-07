@@ -10,16 +10,16 @@
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <x-filter-chips :options="\App\Livewire\Host\Payments::FILTERS" :counts="$counts" :current="$filter" />
-    <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
-        <label class="block">
+    <div class="flex w-full items-center gap-2 sm:w-auto sm:gap-3">
+        <label class="block shrink-0">
             <span class="sr-only">Sent</span>
-            <select wire:model.live="period" dusk="payments-period" class="min-h-[44px] w-full rounded-xl border border-ink/15 bg-surface px-4 text-[15px] focus:border-moss focus:ring-2 focus:ring-moss/25">
+            <select wire:model.live="period" dusk="payments-period" class="min-h-[44px] w-full rounded-xl border border-ink/15 bg-surface pl-3 pr-8 text-[15px] sm:px-4 focus:border-moss focus:ring-2 focus:ring-moss/25">
                 @foreach(\App\Livewire\Host\Payments::PERIODS as $key => $label)
                     <option value="{{ $key }}">{{ $label }}</option>
                 @endforeach
             </select>
         </label>
-        <x-search-field placeholder="Search by name, trip or reference" dusk="payments-search" />
+        <x-search-field label="Search by name, trip or reference" placeholder="Search payments" dusk="payments-search" />
     </div>
 </div>
 
