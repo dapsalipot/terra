@@ -164,13 +164,26 @@ it('lists each kind of trip that exists as a way into the catalogue', function (
     homeTrips($host, 'hike', 1);
     homeTrips($host, 'island', 1);
 
-    // The footer lists every kind there is; the strip under the search lists only the ones with trips.
+    // The footer lists the main kinds; the strip under the search lists only the ones with trips.
     $strip = Str::betweenFirst($this->get('/')->assertOk()->getContent(), 'aria-label="Trip types"', '</nav>');
 
     expect($strip)
         ->toContain('category=hike')
         ->toContain('category=island')
         ->not->toContain('category=surf');
+});
+
+it('holds the strip of kinds to five, and the footer to the main kinds', function () {
+    $host = homeHost();
+    foreach (['hike', 'island', 'beach', 'surf', 'city', 'waterfall', 'cave'] as $kind) {
+        homeTrips($host, $kind, 1);
+    }
+
+    $html = $this->get('/')->assertOk()->getContent();
+    $footer = Str::betweenFirst($html, 'aria-label="Explore"', '</nav>');
+
+    expect(substr_count(Str::betweenFirst($html, 'aria-label="Trip types"', '</nav>'), 'category='))->toBe(5)
+        ->and($footer)->toContain('category=hike')->toContain('category=city')->not->toContain('category=waterfall')->not->toContain('category=cave');
 });
 
 it('gives a kind of trip its own row only when it has enough trips to fill one', function () {

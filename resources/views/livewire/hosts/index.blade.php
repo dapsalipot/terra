@@ -60,16 +60,17 @@
             All hosts
         </button>
 
-        @foreach(\App\Support\PlaceCategories::CATALOG as $key => $meta)
+        @foreach($kinds as $kind)
+            @php($key = $kind['key'])
             @php($on = $category === $key)
             <button type="button" wire:click="setCategory('{{ $key }}')" dusk="cat-{{ $key }}"
                     aria-pressed="{{ $on ? 'true' : 'false' }}"
                     class="inline-flex items-center gap-1.5 rounded-full border px-4 min-h-[44px] text-sm font-semibold transition-colors cursor-pointer
                            {{ $on ? 'bg-pine text-cream border-pine' : 'border-ink/15 text-ink/70 hover:border-ink/35 hover:text-ink' }}">
                 <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="{{ $meta[1] }}"/>
+                    <path d="{{ $kind['icon'] }}"/>
                 </svg>
-                {{ $meta[0] }}
+                {{ $kind['label'] }}
             </button>
         @endforeach
     </div>

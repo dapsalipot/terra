@@ -145,8 +145,14 @@ class Index extends Component
         // The next departure, review count and follow state each card shows, in one query apiece.
         $hostExtras = HostCards::extras($ids, $viewer);
 
+        // A chip for a kind no host runs would only lead to an empty list.
+        $kinds = PlaceCategories::resolve(
+            Trip::listedFor($viewer)->join('places', 'places.id', '=', 'trips.place_id')->distinct()->pluck('places.category'),
+        );
+
         return view('livewire.hosts.index', [
             'hosts' => $hosts,
+            'kinds' => $kinds,
             'categoriesByHost' => $categoriesByHost,
             'hostExtras' => $hostExtras,
             'total' => User::where('role', 'host')->whereNotNull('handle')->count(),

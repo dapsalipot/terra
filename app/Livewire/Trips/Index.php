@@ -105,7 +105,11 @@ class Index extends Component
         );
 
         $countries = Place::query()->distinct()->orderBy('country')->pluck('country');
-        $categories = Place::query()->distinct()->orderBy('category')->pluck('category');
+        // Only the kinds a trip goes to, and the picked one: there are waterfalls and caves on the list that no one has
+        // posted a trip for yet, but a link to one of them still has to say which kind it is.
+        $categories = Place::query()
+            ->where(fn ($q) => $q->whereHas('trips')->orWhere('category', $this->category))
+            ->distinct()->orderBy('category')->pluck('category');
 
         // The provinces with a trip this viewer can find, in the catalogue's order. The picked one stays even
         // with none: the map links to provinces like that, and the select still has to say which one it is.

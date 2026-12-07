@@ -91,6 +91,15 @@ it('reads the towns of a whole page of hosts in one query', function () {
     expect(collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "municipalities"'))->count())->toBe(1);
 });
 
+it('offers a chip for each kind of trip a host runs, and none for a kind no one does', function () {
+    directoryHost('Ridgeline', 'ridgeline', [], 'hike');
+    directoryHost('Falls Club', 'falls', [], 'waterfall');
+
+    Livewire::test(Index::class)
+        ->assertSeeHtml('dusk="cat-hike"')->assertSeeHtml('dusk="cat-waterfall"')
+        ->assertDontSeeHtml('dusk="cat-cave"')->assertDontSeeHtml('dusk="cat-surf"');
+});
+
 it('filters to hosts who actually run that kind of trip', function () {
     directoryHost('Ridgeline', 'ridgeline', [], 'hike');
     directoryHost('Sunchaser', 'sunchaser', [], 'surf');

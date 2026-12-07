@@ -70,8 +70,8 @@
                 <ul class="mt-3 space-y-2 text-ink/70 max-sm:space-y-0">
                     <li><a href="{{ route('trips.index') }}" class="{{ $footerLink }}">All trips</a></li>
                     <li><a href="{{ route('discover') }}" class="{{ $footerLink }}">Discover</a></li>
-                    @foreach(\App\Support\PlaceCategories::CATALOG as $key => $category)
-                        <li><a href="{{ route('trips.index', ['category' => $key]) }}" class="{{ $footerLink }}">{{ $category[0] }} trips</a></li>
+                    @foreach(\App\Support\PlaceCategories::HEADLINE as $key)
+                        <li><a href="{{ route('trips.index', ['category' => $key]) }}" class="{{ $footerLink }}">{{ \App\Support\PlaceCategories::label($key) }} trips</a></li>
                     @endforeach
                 </ul>
             </nav>

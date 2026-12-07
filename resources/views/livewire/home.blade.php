@@ -1,6 +1,6 @@
 <div class="trail-bg" data-home>
-    {{-- With nothing listed yet, the strip offers every kind, so the page still reads as a place to browse. --}}
-    @php($types = \App\Support\PlaceCategories::resolve($soon->isEmpty() ? collect(array_keys(\App\Support\PlaceCategories::CATALOG)) : $tripTypes->keys()))
+    {{-- With nothing listed yet, the strip offers the main kinds, so the page still reads as a place to browse. It holds five at most, the ones with the most trips. --}}
+    @php($types = \App\Support\PlaceCategories::resolve($soon->isEmpty() ? \App\Support\PlaceCategories::HEADLINE : $tripTypes->keys()->take(5)))
 
     {{-- The page opens on a full screen of photo with the search on it; what is below scrolls up to meet it. --}}
     @include('home.hero')
