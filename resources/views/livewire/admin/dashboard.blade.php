@@ -106,6 +106,54 @@
             @if($rows->hasPages())
                 <div class="mt-6">{{ $rows->links() }}</div>
             @endif
+
+            {{-- The move dialog, in the page only while a booking is being moved (so it is not teleported: what the server draws in it,
+                 a date that filled or an error, has to keep updating). --}}
+            @if($tab === 'bookings' && $moving)
+                <x-form-dialog title="Move to another date" close="cancelMove" dusk="move-dialog"
+                               :sub="$moving->displayName().' · '.$moving->departure->trip->title.' · now '.$moving->departure->starts_at->format('D, j M Y')">
+                    <form id="move-form" wire:submit="confirmMove" class="space-y-5">
+                        @if($movableDates->isEmpty())
+                            <p class="rounded-xl bg-canvas px-4 py-3 text-sm text-ink/80">This trip has no other date to move to. Its host can add one from the trip.</p>
+                        @else
+                            <fieldset>
+                                <legend class="field-label">New date</legend>
+                                <div class="mt-1.5 space-y-2">
+                                    @foreach($movableDates as $d)
+                                        @php($room = $d->spotsLeft() >= $moving->party_size)
+                                        <label class="flex min-h-[52px] items-center gap-3 rounded-xl border px-4 py-2.5 {{ $room ? 'cursor-pointer border-ink/15 has-[:checked]:border-pine has-[:checked]:bg-moss/[.08]' : 'border-ink/10 bg-canvas text-ink/65' }}">
+                                            <input type="radio" wire:model="moveTo" value="{{ $d->id }}" @disabled(! $room) dusk="move-date-{{ $d->id }}" class="h-4 w-4 border-ink/30 text-pine focus:ring-moss/40">
+                                            <span class="min-w-0 flex-1 font-semibold">
+                                                {{ $d->starts_at->timezone('Asia/Manila')->format('D, j M Y') }}
+                                                @if($d->isMultiDay()) <span class="font-normal text-ink-soft">→ {{ $d->ends_at->format('j M') }}</span> @endif
+                                            </span>
+                                            <span class="text-sm {{ $room ? 'text-ink-soft' : 'font-semibold text-terra-deep' }}">
+                                                {{ $room ? $d->spotsLeft().' '.\Illuminate\Support\Str::plural('spot', $d->spotsLeft()).' left' : 'Full' }}
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @error('moveTo')<p class="mt-2 text-sm text-terra-deep" role="alert" dusk="move-error">{{ $message }}</p>@enderror
+                            </fieldset>
+
+                            <div>
+                                <label for="move-reason" class="field-label">Note for the joiner <span class="font-normal text-ink-soft">(optional)</span></label>
+                                <textarea id="move-reason" wire:model="moveReason" rows="2" maxlength="200" dusk="move-reason" class="field" placeholder="Why the date changed"></textarea>
+                                @error('moveReason')<p class="mt-1.5 text-sm text-terra-deep" role="alert">{{ $message }}</p>@enderror
+                            </div>
+
+                            <p class="text-sm text-ink-soft">Everything stays as it is: {{ $moving->seatsLabel() }}, payments and passes. The joiner and the host are emailed.</p>
+                        @endif
+                    </form>
+
+                    <x-slot:footer>
+                        <button type="button" x-on:click="quit()" class="con-btn" dusk="cancel-move">Cancel</button>
+                        @unless($movableDates->isEmpty())
+                            <button type="submit" form="move-form" wire:loading.attr="disabled" wire:target="confirmMove" dusk="confirm-move" class="con-btn con-btn-primary">Move booking</button>
+                        @endunless
+                    </x-slot:footer>
+                </x-form-dialog>
+            @endif
         </div>
     @endif
 </div>

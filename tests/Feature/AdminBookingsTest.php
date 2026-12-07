@@ -1,8 +1,11 @@
 <?php
 
 use App\Livewire\Admin\Dashboard;
+use App\Mail\BookingMail;
 use App\Models\Reservation;
+use App\Models\TripDeparture;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -78,4 +81,101 @@ it('is out of reach of a host', function () {
     $host = User::factory()->create(['role' => 'host']);
 
     $this->actingAs($host)->get('/admin?tab=bookings')->assertNotFound();
+});
+
+/** A confirmed booking on the first of a trip's two dates, and the second. @return array{0: Reservation, 1: TripDeparture} */
+function movingFixture(): array
+{
+    $from = journeyDeparture(['capacity' => 4, 'starts_at' => now()->addWeek()]);
+    $to = TripDeparture::factory()->for($from->trip)->create(['capacity' => 4, 'starts_at' => now()->addWeeks(3)]);
+
+    return [journeyBooking(['status' => 'confirmed', 'confirmed_at' => now(), 'expires_at' => null], $from), $to];
+}
+
+it('opens a dialog with the trip\'s other dates and none of another trip\'s', function () {
+    [$booking, $to] = movingFixture();
+    $elsewhere = journeyDeparture(['starts_at' => now()->addWeeks(2)], ['title' => 'Other trek']);
+
+    bookingsDesk()->call('moveBooking', $booking->id)
+        ->assertSet('movingId', $booking->id)
+        ->assertSeeHtml('dusk="move-dialog"')
+        ->assertSeeHtml('dusk="move-date-'.$to->id.'"')
+        ->assertDontSeeHtml('dusk="move-date-'.$elsewhere->id.'"')
+        ->assertSee($to->starts_at->format('D, j M Y'));
+});
+
+it('shows a date that is full as full and does not let it be picked', function () {
+    [$booking, $to] = movingFixture();
+    journeyBooking(['status' => 'confirmed', 'party_size' => 4], $to);
+
+    bookingsDesk()->call('moveBooking', $booking->id)
+        ->assertSee('Full')
+        ->set('moveTo', (string) $to->id)
+        ->call('confirmMove')
+        ->assertHasErrors('moveTo')
+        ->assertSet('movingId', $booking->id);
+
+    expect($booking->fresh()->trip_departure_id)->not->toBe($to->id);
+});
+
+it('moves the booking, closes, and says so', function () {
+    Mail::fake();
+    [$booking, $to] = movingFixture();
+
+    bookingsDesk()->call('moveBooking', $booking->id)
+        ->set('moveTo', (string) $to->id)
+        ->set('moveReason', 'The host asked to shift it')
+        ->call('confirmMove')
+        ->assertHasNoErrors()
+        ->assertSet('movingId', null)
+        ->assertDispatched('notify', 'Booking moved to '.$to->starts_at->format('D, j M Y').'.')
+        ->assertSee($to->starts_at->format('j M Y'));
+
+    expect($booking->fresh()->trip_departure_id)->toBe($to->id);
+    Mail::assertSent(BookingMail::class, fn ($m) => $m->kind === 'moved' && $m->reason === 'The host asked to shift it');
+});
+
+it('asks for a date before it moves anything', function () {
+    [$booking] = movingFixture();
+
+    bookingsDesk()->call('moveBooking', $booking->id)->call('confirmMove')
+        ->assertHasErrors(['moveTo' => 'required'])->assertSee('Pick a date.');
+});
+
+it('says what went wrong when the date filled while the dialog was open', function () {
+    [$booking, $to] = movingFixture();
+    $desk = bookingsDesk()->call('moveBooking', $booking->id)->set('moveTo', (string) $to->id);
+
+    journeyBooking(['status' => 'confirmed', 'party_size' => 4], $to);
+
+    $desk->call('confirmMove')->assertHasErrors('moveTo')->assertSet('movingId', $booking->id)->assertSee('does not have room');
+
+    expect($booking->fresh()->trip_departure_id)->not->toBe($to->id);
+});
+
+it('says there is no other date when the trip has one, and offers nothing to confirm', function () {
+    $only = journeyDeparture(['starts_at' => now()->addWeek()]);
+    $booking = journeyBooking(['status' => 'confirmed'], $only);
+
+    bookingsDesk()->call('moveBooking', $booking->id)
+        ->assertSee('no other date')
+        ->assertDontSeeHtml('dusk="confirm-move"');
+});
+
+it('opens nothing for a booking that has ended, and Cancel puts it all back', function () {
+    [$booking, $to] = movingFixture();
+    $ended = journeyBooking(['status' => 'cancelled', 'contact_first_name' => 'Gone', 'contact_email' => 'gone@example.com']);
+
+    bookingsDesk()->call('moveBooking', $ended->id)->assertSet('movingId', null)
+        ->call('moveBooking', $booking->id)->set('moveTo', (string) $to->id)->set('moveReason', 'x')
+        ->call('cancelMove')
+        ->assertSet('movingId', null)->assertSet('moveTo', '')->assertSet('moveReason', '');
+});
+
+it('keeps the reason to a short note', function () {
+    [$booking, $to] = movingFixture();
+
+    bookingsDesk()->call('moveBooking', $booking->id)->set('moveTo', (string) $to->id)
+        ->set('moveReason', str_repeat('a', 201))->call('confirmMove')
+        ->assertHasErrors('moveReason');
 });

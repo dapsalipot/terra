@@ -2,14 +2,19 @@
 
 namespace App\Livewire\Admin;
 
+use App\Exceptions\CannotMoveException;
+use App\Exceptions\InvalidTransitionException;
+use App\Exceptions\TripFullException;
 use App\Models\Place;
 use App\Models\Reservation;
 use App\Models\Review;
 use App\Models\Trip;
+use App\Models\TripDeparture;
 use App\Models\User;
 use App\Services\FinanceReport;
 use App\Services\ModerationService;
 use App\Services\PlaceService;
+use App\Services\ReservationService;
 use App\Support\PlaceNames;
 use App\Support\Premium;
 use App\Support\Provinces;
@@ -81,6 +86,13 @@ class Dashboard extends Component
     /** @var array<int, string> place id => what was typed to find the place it duplicates */
     public array $mergeSearch = [];
 
+    /** The booking whose move dialog is open, the date picked in it (as a radio hands it over) and what the admin wrote for the joiner. */
+    public ?int $movingId = null;
+
+    public string $moveTo = '';
+
+    public string $moveReason = '';
+
     public function mount(): void
     {
         $this->tidy();
@@ -128,6 +140,53 @@ class Dashboard extends Component
         }
 
         $this->host = ctype_digit((string) $this->host) ? (int) $this->host : null;
+    }
+
+    /** Open the dialog for a booking that still holds seats; one that has ended has nowhere to go. */
+    public function moveBooking(int $id): void
+    {
+        $booking = Reservation::find($id);
+
+        if (! $booking?->isMovable()) {
+            return;
+        }
+
+        $this->cancelMove();
+        $this->movingId = $booking->id;
+    }
+
+    public function cancelMove(): void
+    {
+        $this->reset('movingId', 'moveTo', 'moveReason');
+        $this->resetValidation();
+    }
+
+    public function confirmMove(ReservationService $service): void
+    {
+        $this->validate(
+            ['moveTo' => ['required', 'integer'], 'moveReason' => ['nullable', 'string', 'max:200']],
+            ['moveTo.required' => 'Pick a date.', 'moveTo.integer' => 'Pick a date.', 'moveReason.max' => 'Keep the note to 200 characters.'],
+        );
+
+        $booking = Reservation::find($this->movingId);
+        $to = TripDeparture::find((int) $this->moveTo);
+
+        if (! $booking || ! $to) {
+            $this->addError('moveTo', 'That date is no longer there. Close this and try again.');
+
+            return;
+        }
+
+        try {
+            $moved = $service->moveToDeparture($booking, $to, $this->moveReason);
+        } catch (TripFullException|CannotMoveException|InvalidTransitionException $e) {
+            $this->addError('moveTo', $e instanceof InvalidTransitionException ? 'This booking can no longer be moved.' : $e->getMessage());
+
+            return;
+        }
+
+        $this->cancelMove();
+        $this->dispatch('notify', 'Booking moved to '.$moved->departure->starts_at->format('D, j M Y').'.');
     }
 
     public function unpublish(int $tripId, ModerationService $moderation): void
@@ -264,8 +323,19 @@ class Dashboard extends Component
             default => $this->overview(),
         };
 
-        return view('livewire.admin.dashboard', $data)
+        return view('livewire.admin.dashboard', $data + $this->moveDialog())
             ->layout('components.layouts.admin', ['title' => 'joinr.ph · Admin', 'active' => $this->tab]);
+    }
+
+    /** @return array{moving: ?Reservation, movableDates: EloquentCollection} what the move dialog draws, empty while it is shut */
+    private function moveDialog(): array
+    {
+        $moving = $this->movingId ? Reservation::with('departure.trip')->find($this->movingId) : null;
+
+        return [
+            'moving' => $moving,
+            'movableDates' => $moving ? app(ReservationService::class)->movableDepartures($moving) : new EloquentCollection,
+        ];
     }
 
     /** What the search box matches, with the wildcard characters of what was typed taken literally. */
