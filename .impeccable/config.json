@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-07T06:21:15.153Z",
+        "reason": "User confirmed Geist is intentional"
+      }
+    ]
+  }
+}
