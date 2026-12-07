@@ -59,7 +59,10 @@ it('finds the places people ask for, best known first, from the real data', func
         ->and($top('la union')->pluck('name'))->toContain('Urbiztondo Beach', 'San Juan')
         ->and($top('pulag', 1)->first()->name)->toBe('Mount Pulag')
         ->and($top('apo', 1)->first()->name)->toBe('Mount Apo')
-        ->and($top('underground river', 1)->first()->name)->toBe('Puerto Princesa Underground River')
+        // the map names the cave "Underground River", and the entry joins it instead of making a twin
+        ->and($top('underground river', 1)->first()->importance)->toBe(3)
+        ->and($top('underground river', 1)->first()->municipality->name)->toBe('Puerto Princesa City')
+        ->and($top('puerto princesa underground river', 1)->first()->municipality->name)->toBe('Puerto Princesa City')
         ->and($top('mantalingahan', 1)->first()->name)->toBe('Mount Mantalingajan')
         ->and($top('calaguas', 1)->first()->name)->toBe('Calaguas Islands')
         ->and($top('port barton', 1)->first()->name)->toBe('Port Barton');

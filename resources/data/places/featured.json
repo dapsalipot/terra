@@ -773,7 +773,7 @@
         "name": "Taal Lake",
         "category": "lake",
         "province": "batangas",
-        "town": "Talisay",
+        "town": "Balete",
         "importance": 2,
         "aliases": [
             "Lake Taal"
@@ -2067,7 +2067,7 @@
         "name": "Bukilat Cave",
         "category": "cave",
         "province": "cebu",
-        "town": "Pilar",
+        "town": "Tudela",
         "importance": 2,
         "aliases": [
             "Bukilat",
@@ -2680,7 +2680,7 @@
         "name": "Guimaras Island",
         "category": "island",
         "province": "guimaras",
-        "town": "Jordan",
+        "town": "Sibunag",
         "importance": 2,
         "aliases": [
             "Guimaras",
@@ -3456,7 +3456,7 @@
         "name": "Lake Lanao",
         "category": "lake",
         "province": "lanao-del-sur",
-        "town": "Marawi City",
+        "town": "Balindong",
         "importance": 2,
         "aliases": [
             "Lanao Lake",
@@ -5265,7 +5265,7 @@
         "name": "Polillo Island",
         "category": "island",
         "province": "quezon",
-        "town": "Polillo",
+        "town": "Burdeos",
         "importance": 2,
         "aliases": [
             "Polillo",

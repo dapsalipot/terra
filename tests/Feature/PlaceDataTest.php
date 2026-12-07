@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\PlaceCategories;
 use App\Support\PlaceNames;
 use App\Support\Provinces;
 
@@ -23,17 +24,34 @@ it('files the cities the map files elsewhere where the map does', function () {
         ->and($by['Quezon City']['province'])->toBe('metro-manila');
 });
 
-it('holds named peaks and beaches, once per town, each in a known town', function () {
+it('holds named places of the map, once per town, each in a known town', function () {
     $codes = array_column(json_decode(file_get_contents(resource_path('data/places/municipalities.json')), true), 'code');
     $places = collect(json_decode(file_get_contents(resource_path('data/places/places.json')), true));
 
     expect($places->where('category', 'hike')->count())->toBeGreaterThanOrEqual(2000)
         ->and($places->where('category', 'beach')->count())->toBeGreaterThanOrEqual(500)
+        ->and($places->where('category', 'island')->count())->toBeGreaterThanOrEqual(1000)
+        ->and($places->where('category', 'waterfall')->count())->toBeGreaterThanOrEqual(500)
+        ->and($places->where('category', 'cave')->count())->toBeGreaterThanOrEqual(100)
+        ->and($places->where('category', 'lake')->count())->toBeGreaterThanOrEqual(150)
+        ->and($places->where('category', 'landmark')->count())->toBeGreaterThanOrEqual(40)
+        ->and($places->pluck('category')->unique()->diff(array_keys(PlaceCategories::CATALOG))->all())->toBe([])
         ->and($places->pluck('ref')->unique())->toHaveCount($places->count())
         ->and($places->pluck('municipality')->unique()->diff($codes)->all())->toBe([])
         ->and($places->groupBy(fn ($p) => $p['municipality'].'|'.PlaceNames::normalize($p['name']))->filter(fn ($g) => $g->count() > 1)->count())->toBe(0)
         ->and($places->filter(fn ($p) => PlaceNames::isTooBroad($p['name'], $p['category']) || mb_strlen($p['name']) > 80)->count())->toBe(0)
         ->and($places->filter(fn ($p) => $p['elevation_m'] !== null && ($p['elevation_m'] < 1 || $p['elevation_m'] > 3000))->count())->toBe(0);
+});
+
+it('names every island, fall, cave, lake and landmark with a word, not a map label', function () {
+    $places = collect(json_decode(file_get_contents(resource_path('data/places/places.json')), true))
+        ->reject(fn ($p) => in_array($p['category'], ['hike', 'beach'], true));
+
+    expect($places->count())->toBeGreaterThan(0)
+        ->and($places->filter(fn ($p) => preg_match('/\p{L}{3}/u', $p['name']) !== 1)->pluck('name')->all())->toBe([])
+        ->and($places->whereIn('category', ['waterfall', 'cave', 'lake'])
+            ->filter(fn ($p) => preg_match('/\b(?:weir|dam|forebay|spillway|diversion|resort|hotel|subdivision|mansions?)\b/iu', $p['name']) === 1)
+            ->pluck('name')->all())->toBe([]);
 });
 
 it('carries the licence notice beside the data', function () {

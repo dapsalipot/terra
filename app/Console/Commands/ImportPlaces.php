@@ -9,9 +9,9 @@ use RuntimeException;
 
 class ImportPlaces extends Command
 {
-    protected $signature = 'places:import {--path= : A folder holding municipalities.json and places.json (default: resources/data/places)}';
+    protected $signature = 'places:import {--path= : A folder holding municipalities.json, places.json and, if there is one, featured.json (default: resources/data/places)}';
 
-    protected $description = 'Load the Philippine cities, municipalities, peaks and beaches into the database. Safe to run again.';
+    protected $description = 'Load the Philippine cities and municipalities, the named peaks, beaches, islands, waterfalls, caves, lakes and landmarks, and the hand-checked destinations into the database. Safe to run again.';
 
     public function handle(PlaceImporter $importer): int
     {

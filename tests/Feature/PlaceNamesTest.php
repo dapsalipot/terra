@@ -10,7 +10,7 @@ it('refuses names that only name an area', function (string $name, string $type)
     ['Luzon peaks', 'hike'], ['Benguet mountains', 'hike'], ['Cordillera trails', 'hike'], ['Palawan', 'island'],
     ['Mountain Province', 'hike'], ['All of Visayas and Mindanao', 'beach'], ['Siquijor Island', 'hike'],
     ['Dinagat Island', 'hike'], ['Bicol Beach Tour', 'beach'], ['Lanao lakes', 'hike'], ['Benguet volcanoes', 'hike'],
-    ['Cagayan rivers', 'city'],
+    ['Cagayan rivers', 'city'], ['Panay Island', 'island'],
     // a surveyor's number is not a name
     ['Mount 387', 'hike'], ['Peak 2', 'hike'], ['Mt. 12', 'hike'], ['Cove 3', 'beach'], ['Benguet Peak 4', 'hike'],
 ]);

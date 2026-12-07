@@ -18,7 +18,7 @@ class PlaceNames
         'Luzon', 'Visayas', 'Mindanao', 'Philippines', 'NCR', 'National Capital Region', 'Cordillera',
         'Cordillera Administrative Region', 'CAR', 'Ilocos', 'Ilocos Region', 'Cagayan Valley', 'Central Luzon',
         'Calabarzon', 'Mimaropa', 'Bicol', 'Bicolandia', 'Western Visayas', 'Central Visayas', 'Eastern Visayas',
-        'Negros', 'Negros Island Region', 'Mindoro', 'Zamboanga', 'Zamboanga Peninsula', 'Northern Mindanao',
+        'Negros', 'Negros Island Region', 'Mindoro', 'Panay', 'Zamboanga', 'Zamboanga Peninsula', 'Northern Mindanao',
         'Davao', 'Davao Region', 'Soccsksargen', 'Caraga', 'Bangsamoro', 'BARMM', 'Lanao', 'Surigao', 'Agusan',
         'Camarines', 'Misamis', 'Dinagat', 'Dinagat Island',
     ];

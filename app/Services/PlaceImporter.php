@@ -10,9 +10,9 @@ use RuntimeException;
 
 /**
  * Loads the files in resources/data/places into the database: the cities and municipalities and a place for each of
- * them, and the named peaks and beaches inside them (both written by scripts/build-place-data.php), then the hand-checked
- * list of destinations people ask for (featured.json), which ranks the places it names and adds the ones the map data
- * lacks.
+ * them, and the named peaks, beaches, islands, waterfalls, caves, lakes and landmarks inside them (both written by
+ * scripts/build-place-data.php), then the hand-checked list of destinations people ask for (featured.json), which ranks
+ * the places it names and adds the ones the map data lacks.
  *
  * It is safe to run again, which is also how a correction in the data reaches the site. A place that was already
  * there is never duplicated and never loses its trips: it is found by the source's own id, or, if it came from a

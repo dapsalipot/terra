@@ -121,6 +121,27 @@ it('removes a leftover imported place whose name is only a number, and keeps one
         ->and($stats['retired'])->toBe(1);
 });
 
+it('files an island, a waterfall, a cave, a lake and a landmark under their town, each as its own kind', function () {
+    $dir = sys_get_temp_dir().'/places-'.uniqid();
+    File::makeDirectory($dir);
+    File::copy(base_path('tests/fixtures/places/municipalities.json'), $dir.'/municipalities.json');
+    $row = fn (int $id, string $name, string $category) => ['ref' => "osm:way/{$id}", 'name' => $name, 'category' => $category, 'municipality' => '141107000', 'elevation_m' => null];
+    File::put($dir.'/places.json', json_encode([
+        $row(1, 'Tinago Falls', 'waterfall'), $row(2, 'Sumaguing Cave', 'cave'), $row(3, 'Lake Danao', 'lake'),
+        $row(4, 'Fortune Island', 'island'), $row(5, 'Fort Santiago', 'landmark'),
+        // no more a place than "Hill" is: one general word, or a number
+        $row(6, 'Falls', 'waterfall'), $row(7, 'Cave 3', 'cave'),
+    ]));
+
+    $stats = app(PlaceImporter::class)->run($dir);
+    File::deleteDirectory($dir);
+
+    expect($stats['created'])->toBe(11)->and($stats['skipped'])->toBe(2)
+        ->and(Place::whereIn('source_ref', ['osm:way/1', 'osm:way/2', 'osm:way/3', 'osm:way/4', 'osm:way/5'])->pluck('category', 'name')->all())
+        ->toEqual(['Tinago Falls' => 'waterfall', 'Sumaguing Cave' => 'cave', 'Lake Danao' => 'lake', 'Fortune Island' => 'island', 'Fort Santiago' => 'landmark'])
+        ->and(Place::where('name', 'Lake Danao')->sole()->municipality->name)->toBe('Kabayan');
+});
+
 it('files the towns by a search key, so a town is found whatever its accents', function () {
     app(PlaceImporter::class)->run(base_path('tests/fixtures/places'));
 
