@@ -11,7 +11,7 @@
                     ['No trips match that', 'No trips yet', 'A trip appears here as soon as a host publishes it.'], 'M9 5 4.5 7v12L9 17l6 2 4.5-2V5L15 7zM9 5v12M15 7v12'],
                 'hosts' => ['Hosts', 'Everyone who runs trips. Suspending a host takes their trips out of discovery; joiners already booked keep their pages.', 'Search by name, email or @handle',
                     ['No hosts match that', 'No hosts yet', 'Hosts appear here when they sign up.'], 'M9 11.6a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM3.4 19.6c0-3.1 2.5-5 5.6-5s5.6 1.9 5.6 5M15.6 5.4a3 3 0 0 1 0 6M17.4 14.9c2 .5 3.2 2.1 3.2 4.7'],
-                'bookings' => ['Bookings', 'Every booking on joinr.ph. Move one to another date of its trip: its seats, payments and passes stay as they are, and the joiner and the host are emailed.', 'Search by joiner, email, trip, host or booking link',
+                'bookings' => ['Bookings', 'Every booking on joinr.ph. Move one to another date of its trip: its seats, payments and passes stay as they are, and the joiner and the host are emailed.', 'Search joiner, trip or host',
                     ['No bookings match that', 'No bookings yet', 'A booking appears here as soon as someone asks to join a trip.'], 'M7 3.5v3M17 3.5v3M4.5 8.5h15M6 5h12a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 18 20H6a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 6 5z'],
                 'reviews' => ['Reviews', 'What joiners wrote. A hidden review stops showing and stops counting toward the rating; its words are kept.', 'Search by words, joiner or trip',
                     ['No reviews match that', 'No reviews yet', 'Reviews appear here as joiners write them after a trip.'], 'm12 4.4 2.3 4.8 5.3.7-3.9 3.7 1 5.2-4.7-2.6-4.7 2.6 1-5.2-3.9-3.7 5.3-.7z'],
@@ -124,8 +124,8 @@
                                         <label class="flex min-h-[52px] items-center gap-3 rounded-xl border px-4 py-2.5 {{ $room ? 'cursor-pointer border-ink/15 has-[:checked]:border-pine has-[:checked]:bg-moss/[.08]' : 'border-ink/10 bg-canvas text-ink/65' }}">
                                             <input type="radio" wire:model="moveTo" value="{{ $d->id }}" @disabled(! $room) dusk="move-date-{{ $d->id }}" class="h-4 w-4 border-ink/30 text-pine focus:ring-moss/40">
                                             <span class="min-w-0 flex-1 font-semibold">
-                                                {{ $d->starts_at->timezone('Asia/Manila')->format('D, j M Y') }}
-                                                @if($d->isMultiDay()) <span class="font-normal text-ink-soft">→ {{ $d->ends_at->format('j M') }}</span> @endif
+                                                <span class="whitespace-nowrap">{{ $d->starts_at->timezone('Asia/Manila')->format('D, j M Y') }}</span>
+                                                @if($d->isMultiDay()) <span class="whitespace-nowrap font-normal text-ink-soft">→ {{ $d->ends_at->format('j M') }}</span> @endif
                                             </span>
                                             <span class="text-sm {{ $room ? 'text-ink-soft' : 'font-semibold text-terra-deep' }}">
                                                 {{ $room ? $d->spotsLeft().' '.\Illuminate\Support\Str::plural('spot', $d->spotsLeft()).' left' : 'Full' }}

@@ -616,7 +616,7 @@ JS;
 
             $this->assertClean($this->audit($browser, [
                 'admin' => '/admin', 'admin finance' => '/admin?tab=finance', 'admin trips' => '/admin?tab=trips', 'admin hosts' => '/admin?tab=hosts',
-                'admin reviews' => '/admin?tab=reviews', 'admin places' => '/admin?tab=places', 'admin premium' => '/admin?tab=premium',
+                'admin bookings' => '/admin?tab=bookings', 'admin reviews' => '/admin?tab=reviews', 'admin places' => '/admin?tab=places', 'admin premium' => '/admin?tab=premium',
             ]));
         });
     }

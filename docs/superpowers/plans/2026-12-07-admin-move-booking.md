@@ -77,7 +77,7 @@
 - Consumes: Task 1 `BookingNotifier::send(..., ?string $was)` and `notifyHostOfMove`.
 - Produces: `Reservation::isMovable(): bool` (status in `HOLDING`).
 - Produces: `ReservationService::movableDepartures(Reservation $reservation): Collection` of `TripDeparture`, same trip, not the booking's own date, status not `cancelled`/`completed`, `starts_at` in the future, ordered by `starts_at`; each carries its own `spotsLeft()` for the dialog to show.
-- Produces: `ReservationService::moveToDeparture(Reservation $reservation, TripDeparture $to, ?string $reason = null): Reservation`. Throws `InvalidTransitionException::from($status, 'move')` when not movable; `CannotMoveException` (message a person can read) for another trip, the same date, a cancelled/completed/past date; `TripFullException` when the party does not fit; `AlreadyBookedException` when the joiner already holds a live booking there.
+- Produces: `ReservationService::moveToDeparture(Reservation $reservation, TripDeparture $to, ?string $reason = null): Reservation`. Throws `InvalidTransitionException::from($status, 'move')` when not movable; `CannotMoveException` (message a person can read) for another trip, the same date, a cancelled/completed/past date; `TripFullException` when the party does not fit; `CannotMoveException` ("That joiner already has a booking on that date.") when the joiner already holds a live booking there (the existing `AlreadyBookedException` speaks to the joiner, not to an admin).
 - Produces: `CannotMoveException extends RuntimeException` with a public constructor taking the message.
 
 - [ ] **Step 1: Write the failing tests** (append to `tests/Feature/MoveBookingTest.php`), one per line of Review Focus 1 to 6 plus the happy path:
