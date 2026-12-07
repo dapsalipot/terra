@@ -38,6 +38,12 @@ class Reservation extends Model
         });
     }
 
+    /** Whether this booking still holds seats, and so can be moved to another date. */
+    public function isMovable(): bool
+    {
+        return in_array($this->status, self::HOLDING, true);
+    }
+
     public function departure()
     {
         return $this->belongsTo(TripDeparture::class, 'trip_departure_id');

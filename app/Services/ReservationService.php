@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\CannotMoveException;
 use App\Exceptions\InvalidTransitionException;
 use App\Exceptions\TripFullException;
 use App\Models\PaymentSubmission;
@@ -9,6 +10,7 @@ use App\Models\Reservation;
 use App\Models\TripDeparture;
 use App\Models\User;
 use App\Support\PaymentTerms;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 class ReservationService
@@ -509,6 +511,87 @@ class ReservationService
         if (! in_array($reservation->status, $allowed, true)) {
             throw InvalidTransitionException::from($reservation->status, $action);
         }
+    }
+
+    /**
+     * The other dates of this booking's trip it could go to: upcoming, and not called off or run.
+     *
+     * Whether the party fits is not decided here (the dialog shows each date's spots left); moveToDeparture() decides it, under a lock.
+     *
+     * @return Collection<int, TripDeparture>
+     */
+    public function movableDepartures(Reservation $reservation): Collection
+    {
+        return TripDeparture::query()
+            ->where('trip_id', $reservation->departure->trip_id)
+            ->whereKeyNot($reservation->trip_departure_id)
+            ->whereNotIn('status', ['cancelled', 'completed'])
+            ->where('starts_at', '>', now())
+            ->orderBy('starts_at')
+            ->get();
+    }
+
+    /**
+     * An admin moves a whole booking to another date of the same trip.
+     *
+     * Seats, payments, passes, participants and the booking's link all stay: only the date changes. Both dates are locked in
+     * id order (two moves in opposite directions would otherwise wait on each other) and the target's room is counted again under
+     * the lock, so a date that filled while the admin was choosing refuses the move rather than overselling.
+     *
+     * @throws InvalidTransitionException the booking no longer holds seats
+     * @throws CannotMoveException the date is not one this booking can go to
+     * @throws TripFullException the party does not fit the new date
+     */
+    public function moveToDeparture(Reservation $reservation, TripDeparture $to, ?string $reason = null): Reservation
+    {
+        $reason = filled($reason) ? trim($reason) : null;
+
+        [$moved, $was, $old] = DB::transaction(function () use ($reservation, $to) {
+            $ids = collect([$reservation->trip_departure_id, $to->getKey()])->unique()->sort()->values();
+            $locked = TripDeparture::whereKey($ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+            $booking = Reservation::whereKey($reservation->getKey())->lockForUpdate()->firstOrFail();
+            $from = $locked[$booking->trip_departure_id];
+            $target = $locked[$to->getKey()];
+
+            if (! $booking->isMovable()) {
+                throw InvalidTransitionException::from($booking->status, 'move');
+            }
+
+            if ($target->getKey() === $from->getKey()) {
+                throw new CannotMoveException('The booking is already on that date.');
+            }
+
+            if ($target->trip_id !== $from->trip_id) {
+                throw new CannotMoveException('A booking can only move to another date of the same trip.');
+            }
+
+            if (in_array($target->status, ['cancelled', 'completed'], true) || $target->starts_at->isPast()) {
+                throw new CannotMoveException('That date is called off or has already gone.');
+            }
+
+            if ($booking->joiner_id && $target->liveBookingFor($booking->joiner) !== null) {
+                throw new CannotMoveException('That joiner already has a booking on that date.');
+            }
+
+            if ($target->heldCount() + $booking->party_size > $target->capacity) {
+                throw new TripFullException('That date does not have room for all '.$booking->seatsLabel().'.');
+            }
+
+            $booking->update(['trip_departure_id' => $target->getKey()]);
+
+            $this->syncDepartureFullness($from->fresh());
+            $this->syncDepartureFullness($target->fresh());
+
+            return [$booking->fresh(), $from->starts_at->format('D, j M Y'), $from];
+        });
+
+        // After the move is safe: neither the waitlist's mail nor the two below can undo it.
+        $this->waitlist->notifyAvailable($old->fresh());
+        $this->notifier->send($moved, 'moved', $reason, 0, $was);
+        $this->notifier->notifyHostOfMove($moved, $was, $reason);
+
+        return $moved;
     }
 
     /** Open or full, from the seats held. Cancelled and completed are decisions about the date, so they stay. */
