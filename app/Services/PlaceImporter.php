@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Loads the two files in resources/data/places (written by scripts/build-place-data.php) into the database: the
- * cities and municipalities, a place for each of them, and the named peaks and beaches inside them.
+ * Loads the files in resources/data/places into the database: the cities and municipalities and a place for each of
+ * them, and the named peaks and beaches inside them (both written by scripts/build-place-data.php), then the hand-checked
+ * list of destinations people ask for (featured.json), which ranks the places it names and adds the ones the map data
+ * lacks.
  *
  * It is safe to run again, which is also how a correction in the data reaches the site. A place that was already
  * there is never duplicated and never loses its trips: it is found by the source's own id, or, if it came from a
@@ -34,20 +36,21 @@ class PlaceImporter
     /** @var array<string, Place> places by "municipality id|name key": the ones a data row can fold into */
     private array $inTown = [];
 
-    /** @var array{municipalities: int, created: int, adopted: int, folded: int, skipped: int, retired: int} */
+    /** @var array{municipalities: int, created: int, adopted: int, folded: int, skipped: int, retired: int, featured: int} */
     private array $stats;
 
     /**
-     * @return array{municipalities: int, created: int, adopted: int, folded: int, skipped: int, retired: int}
+     * @return array{municipalities: int, created: int, adopted: int, folded: int, skipped: int, retired: int, featured: int}
      */
     public function run(?string $dir = null): array
     {
         $dir ??= resource_path('data/places');
         $towns = $this->read($dir.'/municipalities.json');
         $rows = $this->read($dir.'/places.json');
+        $featured = is_file($dir.'/featured.json') ? $this->read($dir.'/featured.json') : [];
 
-        return DB::transaction(function () use ($towns, $rows) {
-            $this->stats = ['municipalities' => count($towns), 'created' => 0, 'adopted' => 0, 'folded' => 0, 'skipped' => 0, 'retired' => 0];
+        return DB::transaction(function () use ($towns, $rows, $featured) {
+            $this->stats = ['municipalities' => count($towns), 'created' => 0, 'adopted' => 0, 'folded' => 0, 'skipped' => 0, 'retired' => 0, 'featured' => 0];
 
             foreach (array_chunk($towns, 500) as $chunk) {
                 // An upsert saves no model, so the search key a town is found by is written here.
@@ -81,6 +84,14 @@ class PlaceImporter
             }
 
             $this->adoptByHand();
+
+            // After every row of the data, so that a run from nothing and a run over an old import end the same way.
+            $townIds = [];
+            foreach ($towns as $town) {
+                $townIds[$town['province'].'|'.PlaceNames::key($town['name'])] = $ids[$town['code']];
+            }
+            $this->feature($featured, $townIds);
+
             $this->retireNumbered();
 
             return $this->stats;
@@ -195,8 +206,102 @@ class PlaceImporter
             $place->fill(['municipality_id' => $town->id, 'province' => $town->province]);
             $place->checked_at ??= now();
             Place::withoutEvents(fn () => $place->save());
+            $this->inTown[$town->id.'|'.$key] ??= $place;
             $this->stats['adopted']++;
         }
+    }
+
+    /**
+     * The hand-checked destinations: each one is the place the data already holds under that name or another name it
+     * goes by, in the same town, or one a seeder or a host typed with no town yet, or else a new place. It is ranked, and
+     * the other names are kept for the search to find. A place found keeps its own name and type, so a correction in the
+     * data still reaches it; the list never renames anything, which would change a link people already have.
+     *
+     * @param  list<array{name: string, category: string, province: string, town: string, importance: int, aliases?: list<string>}>  $entries
+     * @param  array<string, int>  $townIds  municipality ids by "province|town name key"
+     */
+    private function feature(array $entries, array $townIds): void
+    {
+        foreach ($entries as $entry) {
+            $townId = $townIds[$entry['province'].'|'.PlaceNames::key($entry['town'])] ?? null;
+
+            // A city entry names a town, which is a place whatever its name (Romblon, in Romblon). Any other must name one spot.
+            if ($townId === null || ($entry['category'] !== 'city' && PlaceNames::isTooBroad($entry['name'], $entry['category']))) {
+                $this->stats['skipped']++;
+
+                continue;
+            }
+
+            $keys = array_values(array_unique(array_map(PlaceNames::normalize(...), [$entry['name'], ...($entry['aliases'] ?? [])])));
+            $place = $this->featuredPlace($keys, $townId, $entry['province'], $entry['category']);
+
+            if ($place === null) {
+                $place = Place::create([
+                    'name' => $entry['name'],
+                    'country' => 'Philippines',
+                    'region' => null,
+                    'province' => $entry['province'],
+                    'municipality_id' => $townId,
+                    'category' => $entry['category'],
+                    'difficulty' => null,
+                    'source' => 'seed',
+                    'source_ref' => null,
+                    'checked_at' => now(),
+                ]);
+                $this->stats['created']++;
+            }
+
+            $place->importance = $entry['importance'];
+            $place->alias_key = $this->aliasKey($place->alias_key, array_diff($keys, [$place->name_key]));
+            $place->checked_at ??= now();
+            Place::withoutEvents(fn () => $place->save());
+
+            $this->inTown[$townId.'|'.$place->name_key] ??= $place;
+            $this->stats['featured']++;
+        }
+    }
+
+    /**
+     * The place an entry names, if the table has it. A place named like its town is the town's own, whatever the entry
+     * calls it (Lake Sebu, in Lake Sebu). Only the entry's name can say so: "Panglao" as another name for Panglao Island
+     * is the town's name, and the town is not the island.
+     *
+     * @param  list<string>  $keys  the entry's name, then its other names, normalized
+     */
+    private function featuredPlace(array $keys, int $townId, string $province, string $category): ?Place
+    {
+        foreach ($keys as $i => $key) {
+            $place = $this->inTown[$townId.'|'.$key] ?? null;
+
+            if ($place !== null && ($i === 0 || $place->category !== 'city' || $category === 'city')) {
+                return $place;
+            }
+        }
+
+        // One with no town yet, from a seeder or typed by a host: it is the one, and the town is where it belongs.
+        foreach ($keys as $key) {
+            if (($this->loose[$province.'|'.$key] ?? []) !== []) {
+                $place = array_shift($this->loose[$province.'|'.$key]);
+                $place->fill(['municipality_id' => $townId, 'province' => $province]);
+                $this->stats['adopted']++;
+
+                return $place;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Other names for a place as the table keeps them, each between bars, with the ones it already had.
+     *
+     * @param  list<string>  $keys
+     */
+    private function aliasKey(?string $current, array $keys): ?string
+    {
+        $all = array_values(array_unique([...array_filter(explode('|', (string) $current)), ...$keys]));
+
+        return $all === [] ? null : '|'.implode('|', $all).'|';
     }
 
     /** @return list<array<string, mixed>> */

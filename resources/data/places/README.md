@@ -1,15 +1,24 @@
 # Philippine place data
 
-Two files, read by `php artisan places:import` and by nothing else:
+Three files, read by `php artisan places:import` and by nothing else:
 
 | File | What it holds |
 |---|---|
 | `municipalities.json` | every city and municipality of the Philippine Standard Geographic Code (1,634): `code`, `name`, `city` (whether it is a city) and `province`, a key of `App\Support\Provinces::CATALOG`. A PSGC name `City of Baguio` is written `Baguio City`. Metro Manila's 17 are filed under `metro-manila`; the City of Isabela under `basilan`; Cotabato City under `maguindanao`, where the province map files them. |
 | `places.json` | named peaks, volcanoes and beaches, each filed under the city or municipality it lies in: `ref` (the OpenStreetMap id, `osm:node/123`), `name`, `category` (`hike` or `beach`), `municipality` (a `code` above) and `elevation_m` (a peak's `ele` tag when it is a whole number of metres from 1 to 3,000, else `null`). |
+| `featured.json` | the hand-checked list of destinations people ask for (about 570): `name`, `category` (a key of `App\Support\PlaceCategories::CATALOG`), `province` (a key of `App\Support\Provinces::CATALOG`), `town` (a `name` above, in that province), `importance` (1 to 3, 3 the best known in the country) and, optionally, `aliases`, the other names people know it by. Written by hand: nothing builds it. |
 
-Both are written by `scripts/build-place-data.php` from the downloads below. The files are rebuilt by hand when a source changes; nothing here is fetched while the site runs.
+The first two are written by `scripts/build-place-data.php` from the downloads below. The files are rebuilt by hand when a source changes; nothing here is fetched while the site runs.
 
 Regions, provinces and barangays are not in these files: `php artisan psgc:sync` fetches them from the PSGC API and saves them (it also adds any city or municipality the files above lack).
+
+## The featured list
+
+OpenStreetMap has thousands of peaks and no sense of which ones people mean. `featured.json` supplies it. For each entry the import looks for the place in the same town, by the entry's name and then by each alias, and sets its `importance` and keeps the other names for the search; a town's own place only counts when the entry is named like the town. A place that map data lacks is added (as `source` `seed`, filed under the entry's town), and one a seeder or a host typed with no town is filed there. A place found keeps its own name and type, so a link to it never changes, and a later run of the map data folds a same-named row into it instead of making a twin. Search lists the higher `importance` first, then the closer name, so "boracay", "la union" or "underground river" find the destination before an unnamed hill.
+
+The rules a new entry has to meet are checked by `tests/Feature/PlaceFeaturedDataTest.php`: the town must exist in its province, a name must say one spot (a town may be named like itself), no two places in a town may share a name or alias, and few entries may be rated 3. The script checks spelling and towns, not judgement: the list was drafted, not audited, so read it before trusting it, and add what is missing.
+
+When the map data files a mountain under a town other than the one a guidebook names (a summit on a border), write the town the map data uses, or the entry will not find it and will add a second place.
 
 ## Sources
 
@@ -23,7 +32,7 @@ Downloaded on 3 December 2026.
 
 ## Licence
 
-`places.json` is a database derived from OpenStreetMap. It is offered under the ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/), and a copy or a work derived from it must carry the credit "© OpenStreetMap contributors" and stay under the ODbL. `municipalities.json` holds PSGC names and codes and the province key the site already uses. The rest of this repository is not covered by the ODbL: only this folder's data is.
+`places.json` is a database derived from OpenStreetMap. It is offered under the ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/), and a copy or a work derived from it must carry the credit "© OpenStreetMap contributors" and stay under the ODbL. `municipalities.json` holds PSGC names and codes and the province key the site already uses. `featured.json` is written by hand for this site and holds no OpenStreetMap data. The rest of this repository is not covered by the ODbL: only `places.json` is.
 
 From OpenStreetMap the build took the name, the height (`ele`) and the town the point falls in. Nothing else, and no coordinates, is stored.
 

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\File;
 it('files every municipality, its own town place, and the points inside it', function () {
     $stats = app(PlaceImporter::class)->run(base_path('tests/fixtures/places'));
 
-    expect($stats)->toBe(['municipalities' => 6, 'created' => 11, 'adopted' => 0, 'folded' => 2, 'skipped' => 3, 'retired' => 0])
+    expect($stats)->toBe(['municipalities' => 6, 'created' => 11, 'adopted' => 0, 'folded' => 2, 'skipped' => 3, 'retired' => 0, 'featured' => 0])
         ->and(Place::where('name', 'White Beach')->count())->toBe(3)         // one per town, never merged
         ->and(Place::where('name', 'Mt. Ulap')->sole()->elevation_m)->not->toBeNull()
         ->and(Place::whereIn('name', ['Hill', 'Benguet mountains'])->count())->toBe(0);

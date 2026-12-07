@@ -1,0 +1,6289 @@
+[
+    {
+        "name": "Kaparkan Falls",
+        "category": "waterfall",
+        "province": "abra",
+        "town": "Tineg",
+        "importance": 1,
+        "aliases": [
+            "Kaparkan"
+        ]
+    },
+    {
+        "name": "Lake Mainit",
+        "category": "lake",
+        "province": "agusan-del-norte",
+        "town": "Jabonga",
+        "importance": 1,
+        "aliases": [
+            "Mainit Lake",
+            "Lake Mainit Jabonga"
+        ]
+    },
+    {
+        "name": "Ariel's Point",
+        "category": "island",
+        "province": "aklan",
+        "town": "Buruanga",
+        "importance": 2,
+        "aliases": [
+            "Ariels Point",
+            "Ariel's Point Boracay",
+            "Ariel Point"
+        ]
+    },
+    {
+        "name": "Bakhawan Eco-Park",
+        "category": "landmark",
+        "province": "aklan",
+        "town": "New Washington",
+        "importance": 2,
+        "aliases": [
+            "Bakhawan",
+            "Bakhawan Park"
+        ]
+    },
+    {
+        "name": "Boracay",
+        "category": "island",
+        "province": "aklan",
+        "town": "Malay",
+        "importance": 3,
+        "aliases": [
+            "Boracay Island",
+            "Isla Boracay",
+            "Boracay Aklan"
+        ]
+    },
+    {
+        "name": "Bulabog Beach",
+        "category": "beach",
+        "province": "aklan",
+        "town": "Malay",
+        "importance": 2,
+        "aliases": [
+            "Bulabog",
+            "Bulabog Boracay",
+            "Bulabog Kiteboarding"
+        ]
+    },
+    {
+        "name": "Crystal Cove Island",
+        "category": "island",
+        "province": "aklan",
+        "town": "Malay",
+        "importance": 2,
+        "aliases": [
+            "Crystal Cove",
+            "Crystal Cove Boracay"
+        ]
+    },
+    {
+        "name": "Diniwid Beach",
+        "category": "beach",
+        "province": "aklan",
+        "town": "Malay",
+        "importance": 2,
+        "aliases": [
+            "Diniwid",
+            "Diniwid Boracay"
+        ]
+    },
+    {
+        "name": "Jawili Falls",
+        "category": "waterfall",
+        "province": "aklan",
+        "town": "Tangalan",
+        "importance": 2,
+        "aliases": [
+            "Jawili",
+            "Jawili Falls Tangalan"
+        ]
+    },
+    {
+        "name": "Kalibo",
+        "category": "city",
+        "province": "aklan",
+        "town": "Kalibo",
+        "importance": 2,
+        "aliases": [
+            "Kalibo Aklan",
+            "Ati-Atihan"
+        ]
+    },
+    {
+        "name": "Mount Luho",
+        "category": "hike",
+        "province": "aklan",
+        "town": "Malay",
+        "importance": 2,
+        "aliases": [
+            "Mount Luho Viewpoint",
+            "Boracay Viewpoint"
+        ]
+    },
+    {
+        "name": "Puka Beach",
+        "category": "beach",
+        "province": "aklan",
+        "town": "Malay",
+        "importance": 2,
+        "aliases": [
+            "Puka Shell Beach",
+            "Puka Boracay",
+            "Puka Shell"
+        ]
+    },
+    {
+        "name": "White Beach",
+        "category": "beach",
+        "province": "aklan",
+        "town": "Malay",
+        "importance": 3,
+        "aliases": [
+            "Boracay White Beach",
+            "White Beach Boracay",
+            "Station 1",
+            "Station 2",
+            "Station 3"
+        ]
+    },
+    {
+        "name": "Willy's Rock",
+        "category": "landmark",
+        "province": "aklan",
+        "town": "Malay",
+        "importance": 2,
+        "aliases": [
+            "Willys Rock",
+            "Willy's Rock Boracay"
+        ]
+    },
+    {
+        "name": "Cagsawa Ruins",
+        "category": "landmark",
+        "province": "albay",
+        "town": "Daraga",
+        "importance": 2,
+        "aliases": [
+            "Cagsawa Church",
+            "Cagsawa",
+            "Cagsawa Albay"
+        ]
+    },
+    {
+        "name": "Daraga Church",
+        "category": "landmark",
+        "province": "albay",
+        "town": "Daraga",
+        "importance": 1,
+        "aliases": [
+            "Our Lady of the Gate Church",
+            "Daraga Church Albay"
+        ]
+    },
+    {
+        "name": "Hoyop-Hoyopan Cave",
+        "category": "cave",
+        "province": "albay",
+        "town": "Camalig",
+        "importance": 2,
+        "aliases": [
+            "Hoyop-Hoyopan"
+        ]
+    },
+    {
+        "name": "Legazpi City",
+        "category": "city",
+        "province": "albay",
+        "town": "Legazpi City",
+        "importance": 2,
+        "aliases": [
+            "Legazpi",
+            "Legazpi Albay"
+        ]
+    },
+    {
+        "name": "Lignon Hill",
+        "category": "landmark",
+        "province": "albay",
+        "town": "Legazpi City",
+        "importance": 2,
+        "aliases": [
+            "Lignon Hill Nature Park",
+            "Lignon"
+        ]
+    },
+    {
+        "name": "Mayon Volcano",
+        "category": "hike",
+        "province": "albay",
+        "town": "Malilipot",
+        "importance": 3,
+        "aliases": [
+            "Mt. Mayon",
+            "Mayon",
+            "Mayon Volcano Albay"
+        ]
+    },
+    {
+        "name": "Misibis Bay",
+        "category": "beach",
+        "province": "albay",
+        "town": "Bacacay",
+        "importance": 2,
+        "aliases": [
+            "Misibis",
+            "Misibis Bay Resort",
+            "Cagraray Island",
+            "Misibis Beach"
+        ]
+    },
+    {
+        "name": "Mount Masaraga",
+        "category": "hike",
+        "province": "albay",
+        "town": "Ligao City",
+        "importance": 2,
+        "aliases": [
+            "Masaraga"
+        ]
+    },
+    {
+        "name": "Quitinday Hills",
+        "category": "landmark",
+        "province": "albay",
+        "town": "Camalig",
+        "importance": 2,
+        "aliases": [
+            "Quitinday Green Hills",
+            "Quitinday",
+            "Quitinday Hills Camalig"
+        ]
+    },
+    {
+        "name": "Sumlang Lake",
+        "category": "lake",
+        "province": "albay",
+        "town": "Camalig",
+        "importance": 1,
+        "aliases": [
+            "Sumlang"
+        ]
+    },
+    {
+        "name": "Bugtong Bato Falls",
+        "category": "waterfall",
+        "province": "antique",
+        "town": "Tibiao",
+        "importance": 2,
+        "aliases": [
+            "Bugtong Bato",
+            "Tibiao Falls",
+            "Bugtong Bato Tibiao"
+        ]
+    },
+    {
+        "name": "Malalison Island",
+        "category": "island",
+        "province": "antique",
+        "town": "Culasi",
+        "importance": 2,
+        "aliases": [
+            "Malalison",
+            "Malalison Antique"
+        ]
+    },
+    {
+        "name": "Mararison Island",
+        "category": "island",
+        "province": "antique",
+        "town": "Culasi",
+        "importance": 2,
+        "aliases": [
+            "Mararison",
+            "Mararison Antique"
+        ]
+    },
+    {
+        "name": "Mount Madja-as",
+        "category": "hike",
+        "province": "antique",
+        "town": "Culasi",
+        "importance": 2,
+        "aliases": [
+            "Madja-as",
+            "Mount Madjaas",
+            "Madjaas"
+        ]
+    },
+    {
+        "name": "San Jose",
+        "category": "city",
+        "province": "antique",
+        "town": "San Jose",
+        "importance": 1,
+        "aliases": [
+            "San Jose de Buenavista",
+            "San Jose Antique"
+        ]
+    },
+    {
+        "name": "Baler",
+        "category": "city",
+        "province": "aurora",
+        "town": "Baler",
+        "importance": 2,
+        "aliases": [
+            "Baler Aurora"
+        ]
+    },
+    {
+        "name": "Dibut Bay",
+        "category": "beach",
+        "province": "aurora",
+        "town": "Dipaculao",
+        "importance": 2,
+        "aliases": [
+            "Dibut Beach",
+            "Dibut"
+        ]
+    },
+    {
+        "name": "Dicasalarin Cove",
+        "category": "beach",
+        "province": "aurora",
+        "town": "Baler",
+        "importance": 1,
+        "aliases": [
+            "Dicasalarin",
+            "Dicasalarin Beach"
+        ]
+    },
+    {
+        "name": "Diguisit Falls",
+        "category": "waterfall",
+        "province": "aurora",
+        "town": "Baler",
+        "importance": 1,
+        "aliases": [
+            "Diguisit",
+            "Diguisit Rock Formation"
+        ]
+    },
+    {
+        "name": "Ditumabo Falls",
+        "category": "waterfall",
+        "province": "aurora",
+        "town": "San Luis",
+        "importance": 2,
+        "aliases": [
+            "Mother Falls",
+            "Ditumabo Mother Falls",
+            "Ditumabo"
+        ]
+    },
+    {
+        "name": "Millennium Tree",
+        "category": "landmark",
+        "province": "aurora",
+        "town": "Maria Aurora",
+        "importance": 1,
+        "aliases": [
+            "Balete Park",
+            "Aurora Balete Tree",
+            "Millennium Tree Balete Park"
+        ]
+    },
+    {
+        "name": "Sabang Beach Baler",
+        "category": "surf",
+        "province": "aurora",
+        "town": "Baler",
+        "importance": 2,
+        "aliases": [
+            "Sabang Baler",
+            "Baler Surf",
+            "Sabang Beach Aurora",
+            "Sabang Beach"
+        ]
+    },
+    {
+        "name": "Las Casas Filipinas de Acuzar",
+        "category": "landmark",
+        "province": "bataan",
+        "town": "Bagac",
+        "importance": 2,
+        "aliases": [
+            "Las Casas",
+            "Las Casas Filipinas",
+            "Las Casas de Acuzar"
+        ]
+    },
+    {
+        "name": "Mount Mariveles",
+        "category": "hike",
+        "province": "bataan",
+        "town": "Mariveles",
+        "importance": 2,
+        "aliases": [
+            "Mariveles"
+        ]
+    },
+    {
+        "name": "Mount Natib",
+        "category": "hike",
+        "province": "bataan",
+        "town": "Morong",
+        "importance": 1,
+        "aliases": [
+            "Natib"
+        ]
+    },
+    {
+        "name": "Mount Samat National Shrine",
+        "category": "landmark",
+        "province": "bataan",
+        "town": "Pilar",
+        "importance": 2,
+        "aliases": [
+            "Dambana ng Kagitingan",
+            "Mt. Samat Shrine",
+            "Mount Samat"
+        ]
+    },
+    {
+        "name": "Sisiman Cove",
+        "category": "beach",
+        "province": "bataan",
+        "town": "Mariveles",
+        "importance": 1,
+        "aliases": [
+            "Sisiman",
+            "Sisiman Bay"
+        ]
+    },
+    {
+        "name": "Basco",
+        "category": "city",
+        "province": "batanes",
+        "town": "Basco",
+        "importance": 2,
+        "aliases": [
+            "Batanes",
+            "Basco Batanes"
+        ]
+    },
+    {
+        "name": "Chavayan Village",
+        "category": "landmark",
+        "province": "batanes",
+        "town": "Sabtang",
+        "importance": 2,
+        "aliases": [
+            "Chavayan",
+            "Sabtang Stone Houses"
+        ]
+    },
+    {
+        "name": "Itbayat Island",
+        "category": "island",
+        "province": "batanes",
+        "town": "Itbayat",
+        "importance": 2,
+        "aliases": [
+            "Itbayat"
+        ]
+    },
+    {
+        "name": "Ivana",
+        "category": "city",
+        "province": "batanes",
+        "town": "Ivana",
+        "importance": 1,
+        "aliases": [
+            "Ivana Batanes"
+        ]
+    },
+    {
+        "name": "Mahatao",
+        "category": "city",
+        "province": "batanes",
+        "town": "Mahatao",
+        "importance": 1,
+        "aliases": [
+            "Mahatao Batanes"
+        ]
+    },
+    {
+        "name": "Mount Iraya",
+        "category": "hike",
+        "province": "batanes",
+        "town": "Basco",
+        "importance": 2,
+        "aliases": [
+            "Iraya Volcano"
+        ]
+    },
+    {
+        "name": "Naidi Hills",
+        "category": "landmark",
+        "province": "batanes",
+        "town": "Basco",
+        "importance": 2,
+        "aliases": [
+            "Basco Lighthouse",
+            "Naidi Hills Lighthouse",
+            "Naidi Lighthouse"
+        ]
+    },
+    {
+        "name": "Sabtang Island",
+        "category": "island",
+        "province": "batanes",
+        "town": "Sabtang",
+        "importance": 2,
+        "aliases": [
+            "Sabtang"
+        ]
+    },
+    {
+        "name": "Tukon Chapel",
+        "category": "landmark",
+        "province": "batanes",
+        "town": "Basco",
+        "importance": 1,
+        "aliases": [
+            "Tukon Church",
+            "Tukon"
+        ]
+    },
+    {
+        "name": "Valugan Boulder Beach",
+        "category": "beach",
+        "province": "batanes",
+        "town": "Basco",
+        "importance": 2,
+        "aliases": [
+            "Valugan Beach",
+            "Valugan Boulders",
+            "Valugan"
+        ]
+    },
+    {
+        "name": "Vayang Rolling Hills",
+        "category": "landmark",
+        "province": "batanes",
+        "town": "Basco",
+        "importance": 2,
+        "aliases": [
+            "Vayang Hills",
+            "Rolling Hills Batanes",
+            "Racuh a Payaman",
+            "Marlboro Country",
+            "Marlboro Hills Batanes"
+        ]
+    },
+    {
+        "name": "Anilao",
+        "category": "beach",
+        "province": "batangas",
+        "town": "Mabini",
+        "importance": 2,
+        "aliases": [
+            "Anilao Batangas",
+            "Anilao Diving",
+            "Anilao Beach"
+        ]
+    },
+    {
+        "name": "Calayo Beach",
+        "category": "beach",
+        "province": "batangas",
+        "town": "Nasugbu",
+        "importance": 1,
+        "aliases": [
+            "Calayo",
+            "Calayo Nasugbu"
+        ]
+    },
+    {
+        "name": "Cape Santiago Lighthouse",
+        "category": "landmark",
+        "province": "batangas",
+        "town": "Calatagan",
+        "importance": 1,
+        "aliases": [
+            "Cape Santiago",
+            "Calatagan Lighthouse"
+        ]
+    },
+    {
+        "name": "Fortune Island",
+        "category": "island",
+        "province": "batangas",
+        "town": "Nasugbu",
+        "importance": 2,
+        "aliases": [
+            "Fortune Island Batangas",
+            "Fortune Island Nasugbu"
+        ]
+    },
+    {
+        "name": "Laiya Beach",
+        "category": "beach",
+        "province": "batangas",
+        "town": "San Juan",
+        "importance": 2,
+        "aliases": [
+            "Laiya",
+            "Laiya San Juan Batangas",
+            "Laiya Batangas"
+        ]
+    },
+    {
+        "name": "Matabungkay Beach",
+        "category": "beach",
+        "province": "batangas",
+        "town": "Lian",
+        "importance": 2,
+        "aliases": [
+            "Matabungkay",
+            "Matabungkay Batangas"
+        ]
+    },
+    {
+        "name": "Mount Batulao",
+        "category": "hike",
+        "province": "batangas",
+        "town": "Balayan",
+        "importance": 2,
+        "aliases": [
+            "Batulao",
+            "Batulao Batangas"
+        ]
+    },
+    {
+        "name": "Mount Daguldol",
+        "category": "hike",
+        "province": "batangas",
+        "town": "San Juan",
+        "importance": 1,
+        "aliases": [
+            "Daguldol"
+        ]
+    },
+    {
+        "name": "Mount Gulugod Baboy",
+        "category": "hike",
+        "province": "batangas",
+        "town": "Mabini",
+        "importance": 2,
+        "aliases": [
+            "Gulugod Baboy"
+        ]
+    },
+    {
+        "name": "Mount Maculot",
+        "category": "hike",
+        "province": "batangas",
+        "town": "Cuenca",
+        "importance": 2,
+        "aliases": [
+            "Maculot",
+            "Maculot Rockies",
+            "Rockies Maculot"
+        ]
+    },
+    {
+        "name": "Mount Malarayat",
+        "category": "hike",
+        "province": "batangas",
+        "town": "Lipa City",
+        "importance": 1,
+        "aliases": [
+            "Malarayat"
+        ]
+    },
+    {
+        "name": "Mount Talamitam",
+        "category": "hike",
+        "province": "batangas",
+        "town": "Nasugbu",
+        "importance": 2,
+        "aliases": [
+            "Talamitam"
+        ]
+    },
+    {
+        "name": "Munting Buhangin",
+        "category": "beach",
+        "province": "batangas",
+        "town": "Nasugbu",
+        "importance": 1,
+        "aliases": [
+            "Munting Buhangin Beach"
+        ]
+    },
+    {
+        "name": "Nasugbu",
+        "category": "city",
+        "province": "batangas",
+        "town": "Nasugbu",
+        "importance": 2,
+        "aliases": [
+            "Nasugbu Batangas"
+        ]
+    },
+    {
+        "name": "Sombrero Island",
+        "category": "island",
+        "province": "batangas",
+        "town": "Tingloy",
+        "importance": 2,
+        "aliases": [
+            "Sombrero",
+            "Sombrero Island Batangas"
+        ]
+    },
+    {
+        "name": "Taal Basilica",
+        "category": "landmark",
+        "province": "batangas",
+        "town": "Taal",
+        "importance": 2,
+        "aliases": [
+            "Basilica of St. Martin de Tours",
+            "Taal Church"
+        ]
+    },
+    {
+        "name": "Taal Heritage Town",
+        "category": "landmark",
+        "province": "batangas",
+        "town": "Taal",
+        "importance": 2,
+        "aliases": [
+            "Taal Town",
+            "Taal Heritage Village",
+            "Taal Batangas"
+        ]
+    },
+    {
+        "name": "Taal Lake",
+        "category": "lake",
+        "province": "batangas",
+        "town": "Talisay",
+        "importance": 2,
+        "aliases": [
+            "Lake Taal"
+        ]
+    },
+    {
+        "name": "Taal Volcano",
+        "category": "hike",
+        "province": "batangas",
+        "town": "Talisay",
+        "importance": 3,
+        "aliases": [
+            "Taal",
+            "Taal Volcano Island",
+            "Taal Crater Lake",
+            "Taal Volcano Hike"
+        ]
+    },
+    {
+        "name": "Tingloy",
+        "category": "city",
+        "province": "batangas",
+        "town": "Tingloy",
+        "importance": 1,
+        "aliases": [
+            "Maricaban Island"
+        ]
+    },
+    {
+        "name": "Verde Island",
+        "category": "island",
+        "province": "batangas",
+        "town": "Batangas City",
+        "importance": 2,
+        "aliases": [
+            "Isla Verde",
+            "Verde Island Passage",
+            "Verde Island Batangas"
+        ]
+    },
+    {
+        "name": "Ambuklao Dam",
+        "category": "landmark",
+        "province": "benguet",
+        "town": "Bokod",
+        "importance": 1,
+        "aliases": [
+            "Ambuklao"
+        ]
+    },
+    {
+        "name": "Baguio Botanical Garden",
+        "category": "landmark",
+        "province": "benguet",
+        "town": "Baguio City",
+        "importance": 1,
+        "aliases": [
+            "Botanical Garden Baguio",
+            "Imelda Park",
+            "Botanical Garden"
+        ]
+    },
+    {
+        "name": "Baguio City",
+        "category": "city",
+        "province": "benguet",
+        "town": "Baguio City",
+        "importance": 3,
+        "aliases": [
+            "Baguio"
+        ]
+    },
+    {
+        "name": "Burnham Park",
+        "category": "landmark",
+        "province": "benguet",
+        "town": "Baguio City",
+        "importance": 2,
+        "aliases": [
+            "Burnham Park Baguio",
+            "Burnham Lake"
+        ]
+    },
+    {
+        "name": "Camp John Hay",
+        "category": "landmark",
+        "province": "benguet",
+        "town": "Baguio City",
+        "importance": 2,
+        "aliases": [
+            "John Hay",
+            "Camp John Hay Baguio"
+        ]
+    },
+    {
+        "name": "Halsema Highway Highest Point",
+        "category": "landmark",
+        "province": "benguet",
+        "town": "Atok",
+        "importance": 2,
+        "aliases": [
+            "Philippines Highest Point",
+            "Highest Point Halsema",
+            "Halsema Highest Point"
+        ]
+    },
+    {
+        "name": "La Trinidad",
+        "category": "city",
+        "province": "benguet",
+        "town": "La Trinidad",
+        "importance": 2,
+        "aliases": [
+            "La Trinidad Benguet"
+        ]
+    },
+    {
+        "name": "La Trinidad Strawberry Farm",
+        "category": "landmark",
+        "province": "benguet",
+        "town": "La Trinidad",
+        "importance": 2,
+        "aliases": [
+            "Strawberry Farm",
+            "Benguet Strawberry Farm",
+            "Strawberry Fields La Trinidad"
+        ]
+    },
+    {
+        "name": "Lion's Head",
+        "category": "landmark",
+        "province": "benguet",
+        "town": "Tuba",
+        "importance": 1,
+        "aliases": [
+            "Lions Head Kennon Road",
+            "Lion's Head Baguio"
+        ]
+    },
+    {
+        "name": "Mines View Park",
+        "category": "landmark",
+        "province": "benguet",
+        "town": "Baguio City",
+        "importance": 2,
+        "aliases": [
+            "Mines View",
+            "Mines View Baguio"
+        ]
+    },
+    {
+        "name": "Mount Pulag",
+        "category": "hike",
+        "province": "benguet",
+        "town": "Kabayan",
+        "importance": 3,
+        "aliases": [
+            "Pulag"
+        ]
+    },
+    {
+        "name": "Mount Ulap",
+        "category": "hike",
+        "province": "benguet",
+        "town": "Tuba",
+        "importance": 2,
+        "aliases": [
+            "Ulap",
+            "Ampucao Ulap"
+        ]
+    },
+    {
+        "name": "Mount Yangbew",
+        "category": "hike",
+        "province": "benguet",
+        "town": "La Trinidad",
+        "importance": 1,
+        "aliases": [
+            "Yangbew"
+        ]
+    },
+    {
+        "name": "Pulag Akiki Trail",
+        "category": "hike",
+        "province": "benguet",
+        "town": "Kabayan",
+        "importance": 2,
+        "aliases": [
+            "Akiki Trail",
+            "Mount Pulag Akiki Trail",
+            "Akiki",
+            "Killer Trail"
+        ]
+    },
+    {
+        "name": "Pulag Ambangeg Trail",
+        "category": "hike",
+        "province": "benguet",
+        "town": "Kabayan",
+        "importance": 2,
+        "aliases": [
+            "Ambangeg Trail",
+            "Mount Pulag Ambangeg Trail",
+            "Ambangeg"
+        ]
+    },
+    {
+        "name": "Session Road",
+        "category": "landmark",
+        "province": "benguet",
+        "town": "Baguio City",
+        "importance": 2,
+        "aliases": [
+            "Session Road Baguio"
+        ]
+    },
+    {
+        "name": "Tam-awan Village",
+        "category": "landmark",
+        "province": "benguet",
+        "town": "Baguio City",
+        "importance": 1,
+        "aliases": [
+            "Tamawan Village"
+        ]
+    },
+    {
+        "name": "The Mansion",
+        "category": "landmark",
+        "province": "benguet",
+        "town": "Baguio City",
+        "importance": 1,
+        "aliases": [
+            "Baguio Mansion",
+            "The Mansion Baguio"
+        ]
+    },
+    {
+        "name": "Wright Park",
+        "category": "landmark",
+        "province": "benguet",
+        "town": "Baguio City",
+        "importance": 1,
+        "aliases": [
+            "Wright Park Baguio",
+            "Pony Trail"
+        ]
+    },
+    {
+        "name": "Biliran Island",
+        "category": "island",
+        "province": "biliran",
+        "town": "Naval",
+        "importance": 2,
+        "aliases": [
+            "Biliran",
+            "Biliran Province"
+        ]
+    },
+    {
+        "name": "Sambawan Island",
+        "category": "island",
+        "province": "biliran",
+        "town": "Maripipi",
+        "importance": 2,
+        "aliases": [
+            "Sambawan",
+            "Sambawan Biliran"
+        ]
+    },
+    {
+        "name": "Ulan-Ulan Falls",
+        "category": "waterfall",
+        "province": "biliran",
+        "town": "Caibiran",
+        "importance": 2,
+        "aliases": [
+            "Ulan-ulan Falls Biliran"
+        ]
+    },
+    {
+        "name": "Alona Beach",
+        "category": "beach",
+        "province": "bohol",
+        "town": "Panglao",
+        "importance": 3,
+        "aliases": [
+            "Alona",
+            "Alona Beach Panglao",
+            "Alona Bohol"
+        ]
+    },
+    {
+        "name": "Anda",
+        "category": "city",
+        "province": "bohol",
+        "town": "Anda",
+        "importance": 2,
+        "aliases": [
+            "Anda Bohol"
+        ]
+    },
+    {
+        "name": "Baclayon Church",
+        "category": "landmark",
+        "province": "bohol",
+        "town": "Baclayon",
+        "importance": 2,
+        "aliases": [
+            "Baclayon",
+            "Baclayon Church Bohol",
+            "Immaculate Conception Church Baclayon"
+        ]
+    },
+    {
+        "name": "Balicasag Island",
+        "category": "island",
+        "province": "bohol",
+        "town": "Panglao",
+        "importance": 2,
+        "aliases": [
+            "Balicasag",
+            "Balicasag Island Dive"
+        ]
+    },
+    {
+        "name": "Bilar",
+        "category": "city",
+        "province": "bohol",
+        "town": "Bilar",
+        "importance": 1,
+        "aliases": [
+            "Bilar Bohol"
+        ]
+    },
+    {
+        "name": "Blood Compact Shrine",
+        "category": "landmark",
+        "province": "bohol",
+        "town": "Tagbilaran City",
+        "importance": 2,
+        "aliases": [
+            "Sandugo Shrine",
+            "Blood Compact Bohol"
+        ]
+    },
+    {
+        "name": "Cabagnow Cave Pool",
+        "category": "cave",
+        "province": "bohol",
+        "town": "Anda",
+        "importance": 2,
+        "aliases": [
+            "Cabagnow",
+            "Cabagnow Cave",
+            "Cabagnow Anda"
+        ]
+    },
+    {
+        "name": "Cabilao Island",
+        "category": "island",
+        "province": "bohol",
+        "town": "Loon",
+        "importance": 2,
+        "aliases": [
+            "Cabilao",
+            "Cabilao Island Diving"
+        ]
+    },
+    {
+        "name": "Cadapdapan Rice Terraces",
+        "category": "landmark",
+        "province": "bohol",
+        "town": "Candijay",
+        "importance": 2,
+        "aliases": [
+            "Cadapdapan",
+            "Cadapdapan Terraces Bohol"
+        ]
+    },
+    {
+        "name": "Can-umantad Falls",
+        "category": "waterfall",
+        "province": "bohol",
+        "town": "Sevilla",
+        "importance": 2,
+        "aliases": [
+            "Canumantad Falls",
+            "Can-umantad"
+        ]
+    },
+    {
+        "name": "Chocolate Hills",
+        "category": "landmark",
+        "province": "bohol",
+        "town": "Carmen",
+        "importance": 3,
+        "aliases": [
+            "Chocolate Hills Bohol",
+            "Chocolate Hills Complex",
+            "Chocolate Hills Natural Monument"
+        ]
+    },
+    {
+        "name": "Danao Adventure Park",
+        "category": "landmark",
+        "province": "bohol",
+        "town": "Danao",
+        "importance": 2,
+        "aliases": [
+            "Danao Bohol",
+            "Danao Eco Adventure Park",
+            "Danao Eco-Adventure"
+        ]
+    },
+    {
+        "name": "Dumaluan Beach",
+        "category": "beach",
+        "province": "bohol",
+        "town": "Panglao",
+        "importance": 2,
+        "aliases": [
+            "Dumaluan",
+            "Dumaluan Panglao"
+        ]
+    },
+    {
+        "name": "Hinagdanan Cave",
+        "category": "cave",
+        "province": "bohol",
+        "town": "Dauis",
+        "importance": 2,
+        "aliases": [
+            "Hinagdanan",
+            "Hinagdanan Cave Panglao",
+            "Hinagdanan Dauis"
+        ]
+    },
+    {
+        "name": "Lamanoc Island",
+        "category": "island",
+        "province": "bohol",
+        "town": "Anda",
+        "importance": 2,
+        "aliases": [
+            "Lamanoc",
+            "Lamanoc Bohol"
+        ]
+    },
+    {
+        "name": "Loboc",
+        "category": "city",
+        "province": "bohol",
+        "town": "Loboc",
+        "importance": 1,
+        "aliases": [
+            "Loboc Bohol"
+        ]
+    },
+    {
+        "name": "Loboc River",
+        "category": "landmark",
+        "province": "bohol",
+        "town": "Loboc",
+        "importance": 2,
+        "aliases": [
+            "Loboc River Cruise",
+            "Loboc",
+            "Loboc River Floating Restaurant"
+        ]
+    },
+    {
+        "name": "Mag-aso Falls",
+        "category": "waterfall",
+        "province": "bohol",
+        "town": "Antequera",
+        "importance": 2,
+        "aliases": [
+            "Magaso Falls",
+            "Mag-aso"
+        ]
+    },
+    {
+        "name": "Man-made Forest",
+        "category": "landmark",
+        "province": "bohol",
+        "town": "Bilar",
+        "importance": 2,
+        "aliases": [
+            "Mahogany Forest",
+            "Bohol Man-made Forest",
+            "Mahogany Man-made Forest",
+            "Bilar Forest"
+        ]
+    },
+    {
+        "name": "Pamilacan Island",
+        "category": "island",
+        "province": "bohol",
+        "town": "Baclayon",
+        "importance": 2,
+        "aliases": [
+            "Pamilacan",
+            "Pamilacan Dolphin Watching"
+        ]
+    },
+    {
+        "name": "Panglao Island",
+        "category": "island",
+        "province": "bohol",
+        "town": "Panglao",
+        "importance": 3,
+        "aliases": [
+            "Panglao",
+            "Panglao Bohol"
+        ]
+    },
+    {
+        "name": "Quinale Beach",
+        "category": "beach",
+        "province": "bohol",
+        "town": "Anda",
+        "importance": 2,
+        "aliases": [
+            "Quinale",
+            "Quinale Anda",
+            "Quinale Beach Anda"
+        ]
+    },
+    {
+        "name": "Sagbayan Peak",
+        "category": "landmark",
+        "province": "bohol",
+        "town": "Sagbayan",
+        "importance": 2,
+        "aliases": [
+            "Sagbayan Peak Bohol"
+        ]
+    },
+    {
+        "name": "Tagbilaran City",
+        "category": "city",
+        "province": "bohol",
+        "town": "Tagbilaran City",
+        "importance": 2,
+        "aliases": [
+            "Tagbilaran",
+            "Tagbilaran Bohol"
+        ]
+    },
+    {
+        "name": "Tarsier Sanctuary",
+        "category": "landmark",
+        "province": "bohol",
+        "town": "Corella",
+        "importance": 2,
+        "aliases": [
+            "Bohol Tarsier Sanctuary",
+            "Philippine Tarsier Foundation",
+            "Tarsier Conservation Area",
+            "Tarsier Corella"
+        ]
+    },
+    {
+        "name": "Virgin Island",
+        "category": "island",
+        "province": "bohol",
+        "town": "Panglao",
+        "importance": 2,
+        "aliases": [
+            "Virgin Island Bohol",
+            "Virgin Island Panglao",
+            "Virgin Island Sandbar"
+        ]
+    },
+    {
+        "name": "Dahilayan Adventure Park",
+        "category": "landmark",
+        "province": "bukidnon",
+        "town": "Manolo Fortich",
+        "importance": 2,
+        "aliases": [
+            "Dahilayan",
+            "Dahilayan Forest Park",
+            "Dahilayan Zipline"
+        ]
+    },
+    {
+        "name": "Del Monte Pineapple Plantation",
+        "category": "landmark",
+        "province": "bukidnon",
+        "town": "Manolo Fortich",
+        "importance": 2,
+        "aliases": [
+            "Del Monte Philippines",
+            "Del Monte Plantation",
+            "Del Monte Bukidnon"
+        ]
+    },
+    {
+        "name": "Monastery of the Transfiguration",
+        "category": "landmark",
+        "province": "bukidnon",
+        "town": "Malaybalay City",
+        "importance": 2,
+        "aliases": [
+            "Benedictine Monastery Malaybalay",
+            "Monastery of Transfiguration"
+        ]
+    },
+    {
+        "name": "Mount Dulang-Dulang",
+        "category": "hike",
+        "province": "bukidnon",
+        "town": "Lantapan",
+        "importance": 2,
+        "aliases": [
+            "Dulang-Dulang"
+        ]
+    },
+    {
+        "name": "Mount Kalatungan",
+        "category": "hike",
+        "province": "bukidnon",
+        "town": "Talakag",
+        "importance": 2,
+        "aliases": [
+            "Kalatungan",
+            "Kalatungan Range"
+        ]
+    },
+    {
+        "name": "Mount Kitanglad",
+        "category": "hike",
+        "province": "bukidnon",
+        "town": "Lantapan",
+        "importance": 2,
+        "aliases": [
+            "Kitanglad",
+            "Kitanglad Range",
+            "Mount Kitanglad Range Natural Park"
+        ]
+    },
+    {
+        "name": "Mount Musuan",
+        "category": "hike",
+        "province": "bukidnon",
+        "town": "Maramag",
+        "importance": 2,
+        "aliases": [
+            "Musuan Peak",
+            "Mount Musuan Maramag"
+        ]
+    },
+    {
+        "name": "Barasoain Church",
+        "category": "landmark",
+        "province": "bulacan",
+        "town": "Malolos City",
+        "importance": 1,
+        "aliases": [
+            "Malolos Cathedral",
+            "Barasoain"
+        ]
+    },
+    {
+        "name": "Biak-na-Bato National Park",
+        "category": "landmark",
+        "province": "bulacan",
+        "town": "San Miguel",
+        "importance": 2,
+        "aliases": [
+            "Biak na Bato"
+        ]
+    },
+    {
+        "name": "Madlum Cave",
+        "category": "cave",
+        "province": "bulacan",
+        "town": "San Miguel",
+        "importance": 2,
+        "aliases": [
+            "Madlum Cave and River",
+            "Madlum"
+        ]
+    },
+    {
+        "name": "Mount Balagbag",
+        "category": "hike",
+        "province": "bulacan",
+        "town": "Norzagaray",
+        "importance": 2,
+        "aliases": [
+            "Balagbag"
+        ]
+    },
+    {
+        "name": "Anguib Beach",
+        "category": "beach",
+        "province": "cagayan",
+        "town": "Santa Ana",
+        "importance": 2,
+        "aliases": [
+            "Anguib",
+            "Anguib Cove"
+        ]
+    },
+    {
+        "name": "Aparri",
+        "category": "city",
+        "province": "cagayan",
+        "town": "Aparri",
+        "importance": 1,
+        "aliases": [
+            "Aparri Cagayan"
+        ]
+    },
+    {
+        "name": "Calayan Island",
+        "category": "island",
+        "province": "cagayan",
+        "town": "Calayan",
+        "importance": 1,
+        "aliases": [
+            "Calayan",
+            "Babuyan Islands"
+        ]
+    },
+    {
+        "name": "Callao Cave",
+        "category": "cave",
+        "province": "cagayan",
+        "town": "Peñablanca",
+        "importance": 2,
+        "aliases": [
+            "Callao Caves",
+            "Callao Cave Penablanca",
+            "Peñablanca Callao Cave"
+        ]
+    },
+    {
+        "name": "Cape Engaño Lighthouse",
+        "category": "landmark",
+        "province": "cagayan",
+        "town": "Santa Ana",
+        "importance": 2,
+        "aliases": [
+            "Cape Engano"
+        ]
+    },
+    {
+        "name": "Mount Cagua",
+        "category": "hike",
+        "province": "cagayan",
+        "town": "Gonzaga",
+        "importance": 1,
+        "aliases": [
+            "Cagua Volcano"
+        ]
+    },
+    {
+        "name": "Palaui Island",
+        "category": "island",
+        "province": "cagayan",
+        "town": "Santa Ana",
+        "importance": 2,
+        "aliases": [
+            "Palaui",
+            "Palaui Island Santa Ana",
+            "Palaui Island Protected Landscape and Seascape"
+        ]
+    },
+    {
+        "name": "Peñablanca",
+        "category": "city",
+        "province": "cagayan",
+        "town": "Peñablanca",
+        "importance": 1
+    },
+    {
+        "name": "Santa Ana",
+        "category": "city",
+        "province": "cagayan",
+        "town": "Santa Ana",
+        "importance": 2,
+        "aliases": [
+            "Sta. Ana Cagayan"
+        ]
+    },
+    {
+        "name": "Tuguegarao City",
+        "category": "city",
+        "province": "cagayan",
+        "town": "Tuguegarao City",
+        "importance": 1,
+        "aliases": [
+            "Tuguegarao"
+        ]
+    },
+    {
+        "name": "Apuao Grande Island",
+        "category": "island",
+        "province": "camarines-norte",
+        "town": "Mercedes",
+        "importance": 2,
+        "aliases": [
+            "Apuao Grande",
+            "Apuao"
+        ]
+    },
+    {
+        "name": "Bagasbas Beach",
+        "category": "surf",
+        "province": "camarines-norte",
+        "town": "Daet",
+        "importance": 2,
+        "aliases": [
+            "Bagasbas",
+            "Bagasbas Daet"
+        ]
+    },
+    {
+        "name": "Calaguas Islands",
+        "category": "island",
+        "province": "camarines-norte",
+        "town": "Vinzons",
+        "importance": 3,
+        "aliases": [
+            "Calaguas",
+            "Calaguas Island",
+            "Calaguas Group of Islands",
+            "Calaguas Camarines Norte"
+        ]
+    },
+    {
+        "name": "Daet",
+        "category": "city",
+        "province": "camarines-norte",
+        "town": "Daet",
+        "importance": 2,
+        "aliases": [
+            "Daet Camarines Norte"
+        ]
+    },
+    {
+        "name": "Mahabang Buhangin",
+        "category": "beach",
+        "province": "camarines-norte",
+        "town": "Vinzons",
+        "importance": 2,
+        "aliases": [
+            "Calaguas Mahabang Buhangin",
+            "Mahabang Buhangin Beach",
+            "Mahabang Buhangin Calaguas"
+        ]
+    },
+    {
+        "name": "Mount Labo",
+        "category": "hike",
+        "province": "camarines-norte",
+        "town": "Labo",
+        "importance": 2,
+        "aliases": [
+            "Labo"
+        ]
+    },
+    {
+        "name": "Camsur Watersports Complex",
+        "category": "landmark",
+        "province": "camarines-sur",
+        "town": "Pili",
+        "importance": 2,
+        "aliases": [
+            "CWC",
+            "Camsur Watersports",
+            "Cable Ski Park",
+            "Camsur Cable Park"
+        ]
+    },
+    {
+        "name": "Caramoan Islands",
+        "category": "island",
+        "province": "camarines-sur",
+        "town": "Caramoan",
+        "importance": 2,
+        "aliases": [
+            "Caramoan",
+            "Caramoan Peninsula",
+            "Caramoan Island Hopping",
+            "Caramoan Camarines Sur"
+        ]
+    },
+    {
+        "name": "Cotivas Island",
+        "category": "island",
+        "province": "camarines-sur",
+        "town": "Caramoan",
+        "importance": 1,
+        "aliases": [
+            "Cotivas"
+        ]
+    },
+    {
+        "name": "Gota Beach",
+        "category": "beach",
+        "province": "camarines-sur",
+        "town": "Caramoan",
+        "importance": 2,
+        "aliases": [
+            "Gota Village",
+            "Gota Beach Caramoan"
+        ]
+    },
+    {
+        "name": "Lahos Island",
+        "category": "island",
+        "province": "camarines-sur",
+        "town": "Caramoan",
+        "importance": 2,
+        "aliases": [
+            "Lahos"
+        ]
+    },
+    {
+        "name": "Lake Buhi",
+        "category": "lake",
+        "province": "camarines-sur",
+        "town": "Buhi",
+        "importance": 2,
+        "aliases": [
+            "Buhi Lake",
+            "Sinarapan"
+        ]
+    },
+    {
+        "name": "Matukad Island",
+        "category": "island",
+        "province": "camarines-sur",
+        "town": "Caramoan",
+        "importance": 2,
+        "aliases": [
+            "Matukad"
+        ]
+    },
+    {
+        "name": "Mount Iriga",
+        "category": "hike",
+        "province": "camarines-sur",
+        "town": "Iriga City",
+        "importance": 1,
+        "aliases": [
+            "Mount Asog"
+        ]
+    },
+    {
+        "name": "Mount Isarog",
+        "category": "hike",
+        "province": "camarines-sur",
+        "town": "Calabanga",
+        "importance": 2,
+        "aliases": [
+            "Isarog",
+            "Isarog Natural Park"
+        ]
+    },
+    {
+        "name": "Naga City",
+        "category": "city",
+        "province": "camarines-sur",
+        "town": "Naga City",
+        "importance": 2,
+        "aliases": [
+            "Naga",
+            "Naga Camarines Sur"
+        ]
+    },
+    {
+        "name": "Ardent Hot Spring",
+        "category": "landmark",
+        "province": "camiguin",
+        "town": "Mambajao",
+        "importance": 2,
+        "aliases": [
+            "Ardent",
+            "Ardent Hot Springs",
+            "Camiguin Hot Spring"
+        ]
+    },
+    {
+        "name": "Camiguin Island",
+        "category": "island",
+        "province": "camiguin",
+        "town": "Mambajao",
+        "importance": 3,
+        "aliases": [
+            "Camiguin",
+            "Camiguin Philippines"
+        ]
+    },
+    {
+        "name": "Katibawasan Falls",
+        "category": "waterfall",
+        "province": "camiguin",
+        "town": "Mambajao",
+        "importance": 2,
+        "aliases": [
+            "Katibawasan",
+            "Katibawasan Falls Camiguin"
+        ]
+    },
+    {
+        "name": "Mambajao",
+        "category": "city",
+        "province": "camiguin",
+        "town": "Mambajao",
+        "importance": 2,
+        "aliases": [
+            "Mambajao Camiguin"
+        ]
+    },
+    {
+        "name": "Mantigue Island",
+        "category": "island",
+        "province": "camiguin",
+        "town": "Mahinog",
+        "importance": 2,
+        "aliases": [
+            "Mantigue",
+            "Mantigue Island Camiguin",
+            "Magsaysay Island"
+        ]
+    },
+    {
+        "name": "Mount Hibok-Hibok",
+        "category": "hike",
+        "province": "camiguin",
+        "town": "Catarman",
+        "importance": 2,
+        "aliases": [
+            "Hibok-Hibok",
+            "Hibok Hibok Volcano",
+            "Mount Hibok Hibok Camiguin"
+        ]
+    },
+    {
+        "name": "Sunken Cemetery",
+        "category": "landmark",
+        "province": "camiguin",
+        "town": "Catarman",
+        "importance": 2,
+        "aliases": [
+            "Camiguin Sunken Cemetery",
+            "Sunken Cemetery Camiguin",
+            "Old Volcano Camiguin"
+        ]
+    },
+    {
+        "name": "Tuasan Falls",
+        "category": "waterfall",
+        "province": "camiguin",
+        "town": "Catarman",
+        "importance": 2,
+        "aliases": [
+            "Tuasan",
+            "Tuasan Falls Camiguin"
+        ]
+    },
+    {
+        "name": "White Island",
+        "category": "island",
+        "province": "camiguin",
+        "town": "Mambajao",
+        "importance": 2,
+        "aliases": [
+            "White Island Camiguin",
+            "Camiguin Sandbar",
+            "White Island Sandbar",
+            "White Island Beach"
+        ]
+    },
+    {
+        "name": "Roxas City",
+        "category": "city",
+        "province": "capiz",
+        "town": "Roxas City",
+        "importance": 2,
+        "aliases": [
+            "Roxas Capiz",
+            "Roxas"
+        ]
+    },
+    {
+        "name": "Binurong Point",
+        "category": "landmark",
+        "province": "catanduanes",
+        "town": "Baras",
+        "importance": 2,
+        "aliases": [
+            "Binurong",
+            "Binurong Point Baras"
+        ]
+    },
+    {
+        "name": "Maribina Falls",
+        "category": "waterfall",
+        "province": "catanduanes",
+        "town": "Bato",
+        "importance": 2,
+        "aliases": [
+            "Maribina",
+            "Maribina Falls Bato"
+        ]
+    },
+    {
+        "name": "Puraran Beach",
+        "category": "surf",
+        "province": "catanduanes",
+        "town": "Baras",
+        "importance": 2,
+        "aliases": [
+            "Puraran",
+            "Majestic Puraran",
+            "Puraran Surf"
+        ]
+    },
+    {
+        "name": "Virac",
+        "category": "city",
+        "province": "catanduanes",
+        "town": "Virac",
+        "importance": 2,
+        "aliases": [
+            "Catanduanes",
+            "Virac Catanduanes"
+        ]
+    },
+    {
+        "name": "Aguinaldo Shrine",
+        "category": "landmark",
+        "province": "cavite",
+        "town": "Kawit",
+        "importance": 2,
+        "aliases": [
+            "Emilio Aguinaldo Shrine",
+            "Kawit Shrine"
+        ]
+    },
+    {
+        "name": "Caylabne Bay",
+        "category": "beach",
+        "province": "cavite",
+        "town": "Ternate",
+        "importance": 1,
+        "aliases": [
+            "Caylabne",
+            "Caylabne Beach"
+        ]
+    },
+    {
+        "name": "Corregidor Island",
+        "category": "island",
+        "province": "cavite",
+        "town": "Cavite City",
+        "importance": 2,
+        "aliases": [
+            "Corregidor",
+            "The Rock Corregidor"
+        ]
+    },
+    {
+        "name": "Mount Palay-Palay",
+        "category": "hike",
+        "province": "cavite",
+        "town": "Maragondon",
+        "importance": 2,
+        "aliases": [
+            "Palay-Palay",
+            "Mataas na Gulod"
+        ]
+    },
+    {
+        "name": "Mount Pico de Loro",
+        "category": "hike",
+        "province": "cavite",
+        "town": "Maragondon",
+        "importance": 2,
+        "aliases": [
+            "Pico de Loro",
+            "Pico de Loro Batangas"
+        ]
+    },
+    {
+        "name": "People's Park in the Sky",
+        "category": "landmark",
+        "province": "cavite",
+        "town": "Tagaytay City",
+        "importance": 2,
+        "aliases": [
+            "Peoples Park in the Sky",
+            "Palace in the Sky",
+            "Tagaytay People's Park"
+        ]
+    },
+    {
+        "name": "Picnic Grove",
+        "category": "landmark",
+        "province": "cavite",
+        "town": "Tagaytay City",
+        "importance": 2,
+        "aliases": [
+            "Tagaytay Picnic Grove"
+        ]
+    },
+    {
+        "name": "Sky Ranch",
+        "category": "landmark",
+        "province": "cavite",
+        "town": "Tagaytay City",
+        "importance": 2,
+        "aliases": [
+            "Sky Ranch Tagaytay"
+        ]
+    },
+    {
+        "name": "Tagaytay City",
+        "category": "city",
+        "province": "cavite",
+        "town": "Tagaytay City",
+        "importance": 3,
+        "aliases": [
+            "Tagaytay",
+            "Tagaytay Ridge"
+        ]
+    },
+    {
+        "name": "Aguinid Falls",
+        "category": "waterfall",
+        "province": "cebu",
+        "town": "Samboan",
+        "importance": 2,
+        "aliases": [
+            "Aguinid",
+            "Aguinid Falls Samboan"
+        ]
+    },
+    {
+        "name": "Badian",
+        "category": "city",
+        "province": "cebu",
+        "town": "Badian",
+        "importance": 2,
+        "aliases": [
+            "Badian Cebu"
+        ]
+    },
+    {
+        "name": "Bantayan Island",
+        "category": "island",
+        "province": "cebu",
+        "town": "Bantayan",
+        "importance": 2,
+        "aliases": [
+            "Bantayan",
+            "Bantayan Cebu"
+        ]
+    },
+    {
+        "name": "Basilica del Santo Niño",
+        "category": "landmark",
+        "province": "cebu",
+        "town": "Cebu City",
+        "importance": 2,
+        "aliases": [
+            "Santo Nino Basilica",
+            "Sto. Nino Church",
+            "Basilica Minore del Santo Niño"
+        ]
+    },
+    {
+        "name": "Boljoon Church",
+        "category": "landmark",
+        "province": "cebu",
+        "town": "Boljoon",
+        "importance": 2,
+        "aliases": [
+            "Patrocinio de Maria Santissima Church",
+            "Boljoon"
+        ]
+    },
+    {
+        "name": "Bukilat Cave",
+        "category": "cave",
+        "province": "cebu",
+        "town": "Pilar",
+        "importance": 2,
+        "aliases": [
+            "Bukilat",
+            "Bukilat Cave Camotes"
+        ]
+    },
+    {
+        "name": "Camotes Islands",
+        "category": "island",
+        "province": "cebu",
+        "town": "San Francisco",
+        "importance": 2,
+        "aliases": [
+            "Camotes",
+            "Camotes Island",
+            "Camotes Cebu"
+        ]
+    },
+    {
+        "name": "Carcar City",
+        "category": "city",
+        "province": "cebu",
+        "town": "Carcar City",
+        "importance": 1,
+        "aliases": [
+            "Carcar"
+        ]
+    },
+    {
+        "name": "Casay Falls",
+        "category": "waterfall",
+        "province": "cebu",
+        "town": "Dalaguete",
+        "importance": 2,
+        "aliases": [
+            "Casay",
+            "Casay Falls Dalaguete"
+        ]
+    },
+    {
+        "name": "Cebu City",
+        "category": "city",
+        "province": "cebu",
+        "town": "Cebu City",
+        "importance": 3,
+        "aliases": [
+            "Cebu"
+        ]
+    },
+    {
+        "name": "Daanbantayan",
+        "category": "city",
+        "province": "cebu",
+        "town": "Daanbantayan",
+        "importance": 2,
+        "aliases": [
+            "Daanbantayan Cebu"
+        ]
+    },
+    {
+        "name": "Fort San Pedro",
+        "category": "landmark",
+        "province": "cebu",
+        "town": "Cebu City",
+        "importance": 2,
+        "aliases": [
+            "Fort San Pedro Cebu"
+        ]
+    },
+    {
+        "name": "Hilutungan Island",
+        "category": "island",
+        "province": "cebu",
+        "town": "Cordova",
+        "importance": 2,
+        "aliases": [
+            "Hilutungan",
+            "Hilutungan Marine Sanctuary"
+        ]
+    },
+    {
+        "name": "Kawasan Falls",
+        "category": "waterfall",
+        "province": "cebu",
+        "town": "Badian",
+        "importance": 3,
+        "aliases": [
+            "Kawasan",
+            "Kawasan Falls Badian",
+            "Kawasan Canyoneering",
+            "Canyoneering Badian"
+        ]
+    },
+    {
+        "name": "Lake Danao Camotes",
+        "category": "lake",
+        "province": "cebu",
+        "town": "Pilar",
+        "importance": 2,
+        "aliases": [
+            "Danao Lake Camotes",
+            "Lake Danao Pilar",
+            "Lake Danao Cebu"
+        ]
+    },
+    {
+        "name": "Lapu-Lapu City",
+        "category": "city",
+        "province": "cebu",
+        "town": "Lapu-Lapu City",
+        "importance": 2,
+        "aliases": [
+            "Mactan Lapu-Lapu"
+        ]
+    },
+    {
+        "name": "Lapu-Lapu Shrine",
+        "category": "landmark",
+        "province": "cebu",
+        "town": "Lapu-Lapu City",
+        "importance": 1,
+        "aliases": [
+            "Shrine of Lapu-Lapu"
+        ]
+    },
+    {
+        "name": "Mactan Island",
+        "category": "island",
+        "province": "cebu",
+        "town": "Lapu-Lapu City",
+        "importance": 2,
+        "aliases": [
+            "Mactan",
+            "Mactan Cebu"
+        ]
+    },
+    {
+        "name": "Magellan's Cross",
+        "category": "landmark",
+        "province": "cebu",
+        "town": "Cebu City",
+        "importance": 2,
+        "aliases": [
+            "Magellans Cross",
+            "Magellan Cross Cebu"
+        ]
+    },
+    {
+        "name": "Malapascua Island",
+        "category": "island",
+        "province": "cebu",
+        "town": "Daanbantayan",
+        "importance": 3,
+        "aliases": [
+            "Malapascua",
+            "Malapascua Thresher Shark",
+            "Thresher Shark Diving"
+        ]
+    },
+    {
+        "name": "Moalboal",
+        "category": "city",
+        "province": "cebu",
+        "town": "Moalboal",
+        "importance": 2,
+        "aliases": [
+            "Moalboal Cebu",
+            "Moalboal Sardine Run"
+        ]
+    },
+    {
+        "name": "Nalusuan Island",
+        "category": "island",
+        "province": "cebu",
+        "town": "Cordova",
+        "importance": 1,
+        "aliases": [
+            "Nalusuan",
+            "Nalusuan Marine Sanctuary"
+        ]
+    },
+    {
+        "name": "Ogtong Cave",
+        "category": "cave",
+        "province": "cebu",
+        "town": "Bantayan",
+        "importance": 2,
+        "aliases": [
+            "Ogtong Cave Bantayan",
+            "Ogtong Cave Resort"
+        ]
+    },
+    {
+        "name": "Olango Island",
+        "category": "island",
+        "province": "cebu",
+        "town": "Lapu-Lapu City",
+        "importance": 2,
+        "aliases": [
+            "Olango",
+            "Olango Group"
+        ]
+    },
+    {
+        "name": "Oslob",
+        "category": "city",
+        "province": "cebu",
+        "town": "Oslob",
+        "importance": 2,
+        "aliases": [
+            "Oslob Whale Sharks",
+            "Oslob Whaleshark Watching",
+            "Oslob Cebu"
+        ]
+    },
+    {
+        "name": "Osmeña Peak",
+        "category": "hike",
+        "province": "cebu",
+        "town": "Dalaguete",
+        "importance": 2,
+        "aliases": [
+            "Mt. Osmeña",
+            "Osmeña Peak Dalaguete"
+        ]
+    },
+    {
+        "name": "Panagsama Beach",
+        "category": "beach",
+        "province": "cebu",
+        "town": "Moalboal",
+        "importance": 2,
+        "aliases": [
+            "Panagsama",
+            "Panagsama Moalboal"
+        ]
+    },
+    {
+        "name": "Pescador Island",
+        "category": "island",
+        "province": "cebu",
+        "town": "Moalboal",
+        "importance": 2,
+        "aliases": [
+            "Pescador",
+            "Pescador Island Moalboal",
+            "Sardine Run"
+        ]
+    },
+    {
+        "name": "Santa Fe Beach",
+        "category": "beach",
+        "province": "cebu",
+        "town": "Santa Fe",
+        "importance": 2,
+        "aliases": [
+            "Santa Fe Bantayan",
+            "Sta. Fe Beach",
+            "Sta Fe Bantayan"
+        ]
+    },
+    {
+        "name": "Simala Shrine",
+        "category": "landmark",
+        "province": "cebu",
+        "town": "Sibonga",
+        "importance": 2,
+        "aliases": [
+            "Simala Church",
+            "Monastery of the Holy Eucharist",
+            "Simala Sibonga"
+        ]
+    },
+    {
+        "name": "Sirao Peak",
+        "category": "hike",
+        "province": "cebu",
+        "town": "Cebu City",
+        "importance": 2,
+        "aliases": [
+            "Sirao Garden",
+            "Little Amsterdam",
+            "Sirao Flower Farm"
+        ]
+    },
+    {
+        "name": "Sumilon Island",
+        "category": "island",
+        "province": "cebu",
+        "town": "Oslob",
+        "importance": 2,
+        "aliases": [
+            "Sumilon Sandbar",
+            "Sumilon"
+        ]
+    },
+    {
+        "name": "Taoist Temple",
+        "category": "landmark",
+        "province": "cebu",
+        "town": "Cebu City",
+        "importance": 2,
+        "aliases": [
+            "Cebu Taoist Temple"
+        ]
+    },
+    {
+        "name": "Temple of Leah",
+        "category": "landmark",
+        "province": "cebu",
+        "town": "Cebu City",
+        "importance": 2,
+        "aliases": [
+            "Leah Temple",
+            "Temple of Leah Cebu"
+        ]
+    },
+    {
+        "name": "Tops Lookout",
+        "category": "landmark",
+        "province": "cebu",
+        "town": "Cebu City",
+        "importance": 2,
+        "aliases": [
+            "Tops",
+            "Tops Cebu",
+            "Busay Tops"
+        ]
+    },
+    {
+        "name": "Tumalog Falls",
+        "category": "waterfall",
+        "province": "cebu",
+        "town": "Oslob",
+        "importance": 2,
+        "aliases": [
+            "Tumalog",
+            "Tumalog Waterfalls Oslob"
+        ]
+    },
+    {
+        "name": "Virgin Island Bantayan",
+        "category": "island",
+        "province": "cebu",
+        "town": "Bantayan",
+        "importance": 2,
+        "aliases": [
+            "Virgin Island Cebu",
+            "Virgin Island Bantayan Island"
+        ]
+    },
+    {
+        "name": "White Beach Moalboal",
+        "category": "beach",
+        "province": "cebu",
+        "town": "Moalboal",
+        "importance": 2,
+        "aliases": [
+            "White Beach Moalboal Cebu"
+        ]
+    },
+    {
+        "name": "Kidapawan City",
+        "category": "city",
+        "province": "cotabato",
+        "town": "Kidapawan City",
+        "importance": 2,
+        "aliases": [
+            "Kidapawan"
+        ]
+    },
+    {
+        "name": "Hagimit Falls",
+        "category": "waterfall",
+        "province": "davao-del-norte",
+        "town": "Island Garden City of Samal",
+        "importance": 2,
+        "aliases": [
+            "Hagimit",
+            "Hagimit Falls Samal"
+        ]
+    },
+    {
+        "name": "Monfort Bat Cave",
+        "category": "cave",
+        "province": "davao-del-norte",
+        "town": "Island Garden City of Samal",
+        "importance": 2,
+        "aliases": [
+            "Monfort Cave",
+            "Monfort Bat Cave Samal",
+            "Bat Cave Samal"
+        ]
+    },
+    {
+        "name": "Pearl Farm Beach Resort",
+        "category": "beach",
+        "province": "davao-del-norte",
+        "town": "Island Garden City of Samal",
+        "importance": 2,
+        "aliases": [
+            "Pearl Farm",
+            "Pearl Farm Samal"
+        ]
+    },
+    {
+        "name": "Samal Island",
+        "category": "island",
+        "province": "davao-del-norte",
+        "town": "Island Garden City of Samal",
+        "importance": 2,
+        "aliases": [
+            "Samal",
+            "Island Garden City of Samal",
+            "Samal Island Davao",
+            "IGaCoS"
+        ]
+    },
+    {
+        "name": "Davao City",
+        "category": "city",
+        "province": "davao-del-sur",
+        "town": "Davao City",
+        "importance": 3,
+        "aliases": [
+            "Davao"
+        ]
+    },
+    {
+        "name": "Eden Nature Park",
+        "category": "landmark",
+        "province": "davao-del-sur",
+        "town": "Davao City",
+        "importance": 2,
+        "aliases": [
+            "Eden Nature Park and Resort",
+            "Eden Park Davao"
+        ]
+    },
+    {
+        "name": "Mount Apo",
+        "category": "hike",
+        "province": "davao-del-sur",
+        "town": "Davao City",
+        "importance": 3,
+        "aliases": [
+            "Apo",
+            "Mount Apo Davao"
+        ]
+    },
+    {
+        "name": "Philippine Eagle Center",
+        "category": "landmark",
+        "province": "davao-del-sur",
+        "town": "Davao City",
+        "importance": 2,
+        "aliases": [
+            "Eagle Center",
+            "Philippine Eagle Foundation",
+            "Malagos Eagle Center"
+        ]
+    },
+    {
+        "name": "Aliwagwag Falls",
+        "category": "waterfall",
+        "province": "davao-oriental",
+        "town": "Cateel",
+        "importance": 2,
+        "aliases": [
+            "Aliwagwag",
+            "Aliwagwag Falls Cateel",
+            "Aliwagwag Eco-Park"
+        ]
+    },
+    {
+        "name": "Dahican Beach",
+        "category": "beach",
+        "province": "davao-oriental",
+        "town": "Mati City",
+        "importance": 2,
+        "aliases": [
+            "Dahican",
+            "Dahican Beach Mati",
+            "Dahican Surf",
+            "Dahican Mati"
+        ]
+    },
+    {
+        "name": "Mati City",
+        "category": "city",
+        "province": "davao-oriental",
+        "town": "Mati City",
+        "importance": 1,
+        "aliases": [
+            "Mati"
+        ]
+    },
+    {
+        "name": "Mount Hamiguitan",
+        "category": "hike",
+        "province": "davao-oriental",
+        "town": "San Isidro",
+        "importance": 2,
+        "aliases": [
+            "Hamiguitan Range",
+            "Hamiguitan Range Wildlife Sanctuary"
+        ]
+    },
+    {
+        "name": "Pujada Bay",
+        "category": "island",
+        "province": "davao-oriental",
+        "town": "Mati City",
+        "importance": 2,
+        "aliases": [
+            "Pujada Island",
+            "Pujada Bay Protected Landscape",
+            "Pujada"
+        ]
+    },
+    {
+        "name": "Balangiga Church",
+        "category": "landmark",
+        "province": "eastern-samar",
+        "town": "Balangiga",
+        "importance": 2,
+        "aliases": [
+            "Balangiga Bells",
+            "Balangiga Church Samar"
+        ]
+    },
+    {
+        "name": "Borongan City",
+        "category": "city",
+        "province": "eastern-samar",
+        "town": "Borongan City",
+        "importance": 1,
+        "aliases": [
+            "Borongan"
+        ]
+    },
+    {
+        "name": "Calicoan Island",
+        "category": "surf",
+        "province": "eastern-samar",
+        "town": "Guiuan",
+        "importance": 2,
+        "aliases": [
+            "Calicoan",
+            "Calicoan Surf",
+            "Calicoan Surfing"
+        ]
+    },
+    {
+        "name": "Guiuan",
+        "category": "city",
+        "province": "eastern-samar",
+        "town": "Guiuan",
+        "importance": 2,
+        "aliases": [
+            "Guiuan Samar",
+            "Guiuan Eastern Samar"
+        ]
+    },
+    {
+        "name": "Guiuan Church",
+        "category": "landmark",
+        "province": "eastern-samar",
+        "town": "Guiuan",
+        "importance": 2,
+        "aliases": [
+            "Immaculate Conception Church Guiuan"
+        ]
+    },
+    {
+        "name": "Homonhon Island",
+        "category": "island",
+        "province": "eastern-samar",
+        "town": "Guiuan",
+        "importance": 2,
+        "aliases": [
+            "Homonhon",
+            "Homonhon Eastern Samar",
+            "Magellan Landing Homonhon"
+        ]
+    },
+    {
+        "name": "Suluan Island",
+        "category": "island",
+        "province": "eastern-samar",
+        "town": "Guiuan",
+        "importance": 2,
+        "aliases": [
+            "Suluan",
+            "Suluan Lighthouse"
+        ]
+    },
+    {
+        "name": "Alubihod Beach",
+        "category": "beach",
+        "province": "guimaras",
+        "town": "Nueva Valencia",
+        "importance": 2,
+        "aliases": [
+            "Alubihod",
+            "Alubihod Guimaras"
+        ]
+    },
+    {
+        "name": "Guimaras Island",
+        "category": "island",
+        "province": "guimaras",
+        "town": "Jordan",
+        "importance": 2,
+        "aliases": [
+            "Guimaras",
+            "Guimaras Island Iloilo"
+        ]
+    },
+    {
+        "name": "Guisi Lighthouse",
+        "category": "landmark",
+        "province": "guimaras",
+        "town": "Nueva Valencia",
+        "importance": 1,
+        "aliases": [
+            "Guisi",
+            "Guisi Beach"
+        ]
+    },
+    {
+        "name": "Naburot Island",
+        "category": "island",
+        "province": "guimaras",
+        "town": "Nueva Valencia",
+        "importance": 1,
+        "aliases": [
+            "Isla Naburot",
+            "Isla Naburot Resort"
+        ]
+    },
+    {
+        "name": "Taklong Island",
+        "category": "island",
+        "province": "guimaras",
+        "town": "Nueva Valencia",
+        "importance": 1,
+        "aliases": [
+            "Taklong"
+        ]
+    },
+    {
+        "name": "Banaue",
+        "category": "city",
+        "province": "ifugao",
+        "town": "Banaue",
+        "importance": 2,
+        "aliases": [
+            "Banaue Ifugao"
+        ]
+    },
+    {
+        "name": "Banaue Rice Terraces",
+        "category": "landmark",
+        "province": "ifugao",
+        "town": "Banaue",
+        "importance": 3,
+        "aliases": [
+            "Rice Terraces Banaue",
+            "Ifugao Rice Terraces",
+            "Banaue Terraces"
+        ]
+    },
+    {
+        "name": "Bangaan Rice Terraces",
+        "category": "landmark",
+        "province": "ifugao",
+        "town": "Banaue",
+        "importance": 2,
+        "aliases": [
+            "Bangaan",
+            "Bangaan Terraces"
+        ]
+    },
+    {
+        "name": "Batad Rice Terraces",
+        "category": "landmark",
+        "province": "ifugao",
+        "town": "Banaue",
+        "importance": 2,
+        "aliases": [
+            "Batad",
+            "Batad Terraces",
+            "Batad Ifugao"
+        ]
+    },
+    {
+        "name": "Hapao Rice Terraces",
+        "category": "landmark",
+        "province": "ifugao",
+        "town": "Hungduan",
+        "importance": 2,
+        "aliases": [
+            "Hapao",
+            "Hungduan Rice Terraces",
+            "Hungduan"
+        ]
+    },
+    {
+        "name": "Kiangan",
+        "category": "city",
+        "province": "ifugao",
+        "town": "Kiangan",
+        "importance": 2,
+        "aliases": [
+            "Kiangan Ifugao"
+        ]
+    },
+    {
+        "name": "Mayoyao Rice Terraces",
+        "category": "landmark",
+        "province": "ifugao",
+        "town": "Mayoyao",
+        "importance": 2,
+        "aliases": [
+            "Mayoyao",
+            "Mayoyao Terraces"
+        ]
+    },
+    {
+        "name": "Mount Amuyao",
+        "category": "hike",
+        "province": "ifugao",
+        "town": "Aguinaldo",
+        "importance": 2,
+        "aliases": [
+            "Amuyao"
+        ]
+    },
+    {
+        "name": "Nagacadan Rice Terraces",
+        "category": "landmark",
+        "province": "ifugao",
+        "town": "Kiangan",
+        "importance": 2,
+        "aliases": [
+            "Nagacadan",
+            "Nagacadan Terraces"
+        ]
+    },
+    {
+        "name": "Tappiya Falls",
+        "category": "waterfall",
+        "province": "ifugao",
+        "town": "Banaue",
+        "importance": 2,
+        "aliases": [
+            "Tappiyah Falls",
+            "Batad Waterfalls",
+            "Tappiya Falls Batad"
+        ]
+    },
+    {
+        "name": "Bangui Windmills",
+        "category": "landmark",
+        "province": "ilocos-norte",
+        "town": "Bangui",
+        "importance": 2,
+        "aliases": [
+            "Bangui Wind Farm",
+            "Bangui Windmill"
+        ]
+    },
+    {
+        "name": "Blue Lagoon",
+        "category": "beach",
+        "province": "ilocos-norte",
+        "town": "Pagudpud",
+        "importance": 2,
+        "aliases": [
+            "Maira-ira Blue Lagoon",
+            "Blue Lagoon Pagudpud",
+            "Maira-ira Point"
+        ]
+    },
+    {
+        "name": "Cape Bojeador Lighthouse",
+        "category": "landmark",
+        "province": "ilocos-norte",
+        "town": "Burgos",
+        "importance": 2,
+        "aliases": [
+            "Burgos Lighthouse",
+            "Bojeador Lighthouse"
+        ]
+    },
+    {
+        "name": "Kapurpurawan Rock Formation",
+        "category": "landmark",
+        "province": "ilocos-norte",
+        "town": "Burgos",
+        "importance": 2,
+        "aliases": [
+            "Kapurpurawan",
+            "Kapurpurawan Rock"
+        ]
+    },
+    {
+        "name": "La Paz Sand Dunes",
+        "category": "landmark",
+        "province": "ilocos-norte",
+        "town": "Laoag City",
+        "importance": 2,
+        "aliases": [
+            "Paoay Sand Dunes",
+            "Sand Dunes Ilocos Norte",
+            "La Paz Sand Dunes Laoag"
+        ]
+    },
+    {
+        "name": "Laoag City",
+        "category": "city",
+        "province": "ilocos-norte",
+        "town": "Laoag City",
+        "importance": 2,
+        "aliases": [
+            "Laoag"
+        ]
+    },
+    {
+        "name": "Malacañang of the North",
+        "category": "landmark",
+        "province": "ilocos-norte",
+        "town": "Batac City",
+        "importance": 1,
+        "aliases": [
+            "Marcos Museum"
+        ]
+    },
+    {
+        "name": "Pagudpud",
+        "category": "city",
+        "province": "ilocos-norte",
+        "town": "Pagudpud",
+        "importance": 2
+    },
+    {
+        "name": "Paoay Church",
+        "category": "landmark",
+        "province": "ilocos-norte",
+        "town": "Paoay",
+        "importance": 2,
+        "aliases": [
+            "San Agustin Church Paoay",
+            "Paoay Church Ilocos Norte"
+        ]
+    },
+    {
+        "name": "Patapat Viaduct",
+        "category": "landmark",
+        "province": "ilocos-norte",
+        "town": "Pagudpud",
+        "importance": 2,
+        "aliases": [
+            "Patapat Bridge"
+        ]
+    },
+    {
+        "name": "Saud Beach",
+        "category": "beach",
+        "province": "ilocos-norte",
+        "town": "Pagudpud",
+        "importance": 3,
+        "aliases": [
+            "Saud"
+        ]
+    },
+    {
+        "name": "Bantay Bell Tower",
+        "category": "landmark",
+        "province": "ilocos-sur",
+        "town": "Bantay",
+        "importance": 1,
+        "aliases": [
+            "Bantay Church",
+            "Bantay Belfry"
+        ]
+    },
+    {
+        "name": "Calle Crisologo",
+        "category": "landmark",
+        "province": "ilocos-sur",
+        "town": "Vigan City",
+        "importance": 2,
+        "aliases": [
+            "Heritage Village Vigan",
+            "Vigan Heritage Village",
+            "Crisologo Street"
+        ]
+    },
+    {
+        "name": "Candon City",
+        "category": "city",
+        "province": "ilocos-sur",
+        "town": "Candon City",
+        "importance": 1,
+        "aliases": [
+            "Candon"
+        ]
+    },
+    {
+        "name": "Santa Maria Church",
+        "category": "landmark",
+        "province": "ilocos-sur",
+        "town": "Santa Maria",
+        "importance": 2,
+        "aliases": [
+            "Santa Maria Church Ilocos Sur",
+            "Santa Maria Church UNESCO"
+        ]
+    },
+    {
+        "name": "Vigan City",
+        "category": "city",
+        "province": "ilocos-sur",
+        "town": "Vigan City",
+        "importance": 3,
+        "aliases": [
+            "Vigan",
+            "Vigan Ilocos Sur"
+        ]
+    },
+    {
+        "name": "Bucari",
+        "category": "hike",
+        "province": "iloilo",
+        "town": "Leon",
+        "importance": 1,
+        "aliases": [
+            "Bucari Pine Forest",
+            "Little Baguio of Iloilo",
+            "Bucari Leon"
+        ]
+    },
+    {
+        "name": "Cabugao Gamay Island",
+        "category": "island",
+        "province": "iloilo",
+        "town": "Carles",
+        "importance": 2,
+        "aliases": [
+            "Cabugao Gamay",
+            "Cabugao Gamay Gigantes"
+        ]
+    },
+    {
+        "name": "Gigantes Islands",
+        "category": "island",
+        "province": "iloilo",
+        "town": "Carles",
+        "importance": 2,
+        "aliases": [
+            "Islas de Gigantes",
+            "Isla de Gigantes",
+            "Gigantes",
+            "Gigantes Norte",
+            "Gigantes Sur"
+        ]
+    },
+    {
+        "name": "Iloilo City",
+        "category": "city",
+        "province": "iloilo",
+        "town": "Iloilo City",
+        "importance": 2,
+        "aliases": [
+            "Iloilo"
+        ]
+    },
+    {
+        "name": "Iloilo Esplanade",
+        "category": "landmark",
+        "province": "iloilo",
+        "town": "Iloilo City",
+        "importance": 2,
+        "aliases": [
+            "Esplanade",
+            "Iloilo River Esplanade"
+        ]
+    },
+    {
+        "name": "Jaro Cathedral",
+        "category": "landmark",
+        "province": "iloilo",
+        "town": "Iloilo City",
+        "importance": 2,
+        "aliases": [
+            "Jaro",
+            "Jaro Belfry",
+            "Jaro Cathedral Iloilo"
+        ]
+    },
+    {
+        "name": "Miagao Church",
+        "category": "landmark",
+        "province": "iloilo",
+        "town": "Miagao",
+        "importance": 2,
+        "aliases": [
+            "Miag-ao Church",
+            "Santo Tomas de Villanueva Church",
+            "Miagao Iloilo"
+        ]
+    },
+    {
+        "name": "Molo Church",
+        "category": "landmark",
+        "province": "iloilo",
+        "town": "Iloilo City",
+        "importance": 2,
+        "aliases": [
+            "Molo",
+            "St. Anne Parish Church",
+            "Molo Church Iloilo"
+        ]
+    },
+    {
+        "name": "Mount Napulak",
+        "category": "hike",
+        "province": "iloilo",
+        "town": "Igbaras",
+        "importance": 1,
+        "aliases": [
+            "Napulak"
+        ]
+    },
+    {
+        "name": "Sicogon Island",
+        "category": "island",
+        "province": "iloilo",
+        "town": "Carles",
+        "importance": 2,
+        "aliases": [
+            "Sicogon",
+            "Sicogon Island Iloilo"
+        ]
+    },
+    {
+        "name": "Tangke Lagoon",
+        "category": "lake",
+        "province": "iloilo",
+        "town": "Carles",
+        "importance": 2,
+        "aliases": [
+            "Tangke",
+            "Tangke Saltwater Lagoon",
+            "Tangke Gigantes"
+        ]
+    },
+    {
+        "name": "Buscalan",
+        "category": "landmark",
+        "province": "kalinga",
+        "town": "Tinglayan",
+        "importance": 2,
+        "aliases": [
+            "Buscalan Village",
+            "Whang-od",
+            "Buscalan Tattoo"
+        ]
+    },
+    {
+        "name": "Tabuk City",
+        "category": "city",
+        "province": "kalinga",
+        "town": "Tabuk City",
+        "importance": 1,
+        "aliases": [
+            "Tabuk"
+        ]
+    },
+    {
+        "name": "Tinglayan",
+        "category": "city",
+        "province": "kalinga",
+        "town": "Tinglayan",
+        "importance": 1,
+        "aliases": [
+            "Tinglayan Kalinga"
+        ]
+    },
+    {
+        "name": "Agoo Basilica",
+        "category": "landmark",
+        "province": "la-union",
+        "town": "Agoo",
+        "importance": 1,
+        "aliases": [
+            "Basilica Minore of Our Lady of Charity",
+            "Agoo Church"
+        ]
+    },
+    {
+        "name": "Bauang",
+        "category": "city",
+        "province": "la-union",
+        "town": "Bauang",
+        "importance": 1,
+        "aliases": [
+            "Bauang La Union"
+        ]
+    },
+    {
+        "name": "Ma-Cho Temple",
+        "category": "landmark",
+        "province": "la-union",
+        "town": "San Fernando City",
+        "importance": 1,
+        "aliases": [
+            "Macho Temple"
+        ]
+    },
+    {
+        "name": "Poro Point Lighthouse",
+        "category": "landmark",
+        "province": "la-union",
+        "town": "San Fernando City",
+        "importance": 1,
+        "aliases": [
+            "Poro Point"
+        ]
+    },
+    {
+        "name": "San Fernando City",
+        "category": "city",
+        "province": "la-union",
+        "town": "San Fernando City",
+        "importance": 2,
+        "aliases": [
+            "San Fernando La Union",
+            "San Fernando"
+        ]
+    },
+    {
+        "name": "San Juan",
+        "category": "city",
+        "province": "la-union",
+        "town": "San Juan",
+        "importance": 2,
+        "aliases": [
+            "San Juan La Union",
+            "Elyu"
+        ]
+    },
+    {
+        "name": "Tangadan Falls",
+        "category": "waterfall",
+        "province": "la-union",
+        "town": "San Gabriel",
+        "importance": 2,
+        "aliases": [
+            "Tangadan",
+            "Tangadan Falls San Gabriel"
+        ]
+    },
+    {
+        "name": "Urbiztondo Beach",
+        "category": "surf",
+        "province": "la-union",
+        "town": "San Juan",
+        "importance": 3,
+        "aliases": [
+            "Urbiztondo",
+            "San Juan Surf",
+            "La Union Surf",
+            "Elyu Surf"
+        ]
+    },
+    {
+        "name": "Hidden Valley Springs",
+        "category": "landmark",
+        "province": "laguna",
+        "town": "Calauan",
+        "importance": 2,
+        "aliases": [
+            "Hidden Valley",
+            "Hidden Valley Laguna",
+            "Hidden Valley Calauan"
+        ]
+    },
+    {
+        "name": "Lake Caliraya",
+        "category": "lake",
+        "province": "laguna",
+        "town": "Lumban",
+        "importance": 2,
+        "aliases": [
+            "Caliraya",
+            "Caliraya Lake",
+            "Lake Caliraya Laguna"
+        ]
+    },
+    {
+        "name": "Lake Pandin",
+        "category": "lake",
+        "province": "laguna",
+        "town": "San Pablo City",
+        "importance": 2,
+        "aliases": [
+            "Pandin Lake",
+            "Pandin",
+            "Pandin and Yambo"
+        ]
+    },
+    {
+        "name": "Lake Sampaloc",
+        "category": "lake",
+        "province": "laguna",
+        "town": "San Pablo City",
+        "importance": 1,
+        "aliases": [
+            "Sampaloc Lake"
+        ]
+    },
+    {
+        "name": "Lake Yambo",
+        "category": "lake",
+        "province": "laguna",
+        "town": "San Pablo City",
+        "importance": 2,
+        "aliases": [
+            "Yambo Lake",
+            "Yambo"
+        ]
+    },
+    {
+        "name": "Liliw",
+        "category": "city",
+        "province": "laguna",
+        "town": "Liliw",
+        "importance": 1,
+        "aliases": [
+            "Liliw Laguna"
+        ]
+    },
+    {
+        "name": "Los Baños",
+        "category": "city",
+        "province": "laguna",
+        "town": "Los Baños",
+        "importance": 2
+    },
+    {
+        "name": "Makiling Botanic Gardens",
+        "category": "landmark",
+        "province": "laguna",
+        "town": "Los Baños",
+        "importance": 1,
+        "aliases": [
+            "Makiling Botanic Garden",
+            "Mt. Makiling Botanic Gardens"
+        ]
+    },
+    {
+        "name": "Mount Makiling",
+        "category": "hike",
+        "province": "laguna",
+        "town": "Los Baños",
+        "importance": 2,
+        "aliases": [
+            "Makiling"
+        ]
+    },
+    {
+        "name": "Mount San Cristobal",
+        "category": "hike",
+        "province": "laguna",
+        "town": "Rizal",
+        "importance": 2,
+        "aliases": [
+            "Mount Cristobal",
+            "Devil's Mountain"
+        ]
+    },
+    {
+        "name": "Nagcarlan Underground Cemetery",
+        "category": "landmark",
+        "province": "laguna",
+        "town": "Nagcarlan",
+        "importance": 2,
+        "aliases": [
+            "Underground Cemetery Nagcarlan"
+        ]
+    },
+    {
+        "name": "Pagsanjan",
+        "category": "city",
+        "province": "laguna",
+        "town": "Pagsanjan",
+        "importance": 2,
+        "aliases": [
+            "Pagsanjan Laguna"
+        ]
+    },
+    {
+        "name": "Pagsanjan Falls",
+        "category": "waterfall",
+        "province": "laguna",
+        "town": "Cavinti",
+        "importance": 3,
+        "aliases": [
+            "Magdapio Falls",
+            "Pagsanjan Gorge",
+            "Pagsanjan Shooting the Rapids"
+        ]
+    },
+    {
+        "name": "San Pablo City",
+        "category": "city",
+        "province": "laguna",
+        "town": "San Pablo City",
+        "importance": 1,
+        "aliases": [
+            "San Pablo",
+            "Seven Lakes"
+        ]
+    },
+    {
+        "name": "Taytay Falls",
+        "category": "waterfall",
+        "province": "laguna",
+        "town": "Majayjay",
+        "importance": 2,
+        "aliases": [
+            "Taytay Falls Majayjay",
+            "Majayjay Falls"
+        ]
+    },
+    {
+        "name": "Iligan City",
+        "category": "city",
+        "province": "lanao-del-norte",
+        "town": "Iligan City",
+        "importance": 2,
+        "aliases": [
+            "Iligan",
+            "City of Waterfalls"
+        ]
+    },
+    {
+        "name": "Limunsudan Falls",
+        "category": "waterfall",
+        "province": "lanao-del-norte",
+        "town": "Iligan City",
+        "importance": 2,
+        "aliases": [
+            "Limunsudan",
+            "Limunsudan Falls Iligan"
+        ]
+    },
+    {
+        "name": "Maria Cristina Falls",
+        "category": "waterfall",
+        "province": "lanao-del-norte",
+        "town": "Iligan City",
+        "importance": 2,
+        "aliases": [
+            "Maria Cristina",
+            "Maria Cristina Falls Iligan",
+            "Iligan Falls"
+        ]
+    },
+    {
+        "name": "Tinago Falls",
+        "category": "waterfall",
+        "province": "lanao-del-norte",
+        "town": "Iligan City",
+        "importance": 2,
+        "aliases": [
+            "Tinago",
+            "Tinago Falls Iligan",
+            "Tinago Waterfalls"
+        ]
+    },
+    {
+        "name": "Lake Lanao",
+        "category": "lake",
+        "province": "lanao-del-sur",
+        "town": "Marawi City",
+        "importance": 2,
+        "aliases": [
+            "Lanao Lake",
+            "Lake Lanao Marawi"
+        ]
+    },
+    {
+        "name": "Kalanggaman Island",
+        "category": "island",
+        "province": "leyte",
+        "town": "Palompon",
+        "importance": 2,
+        "aliases": [
+            "Kalanggaman",
+            "Kalanggaman Palompon",
+            "Kalanggaman Leyte"
+        ]
+    },
+    {
+        "name": "Lake Danao",
+        "category": "lake",
+        "province": "leyte",
+        "town": "Ormoc City",
+        "importance": 2,
+        "aliases": [
+            "Lake Danao Ormoc",
+            "Danao Lake Ormoc",
+            "Lake Danao National Park"
+        ]
+    },
+    {
+        "name": "MacArthur Landing Memorial National Park",
+        "category": "landmark",
+        "province": "leyte",
+        "town": "Palo",
+        "importance": 2,
+        "aliases": [
+            "MacArthur Landing",
+            "Leyte Landing Memorial",
+            "MacArthur Park Palo"
+        ]
+    },
+    {
+        "name": "Mahagnao Volcano",
+        "category": "hike",
+        "province": "leyte",
+        "town": "Burauen",
+        "importance": 1,
+        "aliases": [
+            "Mahagnao",
+            "Mahagnao Volcano Natural Park"
+        ]
+    },
+    {
+        "name": "Mount Pangasugan",
+        "category": "hike",
+        "province": "leyte",
+        "town": "Baybay City",
+        "importance": 2,
+        "aliases": [
+            "Pangasugan",
+            "Pangasugan Peak"
+        ]
+    },
+    {
+        "name": "Ormoc City",
+        "category": "city",
+        "province": "leyte",
+        "town": "Ormoc City",
+        "importance": 2,
+        "aliases": [
+            "Ormoc"
+        ]
+    },
+    {
+        "name": "Palompon",
+        "category": "city",
+        "province": "leyte",
+        "town": "Palompon",
+        "importance": 1,
+        "aliases": [
+            "Palompon Leyte"
+        ]
+    },
+    {
+        "name": "San Juanico Bridge",
+        "category": "landmark",
+        "province": "leyte",
+        "town": "Tacloban City",
+        "importance": 2,
+        "aliases": [
+            "San Juanico",
+            "San Juanico Strait Bridge"
+        ]
+    },
+    {
+        "name": "Santo Niño Shrine and Heritage Museum",
+        "category": "landmark",
+        "province": "leyte",
+        "town": "Tacloban City",
+        "importance": 1,
+        "aliases": [
+            "Santo Nino Shrine Tacloban",
+            "Imelda Marcos Shrine"
+        ]
+    },
+    {
+        "name": "Tacloban City",
+        "category": "city",
+        "province": "leyte",
+        "town": "Tacloban City",
+        "importance": 2,
+        "aliases": [
+            "Tacloban"
+        ]
+    },
+    {
+        "name": "Bellarocca Island",
+        "category": "island",
+        "province": "marinduque",
+        "town": "Santa Cruz",
+        "importance": 2,
+        "aliases": [
+            "Bellarocca",
+            "Elephant Island",
+            "Bellarocca Island Resort"
+        ]
+    },
+    {
+        "name": "Boac Cathedral",
+        "category": "landmark",
+        "province": "marinduque",
+        "town": "Boac",
+        "importance": 1,
+        "aliases": [
+            "Boac Church",
+            "Marinduque Cathedral"
+        ]
+    },
+    {
+        "name": "Maniwaya Island",
+        "category": "island",
+        "province": "marinduque",
+        "town": "Santa Cruz",
+        "importance": 2,
+        "aliases": [
+            "Maniwaya",
+            "Maniwaya Marinduque"
+        ]
+    },
+    {
+        "name": "Mount Malindig",
+        "category": "hike",
+        "province": "marinduque",
+        "town": "Buenavista",
+        "importance": 2,
+        "aliases": [
+            "Malindig",
+            "Malindig Volcano",
+            "Mount Malindig Marinduque"
+        ]
+    },
+    {
+        "name": "Poctoy White Beach",
+        "category": "beach",
+        "province": "marinduque",
+        "town": "Torrijos",
+        "importance": 2,
+        "aliases": [
+            "Poctoy",
+            "Poctoy Beach Torrijos"
+        ]
+    },
+    {
+        "name": "Tres Reyes Islands",
+        "category": "island",
+        "province": "marinduque",
+        "town": "Gasan",
+        "importance": 1,
+        "aliases": [
+            "Tres Reyes",
+            "Tres Reyes Marinduque"
+        ]
+    },
+    {
+        "name": "Buntod Sandbar",
+        "category": "island",
+        "province": "masbate",
+        "town": "Masbate City",
+        "importance": 2,
+        "aliases": [
+            "Buntod Reef",
+            "Buntod Sandbar Masbate",
+            "Buntod"
+        ]
+    },
+    {
+        "name": "Masbate City",
+        "category": "city",
+        "province": "masbate",
+        "town": "Masbate City",
+        "importance": 1,
+        "aliases": [
+            "Masbate"
+        ]
+    },
+    {
+        "name": "Ticao Island",
+        "category": "island",
+        "province": "masbate",
+        "town": "San Jacinto",
+        "importance": 2,
+        "aliases": [
+            "Ticao",
+            "Ticao Masbate"
+        ]
+    },
+    {
+        "name": "Ayala Triangle Gardens",
+        "category": "landmark",
+        "province": "metro-manila",
+        "town": "Makati City",
+        "importance": 1,
+        "aliases": [
+            "Ayala Triangle"
+        ]
+    },
+    {
+        "name": "Bamboo Organ",
+        "category": "landmark",
+        "province": "metro-manila",
+        "town": "Las Piñas City",
+        "importance": 1,
+        "aliases": [
+            "Las Pinas Bamboo Organ",
+            "St. Joseph Parish Church"
+        ]
+    },
+    {
+        "name": "Bonifacio Global City",
+        "category": "landmark",
+        "province": "metro-manila",
+        "town": "Taguig City",
+        "importance": 2,
+        "aliases": [
+            "BGC",
+            "Fort Bonifacio",
+            "Bonifacio High Street"
+        ]
+    },
+    {
+        "name": "Fort Santiago",
+        "category": "landmark",
+        "province": "metro-manila",
+        "town": "Manila City",
+        "importance": 2,
+        "aliases": [
+            "Fort Santiago Manila"
+        ]
+    },
+    {
+        "name": "Intramuros",
+        "category": "landmark",
+        "province": "metro-manila",
+        "town": "Manila City",
+        "importance": 3,
+        "aliases": [
+            "Walled City",
+            "Intramuros Manila"
+        ]
+    },
+    {
+        "name": "La Mesa Ecopark",
+        "category": "landmark",
+        "province": "metro-manila",
+        "town": "Quezon City",
+        "importance": 1,
+        "aliases": [
+            "La Mesa Eco Park",
+            "La Mesa Watershed"
+        ]
+    },
+    {
+        "name": "Makati City",
+        "category": "city",
+        "province": "metro-manila",
+        "town": "Makati City",
+        "importance": 2,
+        "aliases": [
+            "Makati"
+        ]
+    },
+    {
+        "name": "Mall of Asia",
+        "category": "landmark",
+        "province": "metro-manila",
+        "town": "Pasay City",
+        "importance": 1,
+        "aliases": [
+            "SM Mall of Asia",
+            "MOA",
+            "Manila Bay Sunset"
+        ]
+    },
+    {
+        "name": "Manila City",
+        "category": "city",
+        "province": "metro-manila",
+        "town": "Manila City",
+        "importance": 3,
+        "aliases": [
+            "Manila"
+        ]
+    },
+    {
+        "name": "Manila Ocean Park",
+        "category": "landmark",
+        "province": "metro-manila",
+        "town": "Manila City",
+        "importance": 1,
+        "aliases": [
+            "Ocean Park Manila"
+        ]
+    },
+    {
+        "name": "National Museum of the Philippines",
+        "category": "landmark",
+        "province": "metro-manila",
+        "town": "Manila City",
+        "importance": 2,
+        "aliases": [
+            "National Museum",
+            "National Museum Manila"
+        ]
+    },
+    {
+        "name": "Pasay City",
+        "category": "city",
+        "province": "metro-manila",
+        "town": "Pasay City",
+        "importance": 1,
+        "aliases": [
+            "Pasay"
+        ]
+    },
+    {
+        "name": "Quezon City",
+        "category": "city",
+        "province": "metro-manila",
+        "town": "Quezon City",
+        "importance": 2,
+        "aliases": [
+            "Quezon City Metro Manila",
+            "QC"
+        ]
+    },
+    {
+        "name": "Quezon Memorial Circle",
+        "category": "landmark",
+        "province": "metro-manila",
+        "town": "Quezon City",
+        "importance": 1,
+        "aliases": [
+            "QMC",
+            "Quezon Memorial Shrine"
+        ]
+    },
+    {
+        "name": "Rizal Park",
+        "category": "landmark",
+        "province": "metro-manila",
+        "town": "Manila City",
+        "importance": 2,
+        "aliases": [
+            "Luneta",
+            "Luneta Park",
+            "Rizal Park Manila"
+        ]
+    },
+    {
+        "name": "San Agustin Church",
+        "category": "landmark",
+        "province": "metro-manila",
+        "town": "Manila City",
+        "importance": 2,
+        "aliases": [
+            "San Agustin Church Manila"
+        ]
+    },
+    {
+        "name": "Taguig City",
+        "category": "city",
+        "province": "metro-manila",
+        "town": "Taguig City",
+        "importance": 2,
+        "aliases": [
+            "Taguig"
+        ]
+    },
+    {
+        "name": "Cagayan de Oro City",
+        "category": "city",
+        "province": "misamis-oriental",
+        "town": "Cagayan De Oro City",
+        "importance": 2,
+        "aliases": [
+            "Cagayan de Oro",
+            "CDO"
+        ]
+    },
+    {
+        "name": "Cagayan de Oro River Rafting",
+        "category": "landmark",
+        "province": "misamis-oriental",
+        "town": "Cagayan De Oro City",
+        "importance": 2,
+        "aliases": [
+            "CDO Rafting",
+            "White Water Rafting CDO",
+            "White Water Rafting Cagayan de Oro",
+            "Cagayan de Oro River"
+        ]
+    },
+    {
+        "name": "Macahambus Cave",
+        "category": "cave",
+        "province": "misamis-oriental",
+        "town": "Cagayan De Oro City",
+        "importance": 1,
+        "aliases": [
+            "Macahambus Adventure Park",
+            "Macahambus Gorge"
+        ]
+    },
+    {
+        "name": "Bokong Falls",
+        "category": "waterfall",
+        "province": "mountain-province",
+        "town": "Sagada",
+        "importance": 2,
+        "aliases": [
+            "Small Falls Sagada",
+            "Bokong Falls Sagada"
+        ]
+    },
+    {
+        "name": "Bomod-ok Falls",
+        "category": "waterfall",
+        "province": "mountain-province",
+        "town": "Sagada",
+        "importance": 2,
+        "aliases": [
+            "Bomodok Falls",
+            "Big Falls Sagada"
+        ]
+    },
+    {
+        "name": "Bontoc",
+        "category": "city",
+        "province": "mountain-province",
+        "town": "Bontoc",
+        "importance": 2,
+        "aliases": [
+            "Bontoc Mountain Province"
+        ]
+    },
+    {
+        "name": "Echo Valley",
+        "category": "landmark",
+        "province": "mountain-province",
+        "town": "Sagada",
+        "importance": 2,
+        "aliases": [
+            "Echo Valley Sagada"
+        ]
+    },
+    {
+        "name": "Hanging Coffins",
+        "category": "landmark",
+        "province": "mountain-province",
+        "town": "Sagada",
+        "importance": 2,
+        "aliases": [
+            "Sagada Hanging Coffins",
+            "Hanging Coffins Sagada"
+        ]
+    },
+    {
+        "name": "Kiltepan Viewpoint",
+        "category": "landmark",
+        "province": "mountain-province",
+        "town": "Sagada",
+        "importance": 2,
+        "aliases": [
+            "Kiltepan",
+            "Kiltepan Peak",
+            "Kiltepan Sunrise",
+            "Marlboro Hills Sagada"
+        ]
+    },
+    {
+        "name": "Lumiang Cave",
+        "category": "cave",
+        "province": "mountain-province",
+        "town": "Sagada",
+        "importance": 2,
+        "aliases": [
+            "Burial Cave",
+            "Lumiang Burial Cave"
+        ]
+    },
+    {
+        "name": "Maligcong Rice Terraces",
+        "category": "landmark",
+        "province": "mountain-province",
+        "town": "Bontoc",
+        "importance": 2,
+        "aliases": [
+            "Maligcong",
+            "Maligcong Terraces"
+        ]
+    },
+    {
+        "name": "Sagada",
+        "category": "city",
+        "province": "mountain-province",
+        "town": "Sagada",
+        "importance": 3,
+        "aliases": [
+            "Sagada Mountain Province"
+        ]
+    },
+    {
+        "name": "Sumaguing Cave",
+        "category": "cave",
+        "province": "mountain-province",
+        "town": "Sagada",
+        "importance": 2,
+        "aliases": [
+            "Big Cave",
+            "Sumaging Cave",
+            "Sumaguing Cave Sagada"
+        ]
+    },
+    {
+        "name": "Bacolod City",
+        "category": "city",
+        "province": "negros-occidental",
+        "town": "Bacolod City",
+        "importance": 2,
+        "aliases": [
+            "Bacolod"
+        ]
+    },
+    {
+        "name": "Balay Negrense",
+        "category": "landmark",
+        "province": "negros-occidental",
+        "town": "Silay City",
+        "importance": 2,
+        "aliases": [
+            "Balay Negrense Museum",
+            "Victor Fernandez Gaston Ancestral House"
+        ]
+    },
+    {
+        "name": "Campuestohan Highland Resort",
+        "category": "landmark",
+        "province": "negros-occidental",
+        "town": "Talisay City",
+        "importance": 2,
+        "aliases": [
+            "Campuestohan",
+            "Campuestohan Talisay"
+        ]
+    },
+    {
+        "name": "Carbin Reef",
+        "category": "island",
+        "province": "negros-occidental",
+        "town": "Sagay City",
+        "importance": 1,
+        "aliases": [
+            "Carbin Reef Sagay",
+            "Sagay Marine Reserve"
+        ]
+    },
+    {
+        "name": "Danjugan Island",
+        "category": "island",
+        "province": "negros-occidental",
+        "town": "Cauayan",
+        "importance": 2,
+        "aliases": [
+            "Danjugan",
+            "Danjugan Island Marine Reserve"
+        ]
+    },
+    {
+        "name": "Lakawon Island",
+        "category": "island",
+        "province": "negros-occidental",
+        "town": "Cadiz City",
+        "importance": 2,
+        "aliases": [
+            "Lakawon",
+            "Lakawon Island Resort"
+        ]
+    },
+    {
+        "name": "Mambukal Mountain Resort",
+        "category": "landmark",
+        "province": "negros-occidental",
+        "town": "Murcia",
+        "importance": 2,
+        "aliases": [
+            "Mambukal",
+            "Mambukal Resort",
+            "Mambukal Falls"
+        ]
+    },
+    {
+        "name": "Mount Kanlaon",
+        "category": "hike",
+        "province": "negros-occidental",
+        "town": "La Castellana",
+        "importance": 2,
+        "aliases": [
+            "Kanlaon",
+            "Kanlaon Volcano",
+            "Mount Canlaon",
+            "Canlaon Volcano"
+        ]
+    },
+    {
+        "name": "Mount Mandalagan",
+        "category": "hike",
+        "province": "negros-occidental",
+        "town": "Talisay City",
+        "importance": 2,
+        "aliases": [
+            "Mandalagan",
+            "Mandalagan Range"
+        ]
+    },
+    {
+        "name": "Punta Ballo Beach",
+        "category": "beach",
+        "province": "negros-occidental",
+        "town": "Sipalay City",
+        "importance": 2,
+        "aliases": [
+            "Punta Ballo",
+            "Punta Ballo Sipalay"
+        ]
+    },
+    {
+        "name": "Silay City",
+        "category": "city",
+        "province": "negros-occidental",
+        "town": "Silay City",
+        "importance": 2,
+        "aliases": [
+            "Silay"
+        ]
+    },
+    {
+        "name": "Sipalay City",
+        "category": "city",
+        "province": "negros-occidental",
+        "town": "Sipalay City",
+        "importance": 2,
+        "aliases": [
+            "Sipalay",
+            "Sipalay Negros"
+        ]
+    },
+    {
+        "name": "Sugar Beach",
+        "category": "beach",
+        "province": "negros-occidental",
+        "town": "Sipalay City",
+        "importance": 2,
+        "aliases": [
+            "Sugar Beach Sipalay",
+            "Sipalay Sugar Beach"
+        ]
+    },
+    {
+        "name": "The Ruins",
+        "category": "landmark",
+        "province": "negros-occidental",
+        "town": "Talisay City",
+        "importance": 2,
+        "aliases": [
+            "The Ruins Talisay",
+            "The Ruins Bacolod",
+            "Ruins Talisay Mansion"
+        ]
+    },
+    {
+        "name": "Apo Island",
+        "category": "island",
+        "province": "negros-oriental",
+        "town": "Dauin",
+        "importance": 2,
+        "aliases": [
+            "Apo Island Dumaguete",
+            "Apo Island Marine Sanctuary",
+            "Apo Island Negros"
+        ]
+    },
+    {
+        "name": "Bais City",
+        "category": "city",
+        "province": "negros-oriental",
+        "town": "Bais City",
+        "importance": 2,
+        "aliases": [
+            "Bais",
+            "Bais Dolphin Watching"
+        ]
+    },
+    {
+        "name": "Canlaon City",
+        "category": "city",
+        "province": "negros-oriental",
+        "town": "Canlaon City",
+        "importance": 2,
+        "aliases": [
+            "Canlaon",
+            "Kanlaon City"
+        ]
+    },
+    {
+        "name": "Casaroro Falls",
+        "category": "waterfall",
+        "province": "negros-oriental",
+        "town": "Valencia",
+        "importance": 2,
+        "aliases": [
+            "Casaroro",
+            "Casaroro Falls Valencia"
+        ]
+    },
+    {
+        "name": "Dauin",
+        "category": "city",
+        "province": "negros-oriental",
+        "town": "Dauin",
+        "importance": 2,
+        "aliases": [
+            "Dauin Negros Oriental"
+        ]
+    },
+    {
+        "name": "Dumaguete City",
+        "category": "city",
+        "province": "negros-oriental",
+        "town": "Dumaguete City",
+        "importance": 2,
+        "aliases": [
+            "Dumaguete"
+        ]
+    },
+    {
+        "name": "Mabinay Caves",
+        "category": "cave",
+        "province": "negros-oriental",
+        "town": "Mabinay",
+        "importance": 2,
+        "aliases": [
+            "Mabinay Cave",
+            "Odloman Cave",
+            "Mabinay Cave Negros"
+        ]
+    },
+    {
+        "name": "Manjuyod Sandbar",
+        "category": "island",
+        "province": "negros-oriental",
+        "town": "Manjuyod",
+        "importance": 2,
+        "aliases": [
+            "Manjuyod",
+            "Manjuyod White Sandbar",
+            "Bais Sandbar"
+        ]
+    },
+    {
+        "name": "Mount Talinis",
+        "category": "hike",
+        "province": "negros-oriental",
+        "town": "Dauin",
+        "importance": 2,
+        "aliases": [
+            "Talinis",
+            "Cuernos de Negros",
+            "Cuernos de Negros Mountain"
+        ]
+    },
+    {
+        "name": "Pulangbato Falls",
+        "category": "waterfall",
+        "province": "negros-oriental",
+        "town": "Valencia",
+        "importance": 2,
+        "aliases": [
+            "Pulang Bato Falls",
+            "Pulangbato"
+        ]
+    },
+    {
+        "name": "Twin Lakes",
+        "category": "lake",
+        "province": "negros-oriental",
+        "town": "Sibulan",
+        "importance": 2,
+        "aliases": [
+            "Balinsasayao Twin Lakes",
+            "Twin Lakes Negros",
+            "Lake Balinsasayao",
+            "Danao Balinsasayao"
+        ]
+    },
+    {
+        "name": "Biri Rock Formations",
+        "category": "landmark",
+        "province": "northern-samar",
+        "town": "Biri",
+        "importance": 2,
+        "aliases": [
+            "Biri Island",
+            "Biri Larosa Rock Formations",
+            "Biri Samar"
+        ]
+    },
+    {
+        "name": "Catarman",
+        "category": "city",
+        "province": "northern-samar",
+        "town": "Catarman",
+        "importance": 1,
+        "aliases": [
+            "Catarman Northern Samar",
+            "Catarman Samar"
+        ]
+    },
+    {
+        "name": "Minalungao National Park",
+        "category": "landmark",
+        "province": "nueva-ecija",
+        "town": "General Tinio",
+        "importance": 2,
+        "aliases": [
+            "Minalungao",
+            "Minalungao Park"
+        ]
+    },
+    {
+        "name": "Pantabangan Lake",
+        "category": "lake",
+        "province": "nueva-ecija",
+        "town": "Pantabangan",
+        "importance": 1,
+        "aliases": [
+            "Pantabangan Dam",
+            "Pantabangan"
+        ]
+    },
+    {
+        "name": "Imugan Falls",
+        "category": "waterfall",
+        "province": "nueva-vizcaya",
+        "town": "Santa Fe",
+        "importance": 1,
+        "aliases": [
+            "Imugan",
+            "Imugan Falls Santa Fe"
+        ]
+    },
+    {
+        "name": "Apo Reef",
+        "category": "island",
+        "province": "occidental-mindoro",
+        "town": "Sablayan",
+        "importance": 2,
+        "aliases": [
+            "Apo Reef Natural Park",
+            "Apo Reef Mindoro",
+            "Apo Reef Sablayan"
+        ]
+    },
+    {
+        "name": "Lubang Island",
+        "category": "island",
+        "province": "occidental-mindoro",
+        "town": "Lubang",
+        "importance": 2,
+        "aliases": [
+            "Lubang",
+            "Lubang Islands"
+        ]
+    },
+    {
+        "name": "Pandan Island Sablayan",
+        "category": "island",
+        "province": "occidental-mindoro",
+        "town": "Sablayan",
+        "importance": 2,
+        "aliases": [
+            "Pandan Island Mindoro",
+            "Pandan Island"
+        ]
+    },
+    {
+        "name": "Sablayan",
+        "category": "city",
+        "province": "occidental-mindoro",
+        "town": "Sablayan",
+        "importance": 1,
+        "aliases": [
+            "Sablayan Occidental Mindoro"
+        ]
+    },
+    {
+        "name": "Aninuan Beach",
+        "category": "beach",
+        "province": "oriental-mindoro",
+        "town": "Puerto Galera",
+        "importance": 1,
+        "aliases": [
+            "Aninuan"
+        ]
+    },
+    {
+        "name": "Big La Laguna Beach",
+        "category": "beach",
+        "province": "oriental-mindoro",
+        "town": "Puerto Galera",
+        "importance": 2,
+        "aliases": [
+            "Big La Laguna",
+            "Big La Laguna Puerto Galera"
+        ]
+    },
+    {
+        "name": "Calapan City",
+        "category": "city",
+        "province": "oriental-mindoro",
+        "town": "Calapan City",
+        "importance": 1,
+        "aliases": [
+            "Calapan"
+        ]
+    },
+    {
+        "name": "Lake Naujan",
+        "category": "lake",
+        "province": "oriental-mindoro",
+        "town": "Naujan",
+        "importance": 2,
+        "aliases": [
+            "Naujan Lake",
+            "Naujan"
+        ]
+    },
+    {
+        "name": "Mount Halcon",
+        "category": "hike",
+        "province": "oriental-mindoro",
+        "town": "Baco",
+        "importance": 2,
+        "aliases": [
+            "Halcon"
+        ]
+    },
+    {
+        "name": "Mount Malasimbo",
+        "category": "hike",
+        "province": "oriental-mindoro",
+        "town": "Puerto Galera",
+        "importance": 2,
+        "aliases": [
+            "Malasimbo",
+            "Malasimbo Hills"
+        ]
+    },
+    {
+        "name": "Puerto Galera",
+        "category": "city",
+        "province": "oriental-mindoro",
+        "town": "Puerto Galera",
+        "importance": 3,
+        "aliases": [
+            "Puerto Galera Mindoro",
+            "PG"
+        ]
+    },
+    {
+        "name": "Sabang Beach",
+        "category": "beach",
+        "province": "oriental-mindoro",
+        "town": "Puerto Galera",
+        "importance": 2,
+        "aliases": [
+            "Sabang Puerto Galera",
+            "Sabang Beach PG"
+        ]
+    },
+    {
+        "name": "Small La Laguna Beach",
+        "category": "beach",
+        "province": "oriental-mindoro",
+        "town": "Puerto Galera",
+        "importance": 1,
+        "aliases": [
+            "Small La Laguna"
+        ]
+    },
+    {
+        "name": "Talipanan Beach",
+        "category": "beach",
+        "province": "oriental-mindoro",
+        "town": "Puerto Galera",
+        "importance": 2,
+        "aliases": [
+            "Talipanan"
+        ]
+    },
+    {
+        "name": "Tamaraw Falls",
+        "category": "waterfall",
+        "province": "oriental-mindoro",
+        "town": "Puerto Galera",
+        "importance": 2,
+        "aliases": [
+            "Tamaraw Falls Puerto Galera"
+        ]
+    },
+    {
+        "name": "White Beach",
+        "category": "beach",
+        "province": "oriental-mindoro",
+        "town": "Puerto Galera",
+        "importance": 2,
+        "aliases": [
+            "White Beach Puerto Galera",
+            "White Beach PG"
+        ]
+    },
+    {
+        "name": "Apulit Island",
+        "category": "island",
+        "province": "palawan",
+        "town": "Taytay",
+        "importance": 2,
+        "aliases": [
+            "Apulit",
+            "Apulit Island Resort"
+        ]
+    },
+    {
+        "name": "Banol Beach",
+        "category": "beach",
+        "province": "palawan",
+        "town": "Coron",
+        "importance": 2,
+        "aliases": [
+            "Banol",
+            "Banol Beach Coron"
+        ]
+    },
+    {
+        "name": "Barracuda Lake",
+        "category": "lake",
+        "province": "palawan",
+        "town": "Coron",
+        "importance": 2,
+        "aliases": [
+            "Barracuda",
+            "Barracuda Lake Coron"
+        ]
+    },
+    {
+        "name": "Big Lagoon",
+        "category": "island",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 2,
+        "aliases": [
+            "Big Lagoon El Nido",
+            "Miniloc Big Lagoon"
+        ]
+    },
+    {
+        "name": "Bulog Dos Island",
+        "category": "island",
+        "province": "palawan",
+        "town": "Coron",
+        "importance": 2,
+        "aliases": [
+            "Bulog Dos",
+            "Bulog Dos Coron"
+        ]
+    },
+    {
+        "name": "Cadlao Island",
+        "category": "island",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 1,
+        "aliases": [
+            "Cadlao"
+        ]
+    },
+    {
+        "name": "Calauit Safari Park",
+        "category": "landmark",
+        "province": "palawan",
+        "town": "Busuanga",
+        "importance": 2,
+        "aliases": [
+            "Calauit",
+            "Calauit Island",
+            "Calauit Wildlife Sanctuary"
+        ]
+    },
+    {
+        "name": "Candaraman Island",
+        "category": "island",
+        "province": "palawan",
+        "town": "Balabac",
+        "importance": 2,
+        "aliases": [
+            "Candaraman",
+            "Candaraman Balabac"
+        ]
+    },
+    {
+        "name": "Coron",
+        "category": "city",
+        "province": "palawan",
+        "town": "Coron",
+        "importance": 3,
+        "aliases": [
+            "Coron Palawan"
+        ]
+    },
+    {
+        "name": "Corong-Corong Beach",
+        "category": "beach",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 2,
+        "aliases": [
+            "Corong Corong",
+            "Corong Beach"
+        ]
+    },
+    {
+        "name": "Culion",
+        "category": "city",
+        "province": "palawan",
+        "town": "Culion",
+        "importance": 2,
+        "aliases": [
+            "Culion Island"
+        ]
+    },
+    {
+        "name": "CYC Beach",
+        "category": "beach",
+        "province": "palawan",
+        "town": "Coron",
+        "importance": 2,
+        "aliases": [
+            "CYC Island",
+            "Coron Youth Club",
+            "CYC Beach Coron"
+        ]
+    },
+    {
+        "name": "Dos Palmas Island",
+        "category": "island",
+        "province": "palawan",
+        "town": "Puerto Princesa City",
+        "importance": 2,
+        "aliases": [
+            "Dos Palmas",
+            "Arreceffi Island"
+        ]
+    },
+    {
+        "name": "El Nido",
+        "category": "city",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 3,
+        "aliases": [
+            "El Nido Palawan"
+        ]
+    },
+    {
+        "name": "Helicopter Island",
+        "category": "island",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 2,
+        "aliases": [
+            "Helicopter Island El Nido"
+        ]
+    },
+    {
+        "name": "Hidden Beach",
+        "category": "beach",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 2,
+        "aliases": [
+            "Hidden Beach El Nido",
+            "Matinloc Hidden Beach"
+        ]
+    },
+    {
+        "name": "Honda Bay",
+        "category": "island",
+        "province": "palawan",
+        "town": "Puerto Princesa City",
+        "importance": 2,
+        "aliases": [
+            "Honda Bay Island Hopping",
+            "Honda Bay Puerto Princesa"
+        ]
+    },
+    {
+        "name": "Kayangan Lake",
+        "category": "lake",
+        "province": "palawan",
+        "town": "Coron",
+        "importance": 3,
+        "aliases": [
+            "Kayangan",
+            "Kayangan Lake Coron"
+        ]
+    },
+    {
+        "name": "Las Cabanas Beach",
+        "category": "beach",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 2,
+        "aliases": [
+            "Las Cabanas",
+            "Las Cabanas El Nido"
+        ]
+    },
+    {
+        "name": "Long Beach San Vicente",
+        "category": "beach",
+        "province": "palawan",
+        "town": "San Vicente",
+        "importance": 2,
+        "aliases": [
+            "Long Beach Palawan",
+            "Long Beach",
+            "San Vicente Long Beach"
+        ]
+    },
+    {
+        "name": "Malcapuya Island",
+        "category": "island",
+        "province": "palawan",
+        "town": "Coron",
+        "importance": 2,
+        "aliases": [
+            "Malcapuya",
+            "Malcapuya Coron"
+        ]
+    },
+    {
+        "name": "Maquinit Hot Spring",
+        "category": "landmark",
+        "province": "palawan",
+        "town": "Coron",
+        "importance": 2,
+        "aliases": [
+            "Maquinit",
+            "Maquinit Hot Springs Coron"
+        ]
+    },
+    {
+        "name": "Marimegmeg Beach",
+        "category": "beach",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 1,
+        "aliases": [
+            "Marimegmeg",
+            "Marimegmeg El Nido"
+        ]
+    },
+    {
+        "name": "Matinloc Shrine",
+        "category": "island",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 1,
+        "aliases": [
+            "Matinloc Island",
+            "Matinloc"
+        ]
+    },
+    {
+        "name": "Miniloc Island",
+        "category": "island",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 1,
+        "aliases": [
+            "Miniloc"
+        ]
+    },
+    {
+        "name": "Mount Mantalingahan",
+        "category": "hike",
+        "province": "palawan",
+        "town": "Rizal",
+        "importance": 2,
+        "aliases": [
+            "Mantalingahan",
+            "Mount Mantalingajan",
+            "Mantalingajan Range",
+            "Mantalingahan Range"
+        ]
+    },
+    {
+        "name": "Mount Tapyas",
+        "category": "hike",
+        "province": "palawan",
+        "town": "Coron",
+        "importance": 2,
+        "aliases": [
+            "Tapyas Hill",
+            "Mount Tapyas Coron",
+            "Tapyas"
+        ]
+    },
+    {
+        "name": "Nacpan Beach",
+        "category": "beach",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 3,
+        "aliases": [
+            "Nacpan",
+            "Nacpan Calitang",
+            "Twin Beach El Nido",
+            "Nacpan Twin Beach"
+        ]
+    },
+    {
+        "name": "Nagtabon Beach",
+        "category": "beach",
+        "province": "palawan",
+        "town": "Puerto Princesa City",
+        "importance": 2,
+        "aliases": [
+            "Nagtabon",
+            "Nagtabon Puerto Princesa"
+        ]
+    },
+    {
+        "name": "Onuk Island",
+        "category": "island",
+        "province": "palawan",
+        "town": "Balabac",
+        "importance": 2,
+        "aliases": [
+            "Onuk",
+            "Onuk Balabac"
+        ]
+    },
+    {
+        "name": "Pag-asa Island",
+        "category": "island",
+        "province": "palawan",
+        "town": "Kalayaan",
+        "importance": 1,
+        "aliases": [
+            "Pag-asa",
+            "Pagasa Island",
+            "Thitu Island"
+        ]
+    },
+    {
+        "name": "Pandan Island Honda Bay",
+        "category": "island",
+        "province": "palawan",
+        "town": "Puerto Princesa City",
+        "importance": 1,
+        "aliases": [
+            "Pandan Island Puerto Princesa",
+            "Starfish Island"
+        ]
+    },
+    {
+        "name": "Port Barton",
+        "category": "beach",
+        "province": "palawan",
+        "town": "San Vicente",
+        "importance": 2,
+        "aliases": [
+            "Port Barton Palawan",
+            "Port Barton Island Hopping",
+            "Pagdanan Bay"
+        ]
+    },
+    {
+        "name": "Puerto Princesa City",
+        "category": "city",
+        "province": "palawan",
+        "town": "Puerto Princesa City",
+        "importance": 3,
+        "aliases": [
+            "Puerto Princesa",
+            "PPC",
+            "Puerto Princesa Palawan"
+        ]
+    },
+    {
+        "name": "Puerto Princesa Underground River",
+        "category": "cave",
+        "province": "palawan",
+        "town": "Puerto Princesa City",
+        "importance": 3,
+        "aliases": [
+            "Underground River",
+            "Subterranean River",
+            "PPUR",
+            "Puerto Princesa Subterranean River National Park",
+            "St. Paul Subterranean River"
+        ]
+    },
+    {
+        "name": "Sabang Beach Palawan",
+        "category": "beach",
+        "province": "palawan",
+        "town": "Puerto Princesa City",
+        "importance": 2,
+        "aliases": [
+            "Sabang Palawan",
+            "Sabang Underground River"
+        ]
+    },
+    {
+        "name": "Secret Lagoon",
+        "category": "island",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 2,
+        "aliases": [
+            "Secret Lagoon El Nido"
+        ]
+    },
+    {
+        "name": "Seven Commando Beach",
+        "category": "beach",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 2,
+        "aliases": [
+            "Seven Commandos Beach",
+            "7 Commando Beach"
+        ]
+    },
+    {
+        "name": "Shimizu Island",
+        "category": "island",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 2,
+        "aliases": [
+            "Shimizu",
+            "Shimizu Island El Nido",
+            "Shimizu Beach"
+        ]
+    },
+    {
+        "name": "Siete Pecados",
+        "category": "island",
+        "province": "palawan",
+        "town": "Coron",
+        "importance": 2,
+        "aliases": [
+            "Siete Pecados Marine Park",
+            "Seven Sins"
+        ]
+    },
+    {
+        "name": "Small Lagoon",
+        "category": "island",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 2,
+        "aliases": [
+            "Small Lagoon El Nido"
+        ]
+    },
+    {
+        "name": "Tabon Caves",
+        "category": "cave",
+        "province": "palawan",
+        "town": "Quezon",
+        "importance": 2,
+        "aliases": [
+            "Tabon Cave",
+            "Tabon Cave Complex",
+            "Tabon Caves Quezon"
+        ]
+    },
+    {
+        "name": "Taraw Cliff",
+        "category": "hike",
+        "province": "palawan",
+        "town": "El Nido",
+        "importance": 2,
+        "aliases": [
+            "Taraw Peak",
+            "Taraw Cliff El Nido"
+        ]
+    },
+    {
+        "name": "Tubbataha Reefs",
+        "category": "island",
+        "province": "palawan",
+        "town": "Cagayancillo",
+        "importance": 2,
+        "aliases": [
+            "Tubbataha",
+            "Tubbataha Reefs Natural Park",
+            "Tubbataha Reef"
+        ]
+    },
+    {
+        "name": "Twin Lagoon",
+        "category": "island",
+        "province": "palawan",
+        "town": "Coron",
+        "importance": 2,
+        "aliases": [
+            "Twin Lagoon Coron"
+        ]
+    },
+    {
+        "name": "Ugong Rock",
+        "category": "hike",
+        "province": "palawan",
+        "town": "Puerto Princesa City",
+        "importance": 2,
+        "aliases": [
+            "Ugong Rock Adventures",
+            "Ugong Rock Palawan"
+        ]
+    },
+    {
+        "name": "Angeles City",
+        "category": "city",
+        "province": "pampanga",
+        "town": "Angeles City",
+        "importance": 2,
+        "aliases": [
+            "Angeles",
+            "Clark",
+            "Angeles Pampanga"
+        ]
+    },
+    {
+        "name": "Miyamit Falls",
+        "category": "waterfall",
+        "province": "pampanga",
+        "town": "Porac",
+        "importance": 1,
+        "aliases": [
+            "Miyamit",
+            "Miyamit Falls Porac"
+        ]
+    },
+    {
+        "name": "Mount Arayat",
+        "category": "hike",
+        "province": "pampanga",
+        "town": "Arayat",
+        "importance": 2,
+        "aliases": [
+            "Arayat",
+            "Arayat National Park"
+        ]
+    },
+    {
+        "name": "Alaminos City",
+        "category": "city",
+        "province": "pangasinan",
+        "town": "Alaminos City",
+        "importance": 1,
+        "aliases": [
+            "Alaminos"
+        ]
+    },
+    {
+        "name": "Bolinao",
+        "category": "city",
+        "province": "pangasinan",
+        "town": "Bolinao",
+        "importance": 2,
+        "aliases": [
+            "Bolinao Pangasinan"
+        ]
+    },
+    {
+        "name": "Bolinao Falls",
+        "category": "waterfall",
+        "province": "pangasinan",
+        "town": "Bolinao",
+        "importance": 1,
+        "aliases": [
+            "Bolinao Falls 1",
+            "Bolinao Falls 2"
+        ]
+    },
+    {
+        "name": "Cape Bolinao Lighthouse",
+        "category": "landmark",
+        "province": "pangasinan",
+        "town": "Bolinao",
+        "importance": 1,
+        "aliases": [
+            "Cape Bolinao"
+        ]
+    },
+    {
+        "name": "Dagupan City",
+        "category": "city",
+        "province": "pangasinan",
+        "town": "Dagupan City",
+        "importance": 1,
+        "aliases": [
+            "Dagupan"
+        ]
+    },
+    {
+        "name": "Enchanted Cave",
+        "category": "cave",
+        "province": "pangasinan",
+        "town": "Bolinao",
+        "importance": 2,
+        "aliases": [
+            "Enchanted Cave Bolinao"
+        ]
+    },
+    {
+        "name": "Governor's Island",
+        "category": "island",
+        "province": "pangasinan",
+        "town": "Alaminos City",
+        "importance": 2,
+        "aliases": [
+            "Governors Island",
+            "Governor Island Hundred Islands"
+        ]
+    },
+    {
+        "name": "Hundred Islands",
+        "category": "island",
+        "province": "pangasinan",
+        "town": "Alaminos City",
+        "importance": 3,
+        "aliases": [
+            "Hundred Islands National Park",
+            "100 Islands",
+            "Alaminos Hundred Islands"
+        ]
+    },
+    {
+        "name": "Lingayen Beach",
+        "category": "beach",
+        "province": "pangasinan",
+        "town": "Lingayen",
+        "importance": 1,
+        "aliases": [
+            "Lingayen Gulf Beach"
+        ]
+    },
+    {
+        "name": "Patar Beach",
+        "category": "beach",
+        "province": "pangasinan",
+        "town": "Bolinao",
+        "importance": 2,
+        "aliases": [
+            "Patar White Beach",
+            "Patar Bolinao",
+            "Patar"
+        ]
+    },
+    {
+        "name": "Tondol Beach",
+        "category": "beach",
+        "province": "pangasinan",
+        "town": "Anda",
+        "importance": 2,
+        "aliases": [
+            "Tondol White Sand Beach",
+            "Tondol",
+            "Tondol Anda",
+            "Tondol White Beach"
+        ]
+    },
+    {
+        "name": "Borawan Island",
+        "category": "island",
+        "province": "quezon",
+        "town": "Padre Burgos",
+        "importance": 2,
+        "aliases": [
+            "Borawan",
+            "Borawan Beach",
+            "Borawan Padre Burgos"
+        ]
+    },
+    {
+        "name": "Cagbalete Island",
+        "category": "island",
+        "province": "quezon",
+        "town": "Mauban",
+        "importance": 2,
+        "aliases": [
+            "Cagbalete",
+            "Cagbalete Quezon",
+            "Cagbalete Mauban"
+        ]
+    },
+    {
+        "name": "Kamay ni Hesus",
+        "category": "landmark",
+        "province": "quezon",
+        "town": "Lucban",
+        "importance": 2,
+        "aliases": [
+            "Kamay ni Hesus Shrine",
+            "Kamay ni Hesus Lucban"
+        ]
+    },
+    {
+        "name": "Lucban",
+        "category": "city",
+        "province": "quezon",
+        "town": "Lucban",
+        "importance": 2,
+        "aliases": [
+            "Lucban Quezon"
+        ]
+    },
+    {
+        "name": "Lucena City",
+        "category": "city",
+        "province": "quezon",
+        "town": "Lucena City",
+        "importance": 1,
+        "aliases": [
+            "Lucena"
+        ]
+    },
+    {
+        "name": "Mount Banahaw",
+        "category": "hike",
+        "province": "quezon",
+        "town": "Lucban",
+        "importance": 2,
+        "aliases": [
+            "Banahaw",
+            "Mount Banahaw de Lucban"
+        ]
+    },
+    {
+        "name": "Nagkalit-kalit Falls",
+        "category": "waterfall",
+        "province": "quezon",
+        "town": "Real",
+        "importance": 2,
+        "aliases": [
+            "Nagkalit Falls"
+        ]
+    },
+    {
+        "name": "Padre Burgos",
+        "category": "city",
+        "province": "quezon",
+        "town": "Padre Burgos",
+        "importance": 1,
+        "aliases": [
+            "Padre Burgos Quezon"
+        ]
+    },
+    {
+        "name": "Polillo Island",
+        "category": "island",
+        "province": "quezon",
+        "town": "Polillo",
+        "importance": 2,
+        "aliases": [
+            "Polillo",
+            "Polillo Islands"
+        ]
+    },
+    {
+        "name": "Villa Escudero",
+        "category": "landmark",
+        "province": "quezon",
+        "town": "Tiaong",
+        "importance": 2,
+        "aliases": [
+            "Villa Escudero Plantations",
+            "Villa Escudero Resort"
+        ]
+    },
+    {
+        "name": "Angono Petroglyphs",
+        "category": "landmark",
+        "province": "rizal",
+        "town": "Angono",
+        "importance": 1,
+        "aliases": [
+            "Angono Rock Art"
+        ]
+    },
+    {
+        "name": "Antipolo Cathedral",
+        "category": "landmark",
+        "province": "rizal",
+        "town": "Antipolo City",
+        "importance": 2,
+        "aliases": [
+            "Antipolo Church",
+            "Our Lady of Peace and Good Voyage"
+        ]
+    },
+    {
+        "name": "Antipolo City",
+        "category": "city",
+        "province": "rizal",
+        "town": "Antipolo City",
+        "importance": 2,
+        "aliases": [
+            "Antipolo"
+        ]
+    },
+    {
+        "name": "Batlag Falls",
+        "category": "waterfall",
+        "province": "rizal",
+        "town": "Tanay",
+        "importance": 1,
+        "aliases": [
+            "Batlag"
+        ]
+    },
+    {
+        "name": "Daranak Falls",
+        "category": "waterfall",
+        "province": "rizal",
+        "town": "Tanay",
+        "importance": 2,
+        "aliases": [
+            "Daranak",
+            "Daranak Falls Tanay"
+        ]
+    },
+    {
+        "name": "Hinulugang Taktak",
+        "category": "waterfall",
+        "province": "rizal",
+        "town": "Antipolo City",
+        "importance": 2,
+        "aliases": [
+            "Taktak Falls",
+            "Hinulugan Taktak"
+        ]
+    },
+    {
+        "name": "Mount Binacayan",
+        "category": "hike",
+        "province": "rizal",
+        "town": "Rodriguez",
+        "importance": 2,
+        "aliases": [
+            "Binacayan"
+        ]
+    },
+    {
+        "name": "Mount Cayabu",
+        "category": "hike",
+        "province": "rizal",
+        "town": "Tanay",
+        "importance": 2,
+        "aliases": [
+            "Cayabu"
+        ]
+    },
+    {
+        "name": "Mount Daraitan",
+        "category": "hike",
+        "province": "rizal",
+        "town": "Tanay",
+        "importance": 2,
+        "aliases": [
+            "Daraitan",
+            "Daraitan Tanay"
+        ]
+    },
+    {
+        "name": "Mount Pamitinan",
+        "category": "hike",
+        "province": "rizal",
+        "town": "Rodriguez",
+        "importance": 2,
+        "aliases": [
+            "Pamitinan",
+            "Pamitinan Cave"
+        ]
+    },
+    {
+        "name": "Mount Pinugay",
+        "category": "hike",
+        "province": "rizal",
+        "town": "Tanay",
+        "importance": 2,
+        "aliases": [
+            "Pinugay",
+            "Pinugay Basecamp"
+        ]
+    },
+    {
+        "name": "Pinto Art Museum",
+        "category": "landmark",
+        "province": "rizal",
+        "town": "Antipolo City",
+        "importance": 2,
+        "aliases": [
+            "Pinto Art",
+            "Pinto Museum"
+        ]
+    },
+    {
+        "name": "Tinipak River",
+        "category": "landmark",
+        "province": "rizal",
+        "town": "Tanay",
+        "importance": 2,
+        "aliases": [
+            "Tinipak",
+            "Tinipak Cave",
+            "Tinipak River Daraitan"
+        ]
+    },
+    {
+        "name": "Wawa Dam",
+        "category": "landmark",
+        "province": "rizal",
+        "town": "Rodriguez",
+        "importance": 1,
+        "aliases": [
+            "Wawa",
+            "Wawa Dam Rodriguez"
+        ]
+    },
+    {
+        "name": "Bonbon Beach",
+        "category": "beach",
+        "province": "romblon",
+        "town": "Romblon",
+        "importance": 2,
+        "aliases": [
+            "Bon Bon Beach",
+            "Bonbon Romblon"
+        ]
+    },
+    {
+        "name": "Carabao Island",
+        "category": "island",
+        "province": "romblon",
+        "town": "San Jose",
+        "importance": 1,
+        "aliases": [
+            "Carabao Island Romblon"
+        ]
+    },
+    {
+        "name": "Mount Guiting-Guiting",
+        "category": "hike",
+        "province": "romblon",
+        "town": "San Fernando",
+        "importance": 2,
+        "aliases": [
+            "Guiting-Guiting",
+            "G2",
+            "Mount Guitinguiting"
+        ]
+    },
+    {
+        "name": "Romblon",
+        "category": "city",
+        "province": "romblon",
+        "town": "Romblon",
+        "importance": 1,
+        "aliases": [
+            "Romblon Island"
+        ]
+    },
+    {
+        "name": "Sibuyan Island",
+        "category": "island",
+        "province": "romblon",
+        "town": "San Fernando",
+        "importance": 2,
+        "aliases": [
+            "Sibuyan",
+            "Galapagos of Asia"
+        ]
+    },
+    {
+        "name": "Bangon-Bugtong Falls",
+        "category": "waterfall",
+        "province": "samar",
+        "town": "Calbayog City",
+        "importance": 2,
+        "aliases": [
+            "Bangon Falls",
+            "Bugtong Falls"
+        ]
+    },
+    {
+        "name": "Basey",
+        "category": "city",
+        "province": "samar",
+        "town": "Basey",
+        "importance": 2,
+        "aliases": [
+            "Basey Samar"
+        ]
+    },
+    {
+        "name": "Calbayog City",
+        "category": "city",
+        "province": "samar",
+        "town": "Calbayog City",
+        "importance": 2,
+        "aliases": [
+            "Calbayog"
+        ]
+    },
+    {
+        "name": "Catbalogan City",
+        "category": "city",
+        "province": "samar",
+        "town": "Catbalogan City",
+        "importance": 1,
+        "aliases": [
+            "Catbalogan"
+        ]
+    },
+    {
+        "name": "Langun-Gobingob Caves",
+        "category": "cave",
+        "province": "samar",
+        "town": "Calbiga",
+        "importance": 2,
+        "aliases": [
+            "Langun Gobingob Cave",
+            "Langun-Gobingob",
+            "Calbiga Cave",
+            "Calbiga Caves"
+        ]
+    },
+    {
+        "name": "Marabut",
+        "category": "city",
+        "province": "samar",
+        "town": "Marabut",
+        "importance": 2,
+        "aliases": [
+            "Marabut Samar"
+        ]
+    },
+    {
+        "name": "Sohoton Natural Bridge National Park",
+        "category": "cave",
+        "province": "samar",
+        "town": "Basey",
+        "importance": 2,
+        "aliases": [
+            "Sohoton Caves",
+            "Sohoton Cave",
+            "Sohoton Natural Bridge",
+            "Sohoton Basey",
+            "Sohoton National Park"
+        ]
+    },
+    {
+        "name": "Gumasa Beach",
+        "category": "beach",
+        "province": "sarangani",
+        "town": "Glan",
+        "importance": 2,
+        "aliases": [
+            "Gumasa",
+            "Gumasa Glan"
+        ]
+    },
+    {
+        "name": "Cambugahay Falls",
+        "category": "waterfall",
+        "province": "siquijor",
+        "town": "Lazi",
+        "importance": 2,
+        "aliases": [
+            "Cambugahay",
+            "Cambugahay Falls Siquijor",
+            "Cambugahay Lazi"
+        ]
+    },
+    {
+        "name": "Century-old Balete Tree",
+        "category": "landmark",
+        "province": "siquijor",
+        "town": "Lazi",
+        "importance": 2,
+        "aliases": [
+            "Enchanted Balete Tree",
+            "Lazi Balete Tree",
+            "Balete Tree Siquijor"
+        ]
+    },
+    {
+        "name": "Lazi Convent",
+        "category": "landmark",
+        "province": "siquijor",
+        "town": "Lazi",
+        "importance": 2,
+        "aliases": [
+            "San Isidro Labrador Church",
+            "Lazi Church",
+            "Lazi Convent Siquijor"
+        ]
+    },
+    {
+        "name": "Mount Bandilaan",
+        "category": "hike",
+        "province": "siquijor",
+        "town": "San Juan",
+        "importance": 2,
+        "aliases": [
+            "Bandilaan",
+            "Bandilaan Nature Park",
+            "Mount Bandilaan Siquijor"
+        ]
+    },
+    {
+        "name": "Paliton Beach",
+        "category": "beach",
+        "province": "siquijor",
+        "town": "San Juan",
+        "importance": 2,
+        "aliases": [
+            "Paliton",
+            "Paliton Beach Siquijor"
+        ]
+    },
+    {
+        "name": "Salagdoong Beach",
+        "category": "beach",
+        "province": "siquijor",
+        "town": "Maria",
+        "importance": 2,
+        "aliases": [
+            "Salagdoong",
+            "Salagdoong Beach Resort",
+            "Salagdoong Siquijor"
+        ]
+    },
+    {
+        "name": "Siquijor",
+        "category": "city",
+        "province": "siquijor",
+        "town": "Siquijor",
+        "importance": 2,
+        "aliases": [
+            "Siquijor Town"
+        ]
+    },
+    {
+        "name": "Siquijor Island",
+        "category": "island",
+        "province": "siquijor",
+        "town": "Siquijor",
+        "importance": 2,
+        "aliases": [
+            "Siquijor",
+            "Isla del Fuego"
+        ]
+    },
+    {
+        "name": "Donsol",
+        "category": "city",
+        "province": "sorsogon",
+        "town": "Donsol",
+        "importance": 2,
+        "aliases": [
+            "Donsol Whale Sharks",
+            "Donsol Sorsogon",
+            "Butanding"
+        ]
+    },
+    {
+        "name": "Lake Bulusan",
+        "category": "lake",
+        "province": "sorsogon",
+        "town": "Bulusan",
+        "importance": 2,
+        "aliases": [
+            "Bulusan Lake",
+            "Bulusan Lake Natural Park"
+        ]
+    },
+    {
+        "name": "Mount Bulusan",
+        "category": "hike",
+        "province": "sorsogon",
+        "town": "Bulusan",
+        "importance": 2,
+        "aliases": [
+            "Bulusan Volcano",
+            "Bulusan Volcano Natural Park"
+        ]
+    },
+    {
+        "name": "Sorsogon City",
+        "category": "city",
+        "province": "sorsogon",
+        "town": "Sorsogon City",
+        "importance": 1,
+        "aliases": [
+            "Sorsogon"
+        ]
+    },
+    {
+        "name": "Subic Beach",
+        "category": "beach",
+        "province": "sorsogon",
+        "town": "Matnog",
+        "importance": 2,
+        "aliases": [
+            "Subic Beach Matnog",
+            "Matnog Subic Beach"
+        ]
+    },
+    {
+        "name": "General Santos City",
+        "category": "city",
+        "province": "south-cotabato",
+        "town": "General Santos City",
+        "importance": 2,
+        "aliases": [
+            "General Santos",
+            "GenSan",
+            "Tuna Capital"
+        ]
+    },
+    {
+        "name": "Lake Holon",
+        "category": "lake",
+        "province": "south-cotabato",
+        "town": "T'boli",
+        "importance": 2,
+        "aliases": [
+            "Holon Lake",
+            "Lake Maughan",
+            "Crater Lake Holon",
+            "Lake Holon Trek"
+        ]
+    },
+    {
+        "name": "Lake Sebu",
+        "category": "lake",
+        "province": "south-cotabato",
+        "town": "Lake Sebu",
+        "importance": 2,
+        "aliases": [
+            "Sebu Lake",
+            "Lake Sebu T'boli",
+            "Lake Sebu Zipline"
+        ]
+    },
+    {
+        "name": "Mount Matutum",
+        "category": "hike",
+        "province": "south-cotabato",
+        "town": "Tupi",
+        "importance": 2,
+        "aliases": [
+            "Matutum",
+            "Matutum Volcano"
+        ]
+    },
+    {
+        "name": "Mount Parker",
+        "category": "hike",
+        "province": "south-cotabato",
+        "town": "T'boli",
+        "importance": 2,
+        "aliases": [
+            "Mount Melibengoy",
+            "Melibengoy"
+        ]
+    },
+    {
+        "name": "Seven Falls",
+        "category": "waterfall",
+        "province": "south-cotabato",
+        "town": "Lake Sebu",
+        "importance": 2,
+        "aliases": [
+            "Lake Sebu Seven Falls",
+            "Seven Falls Lake Sebu",
+            "Hikong Alu"
+        ]
+    },
+    {
+        "name": "Limasawa Island",
+        "category": "island",
+        "province": "southern-leyte",
+        "town": "Limasawa",
+        "importance": 2,
+        "aliases": [
+            "Limasawa",
+            "First Mass Site",
+            "Limasawa Southern Leyte"
+        ]
+    },
+    {
+        "name": "Maasin City",
+        "category": "city",
+        "province": "southern-leyte",
+        "town": "Maasin City",
+        "importance": 1,
+        "aliases": [
+            "Maasin"
+        ]
+    },
+    {
+        "name": "Cloud 9",
+        "category": "surf",
+        "province": "surigao-del-norte",
+        "town": "General Luna",
+        "importance": 3,
+        "aliases": [
+            "Cloud Nine",
+            "Cloud 9 Siargao",
+            "Cloud 9 Boardwalk"
+        ]
+    },
+    {
+        "name": "Daku Island",
+        "category": "island",
+        "province": "surigao-del-norte",
+        "town": "General Luna",
+        "importance": 2,
+        "aliases": [
+            "Daku",
+            "Daku Island Siargao"
+        ]
+    },
+    {
+        "name": "Del Carmen",
+        "category": "city",
+        "province": "surigao-del-norte",
+        "town": "Del Carmen",
+        "importance": 2,
+        "aliases": [
+            "Del Carmen Siargao"
+        ]
+    },
+    {
+        "name": "General Luna",
+        "category": "city",
+        "province": "surigao-del-norte",
+        "town": "General Luna",
+        "importance": 3,
+        "aliases": [
+            "General Luna Siargao",
+            "GL Siargao"
+        ]
+    },
+    {
+        "name": "Guyam Island",
+        "category": "island",
+        "province": "surigao-del-norte",
+        "town": "General Luna",
+        "importance": 2,
+        "aliases": [
+            "Guyam",
+            "Guyam Island Siargao"
+        ]
+    },
+    {
+        "name": "Magpupungko Rock Pools",
+        "category": "beach",
+        "province": "surigao-del-norte",
+        "town": "Pilar",
+        "importance": 2,
+        "aliases": [
+            "Magpupungko",
+            "Magpupungko Beach",
+            "Magpupungko Siargao",
+            "Tidal Pools Siargao"
+        ]
+    },
+    {
+        "name": "Naked Island",
+        "category": "island",
+        "province": "surigao-del-norte",
+        "town": "General Luna",
+        "importance": 2,
+        "aliases": [
+            "Naked Island Siargao",
+            "Naked Island General Luna"
+        ]
+    },
+    {
+        "name": "Siargao",
+        "category": "surf",
+        "province": "surigao-del-norte",
+        "town": "General Luna",
+        "importance": 3,
+        "aliases": [
+            "Siargao Island",
+            "Siargao Islands",
+            "Siargao Surfing",
+            "Siargao Philippines"
+        ]
+    },
+    {
+        "name": "Sohoton Cove",
+        "category": "island",
+        "province": "surigao-del-norte",
+        "town": "Socorro",
+        "importance": 2,
+        "aliases": [
+            "Sohoton Cove Siargao",
+            "Bucas Grande",
+            "Bucas Grande Island",
+            "Sohoton Cove Bucas Grande"
+        ]
+    },
+    {
+        "name": "Sugba Lagoon",
+        "category": "lake",
+        "province": "surigao-del-norte",
+        "town": "Del Carmen",
+        "importance": 2,
+        "aliases": [
+            "Sugba",
+            "Sugba Lagoon Siargao"
+        ]
+    },
+    {
+        "name": "Surigao City",
+        "category": "city",
+        "province": "surigao-del-norte",
+        "town": "Surigao City",
+        "importance": 2,
+        "aliases": [
+            "Surigao"
+        ]
+    },
+    {
+        "name": "Tayangban Cave",
+        "category": "cave",
+        "province": "surigao-del-norte",
+        "town": "Pilar",
+        "importance": 2,
+        "aliases": [
+            "Tayangban Cave Pool",
+            "Tayangban Siargao",
+            "Tayangban Cave Siargao"
+        ]
+    },
+    {
+        "name": "Bislig City",
+        "category": "city",
+        "province": "surigao-del-sur",
+        "town": "Bislig City",
+        "importance": 1,
+        "aliases": [
+            "Bislig"
+        ]
+    },
+    {
+        "name": "Britania Islands",
+        "category": "island",
+        "province": "surigao-del-sur",
+        "town": "San Agustin",
+        "importance": 2,
+        "aliases": [
+            "Britania",
+            "Britania Group of Islands",
+            "Hagonoy Island",
+            "Britania Island Hopping",
+            "Britania Surigao del Sur"
+        ]
+    },
+    {
+        "name": "Enchanted River",
+        "category": "landmark",
+        "province": "surigao-del-sur",
+        "town": "Hinatuan",
+        "importance": 2,
+        "aliases": [
+            "Hinatuan Enchanted River",
+            "Enchanted River Surigao del Sur",
+            "Enchanted River Hinatuan"
+        ]
+    },
+    {
+        "name": "Tinuy-an Falls",
+        "category": "waterfall",
+        "province": "surigao-del-sur",
+        "town": "Bislig City",
+        "importance": 2,
+        "aliases": [
+            "Tinuy-an",
+            "Tinuyan Falls",
+            "Niagara Falls of the Philippines"
+        ]
+    },
+    {
+        "name": "Capas National Shrine",
+        "category": "landmark",
+        "province": "tarlac",
+        "town": "Capas",
+        "importance": 1,
+        "aliases": [
+            "Capas Shrine",
+            "Death March Shrine"
+        ]
+    },
+    {
+        "name": "Bud Bongao",
+        "category": "hike",
+        "province": "tawi-tawi",
+        "town": "Bongao",
+        "importance": 1,
+        "aliases": [
+            "Bongao Peak",
+            "Bud Bongao Peak",
+            "Bongao Mountain"
+        ]
+    },
+    {
+        "name": "Anawangin Cove",
+        "category": "beach",
+        "province": "zambales",
+        "town": "San Antonio",
+        "importance": 2,
+        "aliases": [
+            "Anawangin",
+            "Anawangin Beach",
+            "Anawangin Zambales"
+        ]
+    },
+    {
+        "name": "Camara Island",
+        "category": "island",
+        "province": "zambales",
+        "town": "San Antonio",
+        "importance": 2,
+        "aliases": [
+            "Camara",
+            "Camara Island Zambales"
+        ]
+    },
+    {
+        "name": "Capones Island",
+        "category": "island",
+        "province": "zambales",
+        "town": "San Antonio",
+        "importance": 2,
+        "aliases": [
+            "Capones",
+            "Capones Island Lighthouse",
+            "Capones Zambales"
+        ]
+    },
+    {
+        "name": "Crystal Beach",
+        "category": "beach",
+        "province": "zambales",
+        "town": "San Narciso",
+        "importance": 2,
+        "aliases": [
+            "Crystal Beach Zambales",
+            "Crystal Beach San Narciso"
+        ]
+    },
+    {
+        "name": "Grande Island",
+        "category": "island",
+        "province": "zambales",
+        "town": "Subic",
+        "importance": 2,
+        "aliases": [
+            "Grande Island Subic",
+            "Grande Island Subic Bay"
+        ]
+    },
+    {
+        "name": "Liwliwa Beach",
+        "category": "beach",
+        "province": "zambales",
+        "town": "Cabangan",
+        "importance": 2,
+        "aliases": [
+            "Liwliwa",
+            "Liwliwa Zambales",
+            "Liwliwa San Felipe"
+        ]
+    },
+    {
+        "name": "Mount Pinatubo",
+        "category": "hike",
+        "province": "zambales",
+        "town": "Botolan",
+        "importance": 3,
+        "aliases": [
+            "Pinatubo",
+            "Pinatubo Crater Lake",
+            "Pinatubo Crater",
+            "Pinatubo Trek"
+        ]
+    },
+    {
+        "name": "Mount Tapulao",
+        "category": "hike",
+        "province": "zambales",
+        "town": "Palauig",
+        "importance": 2,
+        "aliases": [
+            "Tapulao",
+            "Mt. Tapulao Zambales"
+        ]
+    },
+    {
+        "name": "Nagsasa Cove",
+        "category": "beach",
+        "province": "zambales",
+        "town": "San Antonio",
+        "importance": 2,
+        "aliases": [
+            "Nagsasa",
+            "Nagsasa Beach",
+            "Nagsasa Zambales"
+        ]
+    },
+    {
+        "name": "Potipot Island",
+        "category": "island",
+        "province": "zambales",
+        "town": "Candelaria",
+        "importance": 2,
+        "aliases": [
+            "Potipot",
+            "Potipot Island Candelaria"
+        ]
+    },
+    {
+        "name": "Pundaquit Beach",
+        "category": "beach",
+        "province": "zambales",
+        "town": "San Antonio",
+        "importance": 2,
+        "aliases": [
+            "Pundaquit",
+            "Pundaquit Zambales"
+        ]
+    },
+    {
+        "name": "Subic",
+        "category": "city",
+        "province": "zambales",
+        "town": "Subic",
+        "importance": 2,
+        "aliases": [
+            "Subic Zambales",
+            "Subic Bay"
+        ]
+    },
+    {
+        "name": "Dakak Beach",
+        "category": "beach",
+        "province": "zamboanga-del-norte",
+        "town": "Dapitan City",
+        "importance": 2,
+        "aliases": [
+            "Dakak",
+            "Dakak Beach Resort",
+            "Dakak Dapitan"
+        ]
+    },
+    {
+        "name": "Dapitan City",
+        "category": "city",
+        "province": "zamboanga-del-norte",
+        "town": "Dapitan City",
+        "importance": 2,
+        "aliases": [
+            "Dapitan",
+            "Dapitan Rizal Shrine"
+        ]
+    },
+    {
+        "name": "Dipolog City",
+        "category": "city",
+        "province": "zamboanga-del-norte",
+        "town": "Dipolog City",
+        "importance": 2,
+        "aliases": [
+            "Dipolog",
+            "Dipolog Boulevard"
+        ]
+    },
+    {
+        "name": "Fort Pilar",
+        "category": "landmark",
+        "province": "zamboanga-del-sur",
+        "town": "Zamboanga City",
+        "importance": 2,
+        "aliases": [
+            "Fort Pilar Shrine",
+            "Fort Pilar Zamboanga"
+        ]
+    },
+    {
+        "name": "Lake Wood",
+        "category": "lake",
+        "province": "zamboanga-del-sur",
+        "town": "Lakewood",
+        "importance": 1,
+        "aliases": [
+            "Lakewood",
+            "Lake Wood Zamboanga del Sur"
+        ]
+    },
+    {
+        "name": "Merloquet Falls",
+        "category": "waterfall",
+        "province": "zamboanga-del-sur",
+        "town": "Zamboanga City",
+        "importance": 2,
+        "aliases": [
+            "Merloquet",
+            "Merloquet Falls Zamboanga"
+        ]
+    },
+    {
+        "name": "Pagadian City",
+        "category": "city",
+        "province": "zamboanga-del-sur",
+        "town": "Pagadian City",
+        "importance": 1,
+        "aliases": [
+            "Pagadian"
+        ]
+    },
+    {
+        "name": "Paseo del Mar",
+        "category": "landmark",
+        "province": "zamboanga-del-sur",
+        "town": "Zamboanga City",
+        "importance": 1,
+        "aliases": [
+            "Paseo del Mar Zamboanga"
+        ]
+    },
+    {
+        "name": "Pasonanca Park",
+        "category": "landmark",
+        "province": "zamboanga-del-sur",
+        "town": "Zamboanga City",
+        "importance": 2,
+        "aliases": [
+            "Pasonanca",
+            "Pasonanca Natural Park",
+            "Pasonanca Zamboanga"
+        ]
+    },
+    {
+        "name": "Santa Cruz Island",
+        "category": "island",
+        "province": "zamboanga-del-sur",
+        "town": "Zamboanga City",
+        "importance": 2,
+        "aliases": [
+            "Pink Sand Beach",
+            "Santa Cruz Island Zamboanga",
+            "Great Santa Cruz Island",
+            "Pink Beach Zamboanga"
+        ]
+    },
+    {
+        "name": "Zamboanga City",
+        "category": "city",
+        "province": "zamboanga-del-sur",
+        "town": "Zamboanga City",
+        "importance": 2,
+        "aliases": [
+            "Zamboanga",
+            "Asia's Latin City"
+        ]
+    }
+]
