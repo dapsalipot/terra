@@ -9,6 +9,9 @@ namespace App\Support;
  * once one payment method carries a name, an account number and the name on the account (a joiner checks that name
  * against the e-wallet's own confirmation screen before any money moves). A QR is a convenience and never required.
  *
+ * A method can be switched off (`active` false) to keep it without showing it. Off, it is as if it were not there: it does not make a host
+ * ready, joiners are not shown it and cannot pay to it. A method saved before the switch existed has no `active` and is on.
+ *
  * HostProfile stores the answer beside the methods (`payments_ready`); every listing asks that column.
  */
 final class PaymentDetails
@@ -20,10 +23,27 @@ final class PaymentDetails
         'name' => 'account name',
     ];
 
+    /** Whether the host has this method switched on. @param  array<string, mixed>  $method */
+    public static function isActive(array $method): bool
+    {
+        return ($method['active'] ?? true) !== false;
+    }
+
+    /**
+     * The methods that are switched on: what joiners are shown.
+     *
+     * @param  array<int, mixed>|null  $methods
+     * @return list<array<string, mixed>>
+     */
+    public static function active(?array $methods): array
+    {
+        return collect($methods)->filter(fn ($m) => is_array($m) && self::isActive($m))->values()->all();
+    }
+
     /** @param  array<string, mixed>  $method */
     public static function methodReady(array $method): bool
     {
-        return self::lacking($method) === [];
+        return self::isActive($method) && self::lacking($method) === [];
     }
 
     /** At least one method a joiner could pay. @param  array<int, mixed>|null  $methods */
@@ -41,8 +61,7 @@ final class PaymentDetails
      */
     public static function missing(?array $methods): array
     {
-        $closest = collect($methods)
-            ->filter(fn ($m) => is_array($m))
+        $closest = collect(self::active($methods))
             ->map(fn (array $m) => self::lacking($m))
             ->sortBy(fn (array $lacking) => count($lacking))
             ->first();
@@ -54,8 +73,8 @@ final class PaymentDetails
         };
     }
 
-    /** @return list<string> the names of the required fields this method leaves blank */
-    private static function lacking(array $method): array
+    /** @return list<string> the names of the required fields this method leaves blank, whether or not it is switched on */
+    public static function lacking(array $method): array
     {
         $lacking = [];
 

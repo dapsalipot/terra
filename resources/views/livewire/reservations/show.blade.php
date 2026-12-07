@@ -517,7 +517,7 @@
                          promotion — the cream tint and mixed sizes read as marketing. --}}
                     <legend class="text-[11px] font-semibold uppercase tracking-[0.09em] text-ink/65 mb-2">How are you paying?</legend>
 
-                    @forelse($host->hostProfile?->payment_methods ?? [] as $pm)
+                    @forelse($host->hostProfile?->activePaymentMethods() ?? [] as $pm)
                         @php($brand = \App\Support\PaymentBrands::resolve($pm['label'] ?? ''))
                         @php($chosen = $method === ($pm['label'] ?? ''))
 

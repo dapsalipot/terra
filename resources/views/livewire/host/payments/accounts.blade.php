@@ -13,7 +13,7 @@
                 Required to go live
             </span>
             <span class="text-sm text-ink/70">
-                Your trips stay hidden until one account below has a method, an account number and the name on the account.
+                Your trips stay hidden until one account below is on and has a method, an account number and the name on the account.
                 @if($publishedCount > 0)
                     {{ $publishedCount }} published {{ \Illuminate\Support\Str::plural('trip', $publishedCount) }} {{ $publishedCount === 1 ? 'is' : 'are' }} waiting on this.
                 @endif
@@ -24,7 +24,7 @@
     <section aria-labelledby="payout-accounts-title">
         <div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
             <h2 id="payout-accounts-title" class="text-base font-semibold leading-6 tracking-tight">Payout accounts</h2>
-            <p class="text-[13px] leading-5 text-ink-soft">Joiners are shown these in this order.</p>
+            <p class="text-[13px] leading-5 text-ink-soft">Joiners are shown the ones that are on, in this order.</p>
         </div>
 
         {{-- Suggestions, not a list to be held to: a host's own wording ("BPI Savings") still wins. --}}
@@ -38,11 +38,12 @@
             <div class="mt-3 grid gap-4 xl:grid-cols-2" dusk="payout-accounts">
             @foreach($payment_methods as $i => $m)
                 @php($blank = ! filled($m['label'] ?? null) && ! filled($m['detail'] ?? null) && ! filled($m['name'] ?? null))
-                @php($lacking = \App\Support\PaymentDetails::missing([$m]))
-                <div class="card p-5" wire:key="pm-{{ $i }}" dusk="payout-{{ $i }}">
+                @php($lacking = \App\Support\PaymentDetails::lacking($m))
+                @php($on = \App\Support\PaymentDetails::isActive($m))
+                <div @class(['card p-5', 'bg-canvas/60' => ! $on]) wire:key="pm-{{ $i }}" dusk="payout-{{ $i }}">
                     <div class="flex items-center gap-3.5">
                         @if(filled($m['label'] ?? null))
-                            <x-pay-tile :label="$m['label']" />
+                            <span @class(['contents', 'opacity-50' => ! $on])><x-pay-tile :label="$m['label']" /></span>
                         @else
                             <span class="grid place-items-center w-10 h-10 rounded-lg shrink-0 bg-ink/[.06] text-ink/50" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5h16a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7.5l11-3.2v3.2M16.5 14h.01"/></svg>
@@ -50,7 +51,9 @@
                         @endif
                         <div class="min-w-0 flex-1">
                             <p class="font-semibold truncate">{{ filled($m['label'] ?? null) ? $m['label'] : 'New account' }}</p>
-                            @if($lacking === [])
+                            @if(! $on)
+                                <p class="text-sm text-ink/70">Off. Joiners do not see it.</p>
+                            @elseif($lacking === [])
                                 <p class="inline-flex items-center gap-1 text-sm font-semibold text-pine">
                                     <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>
                                     Ready for joiners
@@ -61,6 +64,14 @@
                                 <p class="text-sm text-ink/65">Not filled in yet</p>
                             @endif
                         </div>
+                        {{-- On or off, so an account can be kept without being shown. It takes effect on Save, like the fields below. --}}
+                        <button type="button" role="switch" aria-checked="{{ $on ? 'true' : 'false' }}" wire:click="togglePaymentMethod({{ $i }})" dusk="payout-{{ $i }}-toggle"
+                                aria-label="{{ filled($m['label'] ?? null) ? $m['label'] : 'This account' }} is shown to joiners"
+                                class="group grid h-11 w-14 shrink-0 place-items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
+                            <span @class(['relative h-6 w-11 rounded-full transition-colors', 'bg-pine' => $on, 'bg-ink/30' => ! $on])>
+                                <span @class(['absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform', 'translate-x-[22px]' => $on, 'translate-x-0.5' => ! $on])></span>
+                            </span>
+                        </button>
                         @if(! $blank || count($payment_methods) > 1)
                             <button type="button" wire:click="removePaymentMethod({{ $i }})" aria-label="Remove {{ filled($m['label'] ?? null) ? $m['label'] : 'this account' }}"
                                     class="grid place-items-center w-11 h-11 -mr-2 shrink-0 rounded-lg text-ink/65 hover:text-terra-deep hover:bg-ink/5">

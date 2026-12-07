@@ -2,6 +2,7 @@
 
 use App\Livewire\Host\Payments;
 use App\Livewire\Host\Profile;
+use App\Livewire\Hosts\Show;
 use App\Models\HostProfile;
 use App\Models\Trip;
 use App\Models\User;
@@ -182,4 +183,66 @@ it('drops payment methods left blank', function () {
         ->assertHasNoErrors();
 
     expect($host->hostProfile->fresh()->payment_methods)->toHaveCount(1);
+});
+
+it('switches an account off and on without deleting it, and keeps it across a save', function () {
+    $host = payoutHost([
+        ['label' => 'GCash', 'name' => 'Juan Dela Cruz', 'detail' => '0917 000 0000', 'qr' => null],
+        ['label' => 'Maya', 'name' => 'Juan Dela Cruz', 'detail' => '0918 000 0000', 'qr' => null],
+    ]);
+
+    $component = Livewire::actingAs($host)->test(Payments::class)->set('tab', 'accounts')
+        ->call('togglePaymentMethod', 1)
+        ->call('save');
+
+    $methods = $host->hostProfile->fresh()->payment_methods;
+
+    expect($methods)->toHaveCount(2)
+        ->and($methods[0]['active'] ?? true)->not->toBeFalse()
+        ->and($methods[1]['active'])->toBeFalse()
+        ->and($methods[1]['label'])->toBe('Maya');
+
+    $component->call('togglePaymentMethod', 1)->call('save');
+
+    expect($host->hostProfile->fresh()->payment_methods[1]['active'])->toBeTrue();
+});
+
+it('shows joiners only the accounts that are on', function () {
+    $host = payoutHost([
+        ['label' => 'GCash', 'name' => 'Juan', 'detail' => '0917 000 0000', 'qr' => null],
+        ['label' => 'Maya', 'name' => 'Juan', 'detail' => '0918 000 0000', 'qr' => null, 'active' => false],
+        ['label' => 'Bank', 'name' => 'Juan', 'detail' => '1234', 'qr' => null, 'active' => true],
+    ]);
+
+    expect(array_column($host->hostProfile->activePaymentMethods(), 'label'))->toBe(['GCash', 'Bank']);
+});
+
+it('is not ready to take payments when its only account is switched off', function () {
+    $host = payoutHost([['label' => 'GCash', 'name' => 'Juan', 'detail' => '0917 000 0000', 'qr' => null, 'active' => false]]);
+
+    expect($host->hostProfile->fresh()->payments_ready)->toBeFalse();
+
+    Livewire::actingAs($host)->test(Payments::class)->set('tab', 'accounts')
+        ->assertSee('Required to go live')
+        ->assertSee('Joiners do not see it.');
+});
+
+it('turns ready again when an account is switched back on', function () {
+    $host = payoutHost([['label' => 'GCash', 'name' => 'Juan', 'detail' => '0917 000 0000', 'qr' => null, 'active' => false]]);
+
+    Livewire::actingAs($host)->test(Payments::class)->set('tab', 'accounts')
+        ->call('togglePaymentMethod', 0)
+        ->call('save');
+
+    expect($host->hostProfile->fresh()->payments_ready)->toBeTrue();
+});
+
+it('hides a switched-off account on the public host page', function () {
+    $host = payoutHost([
+        ['label' => 'GCash', 'name' => 'Juan', 'detail' => '0917 111 1111', 'qr' => null],
+        ['label' => 'Maya', 'name' => 'Juan', 'detail' => '0918 222 2222', 'qr' => null, 'active' => false],
+    ]);
+
+    Livewire::test(Show::class, ['user' => $host])->set('tab', 'about')
+        ->assertSee('0917 111 1111')->assertDontSee('0918 222 2222');
 });

@@ -383,12 +383,12 @@
                     @endif
                 </section>
 
-                @if($p?->payment_methods)
+                @if($p?->activePaymentMethods())
                     <section class="rounded-2xl border border-ink/10 bg-surface p-6">
                         <h2 class="font-semibold text-lg mb-1">How you pay</h2>
                         <p class="text-sm text-ink/65 mb-4">You pay {{ $user->name }} directly — joinr.ph never holds your money.</p>
                         <div class="grid sm:grid-cols-2 gap-3">
-                            @foreach($p->payment_methods as $m)
+                            @foreach($p->activePaymentMethods() as $m)
                                 <div class="flex items-center gap-3 rounded-2xl border border-ink/12 p-3">
                                     @if($m['qr'] ?? null)
                                         <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($m['qr']) }}"

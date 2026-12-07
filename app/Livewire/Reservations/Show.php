@@ -97,7 +97,7 @@ class Show extends Component
     /** Labels the host actually offers — the only values the method field may take. */
     public function getPayMethodsProperty(): array
     {
-        return $this->reservation->departure->trip->host->hostProfile?->payment_methods ?? [];
+        return $this->reservation->departure->trip->host->hostProfile?->activePaymentMethods() ?? [];
     }
 
     public function mount(string $token): void

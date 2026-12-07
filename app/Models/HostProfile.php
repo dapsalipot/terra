@@ -88,6 +88,12 @@ class HostProfile extends Model
         return array_values(array_filter(array_map('trim', $this->highlights ?? [])));
     }
 
+    /** The payment methods that are switched on: the ones joiners are shown and can pay to. */
+    public function activePaymentMethods(): array
+    {
+        return PaymentDetails::active($this->payment_methods);
+    }
+
     public function isVerified(): bool
     {
         return $this->verified_at !== null;

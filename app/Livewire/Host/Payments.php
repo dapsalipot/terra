@@ -6,6 +6,7 @@ use App\Models\HostProfile;
 use App\Models\PaymentSubmission;
 use App\Services\HostPaymentReport;
 use App\Services\ReservationService;
+use App\Support\PaymentDetails;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -70,7 +71,7 @@ class Payments extends Component
         $profile = Auth::user()->hostProfile;
 
         $this->currency = $profile?->currency ?: 'PHP';
-        $this->payment_methods = $profile?->payment_methods ?: [['label' => '', 'name' => '', 'detail' => '', 'qr' => null]];
+        $this->payment_methods = $profile?->payment_methods ?: [['label' => '', 'name' => '', 'detail' => '', 'qr' => null, 'active' => true]];
     }
 
     public function updatedFilter(): void
@@ -174,7 +175,15 @@ class Payments extends Component
 
     public function addPaymentMethod(): void
     {
-        $this->payment_methods[] = ['label' => '', 'name' => '', 'detail' => '', 'qr' => null];
+        $this->payment_methods[] = ['label' => '', 'name' => '', 'detail' => '', 'qr' => null, 'active' => true];
+    }
+
+    /** Switch an account on or off without deleting it. Like the other fields it takes effect when the host saves. */
+    public function togglePaymentMethod(int $i): void
+    {
+        if (isset($this->payment_methods[$i])) {
+            $this->payment_methods[$i]['active'] = ! PaymentDetails::isActive($this->payment_methods[$i]);
+        }
     }
 
     public function removePaymentMethod(int $i): void
