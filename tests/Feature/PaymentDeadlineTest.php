@@ -37,12 +37,12 @@ it('turns hours after confirmation into a real date', function () {
         ->toBe('2026-08-14 09:00:00');
 });
 
-it('honours a fixed date over a relative one', function () {
-    $fixed = Carbon::parse('2026-09-01 23:59:59');
+it('puts the trip\'s day ahead of hours, and ends it at night', function () {
+    $tripDay = Carbon::parse('2026-09-01 00:00:00');
 
-    // Both set is not something the form allows, but data can always arrive another way. The
-    // whole group being told one calendar date is the reading least likely to surprise anyone.
-    expect(PaymentTerms::resolve(48, $fixed, Carbon::parse('2026-08-12 09:00:00'))->toDateTimeString())
+    // Both set is not something the form allows, but data can always arrive another way. The day the
+    // joiner was told is the reading least likely to surprise anyone, and it is theirs to the last minute.
+    expect(PaymentTerms::resolve(48, $tripDay, Carbon::parse('2026-08-12 09:00:00'))->toDateTimeString())
         ->toBe('2026-09-01 23:59:59');
 });
 
@@ -65,9 +65,13 @@ it('refuses a deadline further out than a year', function () {
 });
 
 it('gives a trip with no deposit no downpayment deadline, whatever the column says', function () {
-    [, $trip] = deadlineTrip(['deposit_amount' => null, 'downpayment_due_hours' => 24]);
+    [, $trip, $departure] = deadlineTrip(['deposit_amount' => null, 'downpayment_due_hours' => 24]);
 
-    expect(PaymentTerms::downpaymentDue($trip, now()))->toBeNull();
+    expect(PaymentTerms::downpaymentDue($departure, now()))->toBeNull();
+
+    $trip->update(['downpayment_due_hours' => null, 'downpayment_due_on_trip_day' => true]);
+
+    expect(PaymentTerms::downpaymentDue($departure->fresh(), now()))->toBeNull();
 });
 
 /*
@@ -90,6 +94,27 @@ it('stamps the deadline onto the booking when the seat is granted', function () 
 
     expect($r->downpayment_due_at->toDateString())->toBe(now()->addHours(48)->toDateString())
         ->and($r->full_payment_due_at->toDateString())->toBe(now()->addHours(336)->toDateString());
+});
+
+it('stamps the end of the booking\'s own trip day, so every date has a deadline of its own', function () {
+    [$host, $trip, $first] = deadlineTrip([
+        'deposit_amount' => 1000,
+        'downpayment_due_on_trip_day' => true,
+        'full_payment_due_on_trip_day' => true,
+    ]);
+    $second = TripDeparture::factory()->for($trip)->create(['capacity' => 10, 'starts_at' => now()->addMonths(2)]);
+    $service = app(ReservationService::class);
+
+    $a = $service->reserve($first, ['joiner_id' => User::factory()->create()->id]);
+    $b = $service->reserve($second, ['joiner_id' => User::factory()->create()->id]);
+    $service->confirm($a->fresh(), $host);
+    $service->confirm($b->fresh(), $host);
+
+    // The same trip, two dates, and each booking works to the day its own date starts: no one date fits both.
+    expect($a->fresh()->full_payment_due_at->toDateTimeString())->toBe($first->starts_at->copy()->endOfDay()->toDateTimeString())
+        ->and($b->fresh()->full_payment_due_at->toDateTimeString())->toBe($second->starts_at->copy()->endOfDay()->toDateTimeString())
+        ->and($a->fresh()->downpayment_due_at->toDateString())->toBe($first->starts_at->toDateString())
+        ->and($b->fresh()->downpayment_due_at->toDateString())->toBe($second->starts_at->toDateString());
 });
 
 it('does not move a deadline a joiner was already told about', function () {

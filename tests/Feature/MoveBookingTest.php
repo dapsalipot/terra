@@ -91,6 +91,22 @@ it('moves the whole booking and leaves everything else as it was', function () {
     Mail::assertSent(HostRequestMail::class, fn ($m) => $m->kind === 'moved' && $m->hasTo('ridgeline@example.com'));
 });
 
+it('takes a trip-day deadline to the new date and leaves one counted in hours where it was given', function () {
+    Mail::fake();
+    [$booking, $to] = moveFixture();
+    $booking->update([
+        'downpayment_due_at' => $booking->departure->starts_at->copy()->endOfDay(),
+        'full_payment_due_at' => now()->addDays(2),
+    ]);
+    $hours = $booking->fresh()->full_payment_due_at->toDateTimeString();
+
+    $moved = app(ReservationService::class)->moveToDeparture($booking->fresh(), $to);
+
+    // The first was "the day the trip starts", and the trip now starts on another day. The second was a promise in hours.
+    expect($moved->downpayment_due_at->toDateTimeString())->toBe($to->starts_at->copy()->endOfDay()->toDateTimeString())
+        ->and($moved->full_payment_due_at->toDateTimeString())->toBe($hours);
+});
+
 it('lets the old date go back on sale and the new one fill', function () {
     Mail::fake();
     [$booking, $to] = moveFixture(2, 2);

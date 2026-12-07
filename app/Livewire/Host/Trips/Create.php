@@ -124,22 +124,19 @@ class Create extends Component
     /*
      * Payment deadlines, one per payment type.
      *
-     * Each is a mode plus the field that mode uses, rather than one clever field that means
-     * different things — a host switching from "48 hours" to "on 1 September" and back should
-     * find their earlier answer still there, not silently reinterpreted as the other kind.
-     * 'none' is the default and stays the common case: plenty of hosts just chase people in chat.
+     * Each is a mode ('none', 'relative' hours after the host says yes, or 'tripday', the day each date starts) plus the
+     * field that mode uses, rather than one clever field that means different things — a host switching from "48 hours"
+     * to "on trip day" and back should find their earlier hours still there, not silently reinterpreted as the other kind.
+     * There is no calendar date to type: the form publishes one trip per date, so one date would be the deadline of every
+     * run. 'none' is the default and stays the common case: plenty of hosts just chase people in chat.
      */
     public string $downpaymentDueMode = 'none';
 
     public string $downpaymentDueHours = '';
 
-    public string $downpaymentDueDate = '';
-
     public string $fullDueMode = 'none';
 
     public string $fullDueHours = '';
-
-    public string $fullDueDate = '';
 
     // Step 5 — publish: who can find the trip in a listing. Listing control only; its link opens for anyone.
     public string $visibility = Visibility::PUBLIC;
@@ -602,17 +599,9 @@ class Create extends Component
                 Rule::requiredIf($this->downpaymentDueMode === 'relative' && $this->deposit !== ''),
                 'nullable', 'integer', 'min:1', 'max:'.PaymentTerms::MAX_HOURS,
             ],
-            'downpaymentDueDate' => [
-                Rule::requiredIf($this->downpaymentDueMode === 'fixed' && $this->deposit !== ''),
-                'nullable', 'date',
-            ],
             'fullDueHours' => [
                 Rule::requiredIf($this->fullDueMode === 'relative'),
                 'nullable', 'integer', 'min:1', 'max:'.PaymentTerms::MAX_HOURS,
-            ],
-            'fullDueDate' => [
-                Rule::requiredIf($this->fullDueMode === 'fixed'),
-                'nullable', 'date',
             ],
             'priceTiers' => ['array', 'max:6'],
             'priceTiers.*.label' => ['required_with:priceTiers.*.amount', 'nullable', 'string', 'max:40'],
@@ -946,12 +935,12 @@ class Create extends Component
             'meetup_point' => $meetups[0]['label'] ?? null,
             'price' => $this->price,
             'deposit_amount' => $this->deposit !== '' ? $this->deposit : null,
-            // Only the active mode's value is stored; the other is nulled rather than left
+            // Only the active mode's value is stored; the other is cleared rather than left
             // behind, so a trip cannot end up carrying two contradictory deadlines.
             'downpayment_due_hours' => $this->termHours('downpayment'),
-            'downpayment_due_at' => $this->termDate('downpayment'),
+            'downpayment_due_on_trip_day' => $this->termOnTripDay('downpayment'),
             'full_payment_due_hours' => $this->termHours('full'),
-            'full_payment_due_at' => $this->termDate('full'),
+            'full_payment_due_on_trip_day' => $this->termOnTripDay('full'),
             // Re-filtered through the catalog on the way in as well as the way out, so a
             // retired key cannot survive in the column after the catalog has moved on.
             'packing_items' => array_values(array_intersect($this->packing, PackingItems::keys())) ?: null,
@@ -1147,8 +1136,8 @@ class Create extends Component
     private const DRAFT_FIELDS = [
         'destinations', 'title', 'description',
         'inclusions', 'packing', 'requiresId', 'hikes', 'meetups', 'dropoffs', 'departures', 'price', 'priceTiers', 'deposit',
-        'downpaymentDueMode', 'downpaymentDueHours', 'downpaymentDueDate',
-        'fullDueMode', 'fullDueHours', 'fullDueDate',
+        'downpaymentDueMode', 'downpaymentDueHours',
+        'fullDueMode', 'fullDueHours',
         'visibility', 'followersWindow', 'copiedFromId',
     ];
 
@@ -1234,6 +1223,12 @@ class Create extends Component
 
         // A draft written before a field existed is missing that key. Normalise on the way
         // back in rather than making every reader defensive.
+        // A draft from when a deadline could be one typed date: that host wanted a day, and the day is now the trip's.
+        foreach (['downpaymentDueMode', 'fullDueMode'] as $mode) {
+            if ($this->$mode === 'fixed') {
+                $this->$mode = 'tripday';
+            }
+        }
         $this->meetups = $this->spotRows($this->meetups, [self::BLANK_SPOT]);
         $this->dropoffs = $this->spotRows($this->dropoffs, [self::BLANK_SPOT]);
         $this->hikes = collect($this->hikes)->map(fn ($h) => array_merge(self::BLANK_HIKE, $h))->all();
@@ -1338,22 +1333,20 @@ class Create extends Component
         $this->price = (string) $trip->price;
         $this->deposit = $trip->deposit_amount !== null ? (string) $trip->deposit_amount : '';
 
-        // Whichever column carries a value decides the mode on the way back in.
+        // Whichever field carries a value decides the mode on the way back in.
         $this->downpaymentDueMode = match (true) {
-            $trip->downpayment_due_at !== null => 'fixed',
+            $trip->downpayment_due_on_trip_day => 'tripday',
             $trip->downpayment_due_hours !== null => 'relative',
             default => 'none',
         };
         $this->downpaymentDueHours = (string) ($trip->downpayment_due_hours ?? '');
-        $this->downpaymentDueDate = $trip->downpayment_due_at?->format('Y-m-d') ?? '';
 
         $this->fullDueMode = match (true) {
-            $trip->full_payment_due_at !== null => 'fixed',
+            $trip->full_payment_due_on_trip_day => 'tripday',
             $trip->full_payment_due_hours !== null => 'relative',
             default => 'none',
         };
         $this->fullDueHours = (string) ($trip->full_payment_due_hours ?? '');
-        $this->fullDueDate = $trip->full_payment_due_at?->format('Y-m-d') ?? '';
         $this->priceTiers = $trip->priceTiers->map(fn ($t) => [
             'label' => $t->label,
             'amount' => (string) $t->amount,
@@ -1582,20 +1575,17 @@ class Create extends Component
         return $mode === 'relative' && $value !== '' ? (int) $value : null;
     }
 
-    /** The fixed date a term is pinned to, or null. Same drop rule as termHours(). */
-    private function termDate(string $key): ?string
+    /**
+     * Whether a term falls due on the day the trip starts. Same drop rule as termHours().
+     *
+     * Only a yes or a no is kept: the day itself is each booking's own date, worked out when the host accepts it.
+     */
+    private function termOnTripDay(string $key): bool
     {
         if ($key === 'downpayment' && $this->deposit === '') {
-            return null;
+            return false;
         }
 
-        $mode = $key === 'downpayment' ? $this->downpaymentDueMode : $this->fullDueMode;
-        $value = $key === 'downpayment' ? $this->downpaymentDueDate : $this->fullDueDate;
-
-        // End of day: a deadline of "1 September" that bites at midnight on the 1st gives the
-        // joiner none of the day they were told they had.
-        return $mode === 'fixed' && $value !== ''
-            ? Carbon::parse($value)->endOfDay()->toDateTimeString()
-            : null;
+        return ($key === 'downpayment' ? $this->downpaymentDueMode : $this->fullDueMode) === 'tripday';
     }
 }

@@ -155,7 +155,7 @@ class ReservationService
          * of a seat decision is exactly the collapse this codebase already had to undo once.
          */
         $confirmedAt = now();
-        $trip = $reservation->departure?->trip;
+        $departure = $reservation->departure;
 
         $reservation->update([
             'status' => 'confirmed',
@@ -163,8 +163,8 @@ class ReservationService
             // The hold clock stops; the payment clock starts. Both live in different columns
             // because a missed deadline no longer releases the seat — it only flags the booking.
             'expires_at' => null,
-            'downpayment_due_at' => $trip ? PaymentTerms::downpaymentDue($trip, $confirmedAt) : null,
-            'full_payment_due_at' => $trip ? PaymentTerms::fullPaymentDue($trip, $confirmedAt) : null,
+            'downpayment_due_at' => $departure ? PaymentTerms::downpaymentDue($departure, $confirmedAt) : null,
+            'full_payment_due_at' => $departure ? PaymentTerms::fullPaymentDue($departure, $confirmedAt) : null,
         ]);
 
         $this->notifier->send($reservation, 'confirmed');
@@ -578,7 +578,12 @@ class ReservationService
                 throw new TripFullException('That date does not have room for all '.$booking->seatsLabel().'.');
             }
 
-            $booking->update(['trip_departure_id' => $target->getKey()]);
+            // A deadline that was the old date's day is now the new date's, and a joiner is told the new date in the mail below.
+            $booking->update([
+                'trip_departure_id' => $target->getKey(),
+                'downpayment_due_at' => PaymentTerms::followToDate($booking->downpayment_due_at, $from, $target),
+                'full_payment_due_at' => PaymentTerms::followToDate($booking->full_payment_due_at, $from, $target),
+            ]);
 
             $this->syncDepartureFullness($from->fresh());
             $this->syncDepartureFullness($target->fresh());

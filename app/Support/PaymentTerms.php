@@ -2,15 +2,18 @@
 
 namespace App\Support;
 
-use App\Models\Trip;
+use App\Models\TripDeparture;
 use Illuminate\Support\Carbon;
 
 /**
  * When money is due, and how to say so in a sentence.
  *
  * A trip expresses each deadline one of three ways: a stretch of hours after the host confirms
- * the seat, a fixed calendar date, or nothing at all. This resolves that policy against a real
- * confirmation moment, which is the only point at which a relative term becomes a date.
+ * the seat, the day the trip starts, or nothing at all. This resolves that policy against a real
+ * booking, which is the only point at which either becomes a date: the hours need the moment the
+ * host said yes, and the trip's day needs the date the booking is on. Never a calendar date typed
+ * once for the trip, because a trip is published for several dates at a time and one date cannot
+ * be right for all of them.
  *
  * Kept out of the Trip model because both the wizard (validating what a host typed) and the
  * reservation service (stamping a booking) need it, and neither should have to reach through the
@@ -24,14 +27,17 @@ class PaymentTerms
     /**
      * The moment a payment is due, or null when the trip asks for no deadline.
      *
-     * A fixed date wins over a relative one. Both should never be set — the form enforces that —
-     * but if data ever arrives with both, honouring the explicit calendar date is the reading
-     * least likely to surprise the group who were all told the same day.
+     * `$tripDay` is the day the booking's trip starts, passed only when the trip falls due on it. It wins over hours.
+     * Both should never be set — the form enforces that — but if data ever arrives with both, the day the joiner was
+     * told is the reading least likely to surprise them.
+     *
+     * The deadline is the end of that day: one that bit at midnight would give the joiner none of the day they were
+     * told they had.
      */
-    public static function resolve(?int $hours, ?Carbon $fixed, Carbon $confirmedAt): ?Carbon
+    public static function resolve(?int $hours, ?Carbon $tripDay, Carbon $confirmedAt): ?Carbon
     {
-        if ($fixed !== null) {
-            return $fixed->copy();
+        if ($tripDay !== null) {
+            return $tripDay->copy()->endOfDay();
         }
 
         if ($hours !== null && $hours > 0) {
@@ -41,9 +47,11 @@ class PaymentTerms
         return null;
     }
 
-    /** The downpayment deadline for a booking confirmed at this moment, if the trip sets one. */
-    public static function downpaymentDue(Trip $trip, Carbon $confirmedAt): ?Carbon
+    /** The downpayment deadline for a booking on this date, confirmed at this moment, if the trip sets one. */
+    public static function downpaymentDue(TripDeparture $departure, Carbon $confirmedAt): ?Carbon
     {
+        $trip = $departure->trip;
+
         // A trip with no deposit has nothing to pay early, whatever the field says.
         if (! $trip->takesDeposit()) {
             return null;
@@ -51,19 +59,37 @@ class PaymentTerms
 
         return self::resolve(
             $trip->downpayment_due_hours,
-            $trip->downpayment_due_at ? Carbon::parse($trip->downpayment_due_at) : null,
+            $trip->downpayment_due_on_trip_day ? $departure->starts_at : null,
             $confirmedAt,
         );
     }
 
     /** The deadline for settling in full. Applies whether or not a deposit was taken. */
-    public static function fullPaymentDue(Trip $trip, Carbon $confirmedAt): ?Carbon
+    public static function fullPaymentDue(TripDeparture $departure, Carbon $confirmedAt): ?Carbon
     {
+        $trip = $departure->trip;
+
         return self::resolve(
             $trip->full_payment_due_hours,
-            $trip->full_payment_due_at ? Carbon::parse($trip->full_payment_due_at) : null,
+            $trip->full_payment_due_on_trip_day ? $departure->starts_at : null,
             $confirmedAt,
         );
+    }
+
+    /**
+     * A deadline a booking takes with it when it moves from one date to another.
+     *
+     * One that sat on the day of the date it is leaving goes to the day of the date it is going to: it was the trip's day,
+     * and the trip is now another day. Any other stays as it was given. Hours from the host's go-ahead were promised in
+     * hours, and a deadline the trip's day cannot account for is not ours to move. The stored date has no memory of how
+     * it was worked out, so it is read for what it is: the end of the old date's day, or not.
+     */
+    public static function followToDate(?Carbon $due, TripDeparture $from, TripDeparture $to): ?Carbon
+    {
+        $onFromDay = $due !== null
+            && $due->toDateTimeString() === $from->starts_at->copy()->endOfDay()->toDateTimeString();
+
+        return $onFromDay ? $to->starts_at->copy()->endOfDay() : $due;
     }
 
     /**

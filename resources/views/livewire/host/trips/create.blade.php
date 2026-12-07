@@ -404,21 +404,20 @@
                     make is on the right, updating as they are typed, so a host sees what they have promised before they promise it. The
                     statement is the one bordered surface here on purpose.
 
-                    Joiners pay only after the host accepts them, so every deadline is measured from that moment, or pinned to a date the whole
-                    group works to. The down payment and the balance get their own clocks because they answer different questions: the first is
+                    Joiners pay only after the host accepts them, so a deadline is measured from that moment, or falls on the day the trip
+                    starts. The down payment and the balance get their own clocks because they answer different questions: the first is
                     "are you serious", the second is "are we going".
                 --}}
                 @php($money = fn ($v) => is_numeric($v) ? $currency.' '.number_format((float) $v) : '—')
                 @php($split = $deposit !== '' && is_numeric($deposit) && is_numeric($price) && (float) $deposit <= (float) $price)
-                {{-- A deadline in words, as the statement reads it. A date typed by hand that does not parse reads as no deadline. --}}
+                {{-- A deadline in words, as the statement reads it. --}}
                 @php($dueWords = function (string $key) {
                     $mode = $this->{$key.'DueMode'};
                     $hours = $this->{$key.'DueHours'};
-                    $date = rescue(fn () => filled($this->{$key.'DueDate'}) ? \Illuminate\Support\Carbon::parse($this->{$key.'DueDate'})->format('j M Y') : null, null, false);
 
                     return match (true) {
                         $mode === 'relative' && is_numeric($hours) && (int) $hours > 0 => 'within '.\App\Support\PaymentTerms::describeHours((int) $hours).' of your go-ahead',
-                        $mode === 'fixed' && $date !== null => 'by '.$date,
+                        $mode === 'tripday' => 'on trip day',
                         default => 'no deadline',
                     };
                 })
@@ -534,13 +533,12 @@
                                     @continue(! $term['show'])
                                     @php($mode = $term['key'].'DueMode')
                                     @php($hours = $term['key'].'DueHours')
-                                    @php($date = $term['key'].'DueDate')
 
                                     <div dusk="terms-{{ $term['key'] }}">
                                         <span class="field-label">{{ $term['label'] }}</span>
 
                                         <div class="flex flex-wrap gap-2 mt-1.5 mb-3">
-                                            @foreach(['none' => 'No deadline', 'relative' => 'After I confirm', 'fixed' => 'On a date'] as $value => $caption)
+                                            @foreach(['none' => 'No deadline', 'relative' => 'After I confirm', 'tripday' => 'On trip day'] as $value => $caption)
                                                 <button type="button" wire:click="$set('{{ $mode }}', '{{ $value }}')"
                                                         aria-pressed="{{ $this->$mode === $value ? 'true' : 'false' }}"
                                                         dusk="{{ $term['key'] }}-{{ $value }}"
@@ -561,12 +559,8 @@
                                                     That's <b>{{ \App\Support\PaymentTerms::describeHours((int) $this->$hours) }}</b> from the moment you accept someone.
                                                 </p>
                                             @endif
-                                        @elseif($this->$mode === 'fixed')
-                                            <label class="block max-w-xs">
-                                                <input wire:model.live="{{ $date }}" type="date" dusk="{{ $term['key'] }}-date" class="field">
-                                            </label>
-                                            @error($date)<p class="text-terra text-sm mt-1">{{ $message }}</p>@enderror
-                                            <p class="text-sm text-ink/70 mt-2">Everyone on this trip works to the same date.</p>
+                                        @elseif($this->$mode === 'tripday')
+                                            <p class="text-sm text-ink/70" dusk="{{ $term['key'] }}-tripday-note">Due by the end of the day each date starts.</p>
                                         @endif
                                     </div>
                                 @endforeach

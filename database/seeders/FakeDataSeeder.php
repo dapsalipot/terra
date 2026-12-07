@@ -258,12 +258,12 @@ class FakeDataSeeder extends Seeder
         /*
          * Payment terms, in all three shapes a host can express them.
          *
-         * Relative hours are the common case ("48 hours after I accept you"); a fixed date suits
-         * a trip where permits are bought as a group on a known day; and a good third of hosts
+         * Relative hours are the common case ("48 hours after I accept you"); the trip's own day
+         * suits a host who collects the balance at the trailhead; and a good third of hosts
          * set nothing at all and chase people in the chat. All three have to exist in the seed or
          * the surfaces that render them are only ever tested one way.
          */
-        $terms = fake()->randomElement(['relative', 'relative', 'fixed', 'none']);
+        $terms = fake()->randomElement(['relative', 'relative', 'tripday', 'none']);
 
         return Trip::factory()->published()->create([
             'host_id' => $host->id,
@@ -274,9 +274,9 @@ class FakeDataSeeder extends Seeder
             // which several screens branch on.
             'deposit_amount' => $deposit,
             'downpayment_due_hours' => $terms === 'relative' && $deposit ? fake()->randomElement([24, 48, 72]) : null,
-            'downpayment_due_at' => $terms === 'fixed' && $deposit ? now()->addDays(fake()->numberBetween(5, 20)) : null,
+            'downpayment_due_on_trip_day' => $terms === 'tripday' && $deposit !== null,
             'full_payment_due_hours' => $terms === 'relative' ? fake()->randomElement([168, 336, 720]) : null,
-            'full_payment_due_at' => $terms === 'fixed' ? now()->addDays(fake()->numberBetween(21, 60)) : null,
+            'full_payment_due_on_trip_day' => $terms === 'tripday',
             'requires_id' => fake()->boolean(25),
             'packing_items' => fake()->randomElements(
                 ['headlamp', 'jacket', 'water', 'trail_shoes', 'warm_layer', 'sunblock', 'cash', 'daypack'],
