@@ -35,7 +35,7 @@ class Dashboard extends Component
     public string $search = '';
 
     #[Url]
-    public string $tab = 'overview';   // overview | finance | trips | hosts | reviews | places | premium
+    public string $tab = 'overview';   // overview | finance | trips | hosts | bookings | reviews | places | premium
 
     /** One of FILTERS[$tab]: the lists are narrowed by status, as well as by what is typed in the search. */
     #[Url]
@@ -45,7 +45,7 @@ class Dashboard extends Component
     #[Url]
     public int|string|null $host = null;
 
-    public const TABS = ['overview' => 'Overview', 'finance' => 'Finance', 'trips' => 'Trips', 'hosts' => 'Hosts', 'reviews' => 'Reviews', 'places' => 'Places', 'premium' => 'Premium'];
+    public const TABS = ['overview' => 'Overview', 'finance' => 'Finance', 'trips' => 'Trips', 'hosts' => 'Hosts', 'bookings' => 'Bookings', 'reviews' => 'Reviews', 'places' => 'Places', 'premium' => 'Premium'];
 
     /** The ratings staff look for first: this many stars or fewer. */
     private const LOW_RATING = 2;
@@ -53,6 +53,7 @@ class Dashboard extends Component
     public const FILTERS = [
         'trips' => ['all' => 'All', 'live' => 'Live', 'down' => 'Taken down'],
         'hosts' => ['all' => 'All', 'active' => 'Active', 'suspended' => 'Suspended'],
+        'bookings' => ['all' => 'All', 'live' => 'Live', 'owing' => 'Owing', 'ended' => 'Cancelled'],
         'reviews' => ['all' => 'All', 'visible' => 'Visible', 'hidden' => 'Hidden', 'low' => 'Low rated'],
         'places' => ['all' => 'All', 'review' => 'Needs review', 'unused' => 'Unused'],
         'premium' => ['all' => 'Asked or on', 'waiting' => 'Waiting', 'on' => 'On now', 'ended' => 'Ended'],
@@ -256,6 +257,7 @@ class Dashboard extends Component
             'finance' => $this->finance(),
             'trips' => $this->trips($term),
             'hosts' => $this->hosts($term),
+            'bookings' => $this->bookings($term),
             'reviews' => $this->reviews($term),
             'places' => $this->places($term),
             'premium' => $this->premium($term),
@@ -316,6 +318,39 @@ class Dashboard extends Component
                 'all' => User::where('role', 'host')->count(),
                 'active' => User::where('role', 'host')->whereNull('suspended_at')->count(),
                 'suspended' => User::where('role', 'host')->whereNotNull('suspended_at')->count(),
+            ],
+        ];
+    }
+
+    /** Every booking, newest first. A term matches who it is for, its private link, the trip it is on or the host who runs it. */
+    private function bookings(string $term): array
+    {
+        $live = fn ($q) => $q->whereIn('status', Reservation::HOLDING);
+
+        return [
+            'rows' => Reservation::query()
+                ->when($this->filter === 'live', $live)
+                ->when($this->filter === 'owing', fn ($q) => $q->tap($live)->whereNull('fully_paid_at'))
+                ->when($this->filter === 'ended', fn ($q) => $q->where('status', 'cancelled'))
+                ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w
+                    ->where('public_token', ltrim($term))
+                    ->orWhere('contact_first_name', 'like', $this->like($term))
+                    ->orWhere('contact_last_name', 'like', $this->like($term))
+                    ->orWhere('contact_email', 'like', $this->like($term))
+                    ->orWhere('contact_phone', 'like', $this->like($term))
+                    ->orWhere('guest_name', 'like', $this->like($term))
+                    ->orWhere('guest_phone', 'like', $this->like($term))
+                    ->orWhereHas('joiner', fn ($j) => $j->where('name', 'like', $this->like($term))->orWhere('email', 'like', $this->like($term)))
+                    ->orWhereHas('departure.trip', fn ($t) => $t->where('title', 'like', $this->like($term))
+                        ->orWhereHas('host', fn ($h) => $h->where('name', 'like', $this->like($term))))))
+                ->with(['joiner', 'departure.trip.host.hostProfile'])
+                ->latest('id')
+                ->paginate(25),
+            'filterCounts' => [
+                'all' => Reservation::count(),
+                'live' => Reservation::query()->tap($live)->count(),
+                'owing' => Reservation::query()->tap($live)->whereNull('fully_paid_at')->count(),
+                'ended' => Reservation::where('status', 'cancelled')->count(),
             ],
         ];
     }
