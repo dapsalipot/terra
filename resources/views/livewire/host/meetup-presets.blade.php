@@ -52,21 +52,31 @@
                     @php($town = collect([$preset->municipality?->name, $preset->municipality?->provinceLabel()])->filter()->implode(', '))
                     @php($where = $preset->fullAddress())
                     <li class="mb-5 break-inside-avoid" wire:key="preset-{{ $preset->id }}">
-                        <article class="card card-lift p-4">
-                            {{-- The photo (or a pin where there is none) is a small square beside the name: it is there to recognise the place by,
-                                 not to fill the card, and every card is the same shape whether or not it has one. --}}
-                            <div class="flex items-start gap-3.5">
-                                @if($preset->image_url)
-                                    <img src="{{ $preset->image_url }}" alt="" loading="lazy" class="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-ink/10">
-                                @else
-                                    <span class="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-white text-terra ring-1 ring-ink/10" aria-hidden="true"><x-icon.pin class="h-6 w-6" /></span>
-                                @endif
-                                <div class="min-w-0 flex-1">
-                                    <h2 class="break-words font-semibold leading-snug text-pine">{{ $preset->label }}</h2>
-                                    @if($street !== '')<p class="mt-0.5 break-words text-sm text-ink/80">{{ $street }}</p>@endif
-                                    @if($town !== '')<p class="mt-0.5 text-sm text-ink-soft">{{ $town }}</p>@endif
+                        <article class="card card-lift overflow-hidden">
+                            {{-- The photo is the place as joiners will see it, so it runs the full width of the card. A spot without one gets no
+                                 empty frame: a pin tile beside the name instead, so there is never a big blank block. --}}
+                            @if($preset->image_url)
+                                <div class="border-b border-ink/10 bg-white">
+                                    <img src="{{ $preset->image_url }}" alt="Photo of {{ $preset->label }}" loading="lazy" class="aspect-[16/10] w-full object-cover">
                                 </div>
-                            </div>
+                            @endif
+
+                            <div class="p-4">
+                                <div class="flex items-start gap-3">
+                                    @unless($preset->image_url)
+                                        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-terra ring-1 ring-ink/10" aria-hidden="true"><x-icon.pin class="h-5 w-5" /></span>
+                                    @endunless
+                                    <div class="min-w-0 flex-1">
+                                        <h2 class="break-words text-[17px] font-semibold leading-snug text-pine">{{ $preset->label }}</h2>
+                                        @if($street !== '')<p class="mt-1 break-words text-sm leading-snug text-ink/80">{{ $street }}</p>@endif
+                                        @if($town !== '')
+                                            <p class="mt-1 flex items-center gap-1.5 text-sm text-ink-soft">
+                                                @if($preset->image_url)<x-icon.pin class="h-3.5 w-3.5 shrink-0" />@endif
+                                                {{ $town }}
+                                            </p>
+                                        @endif
+                                    </div>
+                                </div>
 
                             @if($preset->note)
                                 <p class="mt-3 rounded-xl bg-white px-3 py-2 text-sm text-ink/80 ring-1 ring-ink/10">{{ $preset->note }}</p>
@@ -103,6 +113,7 @@
                                         @if($where)<p class="mt-0.5 text-sm text-ink/70">{{ $where }}</p>@endif
                                     </x-slot:details>
                                 </x-confirm-action>
+                            </div>
                             </div>
                         </article>
                     </li>
