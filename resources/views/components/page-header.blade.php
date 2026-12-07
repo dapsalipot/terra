@@ -29,16 +29,16 @@
     got there. The trail is that answer. On a phone it folds to its last step, one 44px "back to Trips"
     link, because a four-word trail does not fit a 375px column and a back link is what a thumb wants.
 
-    Actions go in the `actions` slot and sit level with the title; on a phone they drop below it so the
-    title is never squeezed to a word a line.
+    Actions go in the `actions` slot and sit level with the title. On a phone the line under the title is left out so the title and
+    the actions are one line; they stay beside it however long the title is, which wraps instead; their buttons tighten their padding to leave it room.
 --}}
 @php($subtitle = trim((string) $slot) !== '' ? $slot : $sub)
 
 @if($bar)
-    <header {{ $attributes->class('page-bar flex items-stretch border-b border-ink/10 bg-canvas md:min-h-[68px]') }}>
+    <header {{ $attributes->class('page-bar flex items-stretch border-b border-ink/10 bg-gradient-to-b from-white to-canvas md:min-h-[68px]') }}>
         {{-- Relative so the terracotta tick can sit on the hairline under the title. --}}
         <div @class(['relative flex w-full flex-col justify-center py-2', $contain])>
-            <span class="absolute -bottom-px left-0 h-[3px] w-10 rounded-t-full bg-terra" aria-hidden="true"></span>
+            <span class="absolute -bottom-px left-0 h-[3px] w-14 rounded-t-full bg-gradient-to-r from-terra via-terra to-moss" aria-hidden="true"></span>
             @if(count($crumbs))
                 @php($parent = end($crumbs))
                 <nav aria-label="Breadcrumb" class="mb-0.5">
@@ -62,10 +62,10 @@
                 </nav>
             @endif
 
-            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                <div class="flex min-w-0 items-center gap-3.5">
+            <div class="flex items-center justify-between gap-x-3 sm:flex-wrap sm:gap-x-6 sm:gap-y-3">
+                <div class="flex min-w-0 items-center gap-3.5 max-sm:flex-1">
                     @if($icon)
-                        <span class="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-pine ring-1 ring-ink/10 sm:grid" aria-hidden="true">
+                        <span class="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-pine text-cream shadow-[0_8px_16px_-10px_rgba(44,56,38,.8)] ring-1 ring-pine/30 sm:grid" aria-hidden="true">
                             <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $icon }}"/></svg>
                         </span>
                     @endif
@@ -73,13 +73,13 @@
                         {{-- text-2xl brings its own 32px line; 28px keeps a title and one line under it inside the sidebar's 68px row. --}}
                         <h1 class="text-xl font-semibold leading-7 tracking-tight sm:text-2xl sm:leading-7">{{ $title }}</h1>
                         @if($subtitle)
-                            <p class="max-w-2xl text-sm leading-5 text-ink-soft">{{ $subtitle }}</p>
+                            <p class="hidden max-w-2xl text-sm leading-5 text-ink-soft sm:block">{{ $subtitle }}</p>
                         @endif
                     </div>
                 </div>
 
                 @isset($actions)
-                    <div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>
+                    <div class="flex items-center gap-2 max-sm:shrink-0 max-sm:[&_.con-btn]:px-3 max-sm:[&_[dusk=share-toggle]]:px-3 sm:flex-wrap">{{ $actions }}</div>
                 @endisset
             </div>
         </div>
