@@ -139,11 +139,11 @@ it('offers to keep the opening date only while editing a followers-first schedul
 
     Livewire::actingAs($trip->host)->test(Create::class, ['trip' => $trip])
         ->assertSet('currentOpensAt', '6 Dec, 2:00 am')
-        ->call('goToStep', 5)
+        ->call('goToStep', Create::LAST_STEP)
         ->assertSeeHtml('<option value="keep">Keep: opens 6 Dec, 2:00 am</option>');
 
     Livewire::actingAs($trip->host)->test(Create::class, ['from' => $trip])
         ->assertSet('currentOpensAt', null, strict: true)
-        ->call('goToStep', 5)
+        ->call('goToStep', Create::LAST_STEP)
         ->assertDontSee('Keep: opens');
 });

@@ -5,13 +5,16 @@
     2 => 'The trip',
     3 => "What's included",
     4 => 'Logistics',
-    5 => 'Publish',
+    5 => 'Pricing',
+    6 => 'Publish',
 ])
 
 {{-- Rail + form. No preview column: the form gets everything the rail does not.
      A step opens at its top. Continue sits at the foot of the one before, so without this the next step is shown from wherever that was
      scrolled to, heading out of sight. --}}
-<div x-data x-init="$wire.$watch('step', () => window.scrollTo({ top: 0 }))" class="grid lg:grid-cols-[13rem_minmax(0,1fr)] gap-10 items-start">
+<div x-data x-init="$wire.$watch('step', () => window.scrollTo({ top: 0 }))"
+     x-on:wizard-invalid.window="$nextTick(() => $el.querySelector('.text-terra')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))"
+     class="grid lg:grid-cols-[13rem_minmax(0,1fr)] gap-10 items-start">
 
     {{-- ══ RAIL ══ --}}
     <nav class="hidden lg:block sticky top-8" aria-label="Wizard steps">
@@ -361,7 +364,7 @@
                     class="mt-7 w-full rounded-full bg-pine text-cream py-4 font-semibold text-lg hover:bg-pine/90 transition-colors">Continue</button>
         @elseif($step === 2)
             <h1 class="tracking-tight font-semibold text-3xl mb-1">The trip</h1>
-            <p class="text-ink/65 mb-7">How it reads and what it costs.</p>
+            <p class="text-ink/65 mb-7">The name, the story and the photos.</p>
 
             <div>
                 <x-section title="The basics">
@@ -393,257 +396,6 @@
                         <x-upload wire:model="photos" label="More photos" :multiple="true" :max="10"
                                   hint="Shown as a carousel on the trip page." />
                         @error('photos.*')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
-                    </div>
-                </x-section>
-
-                {{--
-                    Pricing and payments, set out like the thing it is.
-
-                    This was a price box, a "windows" box and a deadlines box, each saying its part and none showing the whole. Money asks to be
-                    read as a statement: what a joiner pays, in what pieces, by when, to whom. The inputs are on the left and the schedule they
-                    make is on the right, updating as they are typed, so a host sees what they have promised before they promise it. The
-                    statement is the one bordered surface here on purpose.
-
-                    Joiners pay only after the host accepts them, so a deadline is measured from that moment, or falls on the day the trip
-                    starts. The down payment and the balance get their own clocks because they answer different questions: the first is
-                    "are you serious", the second is "are we going".
-                --}}
-                @php($money = fn ($v) => is_numeric($v) ? $currency.' '.number_format((float) $v) : '—')
-                @php($split = $deposit !== '' && is_numeric($deposit) && is_numeric($price) && (float) $deposit <= (float) $price)
-                {{-- A deadline in words, as the statement reads it. --}}
-                @php($dueWords = function (string $key) {
-                    $mode = $this->{$key.'DueMode'};
-                    $hours = $this->{$key.'DueHours'};
-                    $days = $this->{$key.'DueDays'};
-
-                    return match (true) {
-                        $mode === 'relative' && is_numeric($hours) && (int) $hours > 0 => 'within '.\App\Support\PaymentTerms::describeHours((int) $hours).' of your go-ahead',
-                        $mode === 'before' && is_numeric($days) && (int) $days > 0 => (int) $days.' '.str('day')->plural((int) $days).' before the trip',
-                        $mode === 'tripday' => 'on trip day',
-                        default => 'no deadline',
-                    };
-                })
-                <x-section title="Pricing & payments" sub="What a joiner pays, when, and where it goes. Joiners pay you directly, so joinr.ph never holds the money." dusk="pricing">
-                    <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] gap-x-12 gap-y-8 items-start">
-                        <div class="min-w-0 lg:col-start-1 lg:row-start-1">
-                            <div>
-                                <span class="field-label">Price per person</span>
-                                <x-money-input wire:model.live="price" :currency="$currency" dusk="trip-price" />
-                                @error('price')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
-                            </div>
-
-                            {{-- ── Down payment ─────────────────────────────────────────────── --}}
-                            <div class="mt-6">
-                                <span class="field-label">How joiners pay</span>
-                                <div class="flex flex-wrap gap-2">
-                                    <button type="button" wire:click="$set('deposit', '')" aria-pressed="{{ $deposit === '' ? 'true' : 'false' }}" dusk="pay-full"
-                                            class="rounded-xl px-5 min-h-[48px] font-semibold border {{ $deposit === '' ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">
-                                        Pay in full
-                                    </button>
-                                    <button type="button" wire:click="$set('deposit', '{{ $price !== '' ? (string) round((float) $price * 0.3) : '500' }}')"
-                                            aria-pressed="{{ $deposit !== '' ? 'true' : 'false' }}" dusk="pay-deposit"
-                                            class="rounded-xl px-5 min-h-[48px] font-semibold border {{ $deposit !== '' ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">
-                                        Down payment
-                                    </button>
-                                </div>
-                                <p class="text-sm text-ink/65 mt-2.5">Take the full amount up front, or hold a place with a down payment and settle the rest later.</p>
-
-                                @if($deposit !== '')
-                                    <label class="block max-w-xs mt-4">
-                                        <span class="field-label">Down payment ({{ $currency }})</span>
-                                        <input wire:model.live="deposit" type="text" inputmode="decimal" placeholder="500" dusk="deposit-amount" class="field">
-                                        @error('deposit')<p class="text-terra text-sm mt-1">{{ $message }}</p>@enderror
-                                    </label>
-                                    @if(is_numeric($deposit) && is_numeric($price) && (float) $deposit > (float) $price)
-                                        {{-- Live, not just on Continue: a host should not fill in three more
-                                             sections before being told this figure is impossible. --}}
-                                        <p class="text-terra text-sm mt-2 font-semibold">
-                                            A down payment can't be more than the full price of {{ $currency }} {{ number_format((float) $price) }}.
-                                        </p>
-                                    @elseif(is_numeric($deposit) && is_numeric($price))
-                                        <p class="text-sm text-ink/70 mt-2">
-                                            Joiners pay <b>{{ $currency }} {{ number_format((float) $deposit) }}</b> to hold a place,
-                                            then <b>{{ $currency }} {{ number_format((float) $price - (float) $deposit) }}</b> later.
-                                        </p>
-                                    @endif
-                                @endif
-                            </div>
-                        </div>
-
-                        {{-- ── The schedule those make ─────────────────────────────────────── --}}
-                        <aside class="lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-start lg:sticky lg:top-6 rounded-2xl border border-ink/15 bg-surface overflow-hidden" aria-label="Payment schedule for one joiner" dusk="payment-statement">
-                            <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-ink/10 bg-ink/[.03]">
-                                <p class="text-[11px] font-semibold uppercase tracking-[0.09em] text-ink/65">Payment schedule</p>
-                                <p class="text-[11px] font-semibold uppercase tracking-[0.09em] text-ink/65">Per person</p>
-                            </div>
-
-                            <dl class="px-5 divide-y divide-ink/10">
-                                @foreach($split
-                                    ? [['Down payment', 'Holds a place', 'downpayment', (float) $deposit], ['Balance', 'The rest of the price', 'full', (float) $price - (float) $deposit]]
-                                    : [['Full payment', 'Paid in one go', 'full', is_numeric($price) ? (float) $price : null]]
-                                as [$what, $note, $key, $value])
-                                    <div class="flex items-start justify-between gap-4 py-3.5">
-                                        <div class="min-w-0">
-                                            <dt class="font-semibold">{{ $what }}</dt>
-                                            <dd class="text-sm text-ink/65">{{ $note }} · {{ $dueWords($key) }}</dd>
-                                        </div>
-                                        <dd class="font-semibold tabular-nums shrink-0">{{ $value === null ? '—' : $money($value) }}</dd>
-                                    </div>
-                                @endforeach
-                            </dl>
-
-                            <div class="flex items-baseline justify-between gap-4 px-5 py-3.5 border-t border-ink/30">
-                                <p class="font-semibold">Total per person</p>
-                                <p class="text-xl font-semibold tabular-nums">{{ $money($price) }}</p>
-                            </div>
-                            @if($priceTiers)
-                                <p class="px-5 pb-3.5 -mt-1 text-sm text-ink/65">An early-bird window changes this on the day someone books.</p>
-                            @endif
-
-                            <div class="border-t border-ink/10 bg-ink/[.03] px-5 py-4">
-                                <p class="text-[11px] font-semibold uppercase tracking-[0.09em] text-ink/65">Joiners pay to</p>
-                                @if($payTo)
-                                    <div class="mt-2.5 flex items-center gap-3">
-                                        <x-pay-tile :label="$payTo['label']" class="w-9 h-9" />
-                                        <div class="min-w-0 flex-1">
-                                            <p class="font-semibold truncate">{{ $payTo['label'] }}</p>
-                                            <p class="text-sm text-ink/65 truncate">{{ $payTo['name'] }} · <span class="tabular-nums">{{ $payTo['detail'] }}</span></p>
-                                        </div>
-                                        <a href="{{ route('host.payments', ['tab' => 'accounts']) }}" target="_blank" rel="noopener"
-                                           class="shrink-0 -my-2 inline-flex items-center min-h-[44px] px-1 text-sm font-semibold text-pine underline underline-offset-4">Change<span class="sr-only"> payment details (opens in a new tab)</span></a>
-                                    </div>
-                                @else
-                                    <p class="mt-1.5 text-sm font-semibold text-terra-deep">Required before this trip shows to anyone.</p>
-                                    <a href="{{ route('host.payments', ['tab' => 'accounts']) }}" target="_blank" rel="noopener" dusk="statement-add-payment"
-                                       class="con-btn con-btn-primary mt-2.5">Add payment details<span class="sr-only"> (opens in a new tab)</span></a>
-                                @endif
-                            </div>
-                        </aside>
-
-                        {{-- ── When it is due ─────────────────────────────────────────────── --}}
-                        <div class="min-w-0 pt-6 border-t border-ink/10 lg:col-start-1 lg:row-start-2">
-                            <h3 class="font-semibold">When payment is due <span class="font-normal text-ink/65">— optional</span></h3>
-                            <p class="text-sm text-ink/65 mt-1 mb-5">
-                                Nobody is cancelled automatically. A late booking is flagged on your roster and you decide what to do about it.
-                            </p>
-
-                            <div class="space-y-5">
-                                @foreach([
-                                    ['key' => 'downpayment', 'label' => 'Down payment due', 'show' => $deposit !== ''],
-                                    ['key' => 'full', 'label' => $deposit !== '' ? 'Balance due' : 'Full payment due', 'show' => true],
-                                ] as $term)
-                                    @continue(! $term['show'])
-                                    @php($mode = $term['key'].'DueMode')
-                                    @php($hours = $term['key'].'DueHours')
-                                    @php($days = $term['key'].'DueDays')
-
-                                    <div dusk="terms-{{ $term['key'] }}">
-                                        <span class="field-label">{{ $term['label'] }}</span>
-
-                                        <div class="flex flex-wrap gap-2 mt-1.5 mb-3">
-                                            @foreach(['none' => 'No deadline', 'relative' => 'After I confirm', 'tripday' => 'On trip day', 'before' => 'Before the trip'] as $value => $caption)
-                                                <button type="button" wire:click="$set('{{ $mode }}', '{{ $value }}')"
-                                                        aria-pressed="{{ $this->$mode === $value ? 'true' : 'false' }}"
-                                                        dusk="{{ $term['key'] }}-{{ $value }}"
-                                                        class="rounded-xl px-4 min-h-[44px] text-sm font-semibold border transition-colors
-                                                               {{ $this->$mode === $value ? 'bg-moss text-cream border-moss' : 'border-ink/15 hover:border-ink/30' }}">{{ $caption }}</button>
-                                            @endforeach
-                                        </div>
-
-                                        @if($this->$mode === 'relative')
-                                            <label class="flex items-center gap-2 max-w-xs">
-                                                <input wire:model.live="{{ $hours }}" type="text" inputmode="numeric" placeholder="48"
-                                                       dusk="{{ $term['key'] }}-hours" class="field w-24">
-                                                <span class="text-sm text-ink/70">hours after I confirm the seat</span>
-                                            </label>
-                                            @error($hours)<p class="text-terra text-sm mt-1">{{ $message }}</p>@enderror
-                                            @if(is_numeric($this->$hours) && (int) $this->$hours > 0)
-                                                <p class="text-sm text-ink/70 mt-2">
-                                                    That's <b>{{ \App\Support\PaymentTerms::describeHours((int) $this->$hours) }}</b> from the moment you accept someone.
-                                                </p>
-                                            @endif
-                                        @elseif($this->$mode === 'tripday')
-                                            <p class="text-sm text-ink/70" dusk="{{ $term['key'] }}-tripday-note">Due by the end of the day each date starts.</p>
-                                        @elseif($this->$mode === 'before')
-                                            <label class="flex items-center gap-2 max-w-xs">
-                                                <input wire:model.live="{{ $days }}" type="text" inputmode="numeric" placeholder="3"
-                                                       dusk="{{ $term['key'] }}-days" class="field w-24">
-                                                <span class="text-sm text-ink/70">days before the trip</span>
-                                            </label>
-                                            @error($days)<p class="text-terra text-sm mt-1">{{ $message }}</p>@enderror
-                                            <p class="text-sm text-ink/70 mt-2" dusk="{{ $term['key'] }}-before-note">
-                                                Due by the end of that day, counted for each date. Someone confirmed after it has gone gets a day from your go-ahead.
-                                            </p>
-                                        @endif
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- ── Price windows ──────────────────────────────────────────────
-                         An early-bird rate that expires on its own beats one the host has
-                         to remember to change. Empty means the flat price above applies. --}}
-                    <div class="mt-8 pt-6 border-t border-ink/10">
-                        <div class="flex items-center justify-between gap-3 mb-1">
-                            <h3 class="font-semibold">Price windows <span class="font-normal text-ink/65">— optional</span></h3>
-                            @if($priceTiers)
-                                <button type="button" wire:click="addTier" dusk="add-tier" class="text-sm font-semibold text-pine min-h-[44px]">＋ Add a window</button>
-                            @endif
-                        </div>
-                        <p class="text-sm text-ink/65 mb-4">Charge less for booking early. Whichever window covers the day a joiner books is the price they pay.</p>
-
-                        @if(! $priceTiers)
-                            <button type="button" wire:click="addTier" dusk="add-tier"
-                                    class="inline-flex items-center gap-2 rounded-xl border border-dashed border-ink/25 px-4 min-h-[44px] text-sm font-semibold text-ink/70 hover:border-moss hover:text-pine transition-colors">
-                                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                                Add an early-bird rate
-                            </button>
-                        @else
-                            <div class="divide-y divide-ink/10">
-                                @foreach($priceTiers as $i => $tier)
-                                    <div class="py-4" wire:key="tier-{{ $i }}">
-                                        <div class="flex flex-wrap gap-4">
-                                            <label class="block flex-1 min-w-[9rem]">
-                                                <span class="field-label">Name</span>
-                                                <input wire:model.live="priceTiers.{{ $i }}.label" type="text" placeholder="Early bird" dusk="tier-{{ $i }}-label" class="field">
-                                                @error('priceTiers.'.$i.'.label')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                            </label>
-                                            <label class="block w-36">
-                                                <span class="field-label">{{ $currency }}</span>
-                                                <input wire:model.live="priceTiers.{{ $i }}.amount" type="text" inputmode="decimal" placeholder="2,000" dusk="tier-{{ $i }}-amount" class="field">
-                                                @error('priceTiers.'.$i.'.amount')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                            </label>
-                                            <button type="button" wire:click="removeTier({{ $i }})" aria-label="Remove {{ $tier['label'] ?: 'this window' }}"
-                                                    class="grid place-items-center w-11 h-11 self-end rounded-lg text-ink/65 hover:text-terra hover:bg-ink/5">
-                                                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                                            </button>
-                                        </div>
-                                        <div class="grid grid-cols-2 gap-4 mt-4">
-                                            <label class="block min-w-0">
-                                                <span class="field-label">From <span class="font-normal text-ink/65">— optional</span></span>
-                                                <span class="relative block">
-                                                    <input wire:model.live="priceTiers.{{ $i }}.from_days" type="text" inputmode="numeric" placeholder="60"
-                                                           dusk="tier-{{ $i }}-from" class="field pr-20">
-                                                    <span class="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-sm text-ink/70">days before</span>
-                                                </span>
-                                                @error('priceTiers.'.$i.'.from_days')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                            </label>
-                                            <label class="block min-w-0">
-                                                <span class="field-label">Until <span class="font-normal text-ink/65">— optional</span></span>
-                                                <span class="relative block">
-                                                    <input wire:model.live="priceTiers.{{ $i }}.until_days" type="text" inputmode="numeric" placeholder="21"
-                                                           dusk="tier-{{ $i }}-until" class="field pr-20">
-                                                    <span class="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-sm text-ink/70">days before</span>
-                                                </span>
-                                                @error('priceTiers.'.$i.'.until_days')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                            </label>
-                                        </div>
-                                        <p class="text-xs text-ink/65 mt-2">Days before the trip, counted for each date, so every date gets a window of its own. Leave one blank for open-ended — no start means "from now", no end means "until the trip".</p>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
                     </div>
                 </x-section>
             </div>
@@ -983,6 +735,13 @@
 
             <div class="flex gap-3 mt-7">
                 <button wire:click="back" dusk="wizard-back" class="rounded-full border border-ink/20 px-8 py-4 font-semibold hover:bg-ink/5 transition-colors">Back</button>
+                <button wire:click="next" dusk="wizard-next" class="flex-1 rounded-full bg-pine text-cream py-4 font-semibold text-lg hover:bg-pine/90 transition-colors">Continue to pricing</button>
+            </div>
+        @elseif($step === 5)
+            @include('livewire.host.trips.partials.pricing')
+
+            <div class="flex gap-3 mt-7">
+                <button wire:click="back" dusk="wizard-back" class="rounded-full border border-ink/20 px-8 py-4 font-semibold hover:bg-ink/5 transition-colors">Back</button>
                 <button wire:click="next" dusk="wizard-next" class="flex-1 rounded-full bg-pine text-cream py-4 font-semibold text-lg hover:bg-pine/90 transition-colors">Review</button>
             </div>
         @else
@@ -1044,10 +803,6 @@
                     <p class="tracking-tight font-semibold text-xl">{{ $title ?: 'Untitled' }}</p>
                     <p class="text-sm text-ink/70 mt-1">{{ $description ?: 'No description yet.' }}</p>
                     <dl class="flex flex-wrap gap-x-8 gap-y-2 mt-4">
-                        <div>
-                            <dt class="marker text-[10px] font-semibold text-ink/65">Price</dt>
-                            <dd class="font-bold text-lg">{{ $currency }} {{ $price !== '' ? number_format((float) $price) : '—' }}</dd>
-                        </div>
                         <div>
                             <dt class="marker text-[10px] font-semibold text-ink/65">Cover</dt>
                             <dd class="font-semibold {{ $cover ? '' : 'text-ink/65' }}">{{ $cover ? 'Uploaded' : 'Stock image' }}</dd>
@@ -1119,6 +874,48 @@
                             </ul>
                         @endif
                     @endforeach
+                </x-review-section>
+
+                {{-- ── 5 · Pricing ── --}}
+                <x-review-section title="Pricing" :step="5" :label="$steps[5]">
+                    @php($reviewMoney = fn ($v) => is_numeric($v) ? $currency.' '.number_format((float) $v) : '—')
+                    @php($reviewSplit = $deposit !== '' && is_numeric($deposit) && is_numeric($price) && (float) $deposit <= (float) $price)
+                    <dl class="flex flex-wrap gap-x-8 gap-y-3">
+                        <div>
+                            <dt class="marker text-[10px] font-semibold text-ink/65">Price</dt>
+                            <dd class="font-bold text-lg" dusk="review-price">{{ $reviewMoney($price) }}</dd>
+                        </div>
+                        @if($reviewSplit)
+                            <div>
+                                <dt class="marker text-[10px] font-semibold text-ink/65">Down payment</dt>
+                                <dd class="font-semibold">{{ $reviewMoney($deposit) }}</dd>
+                                <dd class="text-sm text-ink/65">{{ ucfirst($this->dueWords('downpayment')) }}</dd>
+                            </div>
+                            <div>
+                                <dt class="marker text-[10px] font-semibold text-ink/65">Balance</dt>
+                                <dd class="font-semibold">{{ $reviewMoney((float) $price - (float) $deposit) }}</dd>
+                                <dd class="text-sm text-ink/65">{{ ucfirst($this->dueWords('full')) }}</dd>
+                            </div>
+                        @else
+                            <div>
+                                <dt class="marker text-[10px] font-semibold text-ink/65">Paid</dt>
+                                <dd class="font-semibold">In full</dd>
+                                <dd class="text-sm text-ink/65">{{ ucfirst($this->dueWords('full')) }}</dd>
+                            </div>
+                        @endif
+                    </dl>
+
+                    @if($reviewLadder = $this->priceLadder())
+                        <p class="text-sm font-semibold text-ink/70 mt-4 mb-1.5">Early-bird prices</p>
+                        <ul class="space-y-1" dusk="review-ladder">
+                            @foreach($reviewLadder as $row)
+                                <li class="text-sm text-ink/70">
+                                    <span class="font-semibold text-ink/80">{{ $row['name'] }}</span>
+                                    · {{ $reviewMoney($row['amount']) }} · {{ $row['when'] }}
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
                 </x-review-section>
 
                 {{-- ── Who can see this trip ── --}}

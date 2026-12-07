@@ -76,10 +76,7 @@ it('saves a one-off meetup to the library when asked', function () {
         ->call('addDestination', $place->id)
         ->set('title', 'Library Trip')
         ->call('next')->call('next')
-        ->set('meetups', [[
-            'label' => 'New trailhead', 'address' => '', 'lat' => '', 'lng' => '',
-            'note' => '', 'image' => null, 'save_to_library' => true,
-        ]])
+        ->set('meetups', [array_merge(Create::BLANK_SPOT, ['label' => 'New trailhead', 'save_to_library' => true])])
         ->set('price', '500')
         ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 6]])
         ->call('next')
@@ -98,37 +95,55 @@ it('requires a destination before leaving step 1', function () {
         ->assertSet('step', 1);
 });
 
-it('walks where -> trip -> included -> logistics -> publish', function () {
+it('walks where -> trip -> included -> logistics -> pricing -> publish', function () {
     $host = wizardHost();
     $place = Place::factory()->create();
 
     Livewire::actingAs($host)->test(Create::class)
         ->call('addDestination', $place->id)
         ->call('next')
-        ->assertSet('step', 2)          // the trip: title, photos, price
+        ->assertSet('step', 2)          // the trip: title, description, photos
         ->set('title', 'Stepped Trip')
-        ->set('price', '600')
         ->call('next')
         ->assertSet('step', 3)          // what's included
         ->call('next')
         ->assertSet('step', 4)          // logistics
         ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 9]])
         ->call('next')
-        ->assertSet('step', 5);         // publish
+        ->assertSet('step', 5)          // pricing
+        ->set('price', '600')
+        ->call('next')
+        ->assertSet('step', 6);         // publish
 });
 
-it('does not advance past the trip step while the price is missing', function () {
+it('leaves the price to the pricing step, so the trip step goes on without one', function () {
     $host = wizardHost();
     $place = Place::factory()->create();
 
     Livewire::actingAs($host)->test(Create::class)
         ->call('addDestination', $place->id)
-        ->call('next')                  // -> the trip
-        ->set('title', 'No Price')
+        ->call('next')
+        ->set('title', 'Story first')
         ->set('price', '')
         ->call('next')
-        ->assertHasErrors(['price'])
-        ->assertSet('step', 2);
+        ->assertHasNoErrors()
+        ->assertSet('step', 3);
+});
+
+it('does not advance past the pricing step while the price is missing', function () {
+    $host = wizardHost();
+    $place = Place::factory()->create();
+
+    Livewire::actingAs($host)->test(Create::class)
+        ->call('addDestination', $place->id)
+        ->set('title', 'No Price')
+        ->call('goToStep', 5)
+        ->set('price', '')
+        ->call('next')
+        ->assertHasErrors(['price' => 'Set a price per person.'])
+        ->assertSet('step', 5)
+        // the page is told to bring the message into view: the price sits far above the button that was pressed
+        ->assertDispatched('wizard-invalid');
 });
 
 it('reports friendly validation text instead of raw attribute paths', function () {
@@ -211,10 +226,7 @@ it('drops blank inclusion and meetup rows', function () {
             ['label' => '', 'note' => '', 'image' => null],
         ])
         ->call('next')->call('next')
-        ->set('meetups', [
-            ['label' => 'Real spot', 'address' => '', 'lat' => '', 'lng' => '', 'note' => '', 'image' => null, 'save_to_library' => false],
-            ['label' => '', 'address' => '', 'lat' => '', 'lng' => '', 'note' => '', 'image' => null, 'save_to_library' => false],
-        ])
+        ->set('meetups', [array_merge(Create::BLANK_SPOT, ['label' => 'Real spot']), Create::BLANK_SPOT])
         ->set('price', '400')
         ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 5]])
         ->call('next')
@@ -245,8 +257,8 @@ it('summarises every step on the review screen', function () {
             'time' => '22:00', 'note' => '', 'image' => null, 'save_to_library' => false]])
         ->set('dropoffs', [['label' => 'Cubao terminal', 'address' => '', 'lat' => '', 'lng' => '',
             'time' => '18:00', 'note' => '', 'image' => null, 'save_to_library' => false]])
-        ->call('next')
-        ->assertSet('step', 5)
+        ->call('next')->call('next')
+        ->assertSet('step', Create::LAST_STEP)
         // every step's content is on the review screen, not just a tick
         ->assertSee('Mount Pulag')
         ->assertSee('Trek to Camp 2')
@@ -272,15 +284,15 @@ it('jumps back to the step behind each review section', function () {
         ->set('price', '900')
         ->call('next')->call('next')
         ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 9]])
-        ->call('next')
-        ->assertSet('step', 5);
+        ->call('next')->call('next')
+        ->assertSet('step', Create::LAST_STEP);
 
-    foreach ([1, 2, 3, 4] as $step) {
+    foreach ([1, 2, 3, 4, 5] as $step) {
         $page->call('goToStep', $step)->assertSet('step', $step);
     }
 
     // and it clamps rather than trusting the caller
-    $page->call('goToStep', 99)->assertSet('step', 5)
+    $page->call('goToStep', 99)->assertSet('step', Create::LAST_STEP)
         ->call('goToStep', -3)->assertSet('step', 1);
 });
 

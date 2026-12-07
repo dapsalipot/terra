@@ -486,6 +486,9 @@ JS;
             'hikes' => [$pulag->id => [...Create::BLANK_HIKE, 'jump_off' => 'Brgy. Ambangeg', 'province' => 'benguet', 'municipality_id' => (string) $kabayan->id]],
             'meetups' => [[...Create::BLANK_SPOT, 'label' => 'Baguio terminal', 'province' => 'benguet', 'municipality_id' => (string) $kabayan->id, 'time' => '22:00']],
             'title' => 'Review Step Trip', 'price' => '600',
+            // a down payment, a deadline of each kind and a window, so the pricing page draws its steppers, picks and schedule
+            'deposit' => '200', 'downpaymentDueMode' => 'before', 'downpaymentDueDays' => '7', 'fullDueMode' => 'relative', 'fullDueHours' => '48',
+            'priceTiers' => [['label' => 'Early bird', 'amount' => '500', 'from_days' => '', 'until_days' => '30']],
             'departures' => [['starts_at' => now()->addWeeks(2)->toDateString(), 'ends_at' => '', 'capacity' => 9]],
             'visibility' => 'followers', 'followersWindow' => '3d',
         ]]);
@@ -502,7 +505,7 @@ JS;
             foreach (range(1, Create::LAST_STEP) as $step) {
                 $draft->update(['step' => $step]);
                 $failures = [...$failures, ...$this->audit($browser, ["trip form, step {$step}" => '/host/trips/create'])];
-                // each step ends in its own buttons, so five different pairs mean the form really was read at five steps
+                // each step ends in its own buttons, so six different pairs mean the form really was read at six steps
                 $buttons[] = $browser->script("return (document.querySelector('[dusk=wizard-back]') ? 'Back, ' : '') + (document.querySelector('[dusk=wizard-next], [dusk=wizard-publish]')?.textContent ?? '').trim().split('\\n')[0]")[0];
             }
 

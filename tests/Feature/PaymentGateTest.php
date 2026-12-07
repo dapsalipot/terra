@@ -1,7 +1,10 @@
 <?php
 
 use App\Exceptions\TripOnHoldException;
+use App\Livewire\Host\Trips\Create;
+use App\Livewire\Host\Trips\Index;
 use App\Models\HostProfile;
+use App\Models\Place;
 use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDeparture;
@@ -44,7 +47,7 @@ it('calls a host ready once one method has a name, a number and the name on the 
         ->and(PaymentDetails::complete([['label' => 'Maya', 'name' => '', 'detail' => ''], ...GATE_READY]))->toBeTrue();
 });
 
-it('is not ready while any of the three is missing, or the box is blank', function (array|null $methods) {
+it('is not ready while any of the three is missing, or the box is blank', function (?array $methods) {
     expect(PaymentDetails::complete($methods))->toBeFalse();
 })->with([
     'nothing saved' => [null],
@@ -169,7 +172,7 @@ it('marks a held trip as not live on My trips, and says what to add', function (
     $host = gateHost(null);
     $trip = gateTrip($host);
 
-    Livewire::actingAs($host)->test(\App\Livewire\Host\Trips\Index::class)
+    Livewire::actingAs($host)->test(Index::class)
         ->assertSeeHtml('dusk="hold-banner"')
         ->assertSeeHtml('dusk="hold-chip-'.$trip->id.'"')
         ->assertSee('Not live yet')
@@ -180,7 +183,7 @@ it('shows neither the banner nor the chip on My trips once the details are saved
     $host = gateHost();
     $trip = gateTrip($host);
 
-    Livewire::actingAs($host)->test(\App\Livewire\Host\Trips\Index::class)
+    Livewire::actingAs($host)->test(Index::class)
         ->assertDontSeeHtml('dusk="hold-banner"')
         ->assertDontSeeHtml('dusk="hold-chip-'.$trip->id.'"')
         ->assertSee($trip->title);
@@ -188,14 +191,14 @@ it('shows neither the banner nor the chip on My trips once the details are saved
 
 it('warns on the wizard\'s review step that a trip will not show, and stays quiet once the details are saved', function () {
     $held = gateHost(null);
-    $place = \App\Models\Place::factory()->create();
+    $place = Place::factory()->create();
 
-    $review = fn ($host) => Livewire::actingAs($host)->test(\App\Livewire\Host\Trips\Create::class)
+    $review = fn ($host) => Livewire::actingAs($host)->test(Create::class)
         ->call('addDestination', $place->id)->call('next')
         ->set('title', 'Warned Trip')->set('price', '2000')
         ->call('next')->call('next')
         ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 10]])
-        ->call('next');
+        ->call('next')->call('next');
 
     $review($held)->assertSee('This trip will not show until you add payment details')->assertSeeHtml('dusk="hold-banner"');
     $review(gateHost(GATE_READY, 'readyreview'))->assertDontSeeHtml('dusk="hold-banner"');

@@ -58,8 +58,9 @@ class MeetupLockFlowTest extends DuskTestCase
                 ->assertSelected('@meetup-0-province', 'benguet')
                 ->assertSelected('@meetup-0-municipality', (string) $kabayan->id);
 
-            // and the server has all three: the review step reads them back as the joiner will
-            $browser->click('@wizard-next')->waitForText('Gate 3, Kabayan, Benguet', 15);
+            // and the server has all three: the review step reads them back as the joiner will (the draft's price lets pricing pass)
+            $browser->click('@wizard-next')->waitFor('@trip-price')
+                ->click('@wizard-next')->waitForText('Gate 3, Kabayan, Benguet', 15);
         });
     }
 
@@ -108,6 +109,7 @@ class MeetupLockFlowTest extends DuskTestCase
                 ->assertSelected('@meetup-0-municipality', '');
 
             $browser->select('@meetup-0-municipality', (string) $elNido->id)
+                ->click('@wizard-next')->waitFor('@trip-price')
                 ->click('@wizard-next')->waitForText('Gate 3, El Nido, Palawan', 15);
         });
     }
@@ -152,7 +154,7 @@ class MeetupLockFlowTest extends DuskTestCase
 
             // and the server has it all: the draft saved with the next change holds the lot
             $browser->select("@hike-{$pulag->id}-municipality", (string) $elNido->id)
-                ->click('@wizard-next')->waitForText('How it reads and what it costs.', 15);
+                ->click('@wizard-next')->waitForText('The name, the story and the photos.', 15);
             $card = TripDraft::where('host_id', $host->id)->sole()->payload['hikes'][$pulag->id];
 
             $this->assertSame(['Brgy. Ambangeg', '2922', 'palawan', (string) $elNido->id],

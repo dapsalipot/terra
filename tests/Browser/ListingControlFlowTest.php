@@ -8,8 +8,8 @@ use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
 use App\Support\Visibility;
-use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Facebook\WebDriver\WebDriverKeys;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
@@ -134,7 +134,6 @@ class ListingControlFlowTest extends DuskTestCase
                 ->waitForText('The trip')
                 ->waitFor('@trip-title')
                 ->type('@trip-title', 'Link Only Traverse')
-                ->type('@trip-price', '1500')
                 ->click('@wizard-next')
                 ->waitForText('Everything a joiner gets')
                 ->waitFor('@wizard-next')
@@ -145,7 +144,10 @@ class ListingControlFlowTest extends DuskTestCase
             $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
 
             $browser->click('@wizard-next')
-                ->waitForText('Review')
+                ->waitFor('@trip-price')
+                ->type('@trip-price', '1500')
+                ->click('@wizard-next')
+                ->waitForText('Review & publish')
                 ->waitFor('@visibility-link')
                 ->click('@visibility-link')
                 // The pick is a Livewire round trip, and the publish button is switched off for as long as one is out

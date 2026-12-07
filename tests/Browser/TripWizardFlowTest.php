@@ -34,16 +34,12 @@ class TripWizardFlowTest extends DuskTestCase
                 ->waitForText('Mount Pulag')
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
-                // step 2 is the trip itself: title, photos, price
+                // step 2 is the trip itself: title, story, photos
                 ->waitForText('The trip')
                 ->waitFor('@trip-title')
                 ->type('@trip-title', 'Dusk Traverse')
-                ->type('@trip-price', '1500')
-                // Continue is at the foot of a long step, and the next one has to open at its top, not wherever this was scrolled to.
-                ->tap(fn (Browser $b) => $b->script('window.scrollTo(0, document.body.scrollHeight)'))
                 ->click('@wizard-next')
                 ->waitForText('Everything a joiner gets')
-                ->waitUntil('window.scrollY === 0')
                 ->waitFor('@wizard-next')
                 ->click('@wizard-next')
                 ->waitForText('Logistics')
@@ -51,8 +47,15 @@ class TripWizardFlowTest extends DuskTestCase
 
             $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
 
+            // the price has a step of its own, after the dates
             $browser->click('@wizard-next')
-                ->waitForText('Review')
+                ->waitFor('@trip-price')
+                ->type('@trip-price', '1500')
+                // Continue is at the foot of a long step, and the next one has to open at its top, not wherever this was scrolled to.
+                ->tap(fn (Browser $b) => $b->script('window.scrollTo(0, document.body.scrollHeight)'))
+                ->click('@wizard-next')
+                ->waitForText('Review & publish')
+                ->waitUntil('window.scrollY === 0')
                 ->waitFor('@wizard-publish')
                 ->click('@wizard-publish')
                 // The title is on the wizard's own review step too, so it cannot say the publish went
@@ -93,7 +96,6 @@ class TripWizardFlowTest extends DuskTestCase
                 ->waitForText('The trip')
                 ->waitFor('@trip-title')
                 ->type('@trip-title', 'Graded Traverse')
-                ->type('@trip-price', '1500')
                 ->click('@wizard-next')
                 ->waitForText('Everything a joiner gets')
                 ->waitFor('@wizard-next')
@@ -104,7 +106,10 @@ class TripWizardFlowTest extends DuskTestCase
             $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
 
             $browser->click('@wizard-next')
-                ->waitForText('Review')
+                ->waitFor('@trip-price')
+                ->type('@trip-price', '1500')
+                ->click('@wizard-next')
+                ->waitForText('Review & publish')
                 ->waitFor('@wizard-publish')
                 ->click('@wizard-publish')
                 // The publish button only goes when the trips list replaces the wizard, with the new trip's link ready.

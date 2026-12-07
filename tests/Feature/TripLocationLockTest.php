@@ -44,7 +44,7 @@ it('lets a trip go on with its pickup and drop-off in a town of their own provin
     philippineWizard($kabayan)
         ->set('meetups.0.label', 'Baguio terminal')->set('meetups.0.province', 'benguet')->set('meetups.0.municipality_id', (string) $kabayan->id)
         ->set('dropoffs.0.label', 'Baguio terminal')->set('dropoffs.0.province', 'benguet')->set('dropoffs.0.municipality_id', (string) $kabayan->id)
-        ->call('next')->assertHasNoErrors()->assertSet('step', Create::LAST_STEP);
+        ->call('next')->assertHasNoErrors()->assertSet('step', 5);
 });
 
 it('saves the town on the pickup, the drop-off and a saved preset, and the address stays the rest of the line', function () {

@@ -23,13 +23,13 @@ function dayHost(): User
     return $host;
 }
 
-/** The wizard at its trip step, with a stop chosen and the price settings applied. */
+/** The wizard at its pricing step, with a stop and a title chosen and the price settings applied. */
 function dayWizard(User $host, array $set = [])
 {
     $test = Livewire::actingAs($host)->test(Create::class)
         ->call('addDestination', Place::factory()->create()->id)
-        ->call('next')
-        ->set('title', 'Two Dates Trip');
+        ->set('title', 'Two Dates Trip')
+        ->call('goToStep', 5);
 
     foreach ($set as $key => $value) {
         $test->set($key, $value);
@@ -38,10 +38,10 @@ function dayWizard(User $host, array $set = [])
     return $test;
 }
 
-/** Carry the wizard on from its trip step and publish it for these dates. */
+/** Carry the wizard on from its pricing step and publish it for these dates. */
 function publishOn($test, array $dates)
 {
-    return $test->call('next')->call('next')
+    return $test
         ->set('departures', array_map(fn ($date) => ['starts_at' => $date, 'ends_at' => '', 'capacity' => 10], $dates))
         ->call('next')
         ->call('publish');

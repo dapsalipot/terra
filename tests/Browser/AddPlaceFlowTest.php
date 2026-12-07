@@ -52,7 +52,6 @@ class AddPlaceFlowTest extends DuskTestCase
                 ->waitForText('The trip')
                 ->waitFor('@trip-title')
                 ->type('@trip-title', 'Ulap Day Hike')
-                ->type('@trip-price', '1500')
                 ->click('@wizard-next')
                 ->waitForText('Everything a joiner gets')
                 ->waitFor('@wizard-next')
@@ -63,7 +62,10 @@ class AddPlaceFlowTest extends DuskTestCase
             $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
 
             $browser->click('@wizard-next')
-                ->waitForText('Review')
+                ->waitFor('@trip-price')
+                ->type('@trip-price', '1500')
+                ->click('@wizard-next')
+                ->waitForText('Review & publish')
                 ->waitFor('@wizard-publish')
                 ->click('@wizard-publish')
                 // The publish button only goes once the trip page replaces the wizard.
@@ -115,7 +117,6 @@ class AddPlaceFlowTest extends DuskTestCase
                 ->click('@wizard-next')
                 ->waitFor('@trip-title')
                 ->type('@trip-title', 'Pulag and Ulap')
-                ->type('@trip-price', '1500')
                 ->tap(fn (Browser $b) => $this->centre($b, 'wizard-next'))
                 ->click('@wizard-next')
                 ->waitForText('Everything a joiner gets')
@@ -128,7 +129,11 @@ class AddPlaceFlowTest extends DuskTestCase
             $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
 
             $this->centre($browser, 'wizard-next')->click('@wizard-next')
-                ->waitForText('Review')
+                ->waitFor('@trip-price')
+                ->type('@trip-price', '1500')
+                ->tap(fn (Browser $b) => $this->centre($b, 'wizard-next'))
+                ->click('@wizard-next')
+                ->waitForText('Review & publish')
                 ->waitFor('@wizard-publish')
                 ->tap(fn (Browser $b) => $this->centre($b, 'wizard-publish'))
                 ->click('@wizard-publish')

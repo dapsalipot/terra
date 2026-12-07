@@ -269,7 +269,7 @@ class MobileNavTest extends DuskTestCase
                 ->visit('/host/trips/create')
                 ->waitForText('Where are you going?')
                 // the desktop rail is hidden here, so the compact stepper must carry it
-                ->assertSee('Step 1 of 5')
+                ->assertSee('Step 1 of 6')
                 ->assertSee("Where you're going");
         });
     }

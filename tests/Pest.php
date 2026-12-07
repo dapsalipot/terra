@@ -133,6 +133,7 @@ function wizardAtReview(User $host, int $dates = 1): Testable
         ->call('next')
         ->set('departures', $departures)
         ->call('next')
+        ->call('next')
         ->assertSet('step', Create::LAST_STEP);
 }
 

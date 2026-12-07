@@ -67,13 +67,13 @@ it('names no one mountain or city in what it asks the host to type', function ()
     }
 });
 
-it('reads the money step as a schedule and says where the money goes', function () {
+it('reads the pricing step as a schedule and says where the money goes', function () {
     $host = lookHost([['label' => 'GCash', 'name' => 'Juan Dela Cruz', 'detail' => '0917 000 0000', 'qr' => null]]);
     $place = Place::factory()->create();
 
     Livewire::actingAs($host)->test(Create::class)
         ->call('addDestination', $place->id)
-        ->call('goToStep', 2)
+        ->call('goToStep', 5)
         ->set('price', '2000')
         ->set('deposit', '500')
         ->assertSeeHtml('dusk="payment-statement"')
@@ -90,7 +90,7 @@ it('says payment details are required, and links to them, when the host has none
 
     Livewire::actingAs($host)->test(Create::class)
         ->call('addDestination', $place->id)
-        ->call('goToStep', 2)
+        ->call('goToStep', 5)
         ->set('price', '2000')
         ->assertSee('Required before this trip shows to anyone.')
         ->assertSeeHtml('dusk="statement-add-payment"')

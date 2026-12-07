@@ -58,8 +58,10 @@ class TripDuplicateFlowTest extends DuskTestCase
             // a copy deliberately carries no dates, so supply one
             $this->fillDate($browser, 'dep-0-start', now()->addWeek()->format('Y-m-d'));
 
+            // the copy keeps its price, so the pricing step has nothing to ask
             $browser
-                ->click('@wizard-next')->waitForText('Review')
+                ->click('@wizard-next')->waitFor('@trip-price')
+                ->click('@wizard-next')->waitForText('Review & publish')
                 // the review screen renders these as text, so they are assertable
                 ->assertSee('Pulag Sunrise (copy)')
                 ->assertSee('Trek to Camp 2')

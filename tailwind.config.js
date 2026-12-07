@@ -30,6 +30,10 @@ export default {
                 'amber-deep': '#7F5B1C',
                 'terra-deep': '#9D4223',
                 cream: '#F7F4EC',
+                // A neutral light grey with no yellow in it, for the pricing step: white cards sit on it, where everywhere else
+                // they sit on the warm canvas. Text straight on it needs ink/75 or darker (ink-soft is 4.4:1 here); on a white card
+                // ink-soft is fine.
+                fog: '#F2F3F5',
             },
             // Tailwind's own scale is in fives. These three are the tints and hairlines the markup has always named
             // (`bg-moss/12`, `border-ink/8`); without them each of those classes made no CSS at all.

@@ -45,7 +45,6 @@ class PremiumFlowTest extends DuskTestCase
                 ->waitForText('The trip')
                 ->waitFor('@trip-title')
                 ->type('@trip-title', 'Amuyao Traverse')
-                ->type('@trip-price', '1500')
                 ->click('@wizard-next')
                 ->waitForText('Everything a joiner gets')
                 ->waitFor('@wizard-next')
@@ -57,7 +56,10 @@ class PremiumFlowTest extends DuskTestCase
             $this->fillDate($browser, 'dep-0-start', $day);
 
             $browser->click('@wizard-next')
-                ->waitForText('Review')
+                ->waitFor('@trip-price')
+                ->type('@trip-price', '1500')
+                ->click('@wizard-next')
+                ->waitForText('Review & publish')
                 ->waitFor('@wizard-publish')
                 ->click('@wizard-publish')
                 ->waitForText('This would make 4.');

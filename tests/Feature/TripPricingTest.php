@@ -132,13 +132,13 @@ it('refuses a down payment larger than the price', function () {
 
     Livewire::actingAs($host)->test(Create::class)
         ->call('addDestination', $place->id)
-        ->call('next')
         ->set('title', 'Too Much')
+        ->call('goToStep', 5)
         ->set('price', '2000')
         ->set('deposit', '3000')
         ->call('next')
         ->assertHasErrors(['deposit'])
-        ->assertSet('step', 2);
+        ->assertSet('step', 5);
 });
 
 it('refuses a window that ends before it starts', function () {
@@ -147,8 +147,8 @@ it('refuses a window that ends before it starts', function () {
 
     Livewire::actingAs($host)->test(Create::class)
         ->call('addDestination', $place->id)
-        ->call('next')
         ->set('title', 'Backwards')
+        ->call('goToStep', 5)
         ->set('price', '2000')
         ->set('priceTiers', [[
             'label' => 'Nonsense', 'amount' => '1000',
@@ -158,7 +158,7 @@ it('refuses a window that ends before it starts', function () {
         ]])
         ->call('next')
         ->assertHasErrors(['priceTiers.0.until_days'])
-        ->assertSet('step', 2);
+        ->assertSet('step', 5);
 });
 
 it('wants whole days, not more than a year, for a window', function () {
@@ -167,8 +167,8 @@ it('wants whole days, not more than a year, for a window', function () {
 
     $wizard = Livewire::actingAs($host)->test(Create::class)
         ->call('addDestination', $place->id)
-        ->call('next')
         ->set('title', 'Odd Days')
+        ->call('goToStep', 5)
         ->set('price', '2000');
 
     foreach (['from_days' => ['soon', '-1', '366', '2.5'], 'until_days' => ['soon', '-1', '366', '2.5']] as $field => $bad) {

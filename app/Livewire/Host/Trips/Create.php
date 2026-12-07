@@ -39,8 +39,8 @@ class Create extends Component
 {
     use WithFileUploads;
 
-    /** 1 Where & the trail · 2 The trip · 3 What's included · 4 Logistics · 5 Publish */
-    public const LAST_STEP = 5;
+    /** 1 Where & the trail · 2 The trip · 3 What's included · 4 Logistics · 5 Pricing · 6 Publish */
+    public const LAST_STEP = 6;
 
     public int $step = 1;
 
@@ -146,7 +146,7 @@ class Create extends Component
 
     public string $fullDueDays = '';
 
-    // Step 5 — publish: who can find the trip in a listing. Listing control only; its link opens for anyone.
+    // Step 6 — publish: who can find the trip in a listing. Listing control only; its link opens for anyone.
     public string $visibility = Visibility::PUBLIC;
 
     /** A Visibility::WINDOWS key, or 'keep' to leave the opening date an edited followers-first schedule already has. */
@@ -519,6 +519,9 @@ class Create extends Component
     protected function messages(): array
     {
         return [
+            'price.required' => 'Set a price per person.',
+            'price.numeric' => 'The price should be a number, like 2500.',
+            'price.min' => 'The price cannot be below 0.',
             'deposit.lte' => 'A down payment cannot be more than the full price.',
             'destinations.required' => 'Add at least one destination.',
             'destinations.min' => 'Add at least one destination.',
@@ -592,7 +595,7 @@ class Create extends Component
         return $rules;
     }
 
-    /** Step 2 — how the trip is presented and what it costs. */
+    /** Step 2 — how the trip is presented: its name, its story and its photos. */
     protected function validateTrip(): void
     {
         $this->validate([
@@ -601,6 +604,13 @@ class Create extends Component
             'cover' => $this->imageRules(),
             'photos' => ['nullable', 'array', 'max:10'],
             'photos.*' => $this->imageRules(8192),
+        ]);
+    }
+
+    /** Step 5 — what a joiner pays, in what pieces and by when. */
+    protected function validatePricing(): void
+    {
+        $this->validate([
             'price' => ['required', 'numeric', 'min:0'],
             'deposit' => ['nullable', 'numeric', 'min:0', 'lte:price'],
             // Only the field its own mode actually uses is required, so switching modes never
@@ -639,7 +649,7 @@ class Create extends Component
         ]);
     }
 
-    /** Step 2 — what joiners get. */
+    /** Step 3 — what joiners get. */
     protected function validateInclusions(): void
     {
         $this->validate([
@@ -704,7 +714,7 @@ class Create extends Component
         return (int) Trip::where('host_id', Auth::id())->find($this->editingId)?->departures()->first()?->heldCount();
     }
 
-    /** Step 3 — where, when, how much. */
+    /** Step 4 — when, how many, and where it starts and ends. */
     protected function validateLogistics(): void
     {
         $held = $this->seatsHeld();
@@ -782,7 +792,7 @@ class Create extends Component
         };
     }
 
-    /** Step 5 — who can find the trip. `required` too: an empty string would slip past `in`. */
+    /** Step 6 — who can find the trip. `required` too: an empty string would slip past `in`. */
     protected function validateListing(): void
     {
         $this->validate([
@@ -797,13 +807,22 @@ class Create extends Component
      */
     public function next(): void
     {
-        match ($this->step) {
-            1 => $this->validateWhere(),
-            2 => $this->validateTrip(),
-            3 => $this->validateInclusions(),
-            4 => $this->validateLogistics(),
-            default => null,
-        };
+        try {
+            match ($this->step) {
+                1 => $this->validateWhere(),
+                2 => $this->validateTrip(),
+                3 => $this->validateInclusions(),
+                4 => $this->validateLogistics(),
+                5 => $this->validatePricing(),
+                default => null,
+            };
+        } catch (ValidationException $e) {
+            // A long step keeps its fields far above the button that was just pressed, and a message nobody can see reads as a button that
+            // does nothing. The page brings the first one into view.
+            $this->dispatch('wizard-invalid');
+
+            throw $e;
+        }
 
         $this->step = min(self::LAST_STEP, $this->step + 1);
     }
@@ -819,7 +838,7 @@ class Create extends Component
         $this->step = max(1, $this->step - 1);
     }
 
-    /** Soft checklist shown on step 3. Never blocks publishing. */
+    /** Soft checklist of what a trip still lacks. Never blocks publishing. */
     public function readiness(): array
     {
         return array_values(array_filter([
@@ -854,7 +873,7 @@ class Create extends Component
 
         // The review step draws no field, so a step that refuses what the form holds (a draft saved before a rule
         // existed, a title wiped on the way) is shown to the host where its field lives, with the message beside it.
-        foreach ([1 => 'validateWhere', 2 => 'validateTrip', 3 => 'validateInclusions', 4 => 'validateLogistics', 5 => 'validateListing'] as $step => $validate) {
+        foreach ([1 => 'validateWhere', 2 => 'validateTrip', 3 => 'validateInclusions', 4 => 'validateLogistics', 5 => 'validatePricing', 6 => 'validateListing'] as $step => $validate) {
             try {
                 $this->$validate();
             } catch (ValidationException $e) {
@@ -1531,6 +1550,84 @@ class Create extends Component
 
         return $dated->count().' '.Str::plural('date', $dated->count())
             .' · from '.Carbon::parse($dated->first()['starts_at'])->format('j M Y');
+    }
+
+    /**
+     * The first date the form holds, which a day count is shown against while the host is still typing it. With several dates
+     * every one counts back the same way, so one of them is enough to make "30 days before" a day on the calendar.
+     */
+    private function firstDate(): ?Carbon
+    {
+        $first = collect($this->departures)->pluck('starts_at')->first(fn ($day) => filled($day));
+
+        return $first ? rescue(fn () => Carbon::parse($first), null, false) : null;
+    }
+
+    /** The day that many days before the first date, as "26 Jan", or null while there is no date or no count to go back from. */
+    public function dayBefore(mixed $days): ?string
+    {
+        $first = $this->firstDate();
+
+        return $first && is_numeric($days) && (int) $days >= 0 ? $first->copy()->subDays((int) $days)->format('j M') : null;
+    }
+
+    /** "30 days before the trip", and the day it falls on ("9 Jan") once the form has a date to count back from. */
+    private function daysWords(mixed $days): string
+    {
+        $count = (int) $days;
+        $on = $this->dayBefore($count);
+
+        return $count.' '.str('day')->plural($count).' before the trip'.($on ? " ({$on})" : '');
+    }
+
+    /** One deadline as the payment schedule words it: "on trip day", "7 days before the trip (26 Jan)", "within 48 hours of your go-ahead" or "no deadline". */
+    public function dueWords(string $key): string
+    {
+        abort_unless(in_array($key, ['downpayment', 'full'], true), 404);
+
+        $mode = $this->{$key.'DueMode'};
+        $hours = $this->{$key.'DueHours'};
+        $days = $this->{$key.'DueDays'};
+
+        return match (true) {
+            $mode === 'relative' && is_numeric($hours) && (int) $hours > 0 => 'within '.PaymentTerms::describeHours((int) $hours).' of your go-ahead',
+            $mode === 'before' && is_numeric($days) && (int) $days > 0 => $this->daysWords($days),
+            $mode === 'tripday' => 'on trip day',
+            default => 'no deadline',
+        };
+    }
+
+    /**
+     * The prices a joiner meets as the trip comes closer: each window in the order it is saved, then the flat price for every
+     * other day. Empty while there is no window, since then there is only the one price.
+     *
+     * @return list<array{name:string, amount:float, when:string}>
+     */
+    public function priceLadder(): array
+    {
+        $rows = [];
+
+        foreach ($this->priceTiers as $tier) {
+            if (blank($tier['label'] ?? null) || ! is_numeric($tier['amount'] ?? null)) {
+                continue;
+            }
+
+            $from = $tier['from_days'] ?? '';
+            $until = $tier['until_days'] ?? '';
+
+            $rows[] = [
+                'name' => (string) $tier['label'],
+                'amount' => (float) $tier['amount'],
+                'when' => trim((is_numeric($from) ? 'from '.$this->daysWords($from).' ' : '')
+                    .(is_numeric($until) && (int) $until > 0 ? 'until '.$this->daysWords($until) : 'until the trip')),
+            ];
+        }
+
+        if ($rows !== [] && is_numeric($this->price)) {
+            $rows[] = ['name' => 'Regular price', 'amount' => (float) $this->price, 'when' => 'all other days'];
+        }
+
+        return $rows;
     }
 
     public function meetupSummary(): string
