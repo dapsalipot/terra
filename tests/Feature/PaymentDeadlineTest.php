@@ -33,21 +33,31 @@ function deadlineTrip(array $tripAttrs = []): array
 it('turns hours after confirmation into a real date', function () {
     $confirmed = Carbon::parse('2026-08-12 09:00:00');
 
-    expect(PaymentTerms::resolve(48, null, $confirmed)->toDateTimeString())
+    expect(PaymentTerms::resolve(48, null, Carbon::parse('2026-09-01'), $confirmed)->toDateTimeString())
         ->toBe('2026-08-14 09:00:00');
 });
 
-it('puts the trip\'s day ahead of hours, and ends it at night', function () {
-    $tripDay = Carbon::parse('2026-09-01 00:00:00');
+it('puts days before the trip ahead of hours, and ends the day at night', function () {
+    $tripStarts = Carbon::parse('2026-09-01 00:00:00');
+    $confirmed = Carbon::parse('2026-08-12 09:00:00');
 
     // Both set is not something the form allows, but data can always arrive another way. The day the
     // joiner was told is the reading least likely to surprise anyone, and it is theirs to the last minute.
-    expect(PaymentTerms::resolve(48, $tripDay, Carbon::parse('2026-08-12 09:00:00'))->toDateTimeString())
-        ->toBe('2026-09-01 23:59:59');
+    expect(PaymentTerms::resolve(48, 0, $tripStarts, $confirmed)->toDateTimeString())->toBe('2026-09-01 23:59:59')
+        ->and(PaymentTerms::resolve(48, 7, $tripStarts, $confirmed)->toDateTimeString())->toBe('2026-08-25 23:59:59');
+});
+
+it('gives someone confirmed after the day has gone a day from the go-ahead, never past the trip', function () {
+    $tripStarts = Carbon::parse('2026-09-01 00:00:00');
+
+    // 7 days before was the 25th. Confirmed on the 30th, the joiner is not already overdue: a day from now.
+    expect(PaymentTerms::resolve(null, 7, $tripStarts, Carbon::parse('2026-08-30 09:00:00'))->toDateTimeString())->toBe('2026-08-31 09:00:00')
+        // A day from now would run past the trip's own day, so the trip's day ends it.
+        ->and(PaymentTerms::resolve(null, 7, $tripStarts, Carbon::parse('2026-09-01 20:00:00'))->toDateTimeString())->toBe('2026-09-01 23:59:59');
 });
 
 it('asks for no deadline when the trip sets none', function () {
-    expect(PaymentTerms::resolve(null, null, now()))->toBeNull();
+    expect(PaymentTerms::resolve(null, null, now(), now()))->toBeNull();
 });
 
 it('reads hours back the way a host would say them', function () {
@@ -58,7 +68,7 @@ it('reads hours back the way a host would say them', function () {
 });
 
 it('refuses a deadline further out than a year', function () {
-    $due = PaymentTerms::resolve(999999, null, Carbon::parse('2026-08-12 09:00:00'));
+    $due = PaymentTerms::resolve(999999, null, Carbon::parse('2026-09-01'), Carbon::parse('2026-08-12 09:00:00'));
 
     // Clamped rather than trusted: past a year it is a typo, not a policy.
     expect($due->diffInHours(Carbon::parse('2026-08-12 09:00:00')))->toBeLessThanOrEqual(PaymentTerms::MAX_HOURS);
@@ -69,7 +79,7 @@ it('gives a trip with no deposit no downpayment deadline, whatever the column sa
 
     expect(PaymentTerms::downpaymentDue($departure, now()))->toBeNull();
 
-    $trip->update(['downpayment_due_hours' => null, 'downpayment_due_on_trip_day' => true]);
+    $trip->update(['downpayment_due_hours' => null, 'downpayment_due_days_before' => 0]);
 
     expect(PaymentTerms::downpaymentDue($departure->fresh(), now()))->toBeNull();
 });
@@ -99,8 +109,8 @@ it('stamps the deadline onto the booking when the seat is granted', function () 
 it('stamps the end of the booking\'s own trip day, so every date has a deadline of its own', function () {
     [$host, $trip, $first] = deadlineTrip([
         'deposit_amount' => 1000,
-        'downpayment_due_on_trip_day' => true,
-        'full_payment_due_on_trip_day' => true,
+        'downpayment_due_days_before' => 0,
+        'full_payment_due_days_before' => 0,
     ]);
     $second = TripDeparture::factory()->for($trip)->create(['capacity' => 10, 'starts_at' => now()->addMonths(2)]);
     $service = app(ReservationService::class);
@@ -115,6 +125,40 @@ it('stamps the end of the booking\'s own trip day, so every date has a deadline 
         ->and($b->fresh()->full_payment_due_at->toDateTimeString())->toBe($second->starts_at->copy()->endOfDay()->toDateTimeString())
         ->and($a->fresh()->downpayment_due_at->toDateString())->toBe($first->starts_at->toDateString())
         ->and($b->fresh()->downpayment_due_at->toDateString())->toBe($second->starts_at->toDateString());
+});
+
+it('stamps a number of days before each date, counted from that date', function () {
+    [$host, $trip, $first] = deadlineTrip([
+        'deposit_amount' => 1000,
+        'downpayment_due_days_before' => 14,
+        'full_payment_due_days_before' => 7,
+    ]);
+    $second = TripDeparture::factory()->for($trip)->create(['capacity' => 10, 'starts_at' => now()->addMonths(2)]);
+    $service = app(ReservationService::class);
+
+    $a = $service->reserve($first, ['joiner_id' => User::factory()->create()->id]);
+    $b = $service->reserve($second, ['joiner_id' => User::factory()->create()->id]);
+    $service->confirm($a->fresh(), $host);
+    $service->confirm($b->fresh(), $host);
+
+    expect($a->fresh()->full_payment_due_at->toDateTimeString())->toBe(PaymentTerms::onDay($first->starts_at, 7)->toDateTimeString())
+        ->and($b->fresh()->full_payment_due_at->toDateTimeString())->toBe(PaymentTerms::onDay($second->starts_at, 7)->toDateTimeString())
+        ->and($a->fresh()->downpayment_due_at->toDateTimeString())->toBe(PaymentTerms::onDay($first->starts_at, 14)->toDateTimeString())
+        ->and($b->fresh()->downpayment_due_at->toDateTimeString())->toBe(PaymentTerms::onDay($second->starts_at, 14)->toDateTimeString());
+});
+
+it('does not stamp an overdue deadline on a booking confirmed late', function () {
+    $this->travelTo(Carbon::parse('2026-08-12 09:00:00'));
+    [$host, , $departure] = deadlineTrip(['full_payment_due_days_before' => 7]);
+    $departure->update(['starts_at' => now()->addDays(4)]);
+    $service = app(ReservationService::class);
+    $r = $service->reserve($departure->fresh(), ['joiner_id' => User::factory()->create()->id]);
+
+    $service->confirm($r->fresh(), $host);
+
+    // The trip is 4 days off, so "7 days before" went by 3 days ago: a day from the go-ahead, not an overdue flag on arrival.
+    expect($r->fresh()->full_payment_due_at->toDateTimeString())->toBe('2026-08-13 09:00:00')
+        ->and($r->fresh()->paymentOverdue())->toBeFalse();
 });
 
 it('does not move a deadline a joiner was already told about', function () {

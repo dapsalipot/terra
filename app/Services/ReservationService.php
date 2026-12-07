@@ -578,11 +578,13 @@ class ReservationService
                 throw new TripFullException('That date does not have room for all '.$booking->seatsLabel().'.');
             }
 
-            // A deadline that was the old date's day is now the new date's, and a joiner is told the new date in the mail below.
+            // A deadline counted from the old date is now counted from the new one, and a joiner is told the new date in the mail below.
+            $trip = $target->trip;
+            $movedAt = now();
             $booking->update([
                 'trip_departure_id' => $target->getKey(),
-                'downpayment_due_at' => PaymentTerms::followToDate($booking->downpayment_due_at, $from, $target),
-                'full_payment_due_at' => PaymentTerms::followToDate($booking->full_payment_due_at, $from, $target),
+                'downpayment_due_at' => PaymentTerms::followToDate($booking->downpayment_due_at, $trip->downpayment_due_days_before, $from, $target, $movedAt),
+                'full_payment_due_at' => PaymentTerms::followToDate($booking->full_payment_due_at, $trip->full_payment_due_days_before, $from, $target, $movedAt),
             ]);
 
             $this->syncDepartureFullness($from->fresh());

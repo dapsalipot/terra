@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\BookingNotifier;
 use App\Services\ReservationService;
 use App\Services\WaitlistService;
+use App\Support\PaymentTerms;
 use Illuminate\Support\Facades\Mail;
 
 /*
@@ -91,11 +92,14 @@ it('moves the whole booking and leaves everything else as it was', function () {
     Mail::assertSent(HostRequestMail::class, fn ($m) => $m->kind === 'moved' && $m->hasTo('ridgeline@example.com'));
 });
 
-it('takes a trip-day deadline to the new date and leaves one counted in hours where it was given', function () {
+it('takes a deadline counted from the trip to the new date and leaves one counted in hours where it was given', function () {
     Mail::fake();
     [$booking, $to] = moveFixture();
+    $from = $booking->departure;
+    // the down payment is due on the trip's day; the balance was promised in hours
+    $from->trip->update(['downpayment_due_days_before' => 0, 'full_payment_due_days_before' => null]);
     $booking->update([
-        'downpayment_due_at' => $booking->departure->starts_at->copy()->endOfDay(),
+        'downpayment_due_at' => PaymentTerms::onDay($from->starts_at, 0),
         'full_payment_due_at' => now()->addDays(2),
     ]);
     $hours = $booking->fresh()->full_payment_due_at->toDateTimeString();
@@ -103,8 +107,28 @@ it('takes a trip-day deadline to the new date and leaves one counted in hours wh
     $moved = app(ReservationService::class)->moveToDeparture($booking->fresh(), $to);
 
     // The first was "the day the trip starts", and the trip now starts on another day. The second was a promise in hours.
-    expect($moved->downpayment_due_at->toDateTimeString())->toBe($to->starts_at->copy()->endOfDay()->toDateTimeString())
+    expect($moved->downpayment_due_at->toDateTimeString())->toBe(PaymentTerms::onDay($to->starts_at, 0)->toDateTimeString())
         ->and($moved->full_payment_due_at->toDateTimeString())->toBe($hours);
+});
+
+it('counts a deadline of days before the trip from the new date, and gives a day when that has already gone', function () {
+    $this->freezeTime();
+    Mail::fake();
+    [$booking, $to] = moveFixture();
+    $from = $booking->departure;
+    $from->trip->update(['full_payment_due_days_before' => 3]);
+    $booking->update(['full_payment_due_at' => PaymentTerms::onDay($from->starts_at, 3)]);
+
+    $moved = app(ReservationService::class)->moveToDeparture($booking->fresh(), $to);
+
+    expect($moved->full_payment_due_at->toDateTimeString())->toBe(PaymentTerms::onDay($to->starts_at, 3)->toDateTimeString());
+
+    // Back to a date 2 days off: 3 days before it was yesterday, so the joiner gets a day from the move, not an overdue flag.
+    $near = TripDeparture::factory()->for($from->trip)->create(['capacity' => 4, 'starts_at' => now()->addDays(2)]);
+
+    $again = app(ReservationService::class)->moveToDeparture($moved->fresh(), $near);
+
+    expect($again->full_payment_due_at->toDateTimeString())->toBe(now()->addDay()->toDateTimeString());
 });
 
 it('lets the old date go back on sale and the new one fill', function () {

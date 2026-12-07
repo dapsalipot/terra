@@ -229,7 +229,8 @@ it('does not flag a balance when the trip is paid in full', function () {
 it('prices the roster from the live tier, not the flat price', function () {
     $host = dashHost();
     $trip = schedule($host, now()->addMonths(2)->toDateString(), [
-        'priceTiers' => [['label' => 'Early bird', 'amount' => '1500', 'starts_at' => '', 'ends_at' => now()->addWeek()->toDateString()]],
+        // the trip is two months out, so ending 50 days before it keeps the early rate in force today
+        'priceTiers' => [['label' => 'Early bird', 'amount' => '1500', 'from_days' => '', 'until_days' => '50']],
     ]);
     $departure = $trip->departures->sole();
 

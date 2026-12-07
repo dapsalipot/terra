@@ -414,9 +414,11 @@
                 @php($dueWords = function (string $key) {
                     $mode = $this->{$key.'DueMode'};
                     $hours = $this->{$key.'DueHours'};
+                    $days = $this->{$key.'DueDays'};
 
                     return match (true) {
                         $mode === 'relative' && is_numeric($hours) && (int) $hours > 0 => 'within '.\App\Support\PaymentTerms::describeHours((int) $hours).' of your go-ahead',
+                        $mode === 'before' && is_numeric($days) && (int) $days > 0 => (int) $days.' '.str('day')->plural((int) $days).' before the trip',
                         $mode === 'tripday' => 'on trip day',
                         default => 'no deadline',
                     };
@@ -533,12 +535,13 @@
                                     @continue(! $term['show'])
                                     @php($mode = $term['key'].'DueMode')
                                     @php($hours = $term['key'].'DueHours')
+                                    @php($days = $term['key'].'DueDays')
 
                                     <div dusk="terms-{{ $term['key'] }}">
                                         <span class="field-label">{{ $term['label'] }}</span>
 
                                         <div class="flex flex-wrap gap-2 mt-1.5 mb-3">
-                                            @foreach(['none' => 'No deadline', 'relative' => 'After I confirm', 'tripday' => 'On trip day'] as $value => $caption)
+                                            @foreach(['none' => 'No deadline', 'relative' => 'After I confirm', 'tripday' => 'On trip day', 'before' => 'Before the trip'] as $value => $caption)
                                                 <button type="button" wire:click="$set('{{ $mode }}', '{{ $value }}')"
                                                         aria-pressed="{{ $this->$mode === $value ? 'true' : 'false' }}"
                                                         dusk="{{ $term['key'] }}-{{ $value }}"
@@ -561,6 +564,16 @@
                                             @endif
                                         @elseif($this->$mode === 'tripday')
                                             <p class="text-sm text-ink/70" dusk="{{ $term['key'] }}-tripday-note">Due by the end of the day each date starts.</p>
+                                        @elseif($this->$mode === 'before')
+                                            <label class="flex items-center gap-2 max-w-xs">
+                                                <input wire:model.live="{{ $days }}" type="text" inputmode="numeric" placeholder="3"
+                                                       dusk="{{ $term['key'] }}-days" class="field w-24">
+                                                <span class="text-sm text-ink/70">days before the trip</span>
+                                            </label>
+                                            @error($days)<p class="text-terra text-sm mt-1">{{ $message }}</p>@enderror
+                                            <p class="text-sm text-ink/70 mt-2" dusk="{{ $term['key'] }}-before-note">
+                                                Due by the end of that day, counted for each date. Someone confirmed after it has gone gets a day from your go-ahead.
+                                            </p>
                                         @endif
                                     </div>
                                 @endforeach
@@ -609,16 +622,24 @@
                                         <div class="grid grid-cols-2 gap-4 mt-4">
                                             <label class="block min-w-0">
                                                 <span class="field-label">From <span class="font-normal text-ink/65">— optional</span></span>
-                                                <input wire:model.live="priceTiers.{{ $i }}.starts_at" type="date" class="field">
-                                                @error('priceTiers.'.$i.'.starts_at')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
+                                                <span class="relative block">
+                                                    <input wire:model.live="priceTiers.{{ $i }}.from_days" type="text" inputmode="numeric" placeholder="60"
+                                                           dusk="tier-{{ $i }}-from" class="field pr-20">
+                                                    <span class="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-sm text-ink/70">days before</span>
+                                                </span>
+                                                @error('priceTiers.'.$i.'.from_days')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                                             </label>
                                             <label class="block min-w-0">
                                                 <span class="field-label">Until <span class="font-normal text-ink/65">— optional</span></span>
-                                                <input wire:model.live="priceTiers.{{ $i }}.ends_at" type="date" class="field">
-                                                @error('priceTiers.'.$i.'.ends_at')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
+                                                <span class="relative block">
+                                                    <input wire:model.live="priceTiers.{{ $i }}.until_days" type="text" inputmode="numeric" placeholder="21"
+                                                           dusk="tier-{{ $i }}-until" class="field pr-20">
+                                                    <span class="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-sm text-ink/70">days before</span>
+                                                </span>
+                                                @error('priceTiers.'.$i.'.until_days')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                                             </label>
                                         </div>
-                                        <p class="text-xs text-ink/65 mt-2">Leave a date blank for open-ended — no start means "from now", no end means "until departure".</p>
+                                        <p class="text-xs text-ink/65 mt-2">Days before the trip, counted for each date, so every date gets a window of its own. Leave one blank for open-ended — no start means "from now", no end means "until the trip".</p>
                                     </div>
                                 @endforeach
                             </div>

@@ -114,7 +114,10 @@ class Create extends Component
      * Optional price windows. Empty means one flat price; otherwise the tier whose window
      * covers today is what a joiner is charged, so an early-bird rate expires on its own.
      *
-     * @var array<int, array{label:string, amount:string, starts_at:string, ends_at:string}>
+     * A window is counted back from the trip, in days, never typed as dates: the form publishes one trip per date, and a
+     * date typed once would be the same on every run. Each trip gets dates of its own when it is saved.
+     *
+     * @var array<int, array{label:string, amount:string, from_days:string, until_days:string}>
      */
     public array $priceTiers = [];
 
@@ -124,19 +127,24 @@ class Create extends Component
     /*
      * Payment deadlines, one per payment type.
      *
-     * Each is a mode ('none', 'relative' hours after the host says yes, or 'tripday', the day each date starts) plus the
-     * field that mode uses, rather than one clever field that means different things — a host switching from "48 hours"
-     * to "on trip day" and back should find their earlier hours still there, not silently reinterpreted as the other kind.
-     * There is no calendar date to type: the form publishes one trip per date, so one date would be the deadline of every
-     * run. 'none' is the default and stays the common case: plenty of hosts just chase people in chat.
+     * Each is a mode ('none'; 'relative', hours after the host says yes; 'tripday', the day each date starts; or 'before',
+     * a number of days ahead of each date) plus the field that mode uses, rather than one clever field that means different
+     * things — a host switching from "48 hours" to "on trip day" and back should find their earlier hours still there, not
+     * silently reinterpreted as the other kind. There is no calendar date to type: the form publishes one trip per date, so
+     * one date would be the deadline of every run. 'none' is the default and stays the common case: plenty of hosts just
+     * chase people in chat.
      */
     public string $downpaymentDueMode = 'none';
 
     public string $downpaymentDueHours = '';
 
+    public string $downpaymentDueDays = '';
+
     public string $fullDueMode = 'none';
 
     public string $fullDueHours = '';
+
+    public string $fullDueDays = '';
 
     // Step 5 — publish: who can find the trip in a listing. Listing control only; its link opens for anyone.
     public string $visibility = Visibility::PUBLIC;
@@ -383,8 +391,8 @@ class Create extends Component
         $this->priceTiers[] = [
             'label' => $this->priceTiers === [] ? 'Early bird' : 'Regular',
             'amount' => $this->priceTiers === [] ? $this->price : '',
-            'starts_at' => '',
-            'ends_at' => '',
+            'from_days' => '',
+            'until_days' => '',
         ];
         $this->saveDraft();
     }
@@ -485,8 +493,10 @@ class Create extends Component
             'deposit' => 'down payment',
             'priceTiers.*.label' => 'tier name',
             'priceTiers.*.amount' => 'tier price',
-            'priceTiers.*.starts_at' => 'tier start date',
-            'priceTiers.*.ends_at' => 'tier end date',
+            'priceTiers.*.from_days' => 'window start',
+            'priceTiers.*.until_days' => 'window end',
+            'downpaymentDueDays' => 'days before the trip',
+            'fullDueDays' => 'days before the trip',
             'meetups.*.time' => 'pickup time',
             'dropoffs.*.label' => 'drop-off name',
             'dropoffs.*.address' => 'drop-off address',
@@ -603,11 +613,29 @@ class Create extends Component
                 Rule::requiredIf($this->fullDueMode === 'relative'),
                 'nullable', 'integer', 'min:1', 'max:'.PaymentTerms::MAX_HOURS,
             ],
+            'downpaymentDueDays' => [
+                Rule::requiredIf($this->downpaymentDueMode === 'before' && $this->deposit !== ''),
+                'nullable', 'integer', 'min:1', 'max:'.PaymentTerms::MAX_DAYS_BEFORE,
+            ],
+            'fullDueDays' => [
+                Rule::requiredIf($this->fullDueMode === 'before'),
+                'nullable', 'integer', 'min:1', 'max:'.PaymentTerms::MAX_DAYS_BEFORE,
+            ],
             'priceTiers' => ['array', 'max:6'],
             'priceTiers.*.label' => ['required_with:priceTiers.*.amount', 'nullable', 'string', 'max:40'],
             'priceTiers.*.amount' => ['required_with:priceTiers.*.label', 'nullable', 'numeric', 'min:0'],
-            'priceTiers.*.starts_at' => ['nullable', 'date'],
-            'priceTiers.*.ends_at' => ['nullable', 'date', 'after_or_equal:priceTiers.*.starts_at'],
+            'priceTiers.*.from_days' => ['nullable', 'integer', 'min:0', 'max:'.PaymentTerms::MAX_DAYS_BEFORE],
+            'priceTiers.*.until_days' => [
+                'nullable', 'integer', 'min:0', 'max:'.PaymentTerms::MAX_DAYS_BEFORE,
+                // counted back from the trip, so a window that starts 10 days out cannot end 20 days out
+                function (string $attribute, mixed $value, Closure $fail) {
+                    $from = $this->priceTiers[explode('.', $attribute)[1]]['from_days'] ?? '';
+
+                    if (filled($from) && filled($value) && (int) $value > (int) $from) {
+                        $fail('A window cannot end before it starts.');
+                    }
+                },
+            ],
         ]);
     }
 
@@ -938,9 +966,9 @@ class Create extends Component
             // Only the active mode's value is stored; the other is cleared rather than left
             // behind, so a trip cannot end up carrying two contradictory deadlines.
             'downpayment_due_hours' => $this->termHours('downpayment'),
-            'downpayment_due_on_trip_day' => $this->termOnTripDay('downpayment'),
+            'downpayment_due_days_before' => $this->termDaysBefore('downpayment'),
             'full_payment_due_hours' => $this->termHours('full'),
-            'full_payment_due_on_trip_day' => $this->termOnTripDay('full'),
+            'full_payment_due_days_before' => $this->termDaysBefore('full'),
             // Re-filtered through the catalog on the way in as well as the way out, so a
             // retired key cannot survive in the column after the catalog has moved on.
             'packing_items' => array_values(array_intersect($this->packing, PackingItems::keys())) ?: null,
@@ -962,14 +990,27 @@ class Create extends Component
         $trip->inclusionItems()->delete();
         $trip->priceTiers()->delete();
 
+        // The windows are counted back from this trip's own day, so each date a form publishes gets dates of its own. The
+        // day is read before anything below saves it: an edit keeps the date it was booked on, a new trip takes the form's.
+        $existing = $trip->departures()->first();
+        $day = $this->isEditing && $existing ? $existing->starts_at : Carbon::parse($departure['starts_at']);
+        $previousEnd = null;
+
         foreach (array_values(array_filter($this->priceTiers, fn ($t) => filled($t['label'] ?? null) && filled($t['amount'] ?? null))) as $i => $tier) {
+            $ends = $this->daysBefore($day, $tier['until_days'] ?? '');
+            // A window that names no start picks up the day after the one before it ended: what a host used to type by hand.
+            $follows = $previousEnd?->copy()->addDay();
+            $starts = $this->daysBefore($day, $tier['from_days'] ?? '') ?? ($follows && (! $ends || $follows->lte($ends)) ? $follows : null);
+
             $trip->priceTiers()->create([
                 'label' => $tier['label'],
                 'amount' => $tier['amount'],
-                'starts_at' => ($tier['starts_at'] ?? '') ?: null,
-                'ends_at' => ($tier['ends_at'] ?? '') ?: null,
+                'starts_at' => $starts?->toDateString(),
+                'ends_at' => $ends?->toDateString(),
                 'position' => $i,
             ]);
+
+            $previousEnd = $ends;
         }
 
         $trip->syncDestinations($this->destinations);
@@ -1003,8 +1044,7 @@ class Create extends Component
         }
 
         // Exactly one departure per trip — that is the whole point of the split.
-        // Updated, not replaced: reservations reference this row by id.
-        $existing = $trip->departures()->first();
+        // Updated, not replaced: reservations reference this row by id ($existing, read above for the price windows).
 
         // The date is fixed once people can book it. The view hides the input, but the
         // lock has to live here: a tampered payload would otherwise move a date out
@@ -1136,8 +1176,8 @@ class Create extends Component
     private const DRAFT_FIELDS = [
         'destinations', 'title', 'description',
         'inclusions', 'packing', 'requiresId', 'hikes', 'meetups', 'dropoffs', 'departures', 'price', 'priceTiers', 'deposit',
-        'downpaymentDueMode', 'downpaymentDueHours',
-        'fullDueMode', 'fullDueHours',
+        'downpaymentDueMode', 'downpaymentDueHours', 'downpaymentDueDays',
+        'fullDueMode', 'fullDueHours', 'fullDueDays',
         'visibility', 'followersWindow', 'copiedFromId',
     ];
 
@@ -1229,6 +1269,15 @@ class Create extends Component
                 $this->$mode = 'tripday';
             }
         }
+        // Price windows were typed as dates until they were counted back from the trip. Count them back from the first date
+        // the draft has; with none yet, there is nothing to count from and the window is left open.
+        $first = filled($this->departures[0]['starts_at'] ?? null) ? Carbon::parse($this->departures[0]['starts_at']) : null;
+        $this->priceTiers = collect($this->priceTiers)->map(fn ($t) => [
+            'label' => (string) ($t['label'] ?? ''),
+            'amount' => (string) ($t['amount'] ?? ''),
+            'from_days' => (string) ($t['from_days'] ?? $this->daysUntil($first, $t['starts_at'] ?? null)),
+            'until_days' => (string) ($t['until_days'] ?? $this->daysUntil($first, $t['ends_at'] ?? null)),
+        ])->all();
         $this->meetups = $this->spotRows($this->meetups, [self::BLANK_SPOT]);
         $this->dropoffs = $this->spotRows($this->dropoffs, [self::BLANK_SPOT]);
         $this->hikes = collect($this->hikes)->map(fn ($h) => array_merge(self::BLANK_HIKE, $h))->all();
@@ -1335,23 +1384,30 @@ class Create extends Component
 
         // Whichever field carries a value decides the mode on the way back in.
         $this->downpaymentDueMode = match (true) {
-            $trip->downpayment_due_on_trip_day => 'tripday',
+            $trip->downpayment_due_days_before === 0 => 'tripday',
+            $trip->downpayment_due_days_before > 0 => 'before',
             $trip->downpayment_due_hours !== null => 'relative',
             default => 'none',
         };
         $this->downpaymentDueHours = (string) ($trip->downpayment_due_hours ?? '');
+        $this->downpaymentDueDays = (string) ($trip->downpayment_due_days_before ?: '');
 
         $this->fullDueMode = match (true) {
-            $trip->full_payment_due_on_trip_day => 'tripday',
+            $trip->full_payment_due_days_before === 0 => 'tripday',
+            $trip->full_payment_due_days_before > 0 => 'before',
             $trip->full_payment_due_hours !== null => 'relative',
             default => 'none',
         };
         $this->fullDueHours = (string) ($trip->full_payment_due_hours ?? '');
+        $this->fullDueDays = (string) ($trip->full_payment_due_days_before ?: '');
+
+        // Windows are saved as dates on the trip and held here as days before it, the way they are typed.
+        $day = $trip->departure?->starts_at;
         $this->priceTiers = $trip->priceTiers->map(fn ($t) => [
             'label' => $t->label,
             'amount' => (string) $t->amount,
-            'starts_at' => $t->starts_at?->toDateString() ?: '',
-            'ends_at' => $t->ends_at?->toDateString() ?: '',
+            'from_days' => $this->daysUntil($day, $t->starts_at),
+            'until_days' => $this->daysUntil($day, $t->ends_at),
         ])->all();
 
         $this->destinations = $trip->destinations
@@ -1576,16 +1632,42 @@ class Create extends Component
     }
 
     /**
-     * Whether a term falls due on the day the trip starts. Same drop rule as termHours().
+     * How many days before the trip a term falls due, 0 being the trip's own day, or null when it is not expressed that
+     * way. Same drop rule as termHours().
      *
-     * Only a yes or a no is kept: the day itself is each booking's own date, worked out when the host accepts it.
+     * Only the count is kept: the day itself is each booking's own date, worked out when the host accepts it.
      */
-    private function termOnTripDay(string $key): bool
+    private function termDaysBefore(string $key): ?int
     {
         if ($key === 'downpayment' && $this->deposit === '') {
-            return false;
+            return null;
         }
 
-        return ($key === 'downpayment' ? $this->downpaymentDueMode : $this->fullDueMode) === 'tripday';
+        $mode = $key === 'downpayment' ? $this->downpaymentDueMode : $this->fullDueMode;
+        $value = $key === 'downpayment' ? $this->downpaymentDueDays : $this->fullDueDays;
+
+        return match (true) {
+            $mode === 'tripday' => 0,
+            $mode === 'before' && $value !== '' => (int) $value,
+            default => null,
+        };
+    }
+
+    /** The day that many days before the trip, or null when the form left the count blank. */
+    private function daysBefore(Carbon $day, mixed $days): ?Carbon
+    {
+        return filled($days) ? $day->copy()->subDays((int) $days) : null;
+    }
+
+    /** How many days before the trip a date falls, as the form holds it: blank when either is missing, 0 for a date past the trip. */
+    private function daysUntil(?Carbon $day, mixed $date): string
+    {
+        if (! $day || blank($date)) {
+            return '';
+        }
+
+        $days = (int) round(Carbon::parse($date)->startOfDay()->diffInDays($day->copy()->startOfDay(), false));
+
+        return (string) min(max($days, 0), PaymentTerms::MAX_DAYS_BEFORE);
     }
 }

@@ -256,14 +256,15 @@ class FakeDataSeeder extends Seeder
         $deposit = fake()->boolean(33) ? (int) round($price * 0.3) : null;
 
         /*
-         * Payment terms, in all three shapes a host can express them.
+         * Payment terms, in all four shapes a host can express them.
          *
          * Relative hours are the common case ("48 hours after I accept you"); the trip's own day
-         * suits a host who collects the balance at the trailhead; and a good third of hosts
-         * set nothing at all and chase people in the chat. All three have to exist in the seed or
-         * the surfaces that render them are only ever tested one way.
+         * suits a host who collects the balance at the trailhead; days before the trip suits one who
+         * wants it in hand ahead of the van; and a good fifth of hosts set nothing at all and chase
+         * people in the chat. All four have to exist in the seed or the surfaces that render them
+         * are only ever tested one way.
          */
-        $terms = fake()->randomElement(['relative', 'relative', 'tripday', 'none']);
+        $terms = fake()->randomElement(['relative', 'relative', 'tripday', 'before', 'none']);
 
         return Trip::factory()->published()->create([
             'host_id' => $host->id,
@@ -274,9 +275,9 @@ class FakeDataSeeder extends Seeder
             // which several screens branch on.
             'deposit_amount' => $deposit,
             'downpayment_due_hours' => $terms === 'relative' && $deposit ? fake()->randomElement([24, 48, 72]) : null,
-            'downpayment_due_on_trip_day' => $terms === 'tripday' && $deposit !== null,
+            'downpayment_due_days_before' => $deposit !== null ? ['tripday' => 0, 'before' => 14][$terms] ?? null : null,
             'full_payment_due_hours' => $terms === 'relative' ? fake()->randomElement([168, 336, 720]) : null,
-            'full_payment_due_on_trip_day' => $terms === 'tripday',
+            'full_payment_due_days_before' => ['tripday' => 0, 'before' => 7][$terms] ?? null,
             'requires_id' => fake()->boolean(25),
             'packing_items' => fake()->randomElements(
                 ['headlamp', 'jacket', 'water', 'trail_shoes', 'warm_layer', 'sunblock', 'cash', 'daypack'],

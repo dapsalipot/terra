@@ -28,8 +28,8 @@ class Trip extends Model
             'requires_id' => 'boolean',
             'price' => 'decimal:2',
             'deposit_amount' => 'decimal:2',
-            'downpayment_due_on_trip_day' => 'boolean',
-            'full_payment_due_on_trip_day' => 'boolean',
+            'downpayment_due_days_before' => 'integer',
+            'full_payment_due_days_before' => 'integer',
             'public_at' => 'datetime',
         ];
     }
