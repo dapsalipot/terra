@@ -36,6 +36,12 @@ class BookingNotifier
         $this->toHost($reservation, new HostRequestMail($reservation, 'lapsing'));
     }
 
+    /** Tell the host a booking on one of their trips was moved to another date. */
+    public function notifyHostOfMove(Reservation $reservation, ?string $was, ?string $reason): void
+    {
+        $this->toHost($reservation, new HostRequestMail($reservation, 'moved', $was, $reason));
+    }
+
     private function toHost(Reservation $reservation, Mailable $mail): void
     {
         $host = $reservation->departure?->trip?->host;
@@ -51,7 +57,7 @@ class BookingNotifier
         }
     }
 
-    public function send(Reservation $reservation, string $kind, ?string $reason = null, int $passes = 0): void
+    public function send(Reservation $reservation, string $kind, ?string $reason = null, int $passes = 0, ?string $was = null): void
     {
         $to = $reservation->recipientEmail();
 
@@ -60,7 +66,7 @@ class BookingNotifier
         }
 
         try {
-            Mail::to($to)->send(new BookingMail($reservation, $kind, $reason, $passes));
+            Mail::to($to)->send(new BookingMail($reservation, $kind, $reason, $passes, $was));
         } catch (\Throwable $e) {
             report($e);
         }

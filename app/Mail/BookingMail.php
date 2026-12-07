@@ -40,6 +40,7 @@ class BookingMail extends Mailable
         'cancelled' => ['Your booking on %2$s was cancelled', 'emails.booking-cancelled'],
         'departure_cancelled' => ['%2$s has been cancelled', 'emails.departure-cancelled'],
         'refunded' => ['%1$s has refunded %3$s', 'emails.refund-sent'],
+        'moved' => ['Your booking on %2$s moved to a new date', 'emails.booking-moved'],
     ];
 
     /** @return array<int, string> every kind this mailable writes, in the order of a booking's journey */
@@ -54,6 +55,8 @@ class BookingMail extends Mailable
         public ?string $reason = null,
         /** For `pass_ready`: how many passes this email announces. */
         public int $passes = 0,
+        /** For `moved`: the date the booking was on, as text. */
+        public ?string $was = null,
     ) {}
 
     public function build(): self
@@ -91,6 +94,7 @@ class BookingMail extends Mailable
                 'paid' => $paid > 0 ? $fmt($paid) : 0,
                 'reason' => $this->reason,
                 'passes' => $this->passes,
+                'was' => $this->was,
                 'passUrl' => route('reservations.pass', ['token' => $this->reservation->public_token]),
                 'dueBy' => $this->kind === 'pass_ready' ? $this->reservation->nextPaymentDue()?->format('j M') : null,
                 ...($this->kind === 'pre_trip' ? $this->preTripDetails($trip) : []),

@@ -21,6 +21,7 @@ class HostRequestMail extends Mailable
     private const KINDS = [
         'new_request' => ['%1$s asked to join %2$s', 'emails.host-new-request'],
         'lapsing' => ['%1$s\'s request for %2$s lapses in about %3$s', 'emails.host-request-lapsing'],
+        'moved' => ['%1$s moved to a new date on %2$s', 'emails.host-booking-moved'],
     ];
 
     /** @return array<int, string> every kind this mailable writes */
@@ -32,6 +33,9 @@ class HostRequestMail extends Mailable
     public function __construct(
         public Reservation $reservation,
         public string $kind = 'new_request',
+        /** For `moved`: the date the booking was on, as text, and what the admin said about it. */
+        public ?string $was = null,
+        public ?string $reason = null,
     ) {}
 
     public function build(): self
@@ -54,6 +58,8 @@ class HostRequestMail extends Mailable
                 'holdHours' => $this->reservation->holdHours(),
                 'remaining' => $remaining,
                 'url' => route('host.roster', $departure),
+                'was' => $this->was,
+                'reason' => $this->reason,
             ]);
     }
 }
