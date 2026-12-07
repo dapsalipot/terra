@@ -48,33 +48,41 @@
                  it, leaving a blank hole inside. In columns each card keeps its own height. --}}
             <ul class="columns-1 gap-5 sm:columns-2 xl:columns-3 2xl:columns-4" dusk="preset-list">
                 @foreach($presets as $preset)
+                    @php($street = trim((string) $preset->address))
+                    @php($town = collect([$preset->municipality?->name, $preset->municipality?->provinceLabel()])->filter()->implode(', '))
                     @php($where = $preset->fullAddress())
                     <li class="mb-5 break-inside-avoid" wire:key="preset-{{ $preset->id }}">
-                        <article class="card card-lift overflow-hidden">
-                            @if($preset->image_url)
-                                <img src="{{ $preset->image_url }}" alt="" loading="lazy" class="aspect-[16/9] w-full object-cover">
-                            @endif
-
-                            <div class="px-4 py-4">
-                                {{-- A spot with no photo gets a pin in place of one, so the name is not the only thing on the card. --}}
-                                @unless($preset->image_url)
-                                    <span class="mb-3 grid h-9 w-9 place-items-center rounded-full bg-white text-ink/60 ring-1 ring-ink/10" aria-hidden="true"><x-icon.pin class="h-4 w-4" /></span>
-                                @endunless
-                                <h2 class="font-semibold leading-snug">{{ $preset->label }}</h2>
-                                @if($where)<p class="mt-1 text-sm text-ink-soft">{{ $where }}</p>@endif
-                                @if($preset->note)<p class="mt-2 text-sm text-ink/75">{{ $preset->note }}</p>@endif
-                                @if($preset->lat && $preset->lng)
-                                    {{-- Pinned, and a way to look at the pin: the place a joiner is sent to. --}}
-                                    <a href="https://www.google.com/maps/search/?api=1&amp;query={{ $preset->lat }}%2C{{ $preset->lng }}" target="_blank" rel="noopener noreferrer"
-                                       class="-mb-2 mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-pine underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
-                                        <x-icon.pin class="h-4 w-4" />
-                                        Pinned · {{ $preset->lat }}, {{ $preset->lng }}
-                                        <span aria-hidden="true">↗</span><span class="sr-only">(opens Google Maps in a new tab)</span>
-                                    </a>
+                        <article class="card card-lift p-4">
+                            {{-- The photo (or a pin where there is none) is a small square beside the name: it is there to recognise the place by,
+                                 not to fill the card, and every card is the same shape whether or not it has one. --}}
+                            <div class="flex items-start gap-3.5">
+                                @if($preset->image_url)
+                                    <img src="{{ $preset->image_url }}" alt="" loading="lazy" class="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-ink/10">
+                                @else
+                                    <span class="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-white text-terra ring-1 ring-ink/10" aria-hidden="true"><x-icon.pin class="h-6 w-6" /></span>
                                 @endif
+                                <div class="min-w-0 flex-1">
+                                    <h2 class="break-words font-semibold leading-snug text-pine">{{ $preset->label }}</h2>
+                                    @if($street !== '')<p class="mt-0.5 break-words text-sm text-ink/80">{{ $street }}</p>@endif
+                                    @if($town !== '')<p class="mt-0.5 text-sm text-ink-soft">{{ $town }}</p>@endif
+                                </div>
                             </div>
 
-                            <footer class="flex items-center gap-2 border-t border-ink/10 px-3 py-3">
+                            @if($preset->note)
+                                <p class="mt-3 rounded-xl bg-white px-3 py-2 text-sm text-ink/80 ring-1 ring-ink/10">{{ $preset->note }}</p>
+                            @endif
+
+                            @if($preset->lat && $preset->lng)
+                                {{-- Pinned, and a way to look at the pin: the place a joiner is sent to. --}}
+                                <a href="https://www.google.com/maps/search/?api=1&amp;query={{ $preset->lat }}%2C{{ $preset->lng }}" target="_blank" rel="noopener noreferrer"
+                                   class="-mb-1 mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-pine underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
+                                    <x-icon.pin class="h-4 w-4" />
+                                    Pinned · {{ $preset->lat }}, {{ $preset->lng }}
+                                    <span aria-hidden="true">↗</span><span class="sr-only">(opens Google Maps in a new tab)</span>
+                                </a>
+                            @endif
+
+                            <div class="mt-3 flex items-center gap-2 border-t border-ink/10 pt-3">
                                 <button type="button" wire:click="edit({{ $preset->id }})" wire:loading.attr="disabled" wire:target="edit({{ $preset->id }})"
                                         dusk="edit-preset-{{ $preset->id }}" class="con-btn flex-1">
                                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg>
@@ -95,7 +103,7 @@
                                         @if($where)<p class="mt-0.5 text-sm text-ink/70">{{ $where }}</p>@endif
                                     </x-slot:details>
                                 </x-confirm-action>
-                            </footer>
+                            </div>
                         </article>
                     </li>
                 @endforeach
