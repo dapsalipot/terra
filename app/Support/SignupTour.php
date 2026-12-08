@@ -52,7 +52,7 @@ class SignupTour
                 'Many dates at once, or copy a past trip',
                 'Your draft saves as you go',
                 "Add a place that isn't listed yet",
-            ], 'premium' => 'Free is trips to 3 places at a time, with any number of dates; Premium is any number of places.'],
+            ], 'premium' => 'Free is trips to :places places at a time, with any number of dates; Premium is any number of places.'],
             ['key' => 'seats', 'tab' => 'Fill seats', 'title' => 'Fill your seats', 'summary' => 'Share links and a waitlist', 'icon' => 'share', 'features' => [
                 'Share by link, Facebook or QR code',
                 'Show a trip to everyone, to followers first, or only by link',

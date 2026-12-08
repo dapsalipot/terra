@@ -11,7 +11,7 @@
             <div class="text-center lg:text-left">
                 <p class="text-[13px] font-bold uppercase tracking-[0.18em] text-cream/80">For hosts</p>
                 <h2 id="hosting-title" class="mt-3 text-balance text-3xl font-semibold tracking-tight md:text-5xl">Host your Trips on joinr.ph</h2>
-                <p class="mx-auto mt-4 max-w-md text-cream/90 lg:mx-0">List trips to 3 places free, fill your seats, and get paid directly by your guests. joinr.ph takes no cut.</p>
+                <p class="mx-auto mt-4 max-w-md text-cream/90 lg:mx-0">List trips to {{ \App\Support\HostPlaceLimit::free() }} places free, fill your seats, and get paid directly by your guests. joinr.ph takes no cut.</p>
 
                 <div class="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 lg:justify-start">
                     <a href="{{ route('register', ['role' => 'host']) }}"

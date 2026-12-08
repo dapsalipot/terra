@@ -31,7 +31,7 @@
     @endif
 
     @if($placesInUse !== null)
-        @php($free = \App\Support\HostPlaceLimit::FREE)
+        @php($free = \App\Support\HostPlaceLimit::free())
         {{-- About the account, not the trip: a phone showing one trip leaves it with the list, as it does the filters. --}}
         <div dusk="place-count" @class(['mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-ink/12 bg-surface px-4 py-3 sm:mb-6 sm:gap-y-3 sm:px-5 sm:py-4', 'max-lg:hidden' => $chosen])>
             <div>

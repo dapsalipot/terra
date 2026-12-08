@@ -94,7 +94,7 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
     {{-- The role comes from the browser and is only checked when the form is sent, so the tour, like the headings below,
          treats anything but host as joining. --}}
     @php($side = $role === 'host' ? 'host' : 'joiner')
-    @php($line = $side === 'host' ? 'List trips to 3 places free. joinr.ph takes no cut.' : 'Free to sign up. Keep every trip in one place.')
+    @php($line = $side === 'host' ? 'List trips to '.\App\Support\HostPlaceLimit::free().' places free. joinr.ph takes no cut.' : 'Free to sign up. Keep every trip in one place.')
     <x-signup-tour.intro :role="$side" :line="$line" />
 
     <x-auth.photo-panel veil="bg-ink/75" padding="px-[clamp(20px,2.2vw,36px)] py-[clamp(18px,2.8vh,32px)]">

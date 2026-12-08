@@ -1,6 +1,6 @@
 {{-- A free host's place count in the wizard, with a warning as soon as this trip would take them past it. --}}
 @if($limit = $this->placeLimit)
-    @php($free = \App\Support\HostPlaceLimit::FREE)
+    @php($free = \App\Support\HostPlaceLimit::free())
     {{-- Plain words while it is only a count; a tinted box only once it is a warning. --}}
     <div dusk="place-limit" class="mt-4 {{ $limit['over'] ? 'rounded-2xl border border-terra/40 bg-terra/5 px-5 py-4' : '' }}">
         <p class="text-sm {{ $limit['over'] ? 'font-semibold' : 'text-ink/65' }}">{{ $limit['used'] > $free ? "{$limit['used']} places in use. Free includes {$free}." : "{$limit['used']} of {$free} places used" }}</p>

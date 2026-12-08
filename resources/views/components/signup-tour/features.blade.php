@@ -8,6 +8,6 @@
         @endforeach
     </ul>
     @isset($step['premium'])
-        <p class="mt-3" data-tour-premium><span class="mr-1 inline-block rounded-full bg-terra px-2 py-0.5 text-[11px] font-bold uppercase leading-tight tracking-wide text-cream">Premium</span> {{ $step['premium'] }}</p>
+        <p class="mt-3" data-tour-premium><span class="mr-1 inline-block rounded-full bg-terra px-2 py-0.5 text-[11px] font-bold uppercase leading-tight tracking-wide text-cream">Premium</span> {{ str_replace(':places', \App\Support\HostPlaceLimit::free(), $step['premium']) }}</p>
     @endisset
 </div>

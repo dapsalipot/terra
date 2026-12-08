@@ -6,12 +6,16 @@ use App\Models\Trip;
 use App\Models\User;
 
 /**
- * The free plan's limit on hosts: trips to 3 places at a time, with any number of dates. A place counts while one of
+ * The free plan's limit on hosts: trips to a few places at a time (config joinr.free_places), with any number of dates. A place counts while one of
  * the host's published trips to it has not left or been cancelled. Premium has no limit.
  */
 class HostPlaceLimit
 {
-    public const FREE = 3;
+    /** How many places a free host may have at a time, from .env (JOINR_FREE_PLACES). */
+    public static function free(): int
+    {
+        return max(1, (int) config('joinr.free_places'));
+    }
 
     /** @return list<int> every place, stops and own place, on the host's published trips still to come */
     public static function inUse(User $host, ?int $exceptTripId = null): array
@@ -42,7 +46,7 @@ class HostPlaceLimit
 
     /**
      * Whether a free host may save a trip with these places. Allowed when it brings nothing new, each place being on
-     * another of their trips or on this one already, and otherwise only while their places stay within 3.
+     * another of their trips or on this one already, and otherwise only while their places stay within the limit.
      *
      * @param  list<int>  $placeIds  the places in the form
      * @param  Trip|null  $editing  the trip being edited, or null for a new one
@@ -61,6 +65,6 @@ class HostPlaceLimit
             return true;
         }
 
-        return count(array_unique([...$others, ...$placeIds])) <= self::FREE;
+        return count(array_unique([...$others, ...$placeIds])) <= self::free();
     }
 }

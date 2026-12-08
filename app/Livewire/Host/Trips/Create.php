@@ -955,9 +955,9 @@ class Create extends Component
             }
         }
 
-        // Free hosts post to 3 places at a time. New trips, copies, several dates at once and edits all pass here.
+        // Free hosts post to a limited number of places at a time. New trips, copies, several dates at once and edits all pass here.
         if (($limit = $this->placeLimit) && $limit['over']) {
-            $this->addError('placeLimit', 'Free includes trips to '.HostPlaceLimit::FREE." places at a time. This would make {$limit['wouldBe']}. Take a stop off, or go Premium.");
+            $this->addError('placeLimit', 'Free includes trips to '.HostPlaceLimit::free()." places at a time. This would make {$limit['wouldBe']}. Take a stop off, or go Premium.");
             // so the same publish works once Premium is on
             $this->saveDraft();
 

@@ -122,7 +122,7 @@ it('tags only the Premium parts, and says what is free', function (string $role,
     }
 })->with([
     ['joiner', 'map', 'Free shows your latest 3 trips on the map; Premium shows them all, plus two more picture styles.'],
-    ['host', 'post', 'Free is trips to 3 places at a time, with any number of dates; Premium is any number of places.'],
+    ['host', 'post', 'Free is trips to 5 places at a time, with any number of dates; Premium is any number of places.'],
 ]);
 
 it('leaves the log-in page as it was, and gives the sign-up panel to the tour', function () {

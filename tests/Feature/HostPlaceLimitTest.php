@@ -31,6 +31,8 @@ function limitPublish(User $host, array $places, int $dates = 1): Testable
 }
 
 beforeEach(function () {
+    // These cases are written for a limit of 3; the shipped default is 5 and comes from JOINR_FREE_PLACES.
+    config(['joinr.free_places' => 3]);
     $this->host = newWizardHost();
     $this->p = Place::factory()->count(5)->create()->all();
 });
@@ -121,4 +123,11 @@ it('shows free hosts their place count on My trips', function () {
     $this->actingAs($this->host)->get(route('host.trips.index'))->assertSee('2 of 3 places in use');
     $this->host->turnPremiumOn();
     $this->actingAs($this->host->fresh())->get(route('host.trips.index'))->assertDontSee('places in use');
+});
+
+it('reads the free place limit from config', function () {
+    config(['joinr.free_places' => 5]);
+
+    expect(HostPlaceLimit::free())->toBe(5)
+        ->and(HostPlaceLimit::allows($this->host, [$this->p[0]->id, $this->p[1]->id, $this->p[2]->id, $this->p[3]->id, $this->p[4]->id]))->toBeTrue();
 });
