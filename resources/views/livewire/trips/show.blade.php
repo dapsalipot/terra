@@ -540,7 +540,17 @@
 
                     <div class="mt-4 border-t border-ink/10 pt-4">
                         <h2 class="text-base font-semibold leading-6 tracking-tight">Pick your date</h2>
-                        <p class="mt-0.5 text-[13px] leading-5 text-ink-soft">Spot held 24h · you pay the host directly</p>
+                        {{-- A trip that confirms on its own holds nothing: the seat is theirs and the host's window is for proof of payment.
+                             Only a trip whose host answers each request holds the spot while it waits (see ReservationService::$holdHours). --}}
+                        <p class="mt-0.5 text-[13px] leading-5 text-ink-soft">
+                            @if($trip->auto_confirm && $trip->payable_now > 0)
+                                Send proof of payment within {{ \App\Support\PaymentTerms::describeHours($trip->proofWindowHours()) }} · you pay the host directly
+                            @elseif($trip->auto_confirm)
+                                Your seat is confirmed the moment you book
+                            @else
+                                Spot held 24h · you pay the host directly
+                            @endif
+                        </p>
                     </div>
 
                     <div class="mt-3 space-y-2">

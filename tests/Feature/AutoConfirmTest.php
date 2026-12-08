@@ -327,6 +327,24 @@ it('tells a joiner before they book that the seat is confirmed and how long they
         ->assertSee('Nothing is charged here');
 });
 
+it('says on the trip page how long a joiner has to send proof, and keeps the 24 hour hold for a trip the host confirms', function () {
+    $auto = autoDeparture(['proof_window_hours' => 72])->trip;
+
+    $this->get(route('trips.show', $auto))->assertOk()
+        ->assertSee('Send proof of payment within 3 days')
+        ->assertDontSee('Spot held 24h');
+
+    $free = autoDeparture(['price' => 0, 'title' => 'Free Trip'])->trip;
+
+    $this->get(route('trips.show', $free))->assertOk()
+        ->assertSee('Your seat is confirmed the moment you book')
+        ->assertDontSee('Spot held 24h');
+
+    $manual = autoDeparture(['auto_confirm' => false, 'title' => 'Manual Trip'])->trip;
+
+    $this->get(route('trips.show', $manual))->assertOk()->assertSee('Spot held 24h');
+});
+
 it('books a signed-in joiner straight to a confirmed seat through the form', function () {
     Mail::fake();
     $departure = autoDeparture();
