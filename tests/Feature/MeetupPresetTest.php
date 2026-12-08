@@ -132,7 +132,7 @@ it('keeps the form out of the page until Add a spot is pressed, then opens it em
         ->call('create')
         ->assertSet('open', true)
         ->assertSet('label', '')
-        ->assertSee('Add a spot')
+        ->assertSee('Add a pickup point')
         ->assertSee('Open Google Maps')
         ->assertSeeHtml('https://www.google.com/maps');
 });
@@ -149,7 +149,7 @@ it('opens a spot in the dialog to edit, shows its photo, and starts the next Add
         ->call('edit', $preset->id)
         ->assertSet('open', true)
         ->assertSet('label', 'Baguio terminal')
-        ->assertSee('Edit spot')
+        ->assertSee('Edit pickup point')
         ->assertSee('Save changes')
         ->assertSee('This is the photo now.')
         ->call('create')
@@ -157,7 +157,7 @@ it('opens a spot in the dialog to edit, shows its photo, and starts the next Add
         ->assertSet('editingId', null)
         ->assertSet('label', '')
         ->assertSet('lat', '')
-        ->assertSee('Add a spot');
+        ->assertSee('Add a pickup point');
 });
 
 it('shuts the dialog on cancel and clears what was typed and any error', function () {
@@ -188,7 +188,7 @@ it('closes the dialog and says so when a spot is saved, and the spot is a card',
         ->call('save')
         ->assertHasNoErrors()
         ->assertSet('open', false)
-        ->assertDispatched('notify', 'Meetup point saved.')
+        ->assertDispatched('notify', 'Pickup point saved.')
         ->assertSee('Cubao terminal')
         ->assertSee('Kabayan, Benguet')
         ->assertSeeHtml('https://www.google.com/maps/search/?api=1&amp;query=14.622%2C121.053');
@@ -211,9 +211,9 @@ it('deletes a spot from its card and says so', function () {
     Livewire::actingAs($host)->test(MeetupPresets::class)
         ->assertSee('Gone soon')
         ->call('delete', $preset->id)
-        ->assertDispatched('notify', 'Meetup point deleted.')
+        ->assertDispatched('notify', 'Pickup point deleted.')
         ->assertDontSee('Gone soon')
-        ->assertSee('No saved spots yet.');
+        ->assertSee('No pickup points yet.');
 
     expect(HostMeetupPreset::count())->toBe(0);
 });

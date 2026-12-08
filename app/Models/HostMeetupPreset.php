@@ -12,9 +12,23 @@ class HostMeetupPreset extends Model
 
     protected $guarded = [];
 
+    /** The two lists a host keeps: where people are picked up, and where they are dropped back. */
+    public const KINDS = ['pickup', 'dropoff'];
+
     protected function casts(): array
     {
-        return ['lat' => 'float', 'lng' => 'float'];
+        return ['lat' => 'float', 'lng' => 'float', 'always_include' => 'boolean'];
+    }
+
+    public function scopeOfKind($query, string $kind)
+    {
+        return $query->where('kind', $kind);
+    }
+
+    /** The points a host has asked to join every new trip. */
+    public function scopeAlways($query)
+    {
+        return $query->where('always_include', true);
     }
 
     public function host()

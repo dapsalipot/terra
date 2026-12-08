@@ -57,9 +57,16 @@ class User extends Authenticatable
         return $this->morphMany(Review::class, 'reviewable')->latest();
     }
 
+    /** Every saved point, pickups and drop-offs both. */
     public function meetupPresets()
     {
         return $this->hasMany(HostMeetupPreset::class, 'host_id')->orderBy('label');
+    }
+
+    /** One of the two lists of saved points: 'pickup' or 'dropoff'. */
+    public function pointsOf(string $kind)
+    {
+        return $this->meetupPresets()->where('kind', $kind);
     }
 
     public function getAvatarUrlAttribute(): ?string

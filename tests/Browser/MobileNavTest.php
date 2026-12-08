@@ -30,20 +30,20 @@ class MobileNavTest extends DuskTestCase
                 // the tab bar carries the pages a host lives in; the rest sit behind More
                 ->assertVisible('@tab-dashboard')
                 ->assertVisible('@tab-new')
-                ->assertDontSee('Meetup points')
+                ->assertDontSee('Pickup & drop-off')
                 ->click('@tab-more')
                 ->waitFor('@more-sheet')
-                ->waitForText('Meetup points')
+                ->waitForText('Pickup & drop-off')
                 ->assertSee('Settings')
                 ->assertSee('Log out')
                 ->keys('', '{escape}')
                 ->waitUntilMissing('@more-sheet')
-                ->assertDontSee('Meetup points')
+                ->assertDontSee('Pickup & drop-off')
                 // and it actually navigates
                 ->click('@tab-more')
-                ->waitForText('Meetup points')
-                ->clickLink('Meetup points')
-                ->waitForText('Save the spots you use often');
+                ->waitForText('Pickup & drop-off')
+                ->clickLink('Pickup & drop-off')
+                ->waitForText('No pickup points yet.');
         });
     }
 

@@ -2,94 +2,69 @@
 
 namespace App\Livewire\Host;
 
+use App\Livewire\Concerns\EditsPoint;
 use App\Models\HostMeetupPreset;
 use App\Models\Municipality;
 use App\Support\PlaceNames;
-use App\Support\Provinces;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithFileUploads;
 
+/**
+ * A host's saved points, one list for pickups and one for drop-offs (a page each, tabbed). A point is picked from here when a trip
+ * is posted, and one marked "always" is already chosen when a new trip is started.
+ */
 class MeetupPresets extends Component
 {
-    use WithFileUploads;
+    use EditsPoint;
 
-    public ?int $editingId = null;
+    /** Which list this page shows: 'pickup' or 'dropoff'. Set by the route; a browser cannot change it. */
+    #[Locked]
+    public string $kind = 'pickup';
 
-    public string $label = '';
-
-    /** The rest of the address: the town and its province are picked from the list. */
-    public string $address = '';
-
-    /** A key of Provinces::CATALOG. Only there to pick the town; the town carries its own province. */
-    public string $province = '';
-
-    /** The picked town's id, as the select gives it. */
-    public string $municipality_id = '';
-
-    public string $lat = '';
-
-    public string $lng = '';
-
-    public string $note = '';
-
-    public $image = null;
-
-    /** The add and edit form's dialog is up. */
-    public bool $open = false;
-
-    /** What is typed to find a spot: part of its name, address, town, province or note. */
+    /** What is typed to find a point: part of its name, address, town, province or note. */
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
-    /** One of FILTERS: whether the spots with a map pin, or without, are shown. */
+    /** One of FILTERS: whether the points with a map pin, or without, are shown. */
     #[Url(except: 'all')]
     public string $filter = 'all';
 
     public const FILTERS = ['all' => 'All', 'pinned' => 'Pinned', 'unpinned' => 'No pin'];
 
-    protected function rules(): array
+    /** The words each list is called by on its page. */
+    public const WORDS = [
+        'pickup' => [
+            'tab' => 'Pickup points', 'one' => 'pickup point', 'many' => 'pickup points',
+            'sub' => 'Save the places you pick people up, then choose them when you post a trip.',
+            'dialog' => 'Where joiners meet you. You choose it from this list when you post a trip.',
+            'name' => 'Cubao terminal · 10:00 PM', 'note' => 'Look for the blue van by Gate 2',
+            'empty' => 'Add the terminal or trailhead you use most.',
+        ],
+        'dropoff' => [
+            'tab' => 'Drop-off points', 'one' => 'drop-off point', 'many' => 'drop-off points',
+            'sub' => 'Save the places you drop people back, then choose them when you post a trip.',
+            'dialog' => 'Where joiners are dropped back. You choose it from this list when you post a trip.',
+            'name' => 'Victory Liner Cubao', 'note' => 'The van waits at the main gate',
+            'empty' => 'Add the terminal or town centre you bring people back to.',
+        ],
+    ];
+
+    public function mount(string $kind = 'pickup'): void
     {
-        return [
-            'label' => ['required', 'string', 'max:80'],
-            'address' => ['nullable', 'string', 'max:160'],
-            'province' => ['required', Rule::in(Provinces::keys())],
-            'municipality_id' => ['required', 'integer', Rule::exists('municipalities', 'id')->where('province', $this->province)],
-            'note' => ['nullable', 'string', 'max:160'],
-            'lat' => ['nullable', 'numeric', 'between:-90,90'],
-            'lng' => ['nullable', 'numeric', 'between:-180,180'],
-            'image' => ['nullable', 'image', 'max:5120'],
-        ];
+        abort_unless(isset(self::WORDS[$kind]), 404);
+
+        $this->kind = $kind;
     }
 
-    protected function validationAttributes(): array
+    protected function pointKind(): string
     {
-        return [
-            'label' => 'meetup name',
-            'municipality_id' => 'city or municipality',
-            'lat' => 'latitude',
-            'lng' => 'longitude',
-            'image' => 'photo',
-        ];
+        return $this->kind;
     }
 
-    protected function messages(): array
-    {
-        return [
-            'province.required' => 'Pick the province.',
-            'municipality_id.required' => 'Pick the city or municipality.',
-            'municipality_id.exists' => 'That city or municipality is not in the province you picked.',
-            'lat.between' => "That doesn't look like a valid map pin. Copy the coordinates from Google Maps.",
-            'lng.between' => "That doesn't look like a valid map pin. Copy the coordinates from Google Maps.",
-            'lat.numeric' => 'The latitude should be a number like 14.6220.',
-            'lng.numeric' => 'The longitude should be a number like 121.0530.',
-        ];
-    }
-
-    /** "Add a spot": an empty form in the dialog. */
+    /** "Add a point": an empty form in the dialog. */
     public function create(): void
     {
         $this->cancel();
@@ -98,86 +73,63 @@ class MeetupPresets extends Component
 
     public function edit(int $id): void
     {
-        $preset = Auth::user()->meetupPresets()->findOrFail($id);
-
-        $this->editingId = $preset->id;
-        $this->label = $preset->label;
-        $this->address = (string) $preset->address;
-        // a spot saved before the town was asked for opens with both empty, and the host is asked for them on save
-        $this->province = (string) $preset->municipality?->province;
-        $this->municipality_id = (string) $preset->municipality_id;
-        $this->lat = (string) ($preset->lat ?? '');
-        $this->lng = (string) ($preset->lng ?? '');
-        $this->note = (string) $preset->note;
-        $this->image = null;
-        $this->resetValidation();
-        $this->open = true;
+        $this->fillFromPoint(Auth::user()->pointsOf($this->kind)->findOrFail($id));
     }
 
-    /** Shuts the dialog and puts the form back as it was, so the next spot starts empty. */
+    /** Shuts the dialog and puts the form back as it was, so the next point starts empty. */
     public function cancel(): void
     {
-        $this->reset(['editingId', 'label', 'address', 'province', 'municipality_id', 'lat', 'lng', 'note', 'image', 'open']);
-        $this->resetValidation();
+        $this->resetPointForm();
     }
 
     public function save(): void
     {
-        $this->validate();
-
         $editing = $this->editingId !== null;
-        $preset = $this->editingId
-            ? Auth::user()->meetupPresets()->findOrFail($this->editingId)
-            : new HostMeetupPreset(['host_id' => Auth::id()]);
 
-        if ($this->image) {
-            if ($preset->image && Storage::disk('public')->exists($preset->image)) {
-                Storage::disk('public')->delete($preset->image);
-            }
-            $preset->image = $this->image->store('meetups', 'public');
-        }
-
-        $preset->fill([
-            'host_id' => Auth::id(),
-            'label' => $this->label,
-            'address' => $this->address ?: null,
-            'municipality_id' => (int) $this->municipality_id,
-            'note' => $this->note ?: null,
-            'lat' => $this->lat !== '' ? $this->lat : null,
-            'lng' => $this->lng !== '' ? $this->lng : null,
-        ])->save();
-
+        $this->savePoint();
         $this->cancel();
 
-        // A new spot would not show if what was typed or picked left it out, and the host would be told it was saved and see nothing.
+        // A new point would not show if what was typed or picked left it out, and the host would be told it was saved and see nothing.
         if (! $editing) {
             $this->clear();
         }
 
-        $this->dispatch('notify', 'Meetup point saved.');
+        $this->dispatch('notify', ucfirst(self::WORDS[$this->kind]['one']).' saved.');
     }
 
-    /** Back to every spot: the way out of a search or a pick that matched nothing. */
+    /** Back to every point: the way out of a search or a pick that matched nothing. */
     public function clear(): void
     {
         $this->reset('search', 'filter');
     }
 
+    /** Turns "start every new trip with this one chosen" on or off, straight from the card. */
+    public function toggleAlways(int $id): void
+    {
+        $point = Auth::user()->pointsOf($this->kind)->findOrFail($id);
+        $point->update(['always_include' => ! $point->always_include]);
+
+        $this->dispatch('notify', $point->always_include
+            ? "{$point->label} will be chosen on every new trip."
+            : "{$point->label} is no longer chosen automatically.");
+    }
+
     public function delete(int $id): void
     {
-        $preset = Auth::user()->meetupPresets()->findOrFail($id);
+        $point = Auth::user()->pointsOf($this->kind)->findOrFail($id);
 
-        if ($preset->image && Storage::disk('public')->exists($preset->image)) {
-            Storage::disk('public')->delete($preset->image);
+        if ($point->image && Storage::disk('public')->exists($point->image)) {
+            Storage::disk('public')->delete($point->image);
         }
 
-        $preset->delete();
-        $this->dispatch('notify', 'Meetup point deleted.');
+        $point->delete();
+        $this->dispatch('notify', ucfirst(self::WORDS[$this->kind]['one']).' deleted.');
     }
 
     public function render()
     {
-        $all = Auth::user()->meetupPresets()->with('municipality')->get();
+        $every = Auth::user()->meetupPresets()->with('municipality')->get();
+        $all = $every->where('kind', $this->kind)->values();
 
         $term = trim($this->search);
         $filter = isset(self::FILTERS[$this->filter]) ? $this->filter : 'all';
@@ -188,13 +140,18 @@ class MeetupPresets extends Component
             ->when($filter === 'unpinned', fn ($c) => $c->reject($pinned))
             ->when($term !== '', fn ($c) => $c->filter(fn ($spot) => PlaceNames::found($term, $spot->label, $spot->fullAddress(), $spot->note)));
 
+        $words = self::WORDS[$this->kind];
+
         return view('livewire.host.meetup-presets', [
             'presets' => $presets,
             'filter' => $filter,
+            'words' => $words,
             'counts' => ['all' => $all->count(), 'pinned' => $all->filter($pinned)->count(), 'unpinned' => $all->reject($pinned)->count()],
-            // From every spot, not the ones shown: a spot opened for editing can be one the search has since left out.
+            // How many each list holds, for the tabs.
+            'sizes' => ['pickup' => $every->where('kind', 'pickup')->count(), 'dropoff' => $every->where('kind', 'dropoff')->count()],
+            // From every point, not the ones shown: a point opened for editing can be one the search has since left out.
             'editing' => $this->editingId ? $all->firstWhere('id', $this->editingId) : null,
             'towns' => Municipality::townsOf($this->province),
-        ])->layout('components.layouts.host', ['title' => 'joinr.ph · Meetup points']);
+        ])->layout('components.layouts.host', ['title' => 'joinr.ph · '.$words['tab']]);
     }
 }

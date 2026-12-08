@@ -42,7 +42,7 @@ class MeetupSpotsFlowTest extends DuskTestCase
                 ->assertMissing('@spot-dialog')
                 ->click('@add-spot')
                 ->waitFor('@spot-dialog')
-                ->waitForTextIn('@spot-dialog', 'Add a spot')
+                ->waitForTextIn('@spot-dialog', 'Add a pickup point')
                 ->waitForTextIn('@open-maps', 'Open Google Maps')
                 // the dialog opens on its first field
                 ->waitUntil("document.activeElement && document.activeElement.id === 'spot-label'")
@@ -66,7 +66,7 @@ class MeetupSpotsFlowTest extends DuskTestCase
 
             $browser->click('@save-spot')
                 ->waitUntilMissing('@spot-dialog')
-                ->waitForText('Meetup point saved.')
+                ->waitForText('Pickup point saved.')
                 ->within('@preset-list', fn (Browser $list) => $list
                     ->assertSee('Cubao terminal')
                     ->assertSee('Kabayan, Benguet')
@@ -116,7 +116,7 @@ class MeetupSpotsFlowTest extends DuskTestCase
                 ->waitFor('@edit-preset-'.$spot->id)
                 ->click('@edit-preset-'.$spot->id)
                 ->waitFor('@spot-dialog')
-                ->waitForTextIn('@spot-dialog', 'Edit spot')
+                ->waitForTextIn('@spot-dialog', 'Edit pickup point')
                 ->assertInputValue('@spot-label', 'Baguio terminal')
                 // Escape shuts it with nothing changed. It goes to the page, not to the box: the dialog is gone the moment the
                 // key is down, and a key sent to an element is checked against that element again after it.
@@ -129,11 +129,44 @@ class MeetupSpotsFlowTest extends DuskTestCase
                 ->type('@spot-label', 'Baguio Victory Liner')
                 ->click('@save-spot')
                 ->waitUntilMissing('@spot-dialog')
-                ->waitForText('Meetup point saved.')
+                ->waitForText('Pickup point saved.')
                 ->assertSee('Baguio Victory Liner');
         });
 
         $this->assertSame('Baguio Victory Liner', $spot->fresh()->label);
+    }
+
+    public function test_drop_off_points_have_their_own_page_and_the_always_switch_sticks(): void
+    {
+        $host = $this->host();
+        $pickup = HostMeetupPreset::create(['host_id' => $host->id, 'label' => 'Cubao terminal']);
+        $drop = HostMeetupPreset::create(['host_id' => $host->id, 'kind' => 'dropoff', 'label' => 'Session Road']);
+
+        $this->browse(function (Browser $browser) use ($host, $drop) {
+            $browser->loginAs($host)
+                ->visit('/host/meetup-points')
+                ->waitFor('@points-tab-dropoff')
+                // each page lists only its own kind
+                ->assertSee('Cubao terminal')->assertDontSee('Session Road')
+                ->click('@points-tab-dropoff')
+                ->waitForText('Session Road')->assertDontSee('Cubao terminal')
+                ->assertPathIs('/host/dropoff-points')
+                // the switch on the card flips the point on and says so
+                ->assertAttribute('@always-'.$drop->id, 'aria-checked', 'false')
+                ->click('@always-'.$drop->id)
+                ->waitUntil("document.querySelector('[dusk=always-".$drop->id."]').getAttribute('aria-checked') === 'true'")
+                ->waitForText('Already chosen when you start a trip.')
+                // and a new point can be saved with it on from the dialog
+                ->click('@add-spot')
+                ->waitFor('@spot-dialog')
+                ->waitForTextIn('@spot-dialog', 'Add a drop-off point')
+                ->type('@spot-label', 'Burnham Park gate')
+                ->click('@spot-always')
+                ->waitUntil("document.querySelector('[dusk=spot-always]').getAttribute('aria-checked') === 'true'");
+        });
+
+        $this->assertTrue($drop->fresh()->always_include);
+        $this->assertFalse($pickup->fresh()->always_include);
     }
 
     public function test_deleting_a_spot_asks_first_and_names_the_spot(): void
@@ -147,10 +180,10 @@ class MeetupSpotsFlowTest extends DuskTestCase
                 ->waitFor('@delete-preset-'.$spot->id)
                 ->click('@delete-preset-'.$spot->id)
                 ->waitFor('@delete-preset-'.$spot->id.'-yes')
-                ->assertSee('Delete this meetup point?')
+                ->assertSee('Delete this pickup point?')
                 ->click('@delete-preset-'.$spot->id.'-yes')
-                ->waitForText('Meetup point deleted.')
-                ->waitForText('No saved spots yet.');
+                ->waitForText('Pickup point deleted.')
+                ->waitForText('No pickup points yet.');
         });
 
         $this->assertSame(0, HostMeetupPreset::count());

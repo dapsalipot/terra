@@ -20,7 +20,7 @@
     ['host.dashboard', 'Dashboard', 'M4 11l8-6.6 8 6.6v8a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19z', null],
     ['host.trips.index', 'My trips', 'M4 6h16M4 12h16M4 18h10', null],
     ['host.trips.create', 'New trip', 'M12 5.5v13M5.5 12h13', null],
-    ['host.meetup-presets', 'Meetup points', 'M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z', null],
+    ['host.meetup-presets', 'Pickup &amp; drop-off', 'M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z', null],
     ['host.profile', 'Your page', 'M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2', null],
     $u?->handle ? ['hosts.show', 'My page &amp; wall', 'M4 7h16M4 12h16M4 17h16', $u] : null,
     ['host.payments', 'Payments', 'M4.8 6.5h14.4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4.8a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6.2 9.8h.01M17.8 14.2h.01', null],
@@ -67,7 +67,7 @@
             </div>
 
             @foreach(array_filter($nav, fn ($n) => ! in_array($n[0], ['host.dashboard', 'host.trips.create'], true)) as [$route, $label, $path, $param])
-                @php($active = $param ? request()->routeIs($route) && request()->route('user')?->is($param) : request()->routeIs($route))
+                @php($active = $param ? request()->routeIs($route) && request()->route('user')?->is($param) : request()->routeIs($route === 'host.meetup-presets' ? ['host.meetup-presets', 'host.dropoff-points'] : $route))
                 @if(isset($groups[$route]))
                     <p class="px-3 pb-1.5 pt-6 text-[11px] font-semibold uppercase tracking-widest text-cream/65">{{ $groups[$route] }}</p>
                 @endif
@@ -131,7 +131,7 @@
         ['label' => 'Trips', 'href' => route('host.trips.index'), 'icon' => 'map', 'active' => request()->routeIs('host.trips.index', 'host.trips.edit', 'host.roster', 'host.checkin'), 'dusk' => 'tab-trips'],
         ['label' => 'New trip', 'href' => route('host.trips.create'), 'icon' => 'plus', 'action' => true, 'active' => request()->routeIs('host.trips.create', 'host.trips.duplicate'), 'dusk' => 'tab-new'],
         ['label' => 'Your page', 'href' => route('host.profile'), 'icon' => 'user', 'active' => request()->routeIs('host.profile'), 'dusk' => 'tab-page'],
-        ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => request()->routeIs('host.meetup-presets', 'host.payments', 'profile'), 'dusk' => 'tab-more', 'badge' => $pending ?: null],
+        ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => request()->routeIs('host.meetup-presets', 'host.dropoff-points', 'host.payments', 'profile'), 'dusk' => 'tab-more', 'badge' => $pending ?: null],
     ])
     @php($moreLinks = collect($nav)
         ->filter(fn ($n) => in_array($n[0], ['host.meetup-presets', 'host.payments', 'hosts.show', 'profile'], true))

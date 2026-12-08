@@ -669,7 +669,7 @@
                             </div>
                         @endforeach
                     </div>
-                    <x-spot-picker kind="pickup" :presets="$presets" label="Add a pickup point" />
+                    <x-spot-picker kind="pickup" :presets="$presets->where('kind', 'pickup')" label="Add a pickup point" />
                 </x-form-card>
 
                 {{-- The return leg. Previously invisible: joiners had no idea where or when
@@ -752,7 +752,7 @@
                             </div>
                         @endforeach
                     </div>
-                    <x-spot-picker kind="dropoff" :presets="$presets" label="Add a drop-off point" />
+                    <x-spot-picker kind="dropoff" :presets="$presets->where('kind', 'dropoff')" label="Add a drop-off point" />
                 </x-form-card>
             </div>
 

@@ -449,7 +449,7 @@ class SystemAuditTest extends DuskTestCase
                 '/host' => ['host dashboard', 'Calendar'],
                 '/host/trips' => ['host trips', 'My trips'],
                 '/host/trips/create' => ['trip wizard', 'Where'],
-                '/host/meetup-points' => ['meetup points', 'Meetup'],
+                '/host/meetup-points' => ['pickup points', 'Pickup'], '/host/dropoff-points' => ['drop-off points', 'Drop-off'],
                 '/host/profile' => ['host profile', 'page'],
                 '/profile' => ['account settings', 'Account settings'],
             ];

@@ -1,21 +1,35 @@
 {{--
-    Meetup points: the spots a host uses again, one card each, and the form to add or change one in a dialog.
+    Pickup points and drop-off points: the places a host uses again, one card each, and the form to add or change one in a dialog.
+    One page for each list (the tabs link the two); the component is the same and `$kind` says which.
 
     The form used to sit above the list, so a host who only wanted to read the list scrolled past it, and editing meant the
     list's own form changing under them. A card is a spot and nothing else; the dialog is the form and nothing else.
 --}}
 <div>
-    <x-page-header title="Meetup points" sub="Save the spots you use often, then pick them when you post a trip.">
+    <x-page-header title="Pickup & drop-off points" :sub="$words['sub']">
         <x-slot:actions>
             <button type="button" wire:click="create" dusk="add-spot" class="con-btn con-btn-primary">
                 <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                Add a spot
+                Add a {{ $words['one'] }}
             </button>
         </x-slot:actions>
     </x-page-header>
 
     <div>
-        {{-- Nothing to search or narrow until there is a spot. --}}
+        {{-- The two lists. Links, not buttons: each is a page of its own, so the address, the back button and a shared link all work. --}}
+        <nav aria-label="Saved points" class="mb-5 flex gap-1 border-b border-ink/10">
+            @foreach(['pickup' => route('host.meetup-presets'), 'dropoff' => route('host.dropoff-points')] as $key => $url)
+                @php($here = $key === $kind)
+                <a href="{{ $url }}" dusk="points-tab-{{ $key }}" @if($here) aria-current="page" @endif
+                   class="-mb-px inline-flex min-h-[44px] items-center gap-2 border-b-2 px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60
+                          {{ $here ? 'border-pine text-pine' : 'border-transparent text-ink/70 hover:text-ink' }}">
+                    {{ \App\Livewire\Host\MeetupPresets::WORDS[$key]['tab'] }}
+                    <span class="tabular-nums {{ $here ? 'text-ink/70' : 'text-ink/65' }}">{{ number_format($sizes[$key]) }}</span>
+                </a>
+            @endforeach
+        </nav>
+
+        {{-- Nothing to search or narrow until there is a point. --}}
         @if($counts['all'] > 0)
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <x-filter-chips :options="\App\Livewire\Host\MeetupPresets::FILTERS" :counts="$counts" :current="$filter" />
@@ -26,22 +40,22 @@
         @if($counts['all'] === 0)
             <div class="rounded-2xl border border-dashed border-ink/15 px-6 py-14 text-center" dusk="preset-list">
                 <span class="mx-auto grid h-11 w-11 place-items-center rounded-full bg-canvas text-ink/60"><x-icon.pin class="h-5 w-5" /></span>
-                <p class="mt-4 text-lg font-semibold">No saved spots yet.</p>
-                <p class="mt-1 text-sm text-ink-soft">Add the terminal or trailhead you use most.</p>
-                <button type="button" wire:click="create" class="con-btn con-btn-primary mt-5">Add a spot</button>
+                <p class="mt-4 text-lg font-semibold">No {{ $words['many'] }} yet.</p>
+                <p class="mt-1 text-sm text-ink-soft">{{ $words['empty'] }}</p>
+                <button type="button" wire:click="create" class="con-btn con-btn-primary mt-5">Add a {{ $words['one'] }}</button>
             </div>
         @elseif($presets->isEmpty())
             <div class="rounded-2xl border border-dashed border-ink/15 px-6 py-14 text-center" dusk="no-match">
                 <span class="mx-auto grid h-11 w-11 place-items-center rounded-full bg-canvas text-ink/60"><x-icon.pin class="h-5 w-5" /></span>
                 <p class="mt-4 text-lg font-semibold">
                     @if(trim($search) !== '')
-                        No spot matches “{{ trim($search) }}”
+                        No {{ $words['one'] }} matches “{{ trim($search) }}”
                     @else
-                        {{ $filter === 'pinned' ? 'No spot has a map pin yet' : 'Every spot has a map pin' }}
+                        {{ $filter === 'pinned' ? 'No '.$words['one'].' has a map pin yet' : 'Every '.$words['one'].' has a map pin' }}
                     @endif
                 </p>
-                <p class="mt-1 text-sm text-ink-soft">Try another word, or show every spot.</p>
-                <button type="button" wire:click="clear" dusk="clear-search" class="con-btn mt-5">Show every spot</button>
+                <p class="mt-1 text-sm text-ink-soft">Try another word, or show every {{ $words['one'] }}.</p>
+                <button type="button" wire:click="clear" dusk="clear-search" class="con-btn mt-5">Show every {{ $words['one'] }}</button>
             </div>
         @else
             {{-- Columns, not a grid: a spot with a photo is taller than one without, and a grid row stretches the short card to match
@@ -92,7 +106,22 @@
                                 </a>
                             @endif
 
-                            <div class="mt-3 flex items-center gap-2 border-t border-ink/10 pt-3">
+                            {{-- Whether a new trip starts with this one already chosen. It takes effect at once; a trip can still take it off. --}}
+                            <div class="mt-3 flex items-center gap-3 border-t border-ink/10 pt-2">
+                                <span class="min-w-0 flex-1">
+                                    <span id="always-{{ $preset->id }}" class="block text-sm font-semibold text-ink/85">Choose on every new trip</span>
+                                    <span class="block text-[13px] leading-snug text-ink-soft">{{ $preset->always_include ? 'Already chosen when you start a trip.' : 'You pick it each time.' }}</span>
+                                </span>
+                                <button type="button" role="switch" aria-checked="{{ $preset->always_include ? 'true' : 'false' }}" aria-labelledby="always-{{ $preset->id }}"
+                                        wire:click="toggleAlways({{ $preset->id }})" dusk="always-{{ $preset->id }}"
+                                        class="group -mr-1 grid h-11 w-14 shrink-0 place-items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
+                                    <span @class(['relative h-6 w-11 rounded-full transition-colors', 'bg-pine' => $preset->always_include, 'bg-ink/30' => ! $preset->always_include])>
+                                        <span @class(['absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform', 'translate-x-[22px]' => $preset->always_include, 'translate-x-0.5' => ! $preset->always_include])></span>
+                                    </span>
+                                </button>
+                            </div>
+
+                            <div class="mt-1 flex items-center gap-2 border-t border-ink/10 pt-3">
                                 <button type="button" wire:click="edit({{ $preset->id }})" wire:loading.attr="disabled" wire:target="edit({{ $preset->id }})"
                                         dusk="edit-preset-{{ $preset->id }}" class="con-btn flex-1">
                                     <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg>
@@ -100,9 +129,9 @@
                                 </button>
                                 <x-confirm-action
                                     action="delete({{ $preset->id }})"
-                                    title="Delete this meetup point?"
-                                    body="{{ $preset->label }} is removed from your saved spots. Trips already using it keep their own copy, so nothing published changes."
-                                    confirm-label="Delete spot"
+                                    title="Delete this {{ $words['one'] }}?"
+                                    body="{{ $preset->label }} is removed from your saved {{ $words['many'] }}. Trips already using it keep their own copy, so nothing published changes."
+                                    confirm-label="Delete {{ $words['one'] }}"
                                     cancel-label="Keep it"
                                     tone="terra" icon="trash"
                                     dusk="delete-preset-{{ $preset->id }}"
@@ -122,11 +151,11 @@
         @endif
 
         @if($open)
-            <x-form-dialog :title="$editing ? 'Edit spot' : 'Add a spot'" sub="Where joiners meet you. You pick it from this list when you post a trip." dusk="spot-dialog">
+            <x-form-dialog :title="$editing ? 'Edit '.$words['one'] : 'Add a '.$words['one']" :sub="$words['dialog']" dusk="spot-dialog">
                 <form wire:submit="save" id="spot-form" x-data="spotPin" class="space-y-5">
                     <div>
                         <label for="spot-label" class="field-label">Name</label>
-                        <input id="spot-label" wire:model="label" type="text" maxlength="80" autofocus placeholder="Cubao terminal · 10:00 PM" class="field" dusk="spot-label">
+                        <input id="spot-label" wire:model="label" type="text" maxlength="80" autofocus placeholder="{{ $words['name'] }}" class="field" dusk="spot-label">
                         @error('label')<p class="mt-1.5 text-sm text-terra" role="alert">{{ $message }}</p>@enderror
                     </div>
 
@@ -140,7 +169,7 @@
 
                     <div>
                         <label for="spot-note" class="field-label">Note <span class="font-normal text-ink-soft">· optional</span></label>
-                        <input id="spot-note" wire:model="note" type="text" placeholder="Look for the blue van by Gate 2" class="field">
+                        <input id="spot-note" wire:model="note" type="text" placeholder="{{ $words['note'] }}" class="field">
                         @error('note')<p class="mt-1.5 text-sm text-terra" role="alert">{{ $message }}</p>@enderror
                     </div>
 
@@ -182,12 +211,25 @@
                         <x-upload wire:model="image" label="Photo of the spot" :multiple="false" :max="1" />
                         @error('image')<p class="mt-1.5 text-sm text-terra" role="alert">{{ $message }}</p>@enderror
                     </div>
+
+                    <div class="flex items-center gap-3 rounded-xl bg-canvas px-4 py-2">
+                        <span class="min-w-0 flex-1">
+                            <span id="spot-always-label" class="block text-sm font-semibold">Choose on every new trip</span>
+                            <span class="block text-[13px] leading-snug text-ink-soft">A new trip starts with this {{ $words['one'] }} already chosen.</span>
+                        </span>
+                        <button type="button" role="switch" aria-checked="{{ $always ? 'true' : 'false' }}" aria-labelledby="spot-always-label" wire:click="$toggle('always')" dusk="spot-always"
+                                class="group -mr-1 grid h-11 w-14 shrink-0 place-items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
+                            <span @class(['relative h-6 w-11 rounded-full transition-colors', 'bg-pine' => $always, 'bg-ink/30' => ! $always])>
+                                <span @class(['absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform', 'translate-x-[22px]' => $always, 'translate-x-0.5' => ! $always])></span>
+                            </span>
+                        </button>
+                    </div>
                 </form>
 
                 <x-slot:footer>
                     <button type="button" x-on:click="quit()" class="con-btn" dusk="cancel-spot">Cancel</button>
                     <button type="submit" form="spot-form" wire:loading.attr="disabled" wire:target="save,image" dusk="save-spot" class="con-btn con-btn-primary">
-                        {{ $editing ? 'Save changes' : 'Add spot' }}
+                        {{ $editing ? 'Save changes' : 'Add '.$words['one'] }}
                     </button>
                 </x-slot:footer>
             </x-form-dialog>

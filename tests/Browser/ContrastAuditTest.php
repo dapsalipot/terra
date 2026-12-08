@@ -402,7 +402,10 @@ JS;
             'host_id' => $w['host']->id, 'label' => 'Cubao terminal', 'address' => 'EDSA cor. Aurora Blvd', 'note' => 'Look for the blue van',
             'municipality_id' => Municipality::factory()->inProvince('benguet')->create()->id, 'lat' => 14.622, 'lng' => 121.053,
         ]);
-        HostMeetupPreset::create(['host_id' => $w['host']->id, 'label' => 'Ambangeg jump-off']);
+        HostMeetupPreset::create(['host_id' => $w['host']->id, 'label' => 'Ambangeg jump-off', 'always_include' => true]);
+        // a drop-off with the toggle on and one with it off, for the second page
+        HostMeetupPreset::create(['host_id' => $w['host']->id, 'kind' => 'dropoff', 'label' => 'Baguio bus terminal', 'always_include' => true]);
+        HostMeetupPreset::create(['host_id' => $w['host']->id, 'kind' => 'dropoff', 'label' => 'Session Road']);
         $roster = '/host/departures/'.$w['open']->id.'/roster';
 
         $this->browse(function (Browser $browser) use ($w, $roster, $spot) {
@@ -418,7 +421,8 @@ JS;
                 'host profile' => '/host/profile',
                 'payments' => '/host/payments',
                 'account settings' => '/profile',
-                'meetup points' => '/host/meetup-points',
+                'pickup points' => '/host/meetup-points',
+                'drop-off points' => '/host/dropoff-points',
                 'roster: money' => $roster,
                 'roster: overdue' => '/host/departures/'.$w['soon']->id.'/roster',
                 'roster: manifest' => $roster.'?mode=manifest',
@@ -459,6 +463,17 @@ JS;
 
                 foreach ($browser->script(self::PROBE)[0] as $f) {
                     $failures[] = sprintf('delete a spot @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
+            }
+
+            // and the drop-off page's own form, with its words
+            foreach (self::WIDTHS as [$width, $height]) {
+                $browser->resize($width, $height)->visit('/host/dropoff-points')
+                    ->waitFor('@add-spot')->click('@add-spot')
+                    ->waitFor('@spot-dialog')->waitUntil("document.getAnimations().every(a => a.playState !== 'running')")->pause(300);
+
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('add a drop-off @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
                 }
             }
 

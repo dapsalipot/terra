@@ -1128,6 +1128,7 @@ class Create extends Component
             if ($saveToLibrary && ($m['save_to_library'] ?? false)) {
                 HostMeetupPreset::create([
                     'host_id' => Auth::id(),
+                    'kind' => 'pickup',
                     'label' => $m['label'],
                     'address' => $m['address'] ?: null,
                     'municipality_id' => $m['municipality_id'],
@@ -1158,6 +1159,7 @@ class Create extends Component
             if ($saveToLibrary && ($d['save_to_library'] ?? false)) {
                 HostMeetupPreset::create([
                     'host_id' => Auth::id(),
+                    'kind' => 'dropoff',
                     'label' => $d['label'],
                     'address' => ($d['address'] ?? '') ?: null,
                     'municipality_id' => $d['municipality_id'],

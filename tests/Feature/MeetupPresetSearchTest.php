@@ -98,7 +98,7 @@ it('says nothing matched, with a way back to every spot', function () {
     savedSpot($host, 'Cubao terminal');
 
     Livewire::actingAs($host)->test(MeetupPresets::class)->set('search', 'zzz')
-        ->assertSee('No spot matches')->assertSee('zzz')->assertDontSee('Cubao terminal')
+        ->assertSee('No pickup point matches')->assertSee('zzz')->assertDontSee('Cubao terminal')
         ->assertSeeHtml('dusk="clear-search"')
         ->call('clear')->assertSet('search', '')->assertSet('filter', 'all')->assertSee('Cubao terminal');
 });
@@ -108,12 +108,12 @@ it('says so when no spot has a pin, rather than that nothing matched', function 
     savedSpot($host, 'Cubao terminal');
 
     Livewire::actingAs($host)->test(MeetupPresets::class)->set('filter', 'pinned')
-        ->assertSee('No spot has a map pin yet')->assertDontSee('No spot matches');
+        ->assertSee('No pickup point has a map pin yet')->assertDontSee('No pickup point matches');
 });
 
 it('draws no search or chips before there is a spot', function () {
     Livewire::actingAs(newWizardHost())->test(MeetupPresets::class)
-        ->assertSee('No saved spots yet.')->assertDontSeeHtml('dusk="search"')->assertDontSeeHtml('dusk="filter-pinned"');
+        ->assertSee('No pickup points yet.')->assertDontSeeHtml('dusk="search"')->assertDontSeeHtml('dusk="filter-pinned"');
 });
 
 it('shows a spot just added even when what was typed would have left it out', function () {
