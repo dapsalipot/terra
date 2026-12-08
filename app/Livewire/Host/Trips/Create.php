@@ -998,6 +998,7 @@ class Create extends Component
         });
 
         TripDraft::where('host_id', Auth::id())->delete();
+        $this->published = true;
 
         // A new trip sends its host back to their trips, not out to the public page. That list is in the console they were
         // working in, it is where a missing payment account is said (a held trip has no public page worth looking at), and it
@@ -1255,6 +1256,14 @@ class Create extends Component
     ];
 
     public bool $draftRestored = false;
+
+    /**
+     * Set when the form has been published. The page keeps this in its snapshot, so the browser's Back button, which brings
+     * the page back as it was left, can tell it has been used: it reloads, instead of showing the published trip's details again
+     * and saving them as a new draft the moment anything is touched.
+     */
+    #[Locked]
+    public bool $published = false;
 
     /** Set when editing an existing schedule rather than creating one. */
     #[Locked]

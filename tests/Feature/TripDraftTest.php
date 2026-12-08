@@ -107,6 +107,32 @@ it('throws the draft away when the host asks to start fresh', function () {
     expect(TripDraft::where('host_id', $host->id)->exists())->toBeFalse();
 });
 
+it('marks a published form, so the Back button does not bring its details back', function () {
+    $host = draftHost();
+    $place = Place::factory()->create(['category' => 'hike']);
+
+    $form = Livewire::actingAs($host)->test(Create::class)
+        ->call('addDestination', $place->id)
+        ->set('title', 'Pulag Sunrise')
+        ->assertSet('published', false)
+        // the page reloads itself when it comes back as published; the browser's cache is what holds the old details
+        ->assertSeeHtml('$wire.published ? window.location.reload()');
+
+    $form->call('next')->call('next')
+        ->set('price', '2000')
+        ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 10]])
+        ->call('next')
+        ->call('publish')
+        ->assertSet('published', true);
+
+    expect(TripDraft::where('host_id', $host->id)->exists())->toBeFalse();
+
+    // a new form for the same host starts empty
+    Livewire::actingAs($host)->test(Create::class)
+        ->assertSet('title', '')
+        ->assertSet('draftRestored', false);
+});
+
 it('starts a new trip from one the host has already run', function () {
     $host = draftHost();
     $pulag = Place::factory()->create(['name' => 'Mount Pulag', 'category' => 'hike', 'elevation_m' => null]);

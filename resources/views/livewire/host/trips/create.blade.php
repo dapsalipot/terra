@@ -11,8 +11,8 @@
 
 {{-- Rail + form. No preview column: the form gets everything the rail does not.
      A step opens at its top. Continue sits at the foot of the one before, so without this the next step is shown from wherever that was
-     scrolled to, heading out of sight. --}}
-<div x-data x-init="$wire.$watch('step', () => window.scrollTo({ top: 0 }))"
+     scrolled to, heading out of sight. A published form that comes back by the Back button reloads (see $published). --}}
+<div x-data x-init="$wire.published ? window.location.reload() : $wire.$watch('step', () => window.scrollTo({ top: 0 }))"
      x-on:wizard-invalid.window="$nextTick(() => $el.querySelector('.text-terra')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))"
      class="grid lg:grid-cols-[13rem_minmax(0,1fr)] gap-10 items-start">
 
