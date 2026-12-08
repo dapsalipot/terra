@@ -131,6 +131,9 @@ class MobileNavTest extends DuskTestCase
                 ->tap(fn (Browser $b) => $this->centre($b, 'account-logout'))
                 ->click('@account-logout')
                 ->waitForLocation('/')
+                // the home page has no bottom bar: its top bar offers Sign up
+                ->waitFor('@nav-discover')
+                ->visit('/trips')
                 ->waitFor('@tab-login');
         });
     }
@@ -200,7 +203,7 @@ class MobileNavTest extends DuskTestCase
                 ->waitFor('@nav-host')
                 ->assertMissing('@tab-home')
                 ->resize(390, 844)
-                ->visit('/')
+                ->visit('/trips')
                 ->waitFor('@tab-home')
                 ->assertVisible('@tab-home')
                 // the trip page has its own reserve bar, and two bars at the bottom is one too many

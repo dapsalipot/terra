@@ -16,15 +16,31 @@
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:top-3 focus:left-3 focus:rounded-full focus:bg-pine focus:text-cream focus:px-4 focus:py-2 focus:text-sm focus:font-semibold">Skip to content</a>
 
     {{-- Over a full-screen photo (the new-site home page) the bar is clear with cream text, and turns solid on scroll. --}}
+    {{-- On the home page a phone's bar is the sign alone (the hero carries the full logo) and the Discover link; once the
+         hero's search has scrolled away the bar turns into a compact search, so a search is always one tap off. --}}
     <nav class="site-nav sticky top-0 z-30 flex h-[68px] items-center gap-3 border-b border-ink/5 bg-canvas/90 px-6 text-ink backdrop-blur max-[359px]:gap-2 max-[359px]:px-4 md:gap-7 md:px-10 {{ ($overlayNav ?? false) ? 'is-overlay is-over' : '' }}"
-         @if($overlayNav ?? false) x-data="{ over: true }" x-init="over = window.scrollY < 40" x-on:scroll.window.passive="over = window.scrollY < 40" :class="{ 'is-over': over }" @endif>
-        <a href="{{ route('home') }}" class="inline-flex min-h-[44px] items-center"><x-wordmark /></a>
+         @if($overlayNav ?? false) x-data="{ over: true, find: false }" x-init="over = window.scrollY < 40; const s = document.querySelector('[data-hero-search]'); if (s && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => find = ! e.isIntersecting && e.boundingClientRect.top < 0).observe(s)" x-on:scroll.window.passive="over = window.scrollY < 40" :class="{ 'is-over': over }" @endif>
+        @if($overlayNav ?? false)
+            <a href="{{ route('home') }}" class="inline-flex min-h-[44px] items-center md:hidden" aria-label="joinr.ph home"><x-wordmark :mark-only="true" /></a>
+            <a href="{{ route('home') }}" class="inline-flex min-h-[44px] items-center max-md:hidden"><x-wordmark /></a>
+            <div class="flex min-w-0 flex-1 items-center gap-2 md:hidden" x-show="find" x-cloak>
+                <form action="{{ route('trips.index') }}" method="get" role="search" class="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-ink/10 bg-surface px-4 shadow-sm">
+                    <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.6"/><path d="M15.8 15.8l4.7 4.7"/></svg>
+                    <input type="search" name="search" placeholder="Explore trips" aria-label="Explore trips" autocomplete="off" class="w-full min-w-0 border-0 bg-transparent p-0 text-sm text-ink placeholder:text-ink/65 focus:ring-0" dusk="nav-search">
+                </form>
+                <a href="{{ route('discover') }}" aria-label="Discover" class="grid h-11 w-11 shrink-0 place-items-center rounded-full text-pine hover:bg-ink/5">
+                    <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.6 3.6h8.8a4 4 0 0 1 4 4v8.8a4 4 0 0 1-4 4H7.6a4 4 0 0 1-4-4V7.6a4 4 0 0 1 4-4zM10.2 8.8l5 3.2-5 3.2z"/></svg>
+                </a>
+            </div>
+        @else
+            <a href="{{ route('home') }}" class="inline-flex min-h-[44px] items-center"><x-wordmark /></a>
+        @endif
         <div class="hidden md:flex gap-6 ml-3 text-sm font-semibold">
             <a href="{{ route('trips.index') }}" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('trips.*')]) @if(request()->routeIs('trips.*')) aria-current="page" @endif>Explore</a>
             <a href="{{ route('discover') }}" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('discover')]) @if(request()->routeIs('discover')) aria-current="page" @endif>Discover</a>
             <a href="{{ route('hosts.index') }}" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('hosts.*')]) @if(request()->routeIs('hosts.*')) aria-current="page" @endif>Hosts</a>
         </div>
-        <div class="ml-auto flex items-center gap-2 md:gap-4">
+        <div class="ml-auto flex items-center gap-2 md:gap-4" @if($overlayNav ?? false) :class="{ 'max-md:hidden': find }" @endif>
             @auth
                 {{-- A page with a bottom bar of its own (the trip, the join form, the booking, its pass, the trip chat) has no
                      tab bar on a phone, so this is the way to the rest of the site from there. --}}
@@ -43,7 +59,10 @@
             @else
                 {{-- Organisers do not know they can register and list for free, so the invitation lives in
                      the nav on every page, on a phone included. --}}
-                <a href="{{ route('register', ['role' => 'host']) }}" class="inline-flex items-center whitespace-nowrap min-h-[44px] px-2 -mx-2 text-sm font-semibold max-[359px]:text-[13px]" dusk="nav-host">Host your Trips</a>
+                @if($overlayNav ?? false)
+                    <a href="{{ route('discover') }}" class="md:hidden inline-flex items-center whitespace-nowrap min-h-[44px] px-2 -mx-2 text-sm font-semibold" dusk="nav-discover">Discover</a>
+                @endif
+                <a href="{{ route('register', ['role' => 'host']) }}" @class(['inline-flex items-center whitespace-nowrap min-h-[44px] px-2 -mx-2 text-sm font-semibold max-[359px]:text-[13px]', 'max-md:hidden' => $overlayNav ?? false]) dusk="nav-host">Host your Trips</a>
                 <a href="{{ route('login') }}" class="max-md:hidden inline-flex items-center min-h-[44px] px-2 -mx-2 text-sm font-semibold">Log in</a>
                 <a href="{{ route('register') }}" class="nav-cta whitespace-nowrap text-sm font-semibold text-cream bg-pine rounded-full px-4 py-2.5 transition-colors max-[359px]:px-3 max-[359px]:text-[13px]">Sign up</a>
             @endauth

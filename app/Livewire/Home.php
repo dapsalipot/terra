@@ -80,7 +80,8 @@ class Home extends Component
         $hostExtras = HostCards::extras($hosts->pluck('id'), $viewer);
 
         return view('livewire.home', compact('soon', 'rows', 'hosts', 'hostExtras', 'stats', 'tripTypes', 'sparse'))
-            // The full-screen photo runs up under the top bar.
-            ->layout('components.layouts.site', ['overlayNav' => true]);
+            // The full-screen photo runs up under the top bar, and a phone's bottom bar stays off it: the top bar and the
+            // search carry Discover and Explore here.
+            ->layout('components.layouts.site', ['overlayNav' => true, 'tabbar' => false]);
     }
 }

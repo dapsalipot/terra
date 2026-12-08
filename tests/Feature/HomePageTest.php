@@ -284,3 +284,22 @@ it('has no em-dashes anywhere in the page copy', function () {
 it('takes a signed-in joiner, host or admin from home to their own dashboard', function (string $role) {
     $this->actingAs(User::factory()->create(['role' => $role]))->get('/')->assertRedirect(route('dashboard'));
 })->with(['joiner', 'host', 'admin']);
+
+// A phone's home page: the hero holds the whole logo, so the top bar has the sign alone and Discover, and the search
+// is how you explore. No bottom bar sits on the photo.
+it('gives a phone the sign in the bar, the whole logo in the hero and no bottom bar', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('aria-label="joinr.ph home"')
+        ->toContain('dusk="nav-discover"')
+        ->toContain('dusk="nav-search"')
+        ->not->toContain('dusk="tab-home"')
+        ->not->toContain('has-tabbar')
+        ->and(homeHero($html))->toContain('class="wordmark')
+        ->and(homeHero($html))->toContain('Explore');
+});
+
+it('keeps the bottom bar on the other pages for a guest', function () {
+    expect($this->get('/trips')->assertOk()->getContent())->toContain('dusk="tab-home"');
+});

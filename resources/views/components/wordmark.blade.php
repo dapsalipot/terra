@@ -1,6 +1,7 @@
 @props([
     'tone' => 'light',   // light: pine, for the canvas · dark: cream, for the pine console and the login panel
-    'size' => 'md',      // sm: host console bars · md: site nav and footer · lg: login
+    'size' => 'md',      // sm: host console bars · md: site nav and footer · lg: login · xl: the home hero on a phone
+    'markOnly' => false, // the sign without the word, for a bar with no room (the home page's phone bar)
 ])
 
 {{--
@@ -20,6 +21,7 @@
         'sm' => ['h-6 w-6', 'text-xl'],
         'md' => ['h-[26px] w-[26px]', 'text-[22px]'],
         'lg' => ['h-8 w-8', 'text-[28px]'],
+        'xl' => ['h-11 w-11', 'text-[38px]'],
     ][$size] ?? ['h-[26px] w-[26px]', 'text-[22px]'];
 @endphp
 
@@ -28,5 +30,7 @@
         <rect x="42" y="40" width="12" height="52" rx="3" fill="currentColor"/>
         <path d="M15 14H81A5 5 0 0 1 86 19V24L81 28.5L86 33V43A5 5 0 0 1 81 48H15A5 5 0 0 1 10 43V37L15 32.5L10 28V19A5 5 0 0 1 15 14Z" fill="#BC4B26"/>
     </svg>
-    <span class="font-brand font-semibold lowercase leading-none tracking-[-0.01em] {{ $word }}">joinr<span class="text-terra">.ph</span></span>
+    @unless($markOnly)
+        <span class="font-brand font-semibold lowercase leading-none tracking-[-0.01em] {{ $word }}">joinr<span class="text-terra">.ph</span></span>
+    @endunless
 </span>
