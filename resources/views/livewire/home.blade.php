@@ -10,7 +10,7 @@
     @php($tripSlot = 'shrink-0 snap-start w-[72vw] sm:w-[calc(50%-10px)] md:w-[calc(33.333%-13.34px)] lg:w-[calc(25%-15px)]')
 
     @if($soon->isNotEmpty())
-        <x-scroller title="Departing soon" :href="route('trips.index')" class="mt-8" dusk="departing-soon">
+        <x-scroller id="departing" title="Departing soon" :href="route('trips.index')" class="mt-8 scroll-mt-20" dusk="departing-soon">
             @foreach($soon as $trip)
                 <div class="{{ $tripSlot }} stagger-in" style="--i:{{ $loop->index }}"><x-trip-tile :trip="$trip" /></div>
             @endforeach
@@ -19,7 +19,7 @@
 
     {{-- ═══════════════════════════════ HOSTS ═══════════════════════════════ --}}
     @if($hosts->isNotEmpty())
-        <x-scroller title="Top hosts" :href="route('hosts.index')" class="mt-10 md:mt-14">
+        <x-scroller id="top-hosts" title="Top hosts" :href="route('hosts.index')" class="mt-10 scroll-mt-20 md:mt-14">
             @foreach($hosts as $host)
                 <div class="w-[78vw] shrink-0 snap-start sm:w-[calc(50%-10px)] md:w-[calc(33.333%-13.34px)] lg:w-[calc(25%-15px)] stagger-in" style="--i:{{ $loop->index }}"><x-host-card :host="$host" :extras="$hostExtras" /></div>
             @endforeach

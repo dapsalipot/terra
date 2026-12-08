@@ -1,6 +1,6 @@
 {{-- The home page's first screen: a full view of joiners crossing the Mount Pulag ridge above the clouds, with the
      search on it. The top bar sits clear over the photo until the page is scrolled (see the site layout). --}}
-<section class="relative isolate flex min-h-[100svh] flex-col items-center overflow-hidden bg-pine px-5 pb-24 pt-[calc(68px+4svh)] text-center max-md:min-h-[72svh] max-md:pb-8 max-md:pt-[calc(68px+1.5svh)] md:pb-24 md:pt-[calc(68px+9svh)]" aria-labelledby="hero-title" data-hero dusk="home-hero">
+<section class="relative isolate flex min-h-[100svh] flex-col items-center overflow-hidden bg-pine px-5 pb-24 pt-[calc(68px+4svh)] text-center max-md:min-h-[100svh] max-md:pb-3 max-md:pt-[calc(68px+1.5svh)] md:pb-24 md:pt-[calc(68px+9svh)]" aria-labelledby="hero-title" data-hero dusk="home-hero">
     <img src="{{ asset('images/stock/pulag-climb.jpg') }}" alt="Hikers crossing a ridge above a sea of clouds on Mount Pulag"
          width="1600" height="1071" fetchpriority="high" class="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_65%]">
     {{-- Darker at the top for the bar and at the foot for the cue, and a soft pool behind the words, as the clouds
@@ -48,7 +48,7 @@
         [route('register', ['role' => 'host']), 'Host your Trips', 'bg-cream text-ink hover:bg-surface', 'hosts', 'For Hosts'],
     ])
     <div class="mt-[18px] w-full max-w-md max-sm:mt-[clamp(20px,5svh,36px)] md:mt-14" data-hero-actions dusk="hero-cta">
-        <div class="flex flex-wrap justify-center gap-3 max-[359px]:gap-2">
+        <div class="flex flex-wrap justify-center gap-3 max-[359px]:gap-2 max-md:grid max-md:grid-cols-1">
             @foreach($pairs as [$href, $label, $look, $section, $words])
                 <div class="flex flex-1 basis-36 flex-col gap-2 max-[359px]:basis-0 md:min-w-[13rem] md:flex-none md:gap-2.5">
                     <a href="{{ $href }}" class="{{ $cta }} {{ $look }}">{{ $label }}</a>
@@ -64,6 +64,19 @@
             <span class="block sm:inline">Sign up for free.</span>
         </p>
     </div>
+
+    {{-- A phone's way down the page, at the foot of the first screen: the rows and the two sections after them. A row
+         that has nothing to show is left out. --}}
+    <nav aria-label="On this page" class="mt-auto flex w-full flex-wrap justify-center gap-x-5 pt-8 md:hidden" dusk="hero-jumps">
+        @foreach(array_filter([
+            $soon->isNotEmpty() ? ['#departing', 'Departing soon'] : null,
+            $hosts->isNotEmpty() ? ['#top-hosts', 'Top hosts'] : null,
+            ['#joiners', 'For joiners'],
+            ['#hosts', 'For hosts'],
+        ]) as [$to, $words])
+            <a href="{{ $to }}" class="inline-flex min-h-[44px] items-center text-[13px] font-medium text-cream/90 underline decoration-cream/35 underline-offset-[5px] [text-shadow:0_1px_8px_rgba(31,28,21,.9)]">{{ $words }}</a>
+        @endforeach
+    </nav>
 
     <a href="#below-hero" data-hero-cue class="absolute bottom-[5.5rem] left-1/2 inline-flex max-md:hidden min-h-[44px] -translate-x-1/2 items-center gap-2 whitespace-nowrap text-sm font-semibold text-cream [text-shadow:0_1px_10px_rgba(31,28,21,.7)] md:bottom-6">
         Where to next?

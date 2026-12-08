@@ -303,3 +303,18 @@ it('gives a phone the sign in the bar, the whole logo in the hero and no bottom 
 it('keeps the bottom bar on the other pages for a guest', function () {
     expect($this->get('/trips')->assertOk()->getContent())->toContain('dusk="tab-home"');
 });
+
+// The foot of a phone's first screen links down to each part of the page, and each link lands on a real id.
+it('links the foot of the phone hero to the parts of the page it can show', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $jumps = Str::betweenFirst($html, 'dusk="hero-jumps"', '</nav>');
+
+    expect($jumps)->toContain('href="#joiners"')->toContain('For joiners')
+        ->toContain('href="#hosts"')->toContain('For hosts')
+        ->and($html)->toContain('id="joiners"')->toContain('id="hosts"');
+
+    foreach (['departing' => 'Departing soon', 'top-hosts' => 'Top hosts'] as $id => $words) {
+        // a row is linked only when it is on the page
+        expect(str_contains($jumps, 'href="#'.$id.'"'))->toBe(str_contains($html, 'id="'.$id.'"'));
+    }
+});
