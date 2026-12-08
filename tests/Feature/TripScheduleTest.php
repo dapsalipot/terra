@@ -231,7 +231,7 @@ it('opens a card that already holds content', function () {
     expect(substr_count($html, 'x-data="{ open: true }"'))->toBeGreaterThan(0);
 });
 
-it('adds a spot blank or from the library', function () {
+it('chooses a spot from the library for the pickups or the drop-offs', function () {
     $host = scheduleHost();
     $place = Place::factory()->create();
 
@@ -244,22 +244,36 @@ it('adds a spot blank or from the library', function () {
         ->call('addDestination', $place->id)
         ->call('goToStep', 4);
 
-    // blank
-    $page->call('addSpot', 'pickup')
-        ->assertCount('meetups', 2)
-        ->assertSet('meetups.1.label', '');
-
-    // from the library, into the row it just made
+    // a saved pickup becomes a row of the trip
     $page->call('addSpot', 'pickup', $preset->id)
-        ->assertCount('meetups', 3)
-        ->assertSet('meetups.2.label', 'Cubao terminal')
-        ->assertSet('meetups.2.address', 'EDSA')
-        ->assertSet('meetups.2.lat', '14.62');
+        ->assertCount('meetups', 1)
+        ->assertSet('meetups.0.label', 'Cubao terminal')
+        ->assertSet('meetups.0.address', 'EDSA')
+        ->assertSet('meetups.0.lat', '14.62')
+        // the same point twice is one point
+        ->call('addSpot', 'pickup', $preset->id)
+        ->assertCount('meetups', 1);
 
-    // and drop-offs use the same library
-    $page->call('addSpot', 'dropoff', $preset->id)
-        ->assertCount('dropoffs', 2)
-        ->assertSet('dropoffs.1.label', 'Cubao terminal');
+    // a pickup is not a drop-off: each list is its own
+    $dropoff = HostMeetupPreset::create(['host_id' => $host->id, 'kind' => 'dropoff', 'label' => 'Victory Liner', 'address' => 'Cubao']);
+    $page->call('addSpot', 'dropoff', $dropoff->id)
+        ->assertCount('dropoffs', 1)
+        ->assertSet('dropoffs.0.label', 'Victory Liner');
+});
+
+it('will not choose a point from the other list', function () {
+    $host = scheduleHost();
+    $pickup = HostMeetupPreset::create(['host_id' => $host->id, 'label' => 'Cubao terminal']);
+
+    $blocked = false;
+    try {
+        Livewire::actingAs($host)->test(Create::class)
+            ->call('addSpot', 'dropoff', $pickup->id);
+    } catch (ModelNotFoundException) {
+        $blocked = true;
+    }
+
+    expect($blocked)->toBeTrue();
 });
 
 it('will not seed a spot from another host’s library', function () {
@@ -341,7 +355,7 @@ it('does not repeat an offering on the host’s public page', function () {
 
     // One card for the offering in the trips grid. The "Next departures" list above it names the trip once
     // per date on purpose, so only what follows its heading counts.
-    expect(substr_count(\Illuminate\Support\Str::after($html, 'All trips'), '>Once Only<'))->toBe(1);
+    expect(substr_count(Str::after($html, 'All trips'), '>Once Only<'))->toBe(1);
 });
 
 it('offers each past offering once when starting a new trip', function () {

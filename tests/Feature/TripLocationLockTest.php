@@ -47,10 +47,10 @@ it('lets a trip go on with its pickup and drop-off in a town of their own provin
         ->call('next')->assertHasNoErrors()->assertSet('step', 5);
 });
 
-it('saves the town on the pickup, the drop-off and a saved preset, and the address stays the rest of the line', function () {
+it('saves the town on the pickup and the drop-off, and the address stays the rest of the line', function () {
     $quezon = townIn('metro-manila', 'Quezon City');
     $wizard = philippineWizard($quezon)->set('title', 'Lock Trip')->set('price', '500')
-        ->set('meetups.0', ['label' => 'Cubao terminal', 'address' => 'EDSA cor. Aurora Blvd', 'province' => 'metro-manila', 'municipality_id' => (string) $quezon->id, 'save_to_library' => true] + Create::BLANK_SPOT)
+        ->set('meetups.0', ['label' => 'Cubao terminal', 'address' => 'EDSA cor. Aurora Blvd', 'province' => 'metro-manila', 'municipality_id' => (string) $quezon->id] + Create::BLANK_SPOT)
         ->set('dropoffs.0', ['label' => 'Cubao terminal', 'province' => 'metro-manila', 'municipality_id' => (string) $quezon->id] + Create::BLANK_SPOT)
         ->call('publish')->assertHasNoErrors();
 
@@ -58,7 +58,6 @@ it('saves the town on the pickup, the drop-off and a saved preset, and the addre
     expect($pickup->municipality_id)->toBe($quezon->id)
         ->and($pickup->fullAddress())->toBe('EDSA cor. Aurora Blvd, Quezon City, Metro Manila')
         ->and($pickup->map_link)->toContain(urlencode('EDSA cor. Aurora Blvd, Quezon City, Metro Manila'))
-        ->and(HostMeetupPreset::sole()->municipality_id)->toBe($quezon->id)
         ->and(TripMeetup::where('kind', 'dropoff')->sole()->municipality_id)->toBe($quezon->id);
 });
 
@@ -91,26 +90,30 @@ it('loads and shows an old pickup without a town, and asks for one when the host
         ->assertHasErrors(['meetups.0.municipality_id']);
 });
 
-it('shows the province and town pickers only on a trip with a Philippine stop', function () {
+it('asks for the town of a chosen point that has none, only on a trip with a Philippine stop', function () {
     $kabayan = townIn('benguet', 'Kabayan');
 
-    philippineWizard($kabayan)->set('meetups.0.province', 'benguet')
-        ->assertSeeHtml('dusk="meetup-0-province"')->assertSeeHtml('dusk="drop-0-province"')
-        ->assertSeeHtml('dusk="meetup-0-address"')->assertSeeHtml('dusk="drop-0-address"')
-        ->assertSee('Rest of the address')->assertSee('Street, barangay, landmark')
-        // the towns of a province a row names, and no others
-        ->assertSeeHtml('<option value="'.$kabayan->id.'"');
+    // a point with no town saved shows the pickers for this trip; a point with one reads as it will on the trip page, with none
+    philippineWizard($kabayan)
+        ->set('meetups', [array_merge(Create::BLANK_SPOT, ['label' => 'Old spot', 'address' => 'Somewhere', 'province' => 'benguet'])])
+        ->set('dropoffs', [array_merge(Create::BLANK_SPOT, ['label' => 'Baguio return', 'address' => 'Gate 3', 'province' => 'benguet', 'municipality_id' => (string) $kabayan->id])])
+        ->assertSeeHtml('dusk="meetup-0-province"')->assertSeeHtml('dusk="meetup-0-municipality"')
+        ->assertSee('This point has no town saved')
+        // the towns of the province the row names, and no others
+        ->assertSeeHtml('<option value="'.$kabayan->id.'"')
+        ->assertDontSeeHtml('dusk="drop-0-province"')->assertSee('Gate 3, Kabayan, Benguet');
 
     Livewire::actingAs(newWizardHost())->test(Create::class)->call('addDestination', Place::factory()->create()->id)->call('goToStep', 4)
-        ->assertDontSeeHtml('dusk="meetup-0-province"')->assertSeeHtml('dusk="meetup-0-address"')->assertDontSee('Rest of the address');
+        ->set('meetups', [array_merge(Create::BLANK_SPOT, ['label' => 'Narita arrivals', 'address' => 'Terminal 2'])])
+        ->assertDontSeeHtml('dusk="meetup-0-province"')->assertDontSee('This point has no town saved')->assertSee('Terminal 2');
 });
 
 it('lists the towns of the provinces the rows use with one query, not one per row', function () {
     $kabayan = townIn('benguet', 'Kabayan');
     townIn('palawan', 'El Nido');
     townIn('cebu', 'Moalboal');   // a province no row names stays out
-    $wizard = philippineWizard($kabayan)->set('meetups.0.province', 'benguet')->call('addSpot', 'pickup')->call('addSpot', 'dropoff');
-    $wizard->set('meetups.1.province', 'benguet')->set('dropoffs.0.province', 'palawan')->set('dropoffs.1.province', 'benguet');
+    $row = fn (string $province) => array_merge(Create::BLANK_SPOT, ['label' => 'A point', 'province' => $province]);
+    $wizard = philippineWizard($kabayan)->set('meetups', [$row('benguet'), $row('benguet')])->set('dropoffs', [$row('palawan'), $row('benguet')]);
 
     $wizard->assertViewHas('towns', fn ($towns) => $towns->keys()->sort()->values()->all() === ['benguet', 'palawan']);
 
@@ -120,18 +123,19 @@ it('lists the towns of the provinces the rows use with one query, not one per ro
     expect(collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from "municipalities" where "province" in'))->count())->toBe(1);
 });
 
-it('copies the town of a saved point into the row it fills, and nothing for an old point without one', function () {
+it('copies the town of a saved point into the row it makes, and nothing for an old point without one', function () {
     $host = newWizardHost();
     $kabayan = townIn('benguet', 'Kabayan');
     $preset = HostMeetupPreset::create(['host_id' => $host->id, 'label' => 'Baguio terminal', 'address' => 'Gate 3', 'municipality_id' => $kabayan->id]);
+    $dropPreset = HostMeetupPreset::create(['host_id' => $host->id, 'kind' => 'dropoff', 'label' => 'Baguio return', 'municipality_id' => $kabayan->id]);
     $old = HostMeetupPreset::create(['host_id' => $host->id, 'label' => 'Old spot', 'address' => 'Somewhere']);
 
     Livewire::actingAs($host)->test(Create::class)
         ->call('addDestination', Place::factory()->inMunicipality($kabayan)->create()->id)
-        ->call('applyPreset', 0, $preset->id)
+        ->call('addSpot', 'pickup', $preset->id)
         ->assertSet('meetups.0.province', 'benguet')->assertSet('meetups.0.municipality_id', (string) $kabayan->id)
-        ->call('addSpot', 'dropoff', $preset->id)
-        ->assertSet('dropoffs.1.province', 'benguet')->assertSet('dropoffs.1.municipality_id', (string) $kabayan->id)
+        ->call('addSpot', 'dropoff', $dropPreset->id)
+        ->assertSet('dropoffs.0.province', 'benguet')->assertSet('dropoffs.0.municipality_id', (string) $kabayan->id)
         ->call('addSpot', 'pickup', $old->id)
         ->assertSet('meetups.1.label', 'Old spot')->assertSet('meetups.1.province', '')->assertSet('meetups.1.municipality_id', '');
 });

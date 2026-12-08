@@ -165,21 +165,6 @@ class PopupKeyboardTest extends DuskTestCase
         });
     }
 
-    public function test_the_spot_picker(): void
-    {
-        $host = $this->host();
-
-        $this->browse(function (Browser $browser) use ($host) {
-            $browser->loginAs($host)->visit('/host/trips/create')->waitFor('@wizard-next');
-            // the pickup points are on the wizard's last step
-            $browser->script('window.Livewire.all()[0].$wire.set("step", 4)');
-            $browser->waitFor('@card-pickup-points')->click('@card-pickup-points')->waitFor('@add-pickup')->pause(500)->script(self::SLOW_FRAMES);
-            $this->clickInView($browser, 'add-pickup');
-            $this->assertKeyboardFollows($browser, $this->around('pickup-blank'), '[dusk=add-pickup]', 'spot picker');
-            $browser->logout();
-        });
-    }
-
     /** The calendar a departure's dates are picked in, from the wizard's fourth step: a centred panel on a desktop, a sheet on a phone. */
     public function test_the_dates_calendar(): void
     {

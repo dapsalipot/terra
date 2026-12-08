@@ -2,6 +2,7 @@
 
 namespace Tests\Browser;
 
+use App\Models\HostMeetupPreset;
 use App\Models\HostProfile;
 use App\Models\Municipality;
 use App\Models\Place;
@@ -11,7 +12,7 @@ use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
-/** A pickup's or a trail's province and town, picked while the host keeps typing on a slow connection. */
+/** A chosen pickup's or a trail's province and town, picked while the host keeps typing on a slow connection. */
 class MeetupLockFlowTest extends DuskTestCase
 {
     use DatabaseTruncation;
@@ -24,14 +25,9 @@ class MeetupLockFlowTest extends DuskTestCase
         : send(...args);
     JS;
 
-    public function test_changing_the_province_while_typing_a_pickup_loses_nothing(): void
+    /** A trip to a Philippine mountain parked on its logistics step, with a saved pickup that was saved before towns were asked for. */
+    private function parkedTripWithOldPickup(User $host, Place $pulag): HostMeetupPreset
     {
-        $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);
-        HostProfile::factory()->for($host)->create(['currency' => 'PHP']);
-        $kabayan = Municipality::factory()->inProvince('benguet')->create(['name' => 'Kabayan']);
-        $pulag = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Mount Pulag']);
-
-        // A trip that is ready for its pickup: the draft opens on the logistics step.
         TripDraft::create(['host_id' => $host->id, 'step' => 4, 'payload' => [
             'destinations' => [['place_id' => $pulag->id, 'days' => ['']]],
             'title' => 'Pulag Sunrise',
@@ -39,35 +35,54 @@ class MeetupLockFlowTest extends DuskTestCase
             'departures' => [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 12]],
         ]]);
 
-        $this->browse(function (Browser $browser) use ($host, $kabayan) {
-            $browser->loginAs($host)->visit('/host/trips/create')
-                ->waitFor('@card-pickup-points')->click('@card-pickup-points')->waitFor('@meetup-0-province')
-                ->script(self::SLOW_CONNECTION);
+        return HostMeetupPreset::create(['host_id' => $host->id, 'label' => 'Baguio terminal', 'address' => 'Gate 3']);
+    }
 
-            // The name and the address are typed while the province's answer is a second away, and the towns in it
-            // are a second further. A server that touched the row on the way would take both back.
+    /** Opens the pickup card and chooses the old saved point from the search. */
+    private function chooseOldPickup(Browser $browser, HostMeetupPreset $point): void
+    {
+        $browser->waitFor('@card-pickup-points')->click('@card-pickup-points')->waitFor('@pickup-search')
+            ->click('@pickup-search')->waitFor('@pickup-point-'.$point->id)->click('@pickup-point-'.$point->id)
+            ->waitFor('@meetup-0-province');
+    }
+
+    /**
+     * A saved point with no town asks for it on the trip. The time is typed while the province's answer is a second away, and the
+     * towns in it are a second further: a server that touched the row on the way would take the time back.
+     */
+    public function test_changing_the_province_while_typing_the_time_loses_nothing(): void
+    {
+        $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);
+        HostProfile::factory()->for($host)->create(['currency' => 'PHP']);
+        $kabayan = Municipality::factory()->inProvince('benguet')->create(['name' => 'Kabayan']);
+        $pulag = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Mount Pulag']);
+        $point = $this->parkedTripWithOldPickup($host, $pulag);
+
+        $this->browse(function (Browser $browser) use ($host, $kabayan, $point) {
+            $browser->loginAs($host)->visit('/host/trips/create');
+            $this->chooseOldPickup($browser, $point);
+            $browser->script(self::SLOW_CONNECTION);
+
             $browser->select('@meetup-0-province', 'benguet')
-                ->type('@meetup-0-label', 'Baguio terminal')
-                ->type('@meetup-0-address', 'Gate 3')
+                ->type('@meetup-0-time', '0530AM')
                 ->waitFor('@meetup-0-municipality option[value="'.$kabayan->id.'"]', 15)
                 ->select('@meetup-0-municipality', (string) $kabayan->id)
                 ->pause(2500);
 
-            $browser->assertInputValue('@meetup-0-label', 'Baguio terminal')
-                ->assertInputValue('@meetup-0-address', 'Gate 3')
+            $browser->assertInputValue('@meetup-0-time', '05:30')
                 ->assertSelected('@meetup-0-province', 'benguet')
                 ->assertSelected('@meetup-0-municipality', (string) $kabayan->id);
 
             // and the server has all three: the review step reads them back as the joiner will (the draft's price lets pricing pass)
             $browser->click('@wizard-next')->waitFor('@trip-price')
-                ->click('@wizard-next')->waitForText('Gate 3, Kabayan, Benguet', 15);
+                ->click('@wizard-next')->waitForText('Gate 3, Kabayan, Benguet', 15)->assertSee('05:30');
         });
     }
 
     /**
-     * The harder case: the server already holds a town when the province changes. Clearing it there, in an updated
-     * hook, changes a key of the list, so Livewire swaps the whole list in the browser and the address typed while
-     * the answer was on its way goes with it. The picker clears the town in the browser instead.
+     * The harder case: the host changes their mind about the province after the town was picked. The town goes in the browser,
+     * not in an updated hook that would change a key of the list and make Livewire swap the whole list, so the time typed while the
+     * answer is on its way is still there when it lands.
      */
     public function test_changing_the_province_after_a_town_was_picked_keeps_what_is_typed_meanwhile(): void
     {
@@ -76,41 +91,33 @@ class MeetupLockFlowTest extends DuskTestCase
         $kabayan = Municipality::factory()->inProvince('benguet')->create(['name' => 'Kabayan']);
         $elNido = Municipality::factory()->inProvince('palawan')->create(['name' => 'El Nido']);
         $pulag = Place::factory()->inMunicipality($kabayan)->create(['name' => 'Mount Pulag']);
+        $point = $this->parkedTripWithOldPickup($host, $pulag);
 
-        TripDraft::create(['host_id' => $host->id, 'step' => 4, 'payload' => [
-            'destinations' => [['place_id' => $pulag->id, 'days' => ['']]],
-            'title' => 'Pulag Sunrise',
-            'price' => '1500',
-            'departures' => [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 12]],
-        ]]);
+        $this->browse(function (Browser $browser) use ($host, $kabayan, $elNido, $point) {
+            $browser->loginAs($host)->visit('/host/trips/create');
+            $this->chooseOldPickup($browser, $point);
+            $browser->script(self::SLOW_CONNECTION);
 
-        $this->browse(function (Browser $browser) use ($host, $kabayan, $elNido) {
-            $browser->loginAs($host)->visit('/host/trips/create')
-                ->waitFor('@card-pickup-points')->click('@card-pickup-points')->waitFor('@meetup-0-province')
-                ->script(self::SLOW_CONNECTION);
-
-            // A town and a name the server has: typing the name sends the town picked before it along.
+            // a town the browser holds; the row is still asking for it, as nothing has gone to the server yet
             $browser->select('@meetup-0-province', 'benguet')
                 ->waitFor('@meetup-0-municipality option[value="'.$kabayan->id.'"]', 15)
                 ->select('@meetup-0-municipality', (string) $kabayan->id)
-                ->type('@meetup-0-label', 'El Nido airport')
-                ->pause(2500);
+                ->pause(1500);
 
-            // Then the host changes their mind about the province, and types the address while that is on its way.
+            // then the host changes their mind about the province, and types the time while that is on its way
             $browser->select('@meetup-0-province', 'palawan')
-                ->type('@meetup-0-address', 'Gate 3')
+                ->type('@meetup-0-time', '0615AM')
                 ->waitFor('@meetup-0-municipality option[value="'.$elNido->id.'"]', 15)
                 ->pause(1500);
 
-            $browser->assertInputValue('@meetup-0-label', 'El Nido airport')
-                ->assertInputValue('@meetup-0-address', 'Gate 3')
+            $browser->assertInputValue('@meetup-0-time', '06:15')
                 ->assertSelected('@meetup-0-province', 'palawan')
                 // Benguet's town is not left standing in a Palawan row
                 ->assertSelected('@meetup-0-municipality', '');
 
             $browser->select('@meetup-0-municipality', (string) $elNido->id)
                 ->click('@wizard-next')->waitFor('@trip-price')
-                ->click('@wizard-next')->waitForText('Gate 3, El Nido, Palawan', 15);
+                ->click('@wizard-next')->waitForText('Gate 3, El Nido, Palawan', 15)->assertSee('06:15');
         });
     }
 

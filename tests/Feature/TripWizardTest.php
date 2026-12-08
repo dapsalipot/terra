@@ -41,7 +41,7 @@ it('publishes a trip with an ordered itinerary', function () {
         ->and($trip->place_id)->toBe($a->id);
 });
 
-it('copies a preset into the meetup rather than linking to it', function () {
+it('copies a saved point into the trip rather than linking to it', function () {
     $host = wizardHost();
     $place = Place::factory()->create();
     $preset = HostMeetupPreset::create([
@@ -53,7 +53,7 @@ it('copies a preset into the meetup rather than linking to it', function () {
         ->call('addDestination', $place->id)
         ->set('title', 'Preset Trip')
         ->call('next')->call('next')
-        ->call('applyPreset', 0, $preset->id)
+        ->call('addSpot', 'pickup', $preset->id)
         ->set('price', '900')
         ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 8]])
         ->call('next')
@@ -66,23 +66,6 @@ it('copies a preset into the meetup rather than linking to it', function () {
     $preset->update(['label' => 'Renamed terminal']);
 
     expect($trip->refresh()->meetups->first()->label)->toBe('Cubao terminal');
-});
-
-it('saves a one-off meetup to the library when asked', function () {
-    $host = wizardHost();
-    $place = Place::factory()->create();
-
-    Livewire::actingAs($host)->test(Create::class)
-        ->call('addDestination', $place->id)
-        ->set('title', 'Library Trip')
-        ->call('next')->call('next')
-        ->set('meetups', [array_merge(Create::BLANK_SPOT, ['label' => 'New trailhead', 'save_to_library' => true])])
-        ->set('price', '500')
-        ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 6]])
-        ->call('next')
-        ->call('publish');
-
-    expect($host->meetupPresets()->where('label', 'New trailhead')->exists())->toBeTrue();
 });
 
 it('requires a destination before leaving step 1', function () {
@@ -254,9 +237,9 @@ it('summarises every step on the review screen', function () {
         ->call('next')->call('next')
         ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 9]])
         ->set('meetups', [['label' => 'Cubao terminal', 'address' => '', 'lat' => '14.62', 'lng' => '121.05',
-            'time' => '22:00', 'note' => '', 'image' => null, 'save_to_library' => false]])
+            'time' => '22:00', 'note' => '', 'image' => null]])
         ->set('dropoffs', [['label' => 'Cubao terminal', 'address' => '', 'lat' => '', 'lng' => '',
-            'time' => '18:00', 'note' => '', 'image' => null, 'save_to_library' => false]])
+            'time' => '18:00', 'note' => '', 'image' => null]])
         ->call('next')->call('next')
         ->assertSet('step', Create::LAST_STEP)
         // every step's content is on the review screen, not just a tick
@@ -296,10 +279,15 @@ it('jumps back to the step behind each review section', function () {
         ->call('goToStep', -3)->assertSet('step', 1);
 });
 
-it('stores a drop-off pin, photo and library copy just like a pickup', function () {
+it('stores a drop-off pin, photo and time from a saved point just like a pickup', function () {
     Storage::fake('public');
+    Storage::disk('public')->put('meetups/bay.jpg', 'photo');
     $host = wizardHost();
     $place = Place::factory()->create();
+    $point = HostMeetupPreset::create([
+        'host_id' => $host->id, 'kind' => 'dropoff', 'label' => 'Cubao terminal', 'address' => 'EDSA',
+        'lat' => 14.622, 'lng' => 121.053, 'note' => 'By the jeepney bay', 'image' => 'meetups/bay.jpg',
+    ]);
 
     Livewire::actingAs($host)->test(Create::class)
         ->call('addDestination', $place->id)
@@ -308,9 +296,8 @@ it('stores a drop-off pin, photo and library copy just like a pickup', function 
         ->set('price', '1200')
         ->call('next')->call('next')
         ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 9]])
-        ->set('dropoffs', [['label' => 'Cubao terminal', 'address' => 'EDSA', 'lat' => '14.6220', 'lng' => '121.0530',
-            'time' => '18:30', 'note' => 'By the jeepney bay', 'image' => null, 'save_to_library' => true]])
-        ->set('dropoffs.0.image', UploadedFile::fake()->image('bay.jpg'))
+        ->call('addSpot', 'dropoff', $point->id)
+        ->set('dropoffs.0.time', '18:30')
         ->call('publish');
 
     $trip = Trip::where('title', 'Round Trip')->sole();
@@ -320,10 +307,14 @@ it('stores a drop-off pin, photo and library copy just like a pickup', function 
         ->and($drop->time_label)->toBe('18:30')
         ->and($drop->lat)->toBe(14.622)
         ->and($drop->lng)->toBe(121.053)
-        ->and($drop->image)->not->toBeNull()
+        ->and($drop->note)->toBe('By the jeepney bay')
+        // the trip has its own copy of the photo, so deleting the saved point later leaves the trip's
+        ->and($drop->image)->not->toBeNull()->not->toBe('meetups/bay.jpg')
         ->and($drop->map_embed_url)->toContain('14.622,121.053')
-        ->and($trip->meetups)->toHaveCount(0)
-        ->and($host->meetupPresets()->where('label', 'Cubao terminal')->exists())->toBeTrue();
+        ->and($trip->meetups)->toHaveCount(0);
+
+    // and the trip does not put a second copy into the host's list
+    expect($host->meetupPresets()->count())->toBe(1);
 });
 
 it('rejects a drop-off pin outside the valid range', function () {
@@ -338,46 +329,10 @@ it('rejects a drop-off pin outside the valid range', function () {
         ->call('next')->call('next')
         ->set('departures', [['starts_at' => now()->addWeek()->toDateString(), 'ends_at' => '', 'capacity' => 9]])
         ->set('dropoffs', [['label' => 'Nowhere', 'address' => '', 'lat' => '999', 'lng' => '0',
-            'time' => '', 'note' => '', 'image' => null, 'save_to_library' => false]])
+            'time' => '', 'note' => '', 'image' => null]])
         ->call('next')
         ->assertHasErrors(['dropoffs.0.lat'])
         ->assertSet('step', 4);
-});
-
-it('embeds a live map only once both coordinates are usable', function () {
-    $host = wizardHost();
-    $place = Place::factory()->create();
-
-    $page = Livewire::actingAs($host)->test(Create::class)
-        ->call('addDestination', $place->id)
-        ->call('next')->set('title', 'Mapped')->set('price', '900')
-        ->call('next')->call('next');
-
-    // nothing typed yet
-    $page->assertDontSee('output=embed', false);
-
-    // half a pin is not a pin — a lone latitude must not drop a marker in the ocean
-    $page->set('meetups.0.lat', '14.6220')->assertDontSee('output=embed', false);
-
-    $page->set('meetups.0.lng', '121.0530')
-        ->assertSee('maps.google.com/maps?q=14.6220,121.0530', false)
-        ->assertSee('output=embed', false);
-
-    // and out-of-range values are refused an embed rather than rendering a broken map
-    $page->set('meetups.0.lat', '999')->assertDontSee('output=embed', false);
-});
-
-it('embeds a map for a drop-off pin too', function () {
-    $host = wizardHost();
-    $place = Place::factory()->create();
-
-    Livewire::actingAs($host)->test(Create::class)
-        ->call('addDestination', $place->id)
-        ->call('next')->set('title', 'Mapped Drop')->set('price', '900')
-        ->call('next')->call('next')
-        ->set('dropoffs.0.lat', '14.6220')
-        ->set('dropoffs.0.lng', '121.0530')
-        ->assertSee('maps.google.com/maps?q=14.6220,121.0530', false);
 });
 
 /*

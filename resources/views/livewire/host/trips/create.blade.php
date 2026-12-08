@@ -585,91 +585,15 @@
                 </x-form-card>
 
                 {{-- Open when it already holds something: on an edit or a copy, a collapsed
-                     card hides the very content the host came back to check. --}}
+                     card hides the very content the host came back to check. A new trip opens on the points marked "always". --}}
                 <x-form-card title="Pickup points" optional
                              :open="collect($meetups)->contains(fn ($m) => filled($m['label'] ?? null))"
                              :summary="$this->meetupSummary()"
                              icon="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11zM12 12.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z">
-                    <div class="divide-y divide-ink/10">
-                        @foreach($meetups as $i => $m)
-                            <div class="py-5 first:pt-1" wire:key="meet-{{ $i }}">
-                                {{-- A number and a remove button mean nothing next to a single pickup point, so they wait for a second. --}}
-                                @if(count($meetups) > 1)
-                                    <div class="flex items-center gap-2 mb-4">
-                                        <span class="grid place-items-center w-7 h-7 rounded-full bg-terra text-cream text-xs font-bold shrink-0">{{ $i + 1 }}</span>
-                                        <button type="button" wire:click="removeMeetup({{ $i }})" aria-label="Remove pickup point {{ $i + 1 }}" class="grid place-items-center w-11 h-11 ml-auto rounded-lg text-ink/65 hover:text-terra hover:bg-ink/5">
-                                            <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                                        </button>
-                                    </div>
-                                @endif
-
-                                <div class="flex flex-wrap gap-4">
-                                    <label class="block flex-1 min-w-[12rem]">
-                                        <span class="field-label">Where</span>
-                                        <input wire:model.live="meetups.{{ $i }}.label" type="text" placeholder="Name of the spot" dusk="meetup-{{ $i }}-label" class="field">
-                                        @error('meetups.'.$i.'.label')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                    </label>
-                                    <label class="block">
-                                        <span class="field-label">Pickup time</span>
-                                        <input wire:model="meetups.{{ $i }}.time" type="time" dusk="meetup-{{ $i }}-time" class="field w-40">
-                                        @error('meetups.'.$i.'.time')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                    </label>
-                                </div>
-
-                                {{-- A trip with a Philippine stop picks the province and town from the list; the address line is the rest. --}}
-                                @if($philippine)
-                                    <x-location-picker class="mt-4" province-path="meetups.{{ $i }}.province" municipality-path="meetups.{{ $i }}.municipality_id"
-                                                       :province="$m['province'] ?? ''" :municipality="$m['municipality_id'] ?? ''" :towns="$towns[$m['province'] ?? ''] ?? []" dusk="meetup-{{ $i }}" />
-                                @endif
-                                <label class="block mt-4">
-                                    <span class="field-label">{{ $philippine ? 'Rest of the address' : 'Address' }}</span>
-                                    <input wire:model="meetups.{{ $i }}.address" type="text" dusk="meetup-{{ $i }}-address"
-                                           placeholder="{{ $philippine ? 'Street, barangay, landmark' : 'Street, city, landmark' }}" class="field">
-                                </label>
-                                <label class="block mt-4">
-                                    <span class="field-label">Note <span class="font-normal text-ink/65">— optional</span></span>
-                                    <input wire:model="meetups.{{ $i }}.note" type="text" placeholder="How people will find you" class="field">
-                                </label>
-
-                                <div x-data="{ more: false }" class="mt-4">
-                                    <button type="button" x-on:click="more = !more" :aria-expanded="more ? 'true' : 'false'"
-                                            class="font-semibold text-moss text-sm min-h-[44px]">
-                                        <span x-show="!more">＋ Map pin, photo and saving</span>
-                                        <span x-show="more" x-cloak>− Hide extras</span>
-                                    </button>
-
-                                    <div x-show="more" x-collapse x-cloak>
-                                        <div class="grid grid-cols-2 gap-4 mt-3">
-                                            <label class="block min-w-0">
-                                                <span class="field-label">Latitude</span>
-                                                <input wire:model.live.debounce.700ms="meetups.{{ $i }}.lat" type="text" inputmode="decimal" placeholder="14.6220" class="field">
-                                                @error('meetups.'.$i.'.lat')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                            </label>
-                                            <label class="block min-w-0">
-                                                <span class="field-label">Longitude</span>
-                                                <input wire:model.live.debounce.700ms="meetups.{{ $i }}.lng" type="text" inputmode="decimal" placeholder="121.0530" class="field">
-                                                @error('meetups.'.$i.'.lng')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                            </label>
-                                        </div>
-                                        <p class="text-xs text-ink/65 mt-2">In Google Maps, right-click the spot → click the coordinates to copy.</p>
-                                        {{-- the pin proves itself: paste coordinates, see the spot --}}
-                                        <x-map-preview :lat="$m['lat'] ?? null" :lng="$m['lng'] ?? null" :label="$m['label'] ?: 'this pickup point'" />
-
-                                        <div class="mt-4">
-                                            <x-upload wire:model="meetups.{{ $i }}.image" label="" :multiple="false" :max="1" compact />
-                                            @error('meetups.'.$i.'.image')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                        </div>
-
-                                        <label class="flex items-center gap-2.5 mt-4 text-sm font-semibold text-ink/70 min-h-[44px]">
-                                            <input type="checkbox" wire:model="meetups.{{ $i }}.save_to_library" class="rounded border-ink/25 text-moss focus:ring-moss">
-                                            Save this spot to my library
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                    <x-spot-picker kind="pickup" :presets="$presets->where('kind', 'pickup')" label="Add a pickup point" />
+                    @include('livewire.host.trips.partials.spot-list', [
+                        'kind' => 'pickup', 'prop' => 'meetups', 'rows' => $meetups, 'choices' => $pointChoices['pickup'],
+                        'noun' => 'pickup point', 'timeLabel' => 'Pickup time', 'dusk' => 'meetup',
+                    ])
                 </x-form-card>
 
                 {{-- The return leg. Previously invisible: joiners had no idea where or when
@@ -679,80 +603,10 @@
                              :summary="$this->dropoffSummary()"
                              icon="M5 12h14M13 6l6 6-6 6">
                     <p class="text-sm text-ink/65 mb-4">Where the trip ends, and roughly when — so joiners can book their onward travel.</p>
-                    <div class="divide-y divide-ink/10">
-                        @foreach($dropoffs as $i => $d)
-                            <div class="py-5 first:pt-1" wire:key="drop-{{ $i }}">
-                                <div class="flex flex-wrap gap-4">
-                                    <label class="block flex-1 min-w-[12rem]">
-                                        <span class="field-label">Where</span>
-                                        <input wire:model.live="dropoffs.{{ $i }}.label" type="text" placeholder="Name of the spot" dusk="drop-{{ $i }}-label" class="field">
-                                        @error('dropoffs.'.$i.'.label')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                    </label>
-                                    <label class="block">
-                                        <span class="field-label">Drop-off time</span>
-                                        <input wire:model="dropoffs.{{ $i }}.time" type="time" dusk="drop-{{ $i }}-time" class="field w-40">
-                                        @error('dropoffs.'.$i.'.time')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                    </label>
-                                    @if(count($dropoffs) > 1)
-                                        <button type="button" wire:click="removeDropoff({{ $i }})" aria-label="Remove drop-off point" class="grid place-items-center w-11 h-11 self-end rounded-lg text-ink/65 hover:text-terra hover:bg-ink/5">
-                                            <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                                        </button>
-                                    @endif
-                                </div>
-
-                                @if($philippine)
-                                    <x-location-picker class="mt-4" province-path="dropoffs.{{ $i }}.province" municipality-path="dropoffs.{{ $i }}.municipality_id"
-                                                       :province="$d['province'] ?? ''" :municipality="$d['municipality_id'] ?? ''" :towns="$towns[$d['province'] ?? ''] ?? []" dusk="drop-{{ $i }}" />
-                                @endif
-                                <label class="block mt-4">
-                                    <span class="field-label">{{ $philippine ? 'Rest of the address' : 'Address' }} <span class="font-normal text-ink/65">— optional</span></span>
-                                    <input wire:model="dropoffs.{{ $i }}.address" type="text" dusk="drop-{{ $i }}-address"
-                                           placeholder="{{ $philippine ? 'Street, barangay, landmark' : 'Street, city, landmark' }}" class="field">
-                                </label>
-                                <label class="block mt-4">
-                                    <span class="field-label">Note <span class="font-normal text-ink/65">— optional</span></span>
-                                    <input wire:model="dropoffs.{{ $i }}.note" type="text" placeholder="Anything joiners should know" class="field">
-                                </label>
-
-                                {{-- Same extras as a pickup: a drop-off is just as easy to miss. --}}
-                                <div x-data="{ more: false }" class="mt-4">
-                                    <button type="button" x-on:click="more = !more" :aria-expanded="more ? 'true' : 'false'"
-                                            dusk="drop-{{ $i }}-extras" class="font-semibold text-moss text-sm min-h-[44px]">
-                                        <span x-show="!more">＋ Map pin, photo and saving</span>
-                                        <span x-show="more" x-cloak>− Hide extras</span>
-                                    </button>
-
-                                    <div x-show="more" x-collapse x-cloak>
-                                        <div class="grid grid-cols-2 gap-4 mt-3">
-                                            <label class="block min-w-0">
-                                                <span class="field-label">Latitude</span>
-                                                <input wire:model.live.debounce.700ms="dropoffs.{{ $i }}.lat" type="text" inputmode="decimal" placeholder="14.6220" class="field">
-                                                @error('dropoffs.'.$i.'.lat')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                            </label>
-                                            <label class="block min-w-0">
-                                                <span class="field-label">Longitude</span>
-                                                <input wire:model.live.debounce.700ms="dropoffs.{{ $i }}.lng" type="text" inputmode="decimal" placeholder="121.0530" class="field">
-                                                @error('dropoffs.'.$i.'.lng')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                            </label>
-                                        </div>
-                                        <p class="text-xs text-ink/65 mt-2">In Google Maps, right-click the spot → click the coordinates to copy.</p>
-                                        <x-map-preview :lat="$d['lat'] ?? null" :lng="$d['lng'] ?? null" :label="$d['label'] ?: 'this drop-off point'" />
-
-                                        <div class="mt-4">
-                                            <x-upload wire:model="dropoffs.{{ $i }}.image" label="" :multiple="false" :max="1" compact />
-                                            @error('dropoffs.'.$i.'.image')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                                        </div>
-
-                                        <label class="flex items-center gap-2.5 mt-4 text-sm font-semibold text-ink/70 min-h-[44px]">
-                                            <input type="checkbox" wire:model="dropoffs.{{ $i }}.save_to_library" class="rounded border-ink/25 text-moss focus:ring-moss">
-                                            Save this spot to my library
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                    <x-spot-picker kind="dropoff" :presets="$presets->where('kind', 'dropoff')" label="Add a drop-off point" />
+                    @include('livewire.host.trips.partials.spot-list', [
+                        'kind' => 'dropoff', 'prop' => 'dropoffs', 'rows' => $dropoffs, 'choices' => $pointChoices['dropoff'],
+                        'noun' => 'drop-off point', 'timeLabel' => 'Drop-off time', 'dusk' => 'drop',
+                    ])
                 </x-form-card>
             </div>
 

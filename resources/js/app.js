@@ -5,6 +5,7 @@ import shareMap from './share-map';
 import shareTrip from './share-trip';
 import { signupIntro, signupTour } from './signup-tour';
 import spotPin from './spot-pin';
+import spotSearch from './spot-search';
 import { stepTabs } from './step-tabs';
 import tripList from './trip-list';
 
@@ -18,6 +19,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('signupIntro', signupIntro);
     window.Alpine.data('stepTabs', stepTabs);
     window.Alpine.data('spotPin', spotPin);
+    window.Alpine.data('spotSearch', spotSearch);
     window.Alpine.data('tripList', tripList);
 
     // For a pop-up's focus trap. x-show shows an element on the next frame, but x-trap starts 15ms after it is told to,

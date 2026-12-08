@@ -98,11 +98,16 @@ class Create extends Component
     ];
 
     // Step 2 — logistics
-    /** @var array<int, array{label:string, address:string, lat:string, lng:string, note:string, image:mixed, save_to_library:bool}> */
-    public array $meetups = [self::BLANK_SPOT];
+    /**
+     * The saved pickup points this trip uses, each a copy of the point with this trip's own time. A host chooses them from their
+     * list or adds a new one to it; there is no typing a spot into the trip itself.
+     *
+     * @var array<int, array{label:string, address:string, province:string, municipality_id:string, lat:string, lng:string, time:string, note:string, image:mixed}>
+     */
+    public array $meetups = [];
 
     /** Where the trip ends, and when. Separate from pickups: the return leg is its own thing. */
-    public array $dropoffs = [self::BLANK_SPOT];
+    public array $dropoffs = [];
 
     public array $departures = [
         ['starts_at' => '', 'ends_at' => '', 'capacity' => 12],
@@ -170,18 +175,22 @@ class Create extends Component
      */
     public const BLANK_SPOT = [
         'label' => '', 'address' => '', 'province' => '', 'municipality_id' => '', 'lat' => '', 'lng' => '', 'time' => '',
-        'note' => '', 'image' => null, 'save_to_library' => false,
+        'note' => '', 'image' => null,
     ];
 
-    /** @param  iterable<array<string, mixed>>  $rows */
-    private function spotRows(iterable $rows, array $fallback): array
+    /**
+     * Rows in the canonical shape. A row with no name is dropped: a draft from when the form opened with a blank row to type
+     * into would otherwise show it as a point with nothing in it.
+     *
+     * @param  iterable<array<string, mixed>>  $rows
+     */
+    private function spotRows(iterable $rows): array
     {
-        $normalised = collect($rows)
+        return collect($rows)
             ->map(fn ($row) => array_merge(self::BLANK_SPOT, array_intersect_key((array) $row, self::BLANK_SPOT)))
+            ->filter(fn ($row) => filled($row['label']))
             ->values()
             ->all();
-
-        return $normalised ?: $fallback;
     }
 
     // ── destinations ────────────────────────────────────────────────
@@ -323,66 +332,101 @@ class Create extends Component
         $this->inclusions = array_values($this->inclusions);
     }
 
-    public function addMeetup(): void
+    /** Chooses one of the host's saved points for this trip, as a copy: changing the point later does not change the trip. */
+    public function addSpot(string $kind, int $pointId): void
     {
-        $this->meetups[] = self::BLANK_SPOT;
+        abort_unless(in_array($kind, HostMeetupPreset::KINDS, true), 404);
+
+        $point = Auth::user()->pointsOf($kind)->with('municipality')->findOrFail($pointId);
+        $rows = $kind === 'dropoff' ? 'dropoffs' : 'meetups';
+
+        $this->{$rows} = $this->withPoints($this->{$rows}, [$point]);
+        $this->saveDraft();
     }
 
-    public function removeMeetup(int $i): void
-    {
-        unset($this->meetups[$i]);
-        $this->meetups = array_values($this->meetups);
-    }
-
-    /** Add a blank spot, or one seeded from the library. `$kind` is pickup|dropoff. */
-    public function addSpot(string $kind, ?int $presetId = null): void
+    /** Takes a chosen point off this trip. The saved point stays in the host's list. */
+    public function removeSpot(string $kind, int $i): void
     {
         $rows = $kind === 'dropoff' ? 'dropoffs' : 'meetups';
 
-        $this->{$rows}[] = self::BLANK_SPOT;
+        unset($this->{$rows}[$i]);
+        $this->{$rows} = array_values($this->{$rows});
+        $this->saveDraft();
+    }
 
-        if ($presetId) {
-            $this->applyPresetTo($rows, array_key_last($this->{$rows}), $presetId);
+    /** A point the host just made in the "add a point" dialog is chosen for this trip at once. */
+    #[On('point-saved')]
+    public function pointSaved(string $kind, int $id): void
+    {
+        $this->addSpot($kind, $id);
+    }
+
+    /**
+     * Rows with these saved points added, each a copy. A point the trip already has, the same name in the same town, is not added a
+     * second time: that is how the points marked "always" can be put on a trip that was copied from one that already chose them.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  iterable<HostMeetupPreset>  $points
+     */
+    private function withPoints(array $rows, iterable $points): array
+    {
+        foreach ($points as $point) {
+            if (collect($rows)->contains(fn (array $row) => $this->spotKey($row['label'] ?? '', $row['municipality_id'] ?? '') === $this->spotKey($point->label, $point->municipality_id))) {
+                continue;
+            }
+
+            $rows[] = array_merge(self::BLANK_SPOT, [
+                'label' => $point->label,
+                'address' => (string) $point->address,
+                // a point saved before the town was asked for has none, and its row asks for it
+                'province' => (string) $point->municipality?->province,
+                'municipality_id' => (string) $point->municipality_id,
+                'lat' => (string) ($point->lat ?? ''),
+                'lng' => (string) ($point->lng ?? ''),
+                'note' => (string) $point->note,
+                // the saved photo's path: storeImage copies the file when the trip is published
+                'image' => $point->image,
+            ]);
         }
 
-        $this->saveDraft();
+        return $rows;
     }
 
-    /** Copy a saved preset's values into a meetup row. Values are copied, never linked. */
-    public function applyPreset(int $i, int $presetId): void
+    /** What makes two points the same one: the name, whatever its case, in the same town. */
+    private function spotKey(string $label, mixed $town): string
     {
-        $this->applyPresetTo('meetups', $i, $presetId);
+        return Str::lower(trim($label)).'|'.$town;
     }
 
-    public function applyPresetTo(string $rows, int $i, int $presetId): void
+    /**
+     * The host's saved points of one kind that this trip has not chosen yet, as the search under the chosen ones lists them.
+     *
+     * @param  array<int, array<string, mixed>>  $rows  the points the trip has chosen
+     * @return array<int, array{id:int, label:string, where:string, pinned:bool, always:bool}>
+     */
+    private function pointChoices(string $kind, array $rows): array
     {
-        $preset = Auth::user()->meetupPresets()->findOrFail($presetId);
+        $taken = collect($rows)->map(fn ($row) => $this->spotKey($row['label'] ?? '', $row['municipality_id'] ?? ''))->all();
 
-        // keep the time the host already entered — the preset describes the place, not the hour
-        $this->{$rows}[$i] = array_merge(self::BLANK_SPOT, [
-            'label' => $preset->label,
-            'address' => (string) $preset->address,
-            // a point saved before the town was asked for has none, and the host is asked for it on the next step
-            'province' => (string) $preset->municipality?->province,
-            'municipality_id' => (string) $preset->municipality_id,
-            'lat' => (string) ($preset->lat ?? ''),
-            'lng' => (string) ($preset->lng ?? ''),
-            'time' => (string) ($this->{$rows}[$i]['time'] ?? ''),
-            'note' => (string) $preset->note,
-        ]);
-
-        $this->saveDraft();
+        return Auth::user()->pointsOf($kind)->with('municipality')->orderBy('label')->get()
+            ->reject(fn ($point) => in_array($this->spotKey($point->label, $point->municipality_id), $taken, true))
+            ->map(fn ($point) => [
+                'id' => $point->id,
+                'label' => $point->label,
+                'where' => $point->fullAddress(),
+                'pinned' => (bool) ($point->lat && $point->lng),
+                'always' => $point->always_include,
+            ])
+            ->values()
+            ->all();
     }
 
-    public function addDropoff(): void
+    /** Starts a new trip with the points marked "always" already chosen. An edit or a restored draft keeps what it has. */
+    private function chooseAlwaysPoints(): void
     {
-        $this->dropoffs[] = self::BLANK_SPOT;
-    }
-
-    public function removeDropoff(int $i): void
-    {
-        unset($this->dropoffs[$i]);
-        $this->dropoffs = array_values($this->dropoffs);
+        foreach (['meetups' => 'pickup', 'dropoffs' => 'dropoff'] as $rows => $kind) {
+            $this->{$rows} = $this->withPoints($this->{$rows}, Auth::user()->pointsOf($kind)->always()->with('municipality')->orderBy('id')->get());
+        }
     }
 
     public function addTier(): void
@@ -920,7 +964,7 @@ class Create extends Component
             if ($this->isEditing) {
                 $trip = Trip::where('host_id', Auth::id())->findOrFail($this->editingId);
 
-                return $this->applyTo($trip, $this->departures[0], $inclusions, $meetups, $dropoffs, saveToLibrary: true, listing: $this->listingAttributes($trip));
+                return $this->applyTo($trip, $this->departures[0], $inclusions, $meetups, $dropoffs, listing: $this->listingAttributes($trip));
             }
 
             $group = (string) Str::uuid();
@@ -932,9 +976,7 @@ class Create extends Component
                 // unsaved: applyTo fills the required columns and saves it
                 $trip = new Trip(['host_id' => Auth::id(), 'trip_group_id' => $group]);
 
-                // library saves only on the first schedule: three dates should not put
-                // three copies of the same pickup point in the host's library
-                $built[] = $this->applyTo($trip, $departure, $inclusions, $meetups, $dropoffs, saveToLibrary: $built === [], listing: $listing);
+                $built[] = $this->applyTo($trip, $departure, $inclusions, $meetups, $dropoffs, listing: $listing);
             }
 
             return $built[0];
@@ -971,6 +1013,8 @@ class Create extends Component
     {
         return collect($rows)
             ->filter(fn ($row) => filled($row['label'] ?? null))
+            // whole rows, whatever put them in the form
+            ->map(fn ($row) => [...self::BLANK_SPOT, ...$row])
             ->map(fn ($row) => [...$row, 'municipality_id' => $philippine && filled($row['municipality_id'] ?? null) ? (int) $row['municipality_id'] : null])
             ->values()
             ->all();
@@ -983,7 +1027,7 @@ class Create extends Component
      * convention; the departure is updated rather than replaced so its reservations
      * survive an edit.
      */
-    private function applyTo(Trip $trip, array $departure, array $inclusions, array $meetups, array $dropoffs, bool $saveToLibrary, array $listing): Trip
+    private function applyTo(Trip $trip, array $departure, array $inclusions, array $meetups, array $dropoffs, array $listing): Trip
     {
         // Read before the fill below overwrites it. An unsaved row has no status yet; "archived" was published once.
         $neverPublished = in_array($trip->status, [null, 'draft'], true);
@@ -1125,19 +1169,6 @@ class Create extends Component
                 'position' => $i,
             ]);
 
-            if ($saveToLibrary && ($m['save_to_library'] ?? false)) {
-                HostMeetupPreset::create([
-                    'host_id' => Auth::id(),
-                    'kind' => 'pickup',
-                    'label' => $m['label'],
-                    'address' => $m['address'] ?: null,
-                    'municipality_id' => $m['municipality_id'],
-                    'lat' => $m['lat'] !== '' ? $m['lat'] : null,
-                    'lng' => $m['lng'] !== '' ? $m['lng'] : null,
-                    'note' => $m['note'] ?: null,
-                    'image' => $image,
-                ]);
-            }
         }
 
         foreach (array_values($dropoffs) as $i => $d) {
@@ -1156,19 +1187,6 @@ class Create extends Component
                 'position' => $i,
             ]);
 
-            if ($saveToLibrary && ($d['save_to_library'] ?? false)) {
-                HostMeetupPreset::create([
-                    'host_id' => Auth::id(),
-                    'kind' => 'dropoff',
-                    'label' => $d['label'],
-                    'address' => ($d['address'] ?? '') ?: null,
-                    'municipality_id' => $d['municipality_id'],
-                    'lat' => ($d['lat'] ?? '') !== '' ? $d['lat'] : null,
-                    'lng' => ($d['lng'] ?? '') !== '' ? $d['lng'] : null,
-                    'note' => ($d['note'] ?? '') ?: null,
-                    'image' => $image,
-                ]);
-            }
         }
 
         // The departure exists now, so the URL can carry its date. First publish only: after that the address is on
@@ -1243,6 +1261,12 @@ class Create extends Component
         }
 
         $this->restoreDraft();
+
+        // A trip started from nothing begins with the points marked "always". A parked draft is left as the host left it, so a
+        // point they took off stays off.
+        if (! $this->draftRestored) {
+            $this->chooseAlwaysPoints();
+        }
     }
 
     public function getIsEditingProperty(): bool
@@ -1312,8 +1336,8 @@ class Create extends Component
             'from_days' => (string) ($t['from_days'] ?? $this->daysUntil($first, $t['starts_at'] ?? null)),
             'until_days' => (string) ($t['until_days'] ?? $this->daysUntil($first, $t['ends_at'] ?? null)),
         ])->all();
-        $this->meetups = $this->spotRows($this->meetups, [self::BLANK_SPOT]);
-        $this->dropoffs = $this->spotRows($this->dropoffs, [self::BLANK_SPOT]);
+        $this->meetups = $this->spotRows($this->meetups);
+        $this->dropoffs = $this->spotRows($this->dropoffs);
         $this->hikes = collect($this->hikes)->map(fn ($h) => array_merge(self::BLANK_HIKE, $h))->all();
         $this->destinations = collect($this->destinations)
             ->map(fn ($d) => array_merge(['place_id' => null, 'days' => [''], 'day_notes' => ['']], $d))
@@ -1491,8 +1515,13 @@ class Create extends Component
             'image' => $m->image,
         ];
 
-        $this->meetups = $this->spotRows($trip->meetups->map($fromSpot), $this->meetups);
-        $this->dropoffs = $this->spotRows($trip->dropoffs->map($fromSpot), $this->dropoffs);
+        $this->meetups = $this->spotRows($trip->meetups->map($fromSpot));
+        $this->dropoffs = $this->spotRows($trip->dropoffs->map($fromSpot));
+
+        // A copy is a new schedule, so it gets the points marked "always" the original may not have had. An edit changes a trip as it is.
+        if (! $editing) {
+            $this->chooseAlwaysPoints();
+        }
 
         // trail detail comes back keyed by place, so a two-summit trip keeps both; a jump-off typed before the town was
         // asked for has none, and the host is asked for it on the next step
@@ -1651,7 +1680,7 @@ class Create extends Component
 
         return $named->isEmpty()
             ? 'No pickup point set'
-            : $named->map(fn ($m) => trim($m['label'].' '.($m['time'] ? '· '.$m['time'] : '')))->join(' · ');
+            : $named->map(fn ($m) => trim($m['label'].' '.(($m['time'] ?? '') ? '· '.$m['time'] : '')))->join(' · ');
     }
 
     public function dropoffSummary(): string
@@ -1660,7 +1689,7 @@ class Create extends Component
 
         return $named->isEmpty()
             ? 'Not set — joiners won\'t know when they get back'
-            : $named->map(fn ($d) => trim($d['label'].' '.($d['time'] ? '· '.$d['time'] : '')))->join(' · ');
+            : $named->map(fn ($d) => trim($d['label'].' '.(($d['time'] ?? '') ? '· '.$d['time'] : '')))->join(' · ');
     }
 
     /** A row's address as a joiner will read it: what the host typed, then the town and its province from the list. */
@@ -1711,7 +1740,11 @@ class Create extends Component
             // A trip with a Philippine stop asks which town each pickup and drop-off is in. The rest is as it was.
             'philippine' => $philippine,
             'towns' => $philippine ? $this->townsOfRows() : collect(),
-            'presets' => Auth::user()->meetupPresets()->get(),
+            // The saved points not yet chosen, for the search under each list of chosen ones.
+            'pointChoices' => [
+                'pickup' => $this->pointChoices('pickup', $this->meetups),
+                'dropoff' => $this->pointChoices('dropoff', $this->dropoffs),
+            ],
             'pastTrips' => Trip::collapseSchedules(
                 // a taken-down trip is nothing to start a new one from
                 Trip::where('host_id', Auth::id())->where('status', '!=', 'archived')->with('departures')->latest()->take(24)->get()

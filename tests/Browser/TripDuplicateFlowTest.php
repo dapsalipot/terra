@@ -47,13 +47,9 @@ class TripDuplicateFlowTest extends DuskTestCase
                 ->click('@wizard-next')->waitForText('Logistics')
                 ->pause(500);
 
-            // The cards auto-open when they hold content, so the copied spots are in the
-            // inputs rather than in the collapsed summary line.
-            $spots = $browser->script(
-                'return Array.from(document.querySelectorAll("input")).map(i => i.value).filter(Boolean);'
-            )[0];
-            $this->assertContains('Cubao terminal', $spots, 'copied pickup point missing');
-            $this->assertContains('Cubao return', $spots, 'copied drop-off missing');
+            // The cards auto-open when they hold content, so the copied points are chosen rows, each with the time it had.
+            $browser->assertSeeIn('@meetup-0', 'Cubao terminal')->assertInputValue('@meetup-0-time', '22:00')
+                ->assertSeeIn('@drop-0', 'Cubao return')->assertInputValue('@drop-0-time', '18:30');
 
             // a copy deliberately carries no dates, so supply one
             $browser->waitFor('@dep-0-dates');

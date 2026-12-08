@@ -499,7 +499,12 @@ JS;
         $draft = TripDraft::create(['host_id' => $w['host']->id, 'step' => 1, 'payload' => [
             'destinations' => [['place_id' => $pulag->id, 'days' => ['']]],
             'hikes' => [$pulag->id => [...Create::BLANK_HIKE, 'jump_off' => 'Brgy. Ambangeg', 'province' => 'benguet', 'municipality_id' => (string) $kabayan->id]],
-            'meetups' => [[...Create::BLANK_SPOT, 'label' => 'Baguio terminal', 'province' => 'benguet', 'municipality_id' => (string) $kabayan->id, 'time' => '22:00']],
+            // one pickup with its town, one saved before towns were asked for (which asks for it), and a drop-off with a pin and a note
+            'meetups' => [
+                [...Create::BLANK_SPOT, 'label' => 'Baguio terminal', 'address' => 'Gate 3', 'province' => 'benguet', 'municipality_id' => (string) $kabayan->id, 'time' => '22:00'],
+                [...Create::BLANK_SPOT, 'label' => 'Old spot', 'address' => 'Somewhere'],
+            ],
+            'dropoffs' => [[...Create::BLANK_SPOT, 'label' => 'Victory Liner', 'province' => 'benguet', 'municipality_id' => (string) $kabayan->id, 'lat' => '14.6220', 'lng' => '121.0530', 'note' => 'The van waits at the main gate']],
             'title' => 'Review Step Trip', 'price' => '600',
             // a down payment, a deadline of each kind and a window, so the pricing page draws its steppers, picks and schedule
             'deposit' => '200', 'downpaymentDueMode' => 'before', 'downpaymentDueDays' => '7', 'fullDueMode' => 'relative', 'fullDueHours' => '48',
@@ -507,6 +512,8 @@ JS;
             'departures' => [['starts_at' => now()->addWeeks(2)->toDateString(), 'ends_at' => '', 'capacity' => 9]],
             'visibility' => 'followers', 'followersWindow' => '3d',
         ]]);
+        // saved points for the search under the chosen ones: one the form has not chosen yet, with an address and a pin
+        HostMeetupPreset::create(['host_id' => $w['host']->id, 'label' => 'Cubao terminal', 'address' => 'EDSA', 'municipality_id' => $kabayan->id, 'lat' => 14.622, 'lng' => 121.053, 'always_include' => true]);
         $early = Trip::factory()->published()->followersFirst(now()->addDays(2))->create([
             'host_id' => $w['host']->id, 'place_id' => $w['trip']->place_id, 'title' => 'Early Access Climb',
         ]);
@@ -540,6 +547,24 @@ JS;
 
                 foreach ($browser->script(self::PROBE)[0] as $f) {
                     $failures[] = sprintf('add a place, province picked @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
+            }
+
+            // The search under the chosen pickups, open on the saved points, and the form it opens to add another.
+            $draft->update(['step' => 4]);
+            foreach (self::WIDTHS as [$width, $height]) {
+                $browser->resize($width, $height)->visit('/host/trips/create')
+                    ->waitFor('@pickup-search')->tap(fn (Browser $b) => $this->centre($b, 'pickup-search'))->click('@pickup-search')
+                    ->waitFor('@pickup-new')->type('@pickup-search', 'cub')->pause(500);
+
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('point search @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
+
+                $browser->click('@pickup-new')->waitFor('@spot-dialog')->waitUntil("document.getAnimations().every(a => a.playState !== 'running')")->pause(300);
+
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('add a point in the trip form @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
                 }
             }
 
