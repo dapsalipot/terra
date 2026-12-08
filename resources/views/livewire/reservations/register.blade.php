@@ -848,12 +848,19 @@
                             <span class="font-semibold">Total</span>
                             <span class="tracking-tight font-semibold text-xl tabular-nums">{{ $money($total) }}</span>
                         </div>
-                        @if($trip->takesDeposit())
-                            <div class="flex items-baseline justify-between gap-3 mt-2.5 pt-2.5 border-t border-dashed border-ink/15 text-sm">
-                                <span class="text-ink/70">To reserve now</span>
-                                <span class="font-semibold tabular-nums">{{ $money($payableNow) }}</span>
+                    </div>
+
+                    {{-- What leaves their pocket now is the number they need to see, so it is its own band, not a small line in the sum. --}}
+                    <div class="mt-3 rounded-xl border border-moss/30 bg-moss/10 p-4" dusk="review-reserve-now">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-pine">To reserve now</p>
+                                <p class="text-[13px] leading-5 text-ink/70">Paid to {{ $trip->host->name }} to hold your {{ \Illuminate\Support\Str::plural('seat', $seats) }}.</p>
                             </div>
-                            <p class="text-xs text-ink/65 mt-1">Balance of {{ $money($total - $payableNow) }} paid to {{ $trip->host->name }} on the day.</p>
+                            <p class="shrink-0 tracking-tight text-2xl font-bold tabular-nums text-pine">{{ $money($payableNow) }}</p>
+                        </div>
+                        @if($trip->takesDeposit())
+                            <p class="mt-2 border-t border-moss/20 pt-2 text-[13px] leading-5 text-ink/70">The balance of {{ $money($total - $payableNow) }} is paid on the day.</p>
                         @endif
                     </div>
 
@@ -872,7 +879,7 @@
                     <div class="mt-5 flex flex-col gap-1.5">
                         <button wire:click="submit" wire:loading.attr="disabled" wire:target="submit" dusk="confirm-booking"
                                 class="inline-flex w-full items-center justify-center rounded-full bg-pine px-6 min-h-[52px] text-base font-semibold text-cream transition hover:bg-pine/90 active:scale-[.99] disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-moss focus-visible:ring-offset-2">
-                            <span wire:loading.remove wire:target="submit">Confirm registration<span class="mx-2 opacity-60" aria-hidden="true">·</span><span class="tabular-nums">{{ $money($payableNow) }}</span></span>
+                            <span wire:loading.remove wire:target="submit">Confirm registration</span>
                             <span wire:loading wire:target="submit">Booking your {{ \Illuminate\Support\Str::plural('seat', $seats) }}…</span>
                         </button>
                         <button type="button" wire:click="closeReview"
