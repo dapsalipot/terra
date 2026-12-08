@@ -50,6 +50,15 @@ class PageMeta
         return self::default(noindex: self::noindex($trip));
     }
 
+    /** The help page: public and worth finding, so it says what it is instead of the default line. */
+    public static function help(): array
+    {
+        return [
+            'title' => 'Help · joinr.ph',
+            'description' => 'How booking a trip and hosting one work on joinr.ph, in plain words.',
+        ] + self::default();
+    }
+
     /**
      * A booking, or the passes on it. They hold one person's name, contact details and check-in codes and are only
      * ever reached by the token the booker was sent, so they stay out of a search whatever trip they are for.

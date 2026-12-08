@@ -25,6 +25,7 @@
     $u?->handle ? ['hosts.show', 'My page &amp; wall', 'M4 7h16M4 12h16M4 17h16', $u] : null,
     ['host.payments', 'Payments', 'M4.8 6.5h14.4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4.8a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6.2 9.8h.01M17.8 14.2h.01', null],
     ['profile', 'Settings', 'M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2', null],
+    ['help', 'Help', 'M12 3.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2zM9.6 9.6a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2-2.4 3.5M12 16.8v.1', null],
 ]))
 
 <a href="#host-main" class="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:top-3 focus:left-3 focus:rounded-full focus:bg-cream focus:text-pine focus:px-4 focus:py-2 focus:text-sm focus:font-semibold">Skip to content</a>
@@ -131,7 +132,7 @@
         ['label' => 'Trips', 'href' => route('host.trips.index'), 'icon' => 'map', 'active' => request()->routeIs('host.trips.index', 'host.trips.edit', 'host.roster', 'host.checkin'), 'dusk' => 'tab-trips'],
         ['label' => 'New trip', 'href' => route('host.trips.create'), 'icon' => 'plus', 'action' => true, 'active' => request()->routeIs('host.trips.create', 'host.trips.duplicate'), 'dusk' => 'tab-new'],
         ['label' => 'Your page', 'href' => route('host.profile'), 'icon' => 'user', 'active' => request()->routeIs('host.profile'), 'dusk' => 'tab-page'],
-        ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => request()->routeIs('host.meetup-presets', 'host.dropoff-points', 'host.payments', 'profile'), 'dusk' => 'tab-more', 'badge' => $pending ?: null],
+        ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => request()->routeIs('host.meetup-presets', 'host.dropoff-points', 'host.payments', 'profile', 'help'), 'dusk' => 'tab-more', 'badge' => $pending ?: null],
     ])
     @php($moreLinks = collect($nav)
         ->filter(fn ($n) => in_array($n[0], ['host.meetup-presets', 'host.payments', 'hosts.show', 'profile'], true))

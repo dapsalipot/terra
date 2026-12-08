@@ -58,6 +58,7 @@
                 @else
                     <a href="{{ route('my.trips') }}" class="max-md:hidden inline-flex items-center min-h-[44px] px-2 -mx-2 text-sm font-semibold" dusk="nav-my-trips">Your trips</a>
                 @endif
+                <a href="{{ route('help') }}" class="max-md:hidden inline-flex items-center min-h-[44px] px-2 -mx-2 text-sm font-semibold" @if(request()->routeIs('help')) aria-current="page" @endif dusk="nav-help">Help</a>
                 <form method="POST" action="{{ route('logout') }}" class="max-md:hidden">@csrf<button class="inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link text-sm font-semibold transition-opacity">Log out</button></form>
             @else
                 {{-- Organisers do not know they can register and list for free, so the invitation lives in
@@ -125,6 +126,7 @@
                         <li><a href="{{ route('login') }}" class="{{ $footerLink }}">Log in</a></li>
                         <li><a href="{{ route('register') }}" class="{{ $footerLink }}">Sign up</a></li>
                     @endauth
+                    <li><a href="{{ route('help') }}" class="{{ $footerLink }}">Help</a></li>
                 </ul>
             </nav>
         </div>

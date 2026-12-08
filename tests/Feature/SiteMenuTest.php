@@ -57,6 +57,7 @@ it('gives a signed-in joiner a menu on the pages that have no tab bar', function
         ->toContain('href="'.route('discover').'"')
         ->toContain('href="'.route('hosts.index').'"')
         ->toContain('href="'.route('profile').'"')
+        ->toContain('href="'.route('help').'"')
         ->not->toContain('View public site');
     $response->assertSee('dusk="more-logout"', false);
 })->with(['trip', 'join', 'booking']);

@@ -13,6 +13,8 @@ Route::get('/t/{trip:slug}/join', \App\Livewire\Reservations\Register::class)
     ->middleware('throttle:30,1')->name('trips.join');
 Route::get('/hosts', \App\Livewire\Hosts\Index::class)->name('hosts.index');
 Route::get('/discover', \App\Livewire\Discover::class)->name('discover');
+// How the site works, for anyone: a guest reads it before signing up, and it opens in the shell of whoever is signed in. Reserved in Handles.
+Route::view('/help', 'help')->name('help');
 Route::get('/@{user:handle}', \App\Livewire\Hosts\Show::class)->name('hosts.show');
 
 // After login/registration, route by role instead of the stock Breeze dashboard. Hosts get the
