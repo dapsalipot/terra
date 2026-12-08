@@ -1,7 +1,8 @@
 @props(['model', 'invalid' => false])
 {{--
     A Philippine mobile number without the +63: the prefix is printed in the box and the joiner types the ten digits
-    (917 123 4567). Whatever they type or paste is cleaned to those ten digits: a leading 0 or 63 is dropped, letters are
+    (917 123 4567). Whatever they type or paste is cleaned to those ten digits: a leading 0 or 63 is dropped (also while
+    "+63" is typed one key at a time, since no mobile number starts with 6), letters are
     ignored, and nothing past ten digits stays. The Livewire property `$model` holds "+63" and the digits, or "" when empty,
     which App\Rules\PhMobile accepts and PhoneNumber::normalise() stores as 09xxxxxxxxx. Passed attributes (id, dusk,
     autocomplete) go to the input.
@@ -10,10 +11,9 @@
      x-data="{
         digits: '',
         take(raw) {
-            const s = String(raw ?? '');
-            let d = s.replace(/\D/g, '');
-            if (/^\s*\+63/.test(s)) d = d.slice(2);
-            else if (d.startsWith('63') && d.length > 10) d = d.slice(2);
+            let d = String(raw ?? '').replace(/\D/g, '');
+            // A mobile number never starts with 6, so a leading 63 is the country code, typed key by key or pasted.
+            if (d.startsWith('63')) d = d.slice(2);
             else if (d.startsWith('0')) d = d.slice(1);
             return d.slice(0, 10);
         },

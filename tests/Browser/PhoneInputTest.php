@@ -41,7 +41,11 @@ class PhoneInputTest extends DuskTestCase
                 // letters are ignored
                 ->script($empty);
             $browser->type('@contact-phone', 'call 917')
-                ->assertScript($box, '917');
+                ->assertScript($box, '917')
+                ->script($empty);
+            // "+63" typed one key at a time is the country code, which is already printed beside the box
+            $browser->type('@contact-phone', '+63 917 123 4567')
+                ->assertScript($box, '9171234567');
         });
     }
 }
