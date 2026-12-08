@@ -6,7 +6,7 @@ use App\Models\Trip;
 
 /**
  * Category-keyed stock photography used as the cover fallback until a host
- * uploads a real photo. Files live in public/images/stock (Unsplash license).
+ * uploads a real photo. Files live in public/images/stock (Unsplash license); each one's source is in docs/IMAGE-CREDITS.md.
  */
 class StockPhotos
 {
