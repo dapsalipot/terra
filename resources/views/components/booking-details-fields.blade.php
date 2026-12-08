@@ -9,8 +9,7 @@
     <div class="grid gap-4 sm:grid-cols-2">
         <div>
             <label for="phone" class="field-label">Mobile number <span class="font-normal text-ink/65">(optional)</span></label>
-            <input wire:model="phone" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel"
-                   placeholder="+63 917 123 4567" class="field @error('phone') !border-terra @enderror" dusk="detail-phone">
+            <x-phone-input model="phone" id="phone" name="phone" dusk="detail-phone" :invalid="$errors->has('phone')" />
             <x-input-error :messages="$errors->get('phone')" class="mt-2" />
         </div>
         <div>

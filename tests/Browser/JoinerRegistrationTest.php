@@ -130,7 +130,7 @@ class JoinerRegistrationTest extends DuskTestCase
     {
         $browser->assertInputValue('@seat-0-birthday', '1998-04-02')
             ->assertInputValue('@seat-0-ec-name', 'Rosa Reyes')
-            ->assertInputValue('@seat-0-ec-phone', '09171112222');
+            ->assertInputValue('@seat-0-ec-phone', '9171112222');
     }
 
     public function test_a_card_typed_while_a_seat_is_being_added_is_kept(): void
@@ -235,8 +235,10 @@ class JoinerRegistrationTest extends DuskTestCase
                 ->type('@contact-first', 'Cara')
                 ->type('@contact-last', 'Lim')
                 ->type('@contact-email', 'cara@example.com')
-                ->type('@contact-phone', '09171112222')
-                ->uncheck('@booker-traveling')
+                ->type('@contact-phone', '09171112222');
+            // centred, so the sticky header is not what the click lands on
+            $browser->script("document.querySelector('[dusk=booker-traveling]').scrollIntoView({ block: 'center' })");
+            $browser->uncheck('@booker-traveling')
                 ->waitForText('take no seat')
                 ->type('@seat-0-first', 'Dee')
                 ->type('@seat-0-last', 'Santos')

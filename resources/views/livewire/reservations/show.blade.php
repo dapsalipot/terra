@@ -880,7 +880,8 @@
                             @error('edit_email')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                         </label>
                         <label class="block"><span class="field-label">Mobile <span class="text-ink/65">optional</span></span>
-                            <input type="tel" wire:model="edit_phone" dusk="edit-phone" class="field">
+                            <x-phone-input model="edit_phone" dusk="edit-phone" :invalid="$errors->has('edit_phone')" />
+                            @error('edit_phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                         </label>
                     </div>
 
@@ -899,8 +900,7 @@
                             </label>
                             <label class="block mt-3 sm:mt-0 sm:w-44 sm:shrink-0">
                                 <span class="sr-only">Emergency contact mobile</span>
-                                <input type="tel" wire:model="edit_emergency_contact_phone" dusk="edit-ec-phone"
-                                       placeholder="+63 917 123 4567" class="field">
+                                <x-phone-input model="edit_emergency_contact_phone" dusk="edit-ec-phone" :invalid="$errors->has('edit_emergency_contact_phone')" />
                                 @error('edit_emergency_contact_phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                             </label>
                         </div>

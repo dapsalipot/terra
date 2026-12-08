@@ -69,7 +69,7 @@
 
                 <label class="block">
                     <span class="field-label">Mobile <span class="font-normal text-ink/65">optional</span></span>
-                    <input type="tel" wire:model="waitlistPhone" dusk="waitlist-phone" class="field">
+                    <x-phone-input model="waitlistPhone" dusk="waitlist-phone" :invalid="$errors->has('waitlistPhone')" />
                     @error('waitlistPhone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                 </label>
 
@@ -363,7 +363,7 @@
                 <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-moss text-sm font-semibold text-cream" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(trim(($contact['first_name'] ?? '') ?: $me->name), 0, 1)) }}</span>
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-semibold">{{ trim(($contact['first_name'] ?? '').' '.($contact['last_name'] ?? '')) ?: $me->name }}@if($meMatches) <span class="font-normal text-ink/65">· me</span>@endif</p>
-                    <p class="truncate text-xs text-ink/65">{{ $contact['email'] ?? '' }}@if(filled($contact['phone'] ?? '')) · {{ $contact['phone'] }}@endif</p>
+                    <p class="truncate text-xs text-ink/65">{{ $contact['email'] ?? '' }}@if(filled($contact['phone'] ?? '')) · {{ \App\Support\PhoneNumber::pretty($contact['phone']) }}@endif</p>
                 </div>
                 @unless($meMatches)
                     <button type="button" wire:click="useMe(-1)" dusk="use-me" class="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-moss hover:bg-moss/8">Use my details</button>
@@ -406,10 +406,7 @@
                 @error('contact.email')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
             </label>
             <label class="block"><span class="field-label">Mobile</span>
-                <input type="tel" inputmode="tel" autocomplete="tel" wire:model.blur="contact.phone" dusk="contact-phone"
-                       placeholder="+63 917 123 4567" id="{{ $fieldId('contact.phone') }}"
-                       @error('contact.phone') aria-invalid="true" @enderror
-                       class="field @error('contact.phone') !border-terra @enderror">
+                <x-phone-input model="contact.phone" dusk="contact-phone" id="{{ $fieldId('contact.phone') }}" :invalid="$errors->has('contact.phone')" />
                 @error('contact.phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
             </label>
         </div>
@@ -556,11 +553,7 @@
                             @error('contact.email')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                         </label>
                         <label class="block"><span class="field-label">Mobile</span>
-                            <input type="tel" inputmode="tel" autocomplete="tel"
-                                   wire:model.blur="contact.phone" dusk="contact-phone"
-                                   placeholder="+63 917 123 4567" id="{{ $fieldId('contact.phone') }}"
-                                   @error('contact.phone') aria-invalid="true" @enderror
-                                   class="field @error('contact.phone') !border-terra @enderror">
+                            <x-phone-input model="contact.phone" dusk="contact-phone" id="{{ $fieldId('contact.phone') }}" :invalid="$errors->has('contact.phone')" />
                             @error('contact.phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                         </label>
                     </div>
@@ -653,7 +646,8 @@
                                 @error('participants.'.$i.'.email')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                             </label>
                             <label class="block"><span class="field-label">Mobile <span class="font-normal text-ink/65">optional</span></span>
-                                <input type="tel" inputmode="tel" wire:model.blur="participants.{{ $i }}.phone" class="field">
+                                <x-phone-input :model="'participants.'.$i.'.phone'" :invalid="$errors->has('participants.'.$i.'.phone')" />
+                                @error('participants.'.$i.'.phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                             </label>
                         </div>
                     @else
@@ -703,7 +697,8 @@
                         <label class="block">
                             {{-- min-h matches the email label row so the two inputs align --}}
                             <span class="field-label flex items-center min-h-[1.75rem] !mb-2">Their mobile <span class="font-normal text-ink/65 ml-1">optional</span></span>
-                            <input type="tel" inputmode="tel" wire:model.blur="participants.{{ $i }}.phone" class="field">
+                            <x-phone-input :model="'participants.'.$i.'.phone'" :invalid="$errors->has('participants.'.$i.'.phone')" />
+                            @error('participants.'.$i.'.phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                         </label>
                     </div>
                 @endif

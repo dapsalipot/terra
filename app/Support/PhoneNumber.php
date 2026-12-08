@@ -15,4 +15,16 @@ class PhoneNumber
 
         return $digits;
     }
+
+    /** Read-out for a screen: "+63 917 123 4567". Anything that is not a Philippine mobile comes back as it was typed. */
+    public static function pretty(?string $raw): string
+    {
+        $digits = self::normalise((string) $raw);
+
+        if (preg_match('/^0(9\d{2})(\d{3})(\d{4})$/', $digits, $m)) {
+            return "+63 {$m[1]} {$m[2]} {$m[3]}";
+        }
+
+        return trim((string) $raw);
+    }
 }

@@ -85,3 +85,12 @@ it('wants a Philippine mobile and a past birthday, in plain words', function () 
         ->assertSee('Use a Philippine mobile number, like +63 917 123 4567.')
         ->assertSee('A birthday has to be in the past.');
 });
+
+it('reads a Philippine mobile back as +63 and leaves anything else alone', function (string $stored, string $shown) {
+    expect(PhoneNumber::pretty($stored))->toBe($shown);
+})->with([
+    'stored' => ['09171234567', '+63 917 123 4567'],
+    'typed with the code' => ['+63 917 123 4567', '+63 917 123 4567'],
+    'a landline' => ['0281234567', '0281234567'],
+    'nothing' => ['', ''],
+]);

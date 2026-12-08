@@ -23,7 +23,7 @@
             <select dusk="seat-{{ $i }}-ec-pick" class="field"
                     x-on:change="$event.target.value ? $wire.useEmergencyContact({{ $i }}, +$event.target.value) : $wire.typeEmergencyContact({{ $i }})">
                 @foreach($contacts as $c)
-                    <option value="{{ $c->id }}" @selected($picked?->id === $c->id)>{{ $c->name }} · {{ $c->phone }}</option>
+                    <option value="{{ $c->id }}" @selected($picked?->id === $c->id)>{{ $c->name }} · {{ \App\Support\PhoneNumber::pretty($c->phone) }}</option>
                 @endforeach
                 <option value="" @selected(! $picked)>Someone else…</option>
             </select>
@@ -41,10 +41,7 @@
         </label>
         <label class="block mt-3 sm:mt-0 sm:w-52 sm:shrink-0">
             <span class="sr-only">Emergency contact mobile</span>
-            <input type="tel" inputmode="tel" wire:model.blur="{{ $phoneKey }}" dusk="seat-{{ $i }}-ec-phone"
-                   placeholder="+63 917 123 4567" id="{{ $fieldId($phoneKey) }}" autocomplete="off"
-                   @error($phoneKey) aria-invalid="true" @enderror
-                   class="field @error($phoneKey) !border-terra @enderror">
+            <x-phone-input :model="$phoneKey" dusk="seat-{{ $i }}-ec-phone" id="{{ $fieldId($phoneKey) }}" autocomplete="off" :invalid="$errors->has($phoneKey)" />
             @error($phoneKey)<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
         </label>
     </div>

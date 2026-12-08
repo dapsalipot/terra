@@ -111,7 +111,7 @@ new class extends Component
                 <li class="flex items-center gap-3 px-4 py-3" dusk="emergency-contact-{{ $contact->id }}">
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-sm font-semibold">{{ $contact->name }}@if($contact->relationship) <span class="font-normal text-ink/65">· {{ $contact->relationship }}</span>@endif</p>
-                        <p class="text-sm tabular-nums text-ink/70">{{ $contact->phone }}</p>
+                        <p class="text-sm tabular-nums text-ink/70">{{ \App\Support\PhoneNumber::pretty($contact->phone) }}</p>
                     </div>
                     <button type="button" wire:click="edit({{ $contact->id }})" class="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-moss hover:bg-moss/8" aria-label="Edit {{ $contact->name }}">Edit</button>
                     <button type="button" wire:click="remove({{ $contact->id }})" wire:confirm="Remove {{ $contact->name }} from your saved contacts? Bookings you already made keep theirs."
@@ -132,8 +132,7 @@ new class extends Component
                 </div>
                 <div>
                     <label for="ec-phone" class="field-label">Mobile number</label>
-                    <input wire:model="phone" id="ec-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="+63 917 123 4567" dusk="ec-phone"
-                           class="field @error('phone') !border-terra @enderror">
+                    <x-phone-input model="phone" id="ec-phone" autocomplete="off" dusk="ec-phone" :invalid="$errors->has('phone')" />
                     <x-input-error :messages="$errors->get('phone')" class="mt-2" />
                 </div>
             </div>
