@@ -25,6 +25,7 @@ class Reservation extends Model
             'fully_paid_at' => 'datetime',
             'downpayment_due_at' => 'datetime',
             'full_payment_due_at' => 'datetime',
+            'proof_due_at' => 'datetime',
         ];
     }
 
@@ -279,6 +280,11 @@ class Reservation extends Model
             return null;
         }
 
+        // A seat confirmed on the spot has one date that outranks the rest: the proof that releases it if it never comes.
+        if ($this->proof_due_at !== null) {
+            return $this->proof_due_at;
+        }
+
         if (! $this->hasVerifiedPayment() && $this->downpayment_due_at !== null) {
             return $this->downpayment_due_at;
         }
@@ -304,9 +310,19 @@ class Reservation extends Model
         return $due !== null && $due->isPast();
     }
 
+    /** The seat is confirmed and held only until this proof of payment arrives. */
+    public function awaitingProof(): bool
+    {
+        return $this->status === 'confirmed' && $this->proof_due_at !== null;
+    }
+
     /** What the overdue booking was supposed to have sent — the wording differs for each. */
     public function overdueLabel(): string
     {
+        if ($this->awaitingProof()) {
+            return 'Proof of payment overdue';
+        }
+
         return ! $this->hasVerifiedPayment() && $this->downpayment_due_at !== null
             ? 'Downpayment overdue'
             : 'Payment overdue';

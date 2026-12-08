@@ -92,7 +92,7 @@ it('asks about the down payment deadline only when there is a down payment', fun
 });
 
 it('offers the picks for each way of counting a deadline', function () {
-    $hours = pricingStep(['price' => '2000', 'fullDueMode' => 'relative'])->html();
+    $hours = pricingStep(['price' => '2000', 'fullDueMode' => 'relative', 'confirmMode' => 'manual'])->html();
     expect($hours)->toContain('dusk="full-hours-72"')->toContain('dusk="full-hours"')->toContain('1 week')
         ->and($hours)->toContain('Counted from the moment you accept someone');
 
@@ -104,7 +104,7 @@ it('offers the picks for each way of counting a deadline', function () {
 });
 
 it('turns a typed number of hours into days where it can, and says what it comes to', function () {
-    pricingStep(['price' => '2000', 'fullDueMode' => 'relative', 'fullDueHours' => '72'])
+    pricingStep(['price' => '2000', 'fullDueMode' => 'relative', 'fullDueHours' => '72', 'confirmMode' => 'manual'])
         ->assertSee('3 days')->assertSee('from the moment you accept someone')
         ->set('fullDueHours', '36')
         ->assertSee('36 hours');
@@ -112,7 +112,7 @@ it('turns a typed number of hours into days where it can, and says what it comes
 
 it('words each deadline as the schedule and the review read it', function () {
     $day = firstTripDay();
-    $wizard = pricingStep(['downpaymentDueMode' => 'relative', 'downpaymentDueHours' => '48', 'fullDueMode' => 'before', 'fullDueDays' => '7']);
+    $wizard = pricingStep(['downpaymentDueMode' => 'relative', 'downpaymentDueHours' => '48', 'fullDueMode' => 'before', 'fullDueDays' => '7', 'confirmMode' => 'manual']);
     $form = $wizard->instance();
 
     expect($form->dueWords('downpayment'))->toBe('within 2 days of your go-ahead')

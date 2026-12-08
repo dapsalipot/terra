@@ -6,6 +6,7 @@ use App\Models\Reservation;
 use App\Models\Trip;
 use App\Support\Ics;
 use App\Support\PackingItems;
+use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
@@ -30,7 +31,9 @@ class BookingMail extends Mailable
      */
     private const KINDS = [
         'received' => ['Your request for %2$s is with %1$s', 'emails.booking-received'],
+        'booked' => ['You are booked on %2$s', 'emails.booking-booked'],
         'expiring' => ['Your request for %2$s lapses in about %4$s', 'emails.hold-expiring'],
+        'proof_expiring' => ['Send proof of payment for %2$s within about %4$s', 'emails.proof-expiring'],
         'confirmed' => ['%1$s confirmed your spot', 'emails.booking-confirmed'],
         'receipt' => ['%1$s has your receipt for %2$s', 'emails.receipt-received'],
         'pass_ready' => ['Your pass for %2$s is ready', 'emails.pass-ready'],
@@ -77,7 +80,10 @@ class BookingMail extends Mailable
             $subject = 'Your passes for %2$s are ready';
         }
 
-        $remaining = $this->reservation->holdLeft();
+        // The clock a booking is on depends on what kind of booking it is: a request lapses, a confirmed seat is released.
+        $remaining = $this->kind === 'proof_expiring' && $this->reservation->proof_due_at
+            ? $this->reservation->proof_due_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'parts' => 1])
+            : $this->reservation->holdLeft();
 
         // The host leads where the news is theirs ("Ridgeline confirmed your spot") and the trip where it is
         // about the trip ("Pulag hike has been cancelled"); which one each kind uses is in its template.
@@ -93,6 +99,9 @@ class BookingMail extends Mailable
                 'due' => $money['due'] > 0 ? $fmt($money['due']) : 0,
                 'paid' => $paid > 0 ? $fmt($paid) : 0,
                 'reason' => $this->reason,
+                // What a joiner sends to hold the seat (the deposit, or the whole price), and by when.
+                'payNow' => $fmt($trip->payable_now * $this->reservation->party_size),
+                'proofBy' => $this->reservation->proof_due_at?->format('D, j M \\a\\t g:ia'),
                 'passes' => $this->passes,
                 'was' => $this->was,
                 'passUrl' => route('reservations.pass', ['token' => $this->reservation->public_token]),
@@ -175,7 +184,7 @@ class BookingMail extends Mailable
     private function inviteMethod(): ?string
     {
         return match (true) {
-            $this->kind === 'confirmed' => 'REQUEST',
+            in_array($this->kind, ['confirmed', 'booked'], true) => 'REQUEST',
             // Only take out what was put in. A request the host never accepted never reached
             // anybody's calendar, so a cancellation for it would be a stranger's event vanishing.
             in_array($this->kind, ['cancelled', 'departure_cancelled'], true)

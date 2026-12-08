@@ -71,7 +71,13 @@
 
             @if($r->paymentOverdue() || $r->nextPaymentDue())
                 <p class="px-4 py-2.5 text-xs border-b border-ink/8 {{ $r->paymentOverdue() ? 'text-terra-deep font-semibold' : 'text-ink/70' }}">
-                    {{ $r->paymentOverdue() ? $r->overdueLabel().' — due '.$r->nextPaymentDue()->diffForHumans() : 'Due '.$r->nextPaymentDue()->format('j M') }}
+                    @if($r->paymentOverdue())
+                        {{ $r->overdueLabel().' — due '.$r->nextPaymentDue()->diffForHumans() }}
+                    @elseif($r->awaitingProof())
+                        Proof of payment due {{ $r->nextPaymentDue()->format('j M, g:ia') }}, or the seat is released
+                    @else
+                        Due {{ $r->nextPaymentDue()->format('j M') }}
+                    @endif
                 </p>
             @endif
 

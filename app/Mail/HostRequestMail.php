@@ -20,6 +20,7 @@ class HostRequestMail extends Mailable
     /** kind => [subject template, view]. 1 is the joiner, 2 the trip, 3 how long is left. */
     private const KINDS = [
         'new_request' => ['%1$s asked to join %2$s', 'emails.host-new-request'],
+        'new_booking' => ['%1$s booked %2$s', 'emails.host-new-booking'],
         'lapsing' => ['%1$s\'s request for %2$s lapses in about %3$s', 'emails.host-request-lapsing'],
         'moved' => ['%1$s moved to a new date on %2$s', 'emails.host-booking-moved'],
     ];
@@ -57,6 +58,7 @@ class HostRequestMail extends Mailable
                 'seats' => $this->reservation->seatsLabel(),
                 'holdHours' => $this->reservation->holdHours(),
                 'remaining' => $remaining,
+                'proofBy' => $this->reservation->proof_due_at?->format('D, j M \\a\\t g:ia'),
                 'url' => route('host.roster', $departure),
                 'was' => $this->was,
                 'reason' => $this->reason,

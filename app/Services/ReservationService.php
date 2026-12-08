@@ -23,6 +23,9 @@ class ReservationService
 
     public int $holdHours = 24;
 
+    /** Why a confirmed booking was released: the one reason the joiner is told, so it must read as a sentence to them. */
+    public const NO_PROOF_REASON = 'No proof of payment arrived before the deadline, so the seats were released.';
+
     /**
      * Atomically reserve seats on a departure. Locks the departure row so two
      * concurrent requests can never oversell — the cardinal failure per the spec.
@@ -122,6 +125,11 @@ class ReservationService
         // request for a place, and knocking it back to `payment_submitted` would un-accept
         // somebody the host already let on the trip.
 
+        // The proof is in, so the deadline that would have released the seat has been met. What happens to it now is the host's call.
+        if ($reservation->proof_due_at !== null) {
+            $reservation->update(['proof_due_at' => null, 'expiry_reminded_at' => null]);
+        }
+
         // The one notification that goes the other way. Without it a host had to keep
         // refreshing the roster to find out that anything had arrived.
         $this->notifier->notifyHost($reservation);
@@ -154,22 +162,52 @@ class ReservationService
          * old flow is left alone rather than silently credited: crediting money as a side effect
          * of a seat decision is exactly the collapse this codebase already had to undo once.
          */
-        $confirmedAt = now();
-        $departure = $reservation->departure;
-
-        $reservation->update([
-            'status' => 'confirmed',
-            'confirmed_at' => $confirmedAt,
-            // The hold clock stops; the payment clock starts. Both live in different columns
-            // because a missed deadline no longer releases the seat — it only flags the booking.
-            'expires_at' => null,
-            'downpayment_due_at' => $departure ? PaymentTerms::downpaymentDue($departure, $confirmedAt) : null,
-            'full_payment_due_at' => $departure ? PaymentTerms::fullPaymentDue($departure, $confirmedAt) : null,
-        ]);
+        $this->grantSeat($reservation);
 
         $this->notifier->send($reservation, 'confirmed');
 
         return $reservation;
+    }
+
+    /**
+     * The trip confirms its own bookings: the seat is granted the moment it is booked, and the joiner then has the trip's
+     * window to send proof of payment before it is released again.
+     *
+     * Same grant as the host's confirm(), minus the host and minus the email: the caller says what was booked in one message,
+     * not "received" and "confirmed" a second apart.
+     */
+    public function autoConfirm(Reservation $reservation): Reservation
+    {
+        $this->assertStatus($reservation, ['pending'], 'confirm');
+
+        $this->grantSeat($reservation, autoProof: true);
+
+        return $reservation;
+    }
+
+    /**
+     * Stamp a booking as confirmed: stop the hold clock, start the payment clocks from the trip's terms.
+     *
+     * The terms are stamped here and never recomputed, because a deadline a joiner was told about must not move when the host
+     * later edits the trip. `$autoProof` adds the one deadline that does release the seat, and only for a booking that owes
+     * money now: a free trip has nothing to send proof of.
+     */
+    private function grantSeat(Reservation $reservation, bool $autoProof = false): void
+    {
+        $confirmedAt = now();
+        $departure = $reservation->departure;
+        $trip = $departure?->trip;
+
+        $reservation->update([
+            'status' => 'confirmed',
+            'confirmed_at' => $confirmedAt,
+            // The hold clock stops; the payment clock starts. A missed payment deadline only flags the booking, except the
+            // proof deadline below, which is the trip's own promise to release the seat.
+            'expires_at' => null,
+            'downpayment_due_at' => $departure ? PaymentTerms::downpaymentDue($departure, $confirmedAt) : null,
+            'full_payment_due_at' => $departure ? PaymentTerms::fullPaymentDue($departure, $confirmedAt) : null,
+            'proof_due_at' => $autoProof && $trip && $trip->payable_now > 0 ? $confirmedAt->copy()->addHours($trip->proofWindowHours()) : null,
+        ]);
     }
 
     /**
@@ -227,6 +265,9 @@ class ReservationService
 
         $amount ??= $depositOutstanding > 0 ? $depositOutstanding : $money['due'];
 
+        // Money the host says is in: nothing is left to release the seat for, even if an earlier refusal had started the clock again.
+        $reservation->update(['proof_due_at' => null]);
+
         $payment->update([
             'amount' => max(0, $amount),
             'confirmed_at' => now(),
@@ -262,6 +303,8 @@ class ReservationService
         $reservation->update([
             'fully_paid_at' => now(),
             'fully_paid_by' => $host->id,
+            // Paid in person or by a route this app never saw: there is no proof to wait for.
+            'proof_due_at' => null,
         ]);
 
         // Issued here because this is the moment the seat stops being provisional. Existing
@@ -311,6 +354,14 @@ class ReservationService
             $reservation->update(['status' => 'awaiting_payment', 'expires_at' => now()->addHours($this->holdHours)]);
         }
 
+        // A trip that confirms its own bookings gives the joiner a fresh window to send a proof that will do, while nothing of
+        // theirs has been accepted. Once any money has been accepted the seat is theirs and only the balance is left to chase.
+        $trip = $reservation->departure?->trip;
+
+        if ($reservation->status === 'confirmed' && $trip?->auto_confirm && $trip->payable_now > 0 && $reservation->money()['paid'] <= 0) {
+            $reservation->update(['proof_due_at' => now()->addHours($trip->proofWindowHours()), 'expiry_reminded_at' => null]);
+        }
+
         $this->notifier->send($reservation, 'rejected', $reason);
 
         return $reservation;
@@ -339,6 +390,7 @@ class ReservationService
             'cancelled_at' => now(),
             'cancel_reason' => $reason,
             'expires_at' => null,
+            'proof_due_at' => null,
             'refund_due' => $paid > 0 ? $paid : null,
         ]);
 
@@ -426,6 +478,7 @@ class ReservationService
                 'cancelled_at' => now(),
                 'cancel_reason' => $reason,
                 'expires_at' => null,
+                'proof_due_at' => null,
                 'refund_due' => $paid > 0 ? $paid : null,
             ]);
 
@@ -448,7 +501,7 @@ class ReservationService
      * The host is told in the same pass because only they can answer the request: without it a host
      * who missed the first email loses the booking and the joiner is told it was cancelled.
      */
-    public function remindExpiringHolds(int $withinHours = 3): int
+    public function remindExpiringHolds(int $withinHours = 3, int $proofWithinHours = 12): int
     {
         $soon = Reservation::whereIn('status', ['pending', 'awaiting_payment'])
             ->whereNull('expiry_reminded_at')
@@ -462,7 +515,19 @@ class ReservationService
             $reservation->update(['expiry_reminded_at' => now()]);
         }
 
-        return $soon->count();
+        // A seat confirmed on the spot is released if no proof of payment comes: the joiner is told once, while there is time to
+        // send it. The host is not, since nothing they could do saves the seat that the joiner cannot do faster.
+        $unpaid = Reservation::where('status', 'confirmed')
+            ->whereNull('expiry_reminded_at')
+            ->whereBetween('proof_due_at', [now(), now()->addHours($proofWithinHours)])
+            ->get();
+
+        foreach ($unpaid as $reservation) {
+            $this->notifier->send($reservation, 'proof_expiring');
+            $reservation->update(['expiry_reminded_at' => now()]);
+        }
+
+        return $soon->count() + $unpaid->count();
     }
 
     /**
@@ -487,7 +552,19 @@ class ReservationService
             $this->cancel($reservation, 'Hold expired');
         }
 
-        return $stale->count();
+        // Seats a trip confirmed on the spot that never got their proof of payment. Looked at again just before each is
+        // released: a proof sent while this list was being made has cleared its deadline, and that seat is kept.
+        $unpaid = Reservation::where('status', 'confirmed')
+            ->whereNotNull('proof_due_at')
+            ->where('proof_due_at', '<', now())
+            ->get()
+            ->filter(fn (Reservation $r) => $r->refresh()->awaitingProof() && $r->proof_due_at->isPast());
+
+        foreach ($unpaid as $reservation) {
+            $this->cancel($reservation, self::NO_PROOF_REASON);
+        }
+
+        return $stale->count() + $unpaid->count();
     }
 
     /**

@@ -7,7 +7,9 @@
     deadline. The card that shows what a joiner will see comes last (beside the form on a very wide screen), so a host sees what they have
     promised before they promise it.
 
-    Joiners pay only after the host accepts them, so a deadline is counted from that moment, or falls a number of days before the trip.
+    A seat is confirmed on the spot unless the host asks to confirm each booking first, so a deadline is counted from the booking, or from the
+    host's go-ahead when they confirm first, or falls a number of days before the trip. On a trip that confirms on the spot the one deadline that
+    does something is the proof of payment: without it the seat is released.
     The down payment and the balance get their own clocks because they answer different questions: the first is "are you serious", the
     second is "are we going". Dates are worked out against the first trip date the form has, and every other date counts back the same way.
 --}}
@@ -17,6 +19,7 @@
 @php($ladder = $this->priceLadder())
 @php($tripDay = $this->dayBefore(0))
 @php($included = collect($inclusions)->pluck('label')->filter(fn ($label) => filled($label))->values())
+@php($auto = $confirmMode === 'auto')
 
 <h1 class="tracking-tight font-semibold text-3xl mb-1">Pricing</h1>
 <p class="text-ink/65 mb-7">Set what a joiner pays and when. Joiners pay you directly, so joinr.ph never holds the money.</p>
@@ -102,8 +105,45 @@
                 @endif
             </x-pricing.section>
 
-            {{-- ── 3 · When it is due ────────────────────────────────────────── --}}
-            <x-pricing.section n="3" title="Payment deadlines" optional sub="Nobody is cancelled automatically. A late booking is flagged on your roster and you decide what to do about it.">
+            {{-- ── 3 · How a booking is confirmed ────────────────────────────── --}}
+            {{-- The default is the quick way: a joiner who books has a seat at once and a short time to prove they mean it. A host who wants to look at each person first can say so. --}}
+            <x-pricing.section n="3" title="Confirming bookings" sub="How a joiner's registration becomes a seat.">
+                <x-segmented :options="['auto' => 'Automatic', 'manual' => 'I confirm first']"
+                             :value="$confirmMode" set="confirmMode" dusk="confirm-mode" label="How bookings are confirmed" />
+
+                @if($auto)
+                    <div class="mt-4" dusk="proof-window">
+                        <h3 class="font-semibold">Proof of payment due within</h3>
+                        <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                            <x-presets :options="[24 => '1 day', 48 => '2 days', 72 => '3 days', 168 => '1 week']" :current="$proofHours" set="proofHours"
+                                       dusk="proof-hours" label="Hours a joiner has to send proof of payment" />
+                            <label class="inline-flex items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-ink/15 focus-within:ring-2 focus-within:ring-moss">
+                                <input wire:model.live="proofHours" type="text" inputmode="numeric" placeholder="48" dusk="proof-hours-input"
+                                       aria-label="Hours a joiner has to send proof of payment"
+                                       class="h-11 w-14 border-0 bg-transparent p-0 text-center text-base font-semibold tabular-nums placeholder:text-ink/50 focus:ring-0">
+                                <span class="text-sm text-ink/70">hours</span>
+                            </label>
+                        </div>
+                        @error('proofHours')<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
+                        <p class="mt-2.5 text-sm text-ink/70" dusk="confirm-auto-note">
+                            @if(is_numeric($proofHours) && (int) $proofHours > 0)
+                                Someone who books has their seat straight away, and <b>{{ \App\Support\PaymentTerms::describeHours((int) $proofHours) }}</b> to send proof of
+                                {{ $deposit !== '' ? 'their down payment' : 'payment' }}. If none comes, the registration is revoked and the seat goes back on sale.
+                            @else
+                                Someone who books has their seat straight away, and this long to send proof of
+                                {{ $deposit !== '' ? 'their down payment' : 'payment' }}. If none comes, the registration is revoked and the seat goes back on sale.
+                            @endif
+                        </p>
+                    </div>
+                @else
+                    <p class="mt-3.5 text-sm text-ink/70" dusk="confirm-manual-note">
+                        Every booking is a request. You confirm it on the roster, and only then does the joiner see how to pay. A request you don't answer within a day lapses.
+                    </p>
+                @endif
+            </x-pricing.section>
+
+            {{-- ── 4 · When it is due ────────────────────────────────────────── --}}
+            <x-pricing.section n="4" title="Payment deadlines" optional :sub="$auto ? 'A late booking is flagged on your roster and you decide what to do about it. Only a proof of payment that never comes, above, releases a seat by itself.' : 'Nobody is cancelled automatically. A late booking is flagged on your roster and you decide what to do about it.'">
                 @php($terms = collect([
                     ['key' => 'downpayment', 'label' => 'Down payment due', 'show' => $deposit !== ''],
                     ['key' => 'full', 'label' => $deposit !== '' ? 'Balance due' : 'Full payment due', 'show' => true],
@@ -121,17 +161,17 @@
                             <p class="text-sm text-ink-soft">{{ ucfirst($this->dueWords($term['key'])) }}</p>
                         </div>
 
-                        <x-segmented :options="['none' => 'No deadline', 'relative' => 'After I confirm', 'tripday' => 'On trip day', 'before' => 'Before the trip']"
+                        <x-segmented :options="['none' => 'No deadline', 'relative' => $auto ? 'After they book' : 'After I confirm', 'tripday' => 'On trip day', 'before' => 'Before the trip']"
                                      :value="$this->$mode" :set="$mode" :dusk="$term['key']" :label="$term['label']" />
 
                         @if($this->$mode === 'relative')
                             <div class="mt-3.5">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <x-presets :options="[24 => '1 day', 48 => '2 days', 72 => '3 days', 168 => '1 week']" :current="$this->$hours" :set="$hours"
-                                               :dusk="$term['key'].'-hours'" :label="$term['label'].', hours after you confirm'" />
+                                               :dusk="$term['key'].'-hours'" :label="$term['label'].($auto ? ', hours after they book' : ', hours after you confirm')" />
                                     <label class="inline-flex items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-ink/15 focus-within:ring-2 focus-within:ring-moss">
                                         <input wire:model.live="{{ $hours }}" type="text" inputmode="numeric" placeholder="48" dusk="{{ $term['key'] }}-hours"
-                                               aria-label="{{ $term['label'] }}, hours after you confirm"
+                                               aria-label="{{ $term['label'] }}{{ $auto ? ', hours after they book' : ', hours after you confirm' }}"
                                                class="h-11 w-14 border-0 bg-transparent p-0 text-center text-base font-semibold tabular-nums placeholder:text-ink/50 focus:ring-0">
                                         <span class="text-sm text-ink/70">hours</span>
                                     </label>
@@ -140,9 +180,9 @@
                                 {{-- One line under the picks: what the clock starts from, and once there is a figure, what it comes to. --}}
                                 <p class="mt-2 text-sm text-ink/70" dusk="{{ $term['key'] }}-relative-note">
                                     @if(is_numeric($this->$hours) && (int) $this->$hours > 0)
-                                        That's <b>{{ \App\Support\PaymentTerms::describeHours((int) $this->$hours) }}</b> from the moment you accept someone.
+                                        That's <b>{{ \App\Support\PaymentTerms::describeHours((int) $this->$hours) }}</b> from the moment {{ $auto ? 'someone books' : 'you accept someone' }}.
                                     @else
-                                        Counted from the moment you accept someone. Pick one or type your own.
+                                        Counted from the moment {{ $auto ? 'someone books' : 'you accept someone' }}. Pick one or type your own.
                                     @endif
                                 </p>
                             </div>
@@ -159,7 +199,7 @@
                                            :dusk="$term['key'].'-days'" :label="$term['label'].', quick picks'" />
                                 @error($days)<p class="text-terra text-sm mt-2">{{ $message }}</p>@enderror
                                 <p class="mt-2.5 text-sm text-ink/70" dusk="{{ $term['key'] }}-before-note">
-                                    Due by the end of that day, counted for each date. Someone confirmed after it has gone gets a day from your go-ahead.
+                                    Due by the end of that day, counted for each date. Someone who {{ $auto ? 'books' : 'is confirmed' }} after it has gone gets a day {{ $auto ? 'from booking' : 'from your go-ahead' }}.
                                     @if($on = $this->dayBefore($this->$days))
                                         <span class="block mt-1">That's <b>{{ $on }}</b> for your {{ $tripDay }} trip.</span>
                                     @endif
@@ -170,9 +210,9 @@
                 @endforeach
             </x-pricing.section>
 
-            {{-- ── 4 · Early-bird windows ────────────────────────────────────── --}}
+            {{-- ── 5 · Early-bird windows ────────────────────────────────────── --}}
             {{-- A rate that expires on its own beats one the host has to remember to change. No window means the one price above applies. --}}
-            <x-pricing.section n="4" title="Early-bird prices" optional sub="Charge less for booking early. Whichever window covers the day a joiner books is the price they pay.">
+            <x-pricing.section n="5" title="Early-bird prices" optional sub="Charge less for booking early. Whichever window covers the day a joiner books is the price they pay.">
                 <div class="space-y-4">
                     @foreach($priceTiers as $i => $tier)
                         @php($windowName = filled($tier['label'] ?? '') ? $tier['label'] : 'Window '.($i + 1))
@@ -304,6 +344,20 @@
             <div class="flex items-baseline justify-between gap-4 border-t border-ink/30 px-5 py-3.5 sm:px-6">
                 <p class="font-semibold">Total per person</p>
                 <p class="text-xl font-semibold tabular-nums">{{ $money($price) }}</p>
+            </div>
+
+            <div class="border-t border-ink/10 px-5 py-4 sm:px-6" dusk="statement-confirm">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.09em] text-ink/65">Your seat</p>
+                <p class="mt-1 text-sm text-ink/80">
+                    @if($auto)
+                        Confirmed the moment you book.
+                        @if(is_numeric($proofHours) && (int) $proofHours > 0)
+                            Send proof of payment within {{ \App\Support\PaymentTerms::describeHours((int) $proofHours) }}, or it is released.
+                        @endif
+                    @else
+                        A request until the host confirms it. Then you pay.
+                    @endif
+                </p>
             </div>
 
             @if($ladder)

@@ -22,6 +22,8 @@ class DevMailPreviewController extends Controller
     /** The time left on the hold that stands in for a booking with none: long enough to read "2 hours" at any moment of the run. */
     private const SAMPLE_HOLD_MINUTES = 150;
 
+    private const SAMPLE_PROOF_HOURS = 30;
+
     public function __invoke(Request $request)
     {
         abort_unless(app()->isLocal() && $this->onThisMachine($request), 404);
@@ -93,6 +95,13 @@ class DevMailPreviewController extends Controller
             return [$copy, 'no hold on this booking is running out, so one with '.$copy->holdLeft().' left stands in'];
         }
 
+        // Only a seat a trip confirmed on the spot has a proof deadline, and these emails are about it.
+        if (in_array($kind, ['booked', 'proof_expiring', 'new_booking'], true) && ! $booking->proof_due_at) {
+            $copy = $this->copyOf($booking, ['proof_due_at' => now()->addHours(self::SAMPLE_PROOF_HOURS)]);
+
+            return [$copy, 'this booking has no proof-of-payment deadline, so one '.self::SAMPLE_PROOF_HOURS.' hours away stands in'];
+        }
+
         if (in_array($kind, ['pass_ready', 'pre_trip'], true) && $booking->money()['due'] <= 0) {
             // The copy has no payments either, so it owes the whole price.
             return [$this->copyOf($booking, ['fully_paid_at' => null]), 'nothing is left to pay on this booking, so the whole price stands in'];
@@ -110,6 +119,9 @@ class DevMailPreviewController extends Controller
     private function copyOf(Reservation $booking, array $attributes): Reservation
     {
         $copy = $booking->replicate()->fill($attributes);
+        // replicate() leaves the timestamps out, and a calendar invite is stamped with the booking's last change.
+        $copy->created_at = $booking->created_at;
+        $copy->updated_at = $booking->updated_at;
 
         foreach (['departure', 'joiner', 'participants'] as $relation) {
             $copy->setRelation($relation, $booking->$relation);

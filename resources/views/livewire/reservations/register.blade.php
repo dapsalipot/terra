@@ -7,6 +7,9 @@
 --}}
 @php($fieldId = fn ($key) => 'f-'.str_replace(['.', '_'], '-', $key))
 
+{{-- A trip that confirms its own bookings grants the seat at once and holds it only for the time it gives to send proof of payment. --}}
+@php($proofWindow = $trip->auto_confirm && $trip->payable_now > 0 ? \App\Support\PaymentTerms::describeHours($trip->proofWindowHours()) : null)
+
 {{--
     Tight horizontally, never vertically.
 
@@ -154,7 +157,13 @@
     <header class="px-4 sm:px-8 2xl:px-12 pt-6 sm:pt-8 xl:w-2/3">
         <a href="{{ route('trips.show', $trip) }}" wire:navigate dusk="back" class="inline-flex items-center min-h-[44px] -my-3 text-sm text-ink/65 hover:text-ink">← {{ $trip->title }}</a>
         <h1 class="tracking-tight font-semibold text-3xl mt-2">Join this trip</h1>
-        <p class="text-ink/65">Takes about a minute. Nothing is charged here — you pay the host directly.</p>
+        <p class="text-ink/65" @if($proofWindow) dusk="proof-window-note" @endif>
+            @if($proofWindow)
+                Takes about a minute. Your seat is confirmed straight away, then you have {{ $proofWindow }} to send proof of payment to the host.
+            @else
+                Takes about a minute. Nothing is charged here — you pay the host directly.
+            @endif
+        </p>
     </header>
 
     <aside class="px-4 sm:px-8 pt-5 xl:p-0
@@ -758,8 +767,12 @@
                     max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:shadow-[0_-8px_24px_-12px_rgba(31,28,21,.25)]">
         {{-- The reassurance takes the left side rather than leaving the button to stretch across the whole column as a 1100px pill. --}}
         <p class="hidden lg:block lg:flex-1 text-sm text-ink/65">
-            Nothing is charged here. You'll get {{ $trip->host->name }}'s payment details on the next screen,
-            and your seat is held while you pay.
+            @if($proofWindow)
+                Your seat is confirmed the moment you book. Send proof of payment within {{ $proofWindow }}, or the registration is revoked and the seat is freed.
+            @else
+                Nothing is charged here. You'll get {{ $trip->host->name }}'s payment details on the next screen,
+                and your seat is held while you pay.
+            @endif
         </p>
 
         <div class="lg:w-80 lg:shrink-0">
@@ -866,7 +879,11 @@
                     </div>
 
                     <p class="text-xs text-ink/65 mt-3">
-                        Nothing is charged here. You'll get {{ $trip->host->name }}'s payment details on the next screen.
+                        @if($proofWindow)
+                            Your seat is confirmed the moment you book. You'll get {{ $trip->host->name }}'s payment details on the next screen; send proof of payment within {{ $proofWindow }}, or the registration is revoked.
+                        @else
+                            Nothing is charged here. You'll get {{ $trip->host->name }}'s payment details on the next screen.
+                        @endif
                     </p>
 
                     {{-- A booking refused from here has to say so here: the sheet covers the banner at the top of the form. --}}

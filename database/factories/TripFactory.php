@@ -21,7 +21,16 @@ class TripFactory extends Factory
             'price' => fake()->numberBetween(60, 220),
             'inclusions' => ['Transport', 'Permits', 'Guide', 'Meals'],
             'status' => 'draft',
+            // The platform default is to confirm a booking on the spot. A factory trip asks the host instead, so the tests of
+            // the request-and-confirm flow, which most of them are, keep reading as they were written; `autoConfirm()` is the other way.
+            'auto_confirm' => false,
         ];
+    }
+
+    /** A trip that confirms its own bookings and holds each seat until proof of payment arrives (48 hours unless given). */
+    public function autoConfirm(int $proofHours = 48): static
+    {
+        return $this->state(['auto_confirm' => true, 'proof_window_hours' => $proofHours]);
     }
 
     public function published(): static

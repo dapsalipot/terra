@@ -810,6 +810,8 @@
                                             Proof sent — waiting on {{ $r->departure->trip->host->name }}
                                         @elseif($r->paymentOverdue())
                                             {{ $r->overdueLabel() }} — due {{ $payDue->diffForHumans() }}
+                                        @elseif($r->awaitingProof())
+                                            Send proof by {{ $payDue->format('j M') }} at {{ $payDue->format('g:ia') }} or the seat is released
                                         @elseif($payDue)
                                             Due {{ $payDue->format('j M') }} at {{ $payDue->format('g:ia') }}
                                         @else

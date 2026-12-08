@@ -82,13 +82,19 @@ class RegistrationService
 
             [$outcome, $magicUrl] = $this->resolveAccount($reservation, $data, $actor);
 
+            // A trip that confirms its own bookings grants the seat here, in the same transaction that took it, so nobody ever
+            // sees (or is mailed about) a request that was never going to be asked of anyone.
+            if ($departure->trip->auto_confirm) {
+                $this->reservations->autoConfirm($reservation);
+            }
+
             return new RegistrationResult($reservation->fresh(['participants']), $outcome, $magicUrl);
         });
 
         // Once the booking is written, not inside the transaction: a booking that rolled back must not
         // have told anyone, and a slow mail server must not hold the departure's row lock while other
         // people try to book. Only here, not in reserve(), so a walk-in the host adds sends nothing.
-        $this->notifier->send($result->reservation, 'received');
+        $this->notifier->send($result->reservation, $result->reservation->status === 'confirmed' ? 'booked' : 'received');
         $this->notifier->notifyHostOfRequest($result->reservation);
 
         return $result;

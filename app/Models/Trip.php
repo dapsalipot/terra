@@ -26,6 +26,8 @@ class Trip extends Model
             'inclusions' => 'array',
             'packing_items' => 'array',
             'requires_id' => 'boolean',
+            'auto_confirm' => 'boolean',
+            'proof_window_hours' => 'integer',
             'price' => 'decimal:2',
             'deposit_amount' => 'decimal:2',
             'downpayment_due_days_before' => 'integer',
@@ -148,6 +150,17 @@ class Trip extends Model
     public function getPayableNowAttribute(): float
     {
         return (float) ($this->deposit_amount ?? $this->current_price);
+    }
+
+    /** Hours a joiner has to send proof of payment on a booking that was confirmed on the spot. */
+    public const DEFAULT_PROOF_HOURS = 48;
+
+    /** The longest window a host can give: 30 days. Past that the seat is held on trust, which is the manual way. */
+    public const MAX_PROOF_HOURS = 720;
+
+    public function proofWindowHours(): int
+    {
+        return max(1, min(self::MAX_PROOF_HOURS, (int) ($this->proof_window_hours ?: self::DEFAULT_PROOF_HOURS)));
     }
 
     public function takesDeposit(): bool

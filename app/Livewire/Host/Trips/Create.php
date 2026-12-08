@@ -151,6 +151,15 @@ class Create extends Component
 
     public string $fullDueDays = '';
 
+    /**
+     * How a registration becomes a seat. 'auto' (the default) grants the seat the moment someone books and gives them
+     * `proofHours` to send proof of payment, or it is released; 'manual' leaves every booking a request until the host confirms.
+     * Hours are kept as typed, like the deadlines beside them, and only used while the mode is 'auto'.
+     */
+    public string $confirmMode = 'auto';
+
+    public string $proofHours = '48';
+
     // Step 6 — publish: who can find the trip in a listing. Listing control only; its link opens for anyone.
     public string $visibility = Visibility::PUBLIC;
 
@@ -545,6 +554,7 @@ class Create extends Component
             'priceTiers.*.until_days' => 'window end',
             'downpaymentDueDays' => 'days before the trip',
             'fullDueDays' => 'days before the trip',
+            'proofHours' => 'hours to send proof',
             'meetups.*.time' => 'pickup time',
             'dropoffs.*.label' => 'drop-off name',
             'dropoffs.*.address' => 'drop-off address',
@@ -678,6 +688,11 @@ class Create extends Component
             'fullDueDays' => [
                 Rule::requiredIf($this->fullDueMode === 'before'),
                 'nullable', 'integer', 'min:1', 'max:'.PaymentTerms::MAX_DAYS_BEFORE,
+            ],
+            'confirmMode' => ['required', 'in:auto,manual'],
+            'proofHours' => [
+                Rule::requiredIf($this->confirmMode === 'auto'),
+                'nullable', 'integer', 'min:1', 'max:'.Trip::MAX_PROOF_HOURS,
             ],
             'priceTiers' => ['array', 'max:6'],
             'priceTiers.*.label' => ['required_with:priceTiers.*.amount', 'nullable', 'string', 'max:40'],
@@ -1045,6 +1060,11 @@ class Create extends Component
             'downpayment_due_days_before' => $this->termDaysBefore('downpayment'),
             'full_payment_due_hours' => $this->termHours('full'),
             'full_payment_due_days_before' => $this->termDaysBefore('full'),
+            'auto_confirm' => $this->confirmMode === 'auto',
+            // Kept while the mode is manual too, so a host who switches back finds their window where they left it.
+            'proof_window_hours' => is_numeric($this->proofHours) && (int) $this->proofHours > 0
+                ? min((int) $this->proofHours, Trip::MAX_PROOF_HOURS)
+                : Trip::DEFAULT_PROOF_HOURS,
             // Re-filtered through the catalog on the way in as well as the way out, so a
             // retired key cannot survive in the column after the catalog has moved on.
             'packing_items' => array_values(array_intersect($this->packing, PackingItems::keys())) ?: null,
@@ -1230,6 +1250,7 @@ class Create extends Component
         'inclusions', 'packing', 'requiresId', 'hikes', 'meetups', 'dropoffs', 'departures', 'price', 'priceTiers', 'deposit',
         'downpaymentDueMode', 'downpaymentDueHours', 'downpaymentDueDays',
         'fullDueMode', 'fullDueHours', 'fullDueDays',
+        'confirmMode', 'proofHours',
         'visibility', 'followersWindow', 'copiedFromId',
     ];
 
@@ -1459,6 +1480,9 @@ class Create extends Component
         $this->fullDueHours = (string) ($trip->full_payment_due_hours ?? '');
         $this->fullDueDays = (string) ($trip->full_payment_due_days_before ?: '');
 
+        $this->confirmMode = $trip->auto_confirm ? 'auto' : 'manual';
+        $this->proofHours = (string) $trip->proofWindowHours();
+
         // Windows are saved as dates on the trip and held here as days before it, the way they are typed.
         $day = $trip->departure?->starts_at;
         $this->priceTiers = $trip->priceTiers->map(fn ($t) => [
@@ -1634,7 +1658,7 @@ class Create extends Component
         $days = $this->{$key.'DueDays'};
 
         return match (true) {
-            $mode === 'relative' && is_numeric($hours) && (int) $hours > 0 => 'within '.PaymentTerms::describeHours((int) $hours).' of your go-ahead',
+            $mode === 'relative' && is_numeric($hours) && (int) $hours > 0 => 'within '.PaymentTerms::describeHours((int) $hours).($this->confirmMode === 'auto' ? ' of booking' : ' of your go-ahead'),
             $mode === 'before' && is_numeric($days) && (int) $days > 0 => $this->daysWords($days),
             $mode === 'tripday' => 'on trip day',
             default => 'no deadline',

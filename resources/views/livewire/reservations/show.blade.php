@@ -64,7 +64,12 @@
            class="inline-flex items-center min-h-[44px] -my-3 text-sm text-ink/65 hover:text-ink">← Back</a>
         <h1 class="tracking-tight font-semibold text-3xl mt-2">{{ $heading }}</h1>
         <p class="text-ink/65">
-            @if($state === 'confirmed' && $due > 0 && $nextDue)
+            @if($reservation->awaitingProof())
+                {{-- A seat confirmed on the spot is held only until the proof arrives, so say it is conditional, and until when. --}}
+                Your seat on {{ $departure->starts_at->format('j M') }} is held.
+                {{ $overdue ? 'Proof of payment was due' : 'Send proof of payment by' }}
+                <strong class="{{ $overdue ? 'text-terra-deep' : 'text-ink' }}" dusk="proof-deadline">{{ $nextDue->format('j M') }}, {{ $nextDue->format('g:ia') }}</strong>{{ $overdue ? '.' : ', or it is released.' }}
+            @elseif($state === 'confirmed' && $due > 0 && $nextDue)
                 {{-- The one line that matters on a granted seat: what happens next, and by when. --}}
                 Your seat on {{ $departure->starts_at->format('j M') }} is held.
                 {{ $overdue ? 'Payment was due' : 'Pay by' }}

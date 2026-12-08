@@ -278,6 +278,8 @@ class FakeDataSeeder extends Seeder
             'downpayment_due_days_before' => $deposit !== null ? ['tripday' => 0, 'before' => 14][$terms] ?? null : null,
             'full_payment_due_hours' => $terms === 'relative' ? fake()->randomElement([168, 336, 720]) : null,
             'full_payment_due_days_before' => ['tripday' => 0, 'before' => 7][$terms] ?? null,
+            // Most trips confirm on the spot, as a new one does; the rest are the host-confirms-first kind.
+            'auto_confirm' => fake()->boolean(70),
             'requires_id' => fake()->boolean(25),
             'packing_items' => fake()->randomElements(
                 ['headlamp', 'jacket', 'water', 'trail_shoes', 'warm_layer', 'sunblock', 'cash', 'daypack'],

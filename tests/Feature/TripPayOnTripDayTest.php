@@ -48,7 +48,7 @@ function publishOn($test, array $dates)
 }
 
 it('offers no deadline, after I confirm, on trip day, or days before, and no calendar date', function () {
-    dayWizard(dayHost(), ['price' => '3000', 'deposit' => '900'])
+    dayWizard(dayHost(), ['price' => '3000', 'deposit' => '900', 'confirmMode' => 'manual'])
         ->assertSee('No deadline')
         ->assertSee('After I confirm')
         ->assertSee('On trip day')

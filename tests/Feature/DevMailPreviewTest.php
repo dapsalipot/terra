@@ -127,8 +127,9 @@ it('stands in the whole price even when the booking has a payment of its own', f
 
 it('says nothing about sample figures where the booking has its own', function () {
     $this->app['env'] = 'local';
-    // Unpaid, so a balance is due; a refund of its own, so the refund email has a figure; a hold of its own, so the warning has a time.
-    journeyBooking(['status' => 'cancelled', 'refund_due' => 900, 'refunded_at' => now(), 'expires_at' => now()->addHours(3)]);
+    // Unpaid, so a balance is due; a refund of its own, so the refund email has a figure; a hold of its own, so the warning has a time;
+    // and a deadline for proof of payment of its own, which the emails about a seat confirmed on the spot name.
+    journeyBooking(['status' => 'cancelled', 'refund_due' => 900, 'refunded_at' => now(), 'expires_at' => now()->addHours(3), 'proof_due_at' => now()->addHours(5)]);
 
     $this->get(route('dev.mail'))->assertOk()->assertSee('has refunded PHP 900')->assertSee('PHP 1,500 is still to pay')->assertDontSee('sample figures');
 });

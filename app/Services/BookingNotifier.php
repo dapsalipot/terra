@@ -24,10 +24,10 @@ class BookingNotifier
         $this->toHost($reservation, new PaymentSubmittedMail($reservation));
     }
 
-    /** Tell the host somebody has asked to join. */
+    /** Tell the host somebody has asked to join, or, on a trip that confirms its own bookings, that they are booked. */
     public function notifyHostOfRequest(Reservation $reservation): void
     {
-        $this->toHost($reservation, new HostRequestMail($reservation));
+        $this->toHost($reservation, new HostRequestMail($reservation, $reservation->status === 'confirmed' ? 'new_booking' : 'new_request'));
     }
 
     /** Tell the host a request they have not answered is about to lapse. */
