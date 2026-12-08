@@ -2,11 +2,13 @@
 
 namespace App\Support;
 
+use App\Rules\PhMobile;
 use Illuminate\Validation\Rule;
 
 /**
- * What a joiner may keep on their account for bookings to fill in: a gender and one emergency contact, all optional.
+ * What a joiner may keep on their account for bookings to fill in: a mobile number, a birthday and a gender, all optional.
  * Asked on the sign-up page and kept on the account page, so both read the same rules and save the same way.
+ * Emergency contacts are not here: they are saved one by one on the account page (App\Models\EmergencyContact).
  */
 class JoinerDetails
 {
@@ -17,10 +19,9 @@ class JoinerDetails
     public static function rules(): array
     {
         return [
+            'phone' => ['nullable', 'string', 'max:32', new PhMobile],
+            'birthday' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
             'gender' => ['nullable', Rule::in(array_keys(self::GENDERS))],
-            // A name with no number is not a contact, and a number with no name is a stranger's phone: both or neither.
-            'emergency_contact_name' => ['nullable', 'string', 'max:120', 'required_with:emergency_contact_phone'],
-            'emergency_contact_phone' => ['nullable', 'string', 'max:32', 'regex:/^[\d\s()+.\-]+$/', 'required_with:emergency_contact_name'],
         ];
     }
 
@@ -28,10 +29,17 @@ class JoinerDetails
     public static function messages(): array
     {
         return [
-            'emergency_contact_name.required_with' => 'Add a name to go with that number.',
-            'emergency_contact_phone.required_with' => 'Add a number to go with that name.',
-            'emergency_contact_phone.regex' => 'Use digits only, like 0917 123 4567.',
+            'birthday.date' => 'Enter a real date.',
+            'birthday.before' => 'A birthday has to be in the past.',
+            'birthday.after' => 'That birthday looks like a typo. Check the year.',
+            'gender.in' => 'Pick one of the choices shown.',
         ];
+    }
+
+    /** @return array<string, string> */
+    public static function attributes(): array
+    {
+        return ['phone' => 'mobile number', 'birthday' => 'birthday', 'gender' => 'gender'];
     }
 
     /**
@@ -43,9 +51,9 @@ class JoinerDetails
     public static function clean(array $validated): array
     {
         return [
+            'phone' => PhoneNumber::normalise($validated['phone'] ?? '') ?: null,
+            'birthday' => ($validated['birthday'] ?? '') ?: null,
             'gender' => ($validated['gender'] ?? '') ?: null,
-            'emergency_contact_name' => trim($validated['emergency_contact_name'] ?? '') ?: null,
-            'emergency_contact_phone' => PhoneNumber::normalise($validated['emergency_contact_phone'] ?? '') ?: null,
         ];
     }
 }

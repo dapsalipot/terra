@@ -6,10 +6,12 @@ use App\Exceptions\AlreadyBookedException;
 use App\Exceptions\HostCannotJoinException;
 use App\Exceptions\TripOnHoldException;
 use App\Mail\MagicLinkMail;
+use App\Models\EmergencyContact;
 use App\Models\Reservation;
 use App\Models\TripDeparture;
 use App\Models\User;
 use App\Support\AccountOutcome;
+use App\Support\PhoneNumber;
 use App\Support\RegistrationResult;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -243,19 +245,21 @@ class RegistrationService
             'gender' => $ownSeat['gender'] ?? null,
         ];
 
-        // A contact is a name and a number together, so it is only taken when the profile has neither: half of one
-        // beside half of another would ring the wrong person.
-        if (blank($user->emergency_contact_name) && blank($user->emergency_contact_phone)) {
-            $candidates['emergency_contact_name'] = $ownSeat['emergency_contact_name'] ?? null;
-            $candidates['emergency_contact_phone'] = $ownSeat['emergency_contact_phone'] ?? null;
-        }
-
         $fill = collect($candidates)
             ->filter(fn ($value, $key) => filled($value) && blank($user->{$key}))
             ->all();
 
         if ($fill !== []) {
             $user->update($fill);
+        }
+
+        // A first booking leaves the account with someone to pick next time. Only when none is saved: a list
+        // the joiner keeps is theirs, and a booking must not add to it behind their back.
+        $name = trim($ownSeat['emergency_contact_name'] ?? '');
+        $number = PhoneNumber::normalise($ownSeat['emergency_contact_phone'] ?? '');
+
+        if ($name !== '' && $number !== '' && ! EmergencyContact::where('user_id', $user->id)->exists()) {
+            EmergencyContact::create(['user_id' => $user->id, 'name' => $name, 'phone' => $number]);
         }
     }
 }

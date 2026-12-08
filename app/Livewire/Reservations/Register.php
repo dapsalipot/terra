@@ -5,6 +5,7 @@ namespace App\Livewire\Reservations;
 use App\Exceptions\AlreadyBookedException;
 use App\Exceptions\TripFullException;
 use App\Exceptions\TripOnHoldException;
+use App\Models\EmergencyContact;
 use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDeparture;
@@ -167,6 +168,7 @@ class Register extends Component
 
         if ($user = Auth::user()) {
             [$first, $last] = $this->nameParts($user);
+            $firstContact = EmergencyContact::savedBy($user)->first();
 
             $this->contact = [
                 'first_name' => $first,
@@ -181,8 +183,10 @@ class Register extends Component
                 'last_name' => $last,
                 'birthday' => $user->birthday?->format('Y-m-d') ?? '',
                 'gender' => $user->gender ?? '',
-                'emergency_contact_name' => $user->emergency_contact_name ?? '',
-                'emergency_contact_phone' => $user->emergency_contact_phone ?? '',
+                'phone' => '',
+                // The first contact they saved: a joiner with one person to call never has to pick.
+                'emergency_contact_name' => $firstContact?->name ?? '',
+                'emergency_contact_phone' => $firstContact?->phone ?? '',
             ]);
         }
 
@@ -435,6 +439,100 @@ class Register extends Component
     {
         $this->participants[$i]['gender'] = ($this->participants[$i]['gender'] ?? '') === $value ? '' : $value;
         $this->saveDraft();
+    }
+
+    /**
+     * Fill a seat from the signed-in person's account, so they pick "me" instead of typing themselves again.
+     *
+     * Seat -1 is the "Your details" card (contact only). The booker's own seat also takes the contact, since it is
+     * the same person. Keys are set one by one: a whole-array swap would wipe what was typed on this seat meanwhile.
+     */
+    public function useMe(int $i): void
+    {
+        $user = Auth::user();
+
+        if (! $user || ($i >= 0 && ! isset($this->participants[$i]))) {
+            return;
+        }
+
+        [$first, $last] = $this->nameParts($user);
+        $me = [
+            'first_name' => $first, 'middle_name' => $user->middle_name ?? '', 'last_name' => $last,
+            'email' => (string) $user->email, 'phone' => (string) ($user->phone ?? ''),
+        ];
+
+        $ownsContact = $i < 0 || ($i === 0 && $this->bookerIsTraveling);
+
+        if ($ownsContact) {
+            foreach ($me as $field => $value) {
+                $this->contact[$field] = $value;
+            }
+        }
+
+        if ($i >= 0) {
+            foreach ($me as $field => $value) {
+                // The booker's seat takes its email from the contact; a seat of its own keeps what it is given.
+                if (! ($ownsContact && in_array($field, ['email', 'phone'], true))) {
+                    $this->participants[$i][$field] = $value;
+                }
+            }
+
+            $this->participants[$i]['birthday'] = $user->birthday?->format('Y-m-d') ?? '';
+            $this->participants[$i]['gender'] = (string) ($user->gender ?? '');
+        } elseif ($this->bookerIsTraveling && isset($this->participants[0])) {
+            $this->participants[0]['birthday'] = $user->birthday?->format('Y-m-d') ?? '';
+            $this->participants[0]['gender'] = (string) ($user->gender ?? '');
+        }
+
+        $this->resetValidation();
+        $this->saveDraft();
+    }
+
+    /** A saved emergency contact on a seat, picked instead of typed. A contact that is not theirs is ignored. */
+    public function useEmergencyContact(int $i, int $contactId): void
+    {
+        $contact = Auth::user() ? EmergencyContact::where('user_id', Auth::id())->find($contactId) : null;
+
+        if (! $contact || ! isset($this->participants[$i])) {
+            return;
+        }
+
+        $this->participants[$i]['emergency_contact_name'] = $contact->name;
+        $this->participants[$i]['emergency_contact_phone'] = $contact->phone;
+        $this->resetValidation(["participants.{$i}.emergency_contact_name", "participants.{$i}.emergency_contact_phone"]);
+        $this->saveDraft();
+    }
+
+    /** Put the emergency contact back to empty boxes, to type someone who is not saved. */
+    public function typeEmergencyContact(int $i): void
+    {
+        if (! isset($this->participants[$i])) {
+            return;
+        }
+
+        $this->participants[$i]['emergency_contact_name'] = '';
+        $this->participants[$i]['emergency_contact_phone'] = '';
+        $this->saveDraft();
+    }
+
+    /**
+     * A guest who would rather have an account first: carry what they typed to the sign-up page, once.
+     * It goes in the session, not the address, so a name and a birthday never sit in a URL or a history entry.
+     */
+    public function goToSignup()
+    {
+        $seat = $this->bookerIsTraveling ? ($this->participants[0] ?? []) : [];
+
+        session()->put('signup_prefill', [
+            'name' => trim(implode(' ', array_filter([$this->contact['first_name'] ?? '', $this->contact['last_name'] ?? '']))),
+            'email' => trim((string) ($this->contact['email'] ?? '')),
+            'phone' => trim((string) ($this->contact['phone'] ?? '')),
+            'birthday' => (string) ($seat['birthday'] ?? ''),
+            'gender' => (string) ($seat['gender'] ?? ''),
+        ]);
+        $this->saveDraft();
+
+        return $this->redirect(route('register'), navigate: true);
     }
 
     /** Copy the booker's name into their own seat; never their birthday or gender. */
@@ -895,6 +993,7 @@ class Register extends Component
             'perSeat' => $this->trip->current_price,
             'total' => $this->trip->current_price * $seats,
             'payableNow' => $this->trip->payable_now * $seats,
+            'savedContacts' => EmergencyContact::savedBy(Auth::user()),
         ])->layout('components.layouts.site', ['tabbar' => false, 'meta' => PageMeta::join($this->trip)]);
     }
 }

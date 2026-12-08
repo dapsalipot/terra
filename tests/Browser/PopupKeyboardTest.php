@@ -320,7 +320,7 @@ class PopupKeyboardTest extends DuskTestCase
             $this->clickInView($browser, 'edit-participant-'.$second->id)->waitFor('@edit-modal')->pause(500);
             // an empty first name is refused, which redraws the form while it holds the keyboard
             $browser->script("const first = document.querySelector('[dusk=edit-first-name]'); first.value = ''; first.dispatchEvent(new Event('input', { bubbles: true }))");
-            $browser->click('@update-participant')->waitForTextIn('@edit-modal', 'required')->pause(500)
+            $browser->click('@update-participant')->waitForTextIn('@edit-modal', 'Add a first name')->pause(500)
                 ->assertScript("! document.querySelector('[dusk=edit-modal]').closest('[aria-hidden=true]')", true);
 
             $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::TAB);

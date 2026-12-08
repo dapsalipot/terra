@@ -57,4 +57,26 @@ class BookingSheetTest extends DuskTestCase
                 ->assertSee('Guests');
         });
     }
+
+    public function test_the_open_booking_sheet_dims_the_page_and_a_tap_on_it_puts_the_sheet_away(): void
+    {
+        $trip = $this->publishedTrip();
+
+        $this->browse(function (Browser $browser) use ($trip) {
+            $browser->resize(390, 844)
+                ->visit('/t/'.$trip->slug)
+                ->waitForText('Sheet Trip')
+                ->assertMissing('@sheet-scrim')
+                ->click('@sheet-toggle')
+                ->waitFor('@sheet-scrim');
+
+            // dark, not just present: the page behind the sheet is dimmed
+            $this->assertStringContainsString('rgba(31, 28, 21, 0.5)', $browser->script("return getComputedStyle(document.querySelector('[dusk=sheet-scrim]')).backgroundColor")[0]);
+
+            // a tap on the page above the sheet closes it (two frames for Alpine's x-show, then the fade)
+            $browser->clickAtPoint(195, 60)
+                ->waitUntilMissing('@sheet-scrim')
+                ->assertDontSee('Spot held 24h');
+        });
+    }
 }

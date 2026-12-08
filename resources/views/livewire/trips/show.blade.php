@@ -1,6 +1,7 @@
-<div>
+{{-- White page, off-white cards: every part below is an x-card with its own title and one muted line, so the page reads as named parts. --}}
+<div class="bg-white">
     {{-- ═══ HERO ═══ --}}
-    <div class="relative h-[300px] md:h-[380px] overflow-hidden">
+    <div class="relative h-[240px] md:h-[380px] overflow-hidden">
         @if($trip->cover_url)
             <img src="{{ $trip->cover_url }}" alt="{{ $trip->title }}" class="absolute inset-0 w-full h-full object-cover">
         @else
@@ -18,7 +19,7 @@
         </div>
         {{-- Matches the content container below exactly, so the title sits on the same left edge
              as the host row rather than floating in from somewhere else. --}}
-        <div class="absolute inset-x-0 bottom-0 px-6 lg:px-10 pb-6 md:pb-10 max-w-[1600px] mx-auto w-full">
+        <div class="absolute inset-x-0 bottom-0 px-4 sm:px-6 lg:px-10 pb-5 md:pb-10 max-w-[1600px] mx-auto w-full">
             <div class="flex flex-wrap items-center gap-2 mb-3">
                 <span class="rounded-full glass px-3 py-1 text-xs font-semibold capitalize">{{ $trip->place->category }}</span>
                 @if($trip->effective_difficulty)
@@ -27,7 +28,7 @@
                 @if($trip->place->elevation_m)<span class="rounded-full glass-dark px-3 py-1 text-xs font-semibold text-cream">{{ number_format($trip->place->elevation_m) }} m</span>@endif
                 @if($trip->reviews_count)<span class="rounded-full glass-dark px-3 py-1 text-xs font-semibold text-cream"><span class="text-amber">★</span> {{ $trip->aggregate_rating }} ({{ $trip->reviews_count }})</span>@endif
             </div>
-            <h1 class="tracking-tight font-semibold text-4xl md:text-5xl text-cream leading-tight">{{ $trip->title }}</h1>
+            <h1 class="tracking-tight font-semibold text-3xl md:text-5xl text-cream leading-tight">{{ $trip->title }}</h1>
             <p class="text-cream/80 mt-2">{{ $trip->place->name }} · {{ $trip->place->country }}</p>
         </div>
     </div>
@@ -55,9 +56,9 @@
         gain columns, not on line length: prose and ordered lists below stay capped at a readable
         measure, because a 1,100px line is harder to read, not easier.
     --}}
-    <div class="max-w-[1600px] mx-auto px-6 lg:px-10 py-10 grid lg:grid-cols-[minmax(0,1fr)_380px] gap-8 xl:gap-12 items-start">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-5 md:py-10 grid lg:grid-cols-[minmax(0,1fr)_380px] gap-5 xl:gap-12 items-start">
         {{-- LEFT --}}
-        <div class="min-w-0">
+        <div class="min-w-0 space-y-3 md:space-y-4">
             {{-- ═══ HOSTED BY ═══
                  When several hosts run the same hike this is the part a joiner is really choosing, so it carries
                  the host's own promise, vibes and proof rather than a name and a count. Nothing here points at
@@ -69,8 +70,8 @@
             {{-- A host with no handle has no page to link to, so the tags become plain text rather than anchors to nowhere. --}}
             @php($hostUrl = filled($host->handle) ? route('hosts.show', $host) : null)
             @php($hostTag = $hostUrl ? 'a' : 'span')
-            <div class="pb-6 border-b border-ink/8">
-                <section class="rounded-2xl border border-ink/10 bg-surface p-5" dusk="hosted-by"
+            <div>
+                <section class="card p-4 md:p-5" dusk="hosted-by"
                          style="--accent: {{ $hp?->accent_hex ?? '#5E6B44' }}; --accent-soft: {{ $hp?->accent_soft ?? '#EDF0E6' }}; --accent-text: {{ $hp?->accent_text ?? '#5E6B44' }}">
                     <div class="flex items-start gap-4">
                         <{{ $hostTag }} @if($hostUrl) href="{{ $hostUrl }}" wire:navigate tabindex="-1" @endif class="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-pine text-lg font-semibold text-cream" aria-hidden="true">
@@ -135,13 +136,8 @@
             @php($trailStops = $trip->destinations->filter(fn ($d) => $d->hikeDetail?->hasContent()))
             @foreach($trailStops as $stop)
                 @php($h = $stop->hikeDetail)
-                <h2 class="tracking-tight font-semibold text-xl mt-9 mb-4">
-                    {{ $trailStops->count() > 1 ? $stop->place?->name : 'The trail' }}
-                    @if($h->trail_name)<span class="text-ink/65 font-sans text-base font-normal">· {{ $h->trail_name }}</span>@endif
-                </h2>
-                @if($trailStops->count() > 1 && $loop->first)
-                    <p class="text-sm text-ink/65 -mt-3 mb-4">This trip takes in {{ $trailStops->count() }} summits.</p>
-                @endif
+                <x-card class="[&>div>:last-child]:mb-0" :title="$trailStops->count() > 1 ? $stop->place?->name : 'The trail'"
+                        :sub="collect([$h->trail_name, $trailStops->count() > 1 && $loop->first ? 'This trip takes in '.$trailStops->count().' summits' : null])->filter()->implode(' · ') ?: 'How hard it is and what to expect on the way.'">
 
                 {{-- headline numbers --}}
                 @php($stats = collect([
@@ -151,9 +147,9 @@
                     ['Time', $h->duration_hours ? rtrim(rtrim(number_format($h->duration_hours, 1), '0'), '.').' h' : null],
                 ])->filter(fn ($s) => $s[1] !== null))
                 @if($stats->isNotEmpty())
-                    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+                    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mb-4">
                         @foreach($stats as [$label, $value])
-                            <div class="rounded-2xl border border-ink/8 bg-surface px-4 py-3">
+                            <div class="rounded-xl border border-ink/8 bg-surface px-3.5 py-2.5 sm:px-4 sm:py-3">
                                 <dd class="tracking-tight font-bold text-xl leading-none">{{ $value }}</dd>
                                 <dt class="marker text-[10px] font-semibold text-ink/65 mt-1.5">{{ $label }}</dt>
                             </div>
@@ -195,10 +191,10 @@
                     <h3 class="text-sm font-semibold text-ink/70 mb-2">On the trail</h3>
                     {{-- Eight features at two columns is four rows; at three it is three. This is
                          the single biggest vertical saving on the page. --}}
-                    <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2 mb-4">
+                    <div class="grid grid-cols-2 xl:grid-cols-3 gap-2 mb-4">
                         {{-- catalogue order, not click order, so every trip reads the same way --}}
                         @foreach(array_intersect(\App\Support\TrailFeatures::keys(), $h->features) as $key)
-                            <div class="flex items-start gap-3 rounded-xl border border-ink/8 bg-surface px-3.5 py-3">
+                            <div class="flex items-start gap-2.5 sm:gap-3 rounded-xl border border-ink/8 bg-surface px-3 sm:px-3.5 py-2.5 sm:py-3">
                                 <svg viewBox="0 0 24 24" class="w-5 h-5 text-moss shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ \App\Support\TrailFeatures::icon($key) }}"/></svg>
                                 <span>
                                     <span class="block text-sm font-semibold">{{ \App\Support\TrailFeatures::label($key) }}</span>
@@ -222,6 +218,7 @@
                         </div>
                     </div>
                 @endif
+                </x-card>
             @endforeach
 
             {{-- ═══ ITINERARY ═══ --}}
@@ -229,13 +226,10 @@
             @php($hasItinerary = $trip->destinations->count() > 1
                 || $trip->destinations->contains(fn ($s) => collect($s->days ?? [])->filter()->isNotEmpty() || collect($s->dayNotes())->filter()->isNotEmpty()))
             @if($hasItinerary)
-                <h2 class="tracking-tight font-semibold text-xl mt-9 mb-1">The route</h2>
-                @if($trip->day_count)
-                    <p class="text-sm text-ink/65 mb-4">{{ $trip->day_count }} {{ \Illuminate\Support\Str::plural('day', $trip->day_count) }} across {{ $trip->destinations->count() }} {{ \Illuminate\Support\Str::plural('stop', $trip->destinations->count()) }}</p>
-                @endif
+                <x-card title="The route" :sub="$trip->day_count ? $trip->day_count.' '.\Illuminate\Support\Str::plural('day', $trip->day_count).' across '.$trip->destinations->count().' '.\Illuminate\Support\Str::plural('stop', $trip->destinations->count()) : 'Where the trip goes, stop by stop.'">
                 {{-- Capped, not stretched. A numbered route is read top to bottom; running each
                      line to 1,100px would make it harder to follow, not easier. --}}
-                <ol class="space-y-4 max-w-3xl">
+                <ol class="space-y-3.5 max-w-3xl">
                     @php($dayNo = 0)
                     @foreach($trip->destinations as $i => $stop)
                         <li class="flex items-start gap-3">
@@ -264,27 +258,31 @@
                         </li>
                     @endforeach
                 </ol>
+                </x-card>
             @endif
 
             @if($trip->description)
-                <p class="text-ink/75 leading-relaxed mt-6 max-w-3xl">{{ $trip->description }}</p>
+                <x-card title="About this trip" sub="In the host's own words.">
+                    <p class="max-w-3xl whitespace-pre-line leading-relaxed text-ink/80">{{ $trip->description }}</p>
+                </x-card>
             @endif
 
             {{-- ═══ PHOTO CAROUSEL ═══ --}}
             @if($trip->photos->isNotEmpty())
-                <h2 class="tracking-tight font-semibold text-xl mt-9 mb-4">Photos</h2>
-                <x-carousel :images="$trip->photos->map(fn($p) => ['url' => $p->url, 'alt' => $trip->title])"
-                            ratio="aspect-[16/10]" rounded="rounded-2xl" />
+                <x-card title="Photos" :sub="$trip->photos->count().' '.\Illuminate\Support\Str::plural('photo', $trip->photos->count()).' from the host'">
+                    <x-carousel :images="$trip->photos->map(fn($p) => ['url' => $p->url, 'alt' => $trip->title])"
+                                ratio="aspect-[16/10]" rounded="rounded-xl" />
+                </x-card>
             @endif
 
             {{-- ═══ WHAT'S INCLUDED ═══ --}}
             @if($trip->inclusionItems->isNotEmpty())
-                <h2 class="tracking-tight font-semibold text-xl mt-9 mb-4">What's included</h2>
+                <x-card class="[&>div>:last-child]:mb-0" title="What's included" sub="What the host takes care of, so you don't have to.">
 
                 @php($withPhotos = $trip->inclusionItems->filter->image)
                 @if($withPhotos->isNotEmpty())
                     {{-- richer card grid once a host has photographed what joiners actually get --}}
-                    <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                         @foreach($trip->inclusionItems as $inc)
                             <div class="rounded-2xl border border-ink/8 bg-surface overflow-hidden">
                                 @if($inc->image_url)
@@ -311,6 +309,7 @@
                         @endforeach
                     </div>
                 @endif
+                </x-card>
             @endif
 
             {{--
@@ -322,10 +321,10 @@
             --}}
             @php($packing = \App\Support\PackingItems::resolve($trip->packing_items))
             @if($packing)
-                <h2 class="tracking-tight font-semibold text-xl mt-9 mb-4">What to bring</h2>
-                <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2" dusk="trip-packing">
+                <x-card title="What to bring" sub="Yours to pack: the host doesn't provide these.">
+                <div class="grid grid-cols-2 xl:grid-cols-3 gap-2" dusk="trip-packing">
                     @foreach($packing as $item)
-                        <div class="flex items-start gap-3 rounded-xl border border-ink/8 bg-surface px-4 py-3">
+                        <div class="flex items-start gap-2.5 sm:gap-3 rounded-xl border border-ink/8 bg-surface px-3 sm:px-4 py-2.5 sm:py-3">
                             <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 mt-0.5 text-moss" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $item['icon'] }}"/></svg>
                             <div class="min-w-0">
                                 <span class="block text-sm font-semibold">{{ $item['label'] }}</span>
@@ -334,17 +333,15 @@
                         </div>
                     @endforeach
                 </div>
+                </x-card>
             @endif
 
             {{-- ═══ MEETUP POINTS ═══ --}}
             {{-- Pickups and drop-offs render identically; only the heading differs. --}}
             @foreach([['Pickup', 'Pickup points', $trip->meetups], ['Drop-off', 'Drop-off points', $trip->dropoffs]] as [$one, $many, $spots])
             @if($spots->isNotEmpty())
-                <h2 class="tracking-tight font-semibold text-xl mt-9 mb-4">
-                    {{ $spots->count() > 1 ? $many : $one }}
-                </h2>
-
-                <div class="space-y-4">
+                <x-card :title="$spots->count() > 1 ? $many : $one" :sub="$one === 'Pickup' ? 'Where to meet the group.' : 'Where the trip ends.'">
+                <div class="space-y-3">
                     @foreach($spots as $i => $spot)
                         <div class="rounded-2xl border border-ink/8 bg-surface overflow-hidden">
                             <div class="flex items-start gap-3 p-4">
@@ -381,20 +378,18 @@
                         </div>
                     @endforeach
                 </div>
+                </x-card>
             @endif
             @endforeach
 
             {{-- Reviews --}}
-            <div class="mt-10 pt-8 border-t border-ink/8">
-                <div class="flex items-center justify-between">
-                    <h2 class="tracking-tight font-semibold text-xl">Reviews @if($trip->reviews_count)<span class="text-ink/65 font-sans text-base font-normal">· {{ $trip->aggregate_rating }} ★ ({{ $trip->reviews_count }})</span>@endif</h2>
-                    @if($this->canReview && ! $showReview)
-                        <button wire:click="$set('showReview', true)" dusk="rate-trip" class="rounded-full border border-pine text-pine px-5 py-2 text-sm font-semibold">Rate this trip</button>
-                    @endif
-                </div>
+            <x-card title="Reviews" :sub="$trip->reviews_count ? $trip->aggregate_rating.' out of 5 from '.$trip->reviews_count.' '.\Illuminate\Support\Str::plural('review', $trip->reviews_count) : 'What people who came say about it.'">
+                @if($this->canReview && ! $showReview)
+                    <button wire:click="$set('showReview', true)" dusk="rate-trip" class="mb-3 rounded-full border border-pine text-pine px-5 min-h-[44px] text-sm font-semibold">Rate this trip</button>
+                @endif
 
                 @if($showReview)
-                    <div class="mt-5 rounded-2xl border border-ink/10 bg-surface p-6">
+                    <div class="mb-4 rounded-xl border border-ink/10 bg-surface p-4 sm:p-5">
                         <div class="grid sm:grid-cols-3 gap-4">
                             @foreach(['trip' => 'The trip', 'host' => 'Your host', 'place' => 'The place'] as $key => $label)
                                 <div>
@@ -416,9 +411,9 @@
                     </div>
                 @endif
 
-                <div class="mt-6 space-y-5">
+                <div class="space-y-4">
                     @forelse($reviews as $review)
-                        <div class="border-b border-ink/5 pb-5 last:border-0">
+                        <div class="border-b border-ink/10 pb-4 last:border-0 last:pb-0">
                             <div class="flex items-center gap-2">
                                 <span class="text-amber text-sm">{{ str_repeat('★', $review->rating) }}</span>
                                 <span class="font-semibold text-sm">{{ $review->joiner->name }}</span>
@@ -461,10 +456,10 @@
                             @endif
                         </div>
                     @empty
-                        <p class="text-ink/65">No reviews yet — be the first to come back and rate it.</p>
+                        <p class="text-sm text-ink/65">No reviews yet. Be the first to come back and rate it.</p>
                     @endforelse
                 </div>
-            </div>
+            </x-card>
 
             {{-- ═══ MORE FROM THIS HOST ═══
                  Only this host's own trips, so the page never sends a joiner off to a competitor; render() decides which.
@@ -473,7 +468,7 @@
                  leave a sliver of a tile in the gap, so from lg the row stops at the column and the arrows take over. --}}
             @if($more->isNotEmpty())
                 <x-scroller :title="'More from '.$host->name" :href="$hostUrl"
-                            class="mt-10 pt-8 border-t border-ink/8 !px-0 lg:[&>[role=region]]:mx-0 lg:[&>[role=region]]:px-0 lg:[&>[role=region]]:scroll-px-0">
+                            class="pt-2 !px-0 lg:[&>[role=region]]:mx-0 lg:[&>[role=region]]:px-0 lg:[&>[role=region]]:scroll-px-0">
                     @foreach($more as $other)
                         <div class="w-[72vw] shrink-0 snap-start sm:w-64"><x-trip-tile :trip="$other" /></div>
                     @endforeach
@@ -487,10 +482,17 @@
              tap. Repositioning beats duplicating — a second copy would mean duplicate ids and
              two sets of controls bound to the same Livewire state. --}}
         <div x-data="{ open: false }"
+             x-effect="document.documentElement.classList.toggle('overflow-hidden', open && matchMedia('(max-width: 767px)').matches)"
+             x-on:keydown.escape.window="open = false"
+             x-on:resize.window="if (matchMedia('(min-width: 768px)').matches) open = false"
              class="md:sticky md:top-24
                     max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40">
 
-            <div class="bg-surface border border-ink/10 rounded-2xl p-6 shadow-sm
+            {{-- The scrim: dark behind the open sheet so it reads as a layer over the page, and a tap on it puts the sheet away. --}}
+            <div x-show="open" x-cloak x-transition.opacity.duration.200ms x-on:click="open = false" dusk="sheet-scrim" aria-hidden="true"
+                 class="md:hidden fixed inset-0 -z-10 bg-ink/50"></div>
+
+            <div class="bg-canvas border border-ink/10 rounded-2xl p-5 md:p-6 shadow-sm
                         max-md:glass max-md:rounded-none max-md:rounded-t-3xl max-md:border-x-0 max-md:border-b-0 max-md:p-5
                         max-md:shadow-[0_-12px_40px_-16px_rgba(31,28,21,.35)]">
 
@@ -536,7 +538,12 @@
                 <div :class="open ? '' : 'max-md:hidden'">
                     @if($error)<p class="mt-4 rounded-xl bg-terra/10 text-terra-deep text-sm px-4 py-3">{{ $error }}</p>@endif
 
-                    <div class="mt-4 space-y-2">
+                    <div class="mt-4 border-t border-ink/10 pt-4">
+                        <h2 class="text-base font-semibold leading-6 tracking-tight">Pick your date</h2>
+                        <p class="mt-0.5 text-[13px] leading-5 text-ink-soft">Spot held 24h · you pay the host directly</p>
+                    </div>
+
+                    <div class="mt-3 space-y-2">
                         @forelse($trip->openDepartures as $d)
                             <label class="flex items-center justify-between rounded-xl border px-4 py-3 min-h-[44px] cursor-pointer transition-colors
                                           {{ $departureId === $d->id ? 'border-moss ring-1 ring-moss bg-moss/5' : 'border-ink/10 hover:border-ink/25' }}">
@@ -558,7 +565,6 @@
                         </div>
                         <button wire:click="reserve" wire:loading.attr="disabled"
                                 class="mt-5 w-full rounded-full bg-pine text-cream py-3.5 font-semibold hover:bg-pine/90 transition-colors">Join this trip</button>
-                        <p class="mt-2.5 text-center text-xs text-ink/65">Spot held 24h · you pay the host directly</p>
                     @endif
                 </div>
             </div>

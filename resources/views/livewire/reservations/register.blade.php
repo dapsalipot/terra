@@ -103,7 +103,7 @@
     whole list, and a birthday or emergency contact typed while the request was out goes with it. Copied in the browser
     in the same update, the answer has nothing new to say. It is why the seat count is set here and not by a method.
 --}}
-<div x-data="joinForm(@js(\App\Livewire\Reservations\Register::BLANK_PARTICIPANT))"
+<div class="bg-white" x-data="joinForm(@js(\App\Livewire\Reservations\Register::BLANK_PARTICIPANT))"
      x-on:focus-first-error.window="$nextTick(() => { const el = [...$root.querySelectorAll('input, select, textarea')].find(e => e.getAttribute('aria-invalid') === 'true' || e.classList.contains('!border-terra')); el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el?.focus({ preventScroll: true }) })">
 
     {{--
@@ -264,7 +264,7 @@
     {{-- Full width. Boxed into two of five columns it was a title and a 150px stepper marooned
          in a card three times their size, which read as something broken rather than something
          small. Across the column the question and its answer sit at opposite ends of one line. --}}
-    <section class="rounded-2xl border border-ink/10 bg-surface p-4 sm:p-5 mb-3 sm:mb-4">
+    <section class="card p-4 sm:p-5 mb-3 sm:mb-4">
         {{--
             Heading and control on one line.
 
@@ -275,7 +275,10 @@
         <div class="flex items-center justify-between gap-4 flex-wrap">
             <div class="flex items-center gap-3">
                 <span class="grid place-items-center w-6 h-6 rounded-full bg-pine text-cream text-xs font-bold shrink-0">1</span>
-                <h2 class="font-semibold text-lg">How many seats?</h2>
+                <div>
+                    <h2 class="text-base font-semibold leading-6 tracking-tight">How many seats?</h2>
+                    <p class="text-[13px] leading-5 text-ink-soft">{{ $spotsLeft }} {{ \Illuminate\Support\Str::plural('seat', $spotsLeft) }} left on this date.</p>
+                </div>
             </div>
 
             {{--
@@ -341,15 +344,41 @@
     --}}
     @php($showBookerCard = $seats === 1 || ! $bookerIsTraveling)
     @if($showBookerCard)
-    <section class="rounded-2xl border border-ink/10 bg-surface p-4 sm:p-5 mb-3 sm:mb-4">
+    @php($me = auth()->user())
+    @php($contactKeys = ['contact.first_name', 'contact.last_name', 'contact.email', 'contact.phone'])
+    @php($meMatches = $me && strcasecmp(trim($contact['first_name'] ?? ''), trim($me->first_name ?? '')) === 0 && strcasecmp(trim($contact['email'] ?? ''), $me->email) === 0)
+    <section class="card p-4 sm:p-5 mb-3 sm:mb-4"
+             x-data="{ edit: @js(! $me || $errors->hasAny($contactKeys) || blank($contact['first_name'] ?? '') || blank($contact['last_name'] ?? '') || blank($contact['email'] ?? '') || blank($contact['phone'] ?? '')) }">
         <div class="flex items-baseline gap-3">
             <span class="grid place-items-center w-6 h-6 rounded-full bg-pine text-cream text-xs font-bold shrink-0">2</span>
             <div>
-                <h2 class="font-semibold text-lg">Your details</h2>
-                <p class="text-sm text-ink/65">Where the host reaches you about this booking.</p>
+                <h2 class="text-base font-semibold leading-6 tracking-tight">Your details</h2>
+                <p class="text-[13px] leading-5 text-ink-soft">Where the host reaches you about this booking.</p>
             </div>
         </div>
 
+        @if($me)
+            {{-- Signed in: they are already here, so show who, not four boxes to retype. --}}
+            <div class="mt-4 flex items-center gap-3 rounded-xl border border-ink/10 bg-canvas px-3.5 py-3" dusk="me-row">
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-moss text-sm font-semibold text-cream" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(trim(($contact['first_name'] ?? '') ?: $me->name), 0, 1)) }}</span>
+                <div class="min-w-0 flex-1">
+                    <p class="truncate text-sm font-semibold">{{ trim(($contact['first_name'] ?? '').' '.($contact['last_name'] ?? '')) ?: $me->name }}@if($meMatches) <span class="font-normal text-ink/65">· me</span>@endif</p>
+                    <p class="truncate text-xs text-ink/65">{{ $contact['email'] ?? '' }}@if(filled($contact['phone'] ?? '')) · {{ $contact['phone'] }}@endif</p>
+                </div>
+                @unless($meMatches)
+                    <button type="button" wire:click="useMe(-1)" dusk="use-me" class="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-moss hover:bg-moss/8">Use my details</button>
+                @endunless
+                <button type="button" x-on:click="edit = ! edit" x-bind:aria-expanded="edit" dusk="edit-me"
+                        class="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-moss hover:bg-moss/8" x-text="edit ? 'Done' : 'Edit'">Edit</button>
+            </div>
+        @else
+            <p class="mt-2 text-xs text-ink/65">
+                Have an account? <a href="{{ route('login') }}" wire:navigate class="font-semibold text-moss underline underline-offset-2">Log in</a>
+                to fill this in, or <button type="button" wire:click="goToSignup" dusk="to-signup" class="font-semibold text-moss underline underline-offset-2">create one first</button> and we'll carry what you typed over.
+            </p>
+        @endif
+
+        <div x-show="edit" x-cloak>
         <div class="grid sm:grid-cols-3 gap-3 mt-4">
             <label class="block"><span class="field-label">First name</span>
                 <input wire:model.blur="contact.first_name" dusk="contact-first" autocomplete="given-name"
@@ -383,6 +412,7 @@
                        class="field @error('contact.phone') !border-terra @enderror">
                 @error('contact.phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
             </label>
+        </div>
         </div>
 
         {{--
@@ -420,29 +450,7 @@
                  section to hold this, and it is required, so it has to be asked here or the form
                  refuses a booking over a field nobody was shown. Keeps the seat-0 binding and
                  hook, so validation and tests find it in either layout. --}}
-            <div class="mt-4 pt-4 border-t border-ink/8">
-                <span class="field-label">Emergency contact</span>
-                <p class="text-xs text-ink/70 -mt-1 mb-2">Someone not on this trip we could call.</p>
-                <div class="sm:flex sm:gap-3">
-                    <label class="block sm:flex-1 sm:min-w-0">
-                        <span class="sr-only">Emergency contact name</span>
-                        <input wire:model.blur="participants.0.emergency_contact_name"
-                               dusk="seat-0-ec-name" placeholder="Full name"
-                               id="{{ $fieldId('participants.0.emergency_contact_name') }}"
-                               class="field @error('participants.0.emergency_contact_name') !border-terra @enderror">
-                        @error('participants.0.emergency_contact_name')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                    </label>
-                    <label class="block mt-3 sm:mt-0 sm:w-48 sm:shrink-0">
-                        <span class="sr-only">Emergency contact mobile</span>
-                        <input type="tel" inputmode="tel"
-                               wire:model.blur="participants.0.emergency_contact_phone"
-                               dusk="seat-0-ec-phone" placeholder="+63 917 123 4567"
-                               id="{{ $fieldId('participants.0.emergency_contact_phone') }}"
-                               class="field @error('participants.0.emergency_contact_phone') !border-terra @enderror">
-                        @error('participants.0.emergency_contact_phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                    </label>
-                </div>
-            </div>
+            <x-join.emergency :i="0" :p="$participants[0] ?? []" :contacts="$savedContacts" :field-id="$fieldId" />
         @endif
     </section>
 
@@ -457,12 +465,12 @@
     --}}
     @php($showTravellers = $seats > 1 || ! $bookerIsTraveling)
     @if($showTravellers)
-    <section class="rounded-2xl border border-ink/10 bg-surface p-4 sm:p-5 mb-3 sm:mb-4">
+    <section class="card p-4 sm:p-5 mb-3 sm:mb-4">
         <div class="flex items-baseline gap-3">
             <span class="grid place-items-center w-6 h-6 rounded-full bg-pine text-cream text-xs font-bold shrink-0">3</span>
             <div>
-                <h2 class="font-semibold text-lg">Who's going?</h2>
-                <p class="text-sm text-ink/65">The host needs a name and an email for every seat.</p>
+                <h2 class="text-base font-semibold leading-6 tracking-tight">Who's going?</h2>
+                <p class="text-[13px] leading-5 text-ink-soft">The host needs a name and an email for every seat.</p>
             </div>
         </div>
 
@@ -489,6 +497,10 @@
                     <span class="grid place-items-center w-7 h-7 rounded-full text-xs font-bold shrink-0
                                  {{ $isBooker ? 'bg-moss text-cream' : 'bg-ink/8 text-ink/70' }}">{{ $i + 1 }}</span>
                     <p class="font-semibold text-sm">{{ $isBooker ? 'You' : 'Seat '.($i + 1) }}</p>
+                    @if(auth()->check() && ! $bookerIsTraveling)
+                        <button type="button" wire:click="useMe({{ $i }})" dusk="seat-{{ $i }}-use-me"
+                                class="ml-auto min-h-[44px] rounded-lg px-3 text-sm font-semibold text-moss hover:bg-moss/8">This is me</button>
+                    @endif
                 </div>
 
                 {{--
@@ -611,31 +623,8 @@
                     Both halves are required together. A name with no number is not a contact and
                     a number with no name is a stranger's phone.
                 --}}
-                <div class="mt-4 pt-4 border-t border-ink/8">
-                    <span class="field-label">Emergency contact</span>
-                    <p class="text-xs text-ink/70 -mt-1 mb-2">
-                        Someone not on this trip who {{ trim(($p['first_name'] ?? '')) ?: 'this traveller' }} would want called.
-                    </p>
-                    <div class="sm:flex sm:gap-3">
-                        <label class="block sm:flex-1 sm:min-w-0">
-                            <span class="sr-only">Emergency contact name</span>
-                            <input wire:model.blur="participants.{{ $i }}.emergency_contact_name"
-                                   dusk="seat-{{ $i }}-ec-name" placeholder="Full name"
-                                   id="{{ $fieldId('participants.'.$i.'.emergency_contact_name') }}"
-                                   class="field @error('participants.'.$i.'.emergency_contact_name') !border-terra @enderror">
-                            @error('participants.'.$i.'.emergency_contact_name')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                        </label>
-                        <label class="block mt-3 sm:mt-0 sm:w-48 sm:shrink-0">
-                            <span class="sr-only">Emergency contact mobile</span>
-                            <input type="tel" inputmode="tel"
-                                   wire:model.blur="participants.{{ $i }}.emergency_contact_phone"
-                                   dusk="seat-{{ $i }}-ec-phone" placeholder="+63 917 123 4567"
-                                   id="{{ $fieldId('participants.'.$i.'.emergency_contact_phone') }}"
-                                   class="field @error('participants.'.$i.'.emergency_contact_phone') !border-terra @enderror">
-                            @error('participants.'.$i.'.emergency_contact_phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
-                        </label>
-                    </div>
-                </div>
+                <x-join.emergency :i="$i" :p="$p" :contacts="$savedContacts" :field-id="$fieldId"
+                                  :hint="'Someone not on this trip who '.(trim($p['first_name'] ?? '') ?: 'this traveller').' would want called.'" />
 
                 {{-- Asked here, at the moment of booking, because that is the only point at which
                      it can be made a condition. Collecting it afterwards means a host discovers a

@@ -598,11 +598,12 @@ it('pre-fills a signed-in joiner from their profile', function () {
         ->assertSet('participants.0.birthday', '1998-04-02');
 });
 
-it('pre-fills the emergency contact they saved on their account', function () {
+it('pre-fills the first emergency contact they saved on their account', function () {
     $joiner = User::factory()->create([
         'role' => 'joiner', 'first_name' => 'Ada', 'last_name' => 'Reyes', 'gender' => 'female',
-        'emergency_contact_name' => 'Rosa Reyes', 'emergency_contact_phone' => '09171112222',
     ]);
+    \App\Models\EmergencyContact::create(['user_id' => $joiner->id, 'name' => 'Rosa Reyes', 'phone' => '09171112222']);
+    \App\Models\EmergencyContact::create(['user_id' => $joiner->id, 'name' => 'Lito Cruz', 'phone' => '09175550000']);
 
     Livewire::actingAs($joiner)
         ->test(Register::class, ['trip' => $this->trip])

@@ -13,7 +13,7 @@
 @php($block = $cards ? 'card' : 'flat-section')
 
 {{-- Joiners only get booking details: a host does not book, so there is nothing for these to fill in. --}}
-@php($sections = ['profile' => 'Profile'] + ($me->role === 'joiner' ? ['booking' => 'Booking details'] : []) + ['password' => 'Password', 'delete' => 'Delete account'])
+@php($sections = ['profile' => 'Profile'] + ($me->role === 'joiner' ? ['booking' => 'Booking details', 'emergency' => 'Emergency contacts'] : []) + ['password' => 'Password', 'delete' => 'Delete account'])
 
 {{-- The console's phone top bar scrolls away, so its strip sticks to the top of the screen; the site's header stays, and its strip sticks
      under that. And how far a jump leaves the part from the top of the screen. --}}
@@ -41,8 +41,13 @@
 
                     @if($me->role === 'joiner')
                         <x-dynamic-component :component="$block" :lift="$cards" id="booking" data-spy title="Booking details" :class="$jump"
-                                   sub="Optional. A booking fills these in for you, so you only type them once. A host sees them only for a trip you book.">
+                                   sub="Optional. Your mobile number, birthday and gender fill in a booking for you, so you only type them once. A host sees them only for a trip you book.">
                             <livewire:profile.update-booking-details-form />
+                        </x-dynamic-component>
+
+                        <x-dynamic-component :component="$block" :lift="$cards" id="emergency" data-spy title="Emergency contacts" :class="$jump"
+                                   sub="Save people once, then pick one on a booking instead of typing them. A host sees only the one you pick for that trip.">
+                            <livewire:profile.emergency-contacts />
                         </x-dynamic-component>
                     @endif
 

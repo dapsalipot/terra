@@ -3,6 +3,7 @@
 use App\Exceptions\AlreadyBookedException;
 use App\Exceptions\HostCannotJoinException;
 use App\Exceptions\TripFullException;
+use App\Models\EmergencyContact;
 use App\Models\MagicLink;
 use App\Models\Reservation;
 use App\Models\TripDeparture;
@@ -144,22 +145,20 @@ it('attaches directly for a signed-in joiner and fills only their blank profile 
  * One seat in the departure, so this also pins the order: whoever took the last seat has to hear
  * about their own booking, not that the trip is full.
  */
-it('fills a blank emergency contact on the profile from the booker\'s own seat, as a pair, and keeps one that is saved', function () {
+it('saves the booker\'s emergency contact as their first saved one, and never adds to a list they keep', function () {
     $seat = ['first_name' => 'Ada', 'last_name' => 'Reyes', 'birthday' => '1998-04-02', 'gender' => 'female',
         'emergency_contact_name' => 'Rosa Reyes', 'emergency_contact_phone' => '09171112222'];
 
-    $blank = User::factory()->create(['role' => 'joiner', 'emergency_contact_name' => null, 'emergency_contact_phone' => null]);
-    $saved = User::factory()->create(['role' => 'joiner', 'emergency_contact_name' => 'Lito Cruz', 'emergency_contact_phone' => '09175550000']);
-    // A name with no number is half a contact: the seat's contact is not mixed into it.
-    $half = User::factory()->create(['role' => 'joiner', 'emergency_contact_name' => 'Lito Cruz', 'emergency_contact_phone' => null]);
+    $blank = User::factory()->create(['role' => 'joiner']);
+    $keeps = User::factory()->create(['role' => 'joiner']);
+    EmergencyContact::create(['user_id' => $keeps->id, 'name' => 'Lito Cruz', 'phone' => '09175550000']);
 
-    foreach ([$blank, $saved, $half] as $actor) {
+    foreach ([$blank, $keeps] as $actor) {
         $this->svc->register($this->departure, regData(['actor' => $actor, 'participants' => [$seat]]));
     }
 
-    expect($blank->refresh())->emergency_contact_name->toBe('Rosa Reyes')->emergency_contact_phone->toBe('09171112222')
-        ->and($saved->refresh())->emergency_contact_name->toBe('Lito Cruz')->emergency_contact_phone->toBe('09175550000')
-        ->and($half->refresh())->emergency_contact_name->toBe('Lito Cruz')->emergency_contact_phone->toBeNull();
+    expect(EmergencyContact::where('user_id', $blank->id)->pluck('name', 'phone')->all())->toBe(['09171112222' => 'Rosa Reyes'])
+        ->and(EmergencyContact::where('user_id', $keeps->id)->pluck('name', 'phone')->all())->toBe(['09175550000' => 'Lito Cruz']);
 });
 
 it('leaves the profile\'s contact alone when the booker is not travelling', function () {

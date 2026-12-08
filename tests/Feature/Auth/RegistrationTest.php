@@ -44,45 +44,40 @@ function signUp(array $extra = []): Testable
     return $form;
 }
 
-test('a joiner can add a gender and an emergency contact when signing up', function () {
+test('a joiner can add a mobile number, birthday and gender when signing up', function () {
     signUp([
-        'gender' => 'female', 'emergency_contact_name' => ' Rosa Reyes ', 'emergency_contact_phone' => '+63 917 111 2222',
+        'gender' => 'female', 'phone' => '+63 917 111 2222', 'birthday' => '1998-04-02',
     ])->call('register')->assertHasNoErrors();
 
     expect(User::sole())
         ->gender->toBe('female')
-        ->emergency_contact_name->toBe('Rosa Reyes')
-        ->emergency_contact_phone->toBe('09171112222');
+        ->phone->toBe('09171112222')
+        ->birthday->format('Y-m-d')->toBe('1998-04-02');
 });
 
 test('signing up without them leaves them blank', function () {
     signUp()->call('register')->assertHasNoErrors();
 
-    expect(User::sole())->gender->toBeNull()->emergency_contact_name->toBeNull()->emergency_contact_phone->toBeNull();
+    expect(User::sole())->gender->toBeNull()->phone->toBeNull()->birthday->toBeNull();
 });
 
 test('a host account does not keep them', function () {
-    signUp([
-        'role' => 'host', 'gender' => 'female', 'emergency_contact_name' => 'Rosa Reyes', 'emergency_contact_phone' => '09171112222',
-    ])->call('register')->assertHasNoErrors();
+    signUp(['role' => 'host', 'gender' => 'female', 'phone' => '09171112222'])->call('register')->assertHasNoErrors();
 
-    expect(User::sole())->gender->toBeNull()->emergency_contact_name->toBeNull()->emergency_contact_phone->toBeNull();
+    expect(User::sole())->gender->toBeNull()->phone->toBeNull();
 });
 
-test('a contact is a name with a number, or nothing', function (array $given, string $missing) {
-    signUp($given)->call('register')->assertHasErrors($missing);
+test('the mobile number has to be a Philippine one', function () {
+    signUp(['phone' => '+1 415 555 0132'])->call('register')->assertHasErrors('phone');
 
     $this->assertGuest();
-})->with([
-    'a name alone' => [['emergency_contact_name' => 'Rosa Reyes'], 'emergency_contact_phone'],
-    'a number alone' => [['emergency_contact_phone' => '09171112222'], 'emergency_contact_name'],
-]);
+});
 
 test('only the genders a booking offers are accepted', function () {
     signUp(['gender' => 'unicorn'])->call('register')->assertHasErrors('gender');
 });
 
 test('the sign-up form offers the details to a joiner and not to a host', function () {
-    Volt::test('pages.auth.register')->assertSee('dusk="signup-more"', false)->assertSee('Emergency contact');
+    Volt::test('pages.auth.register')->assertSee('dusk="signup-more"', false)->assertSee('Mobile, birthday and gender');
     Volt::test('pages.auth.register')->set('role', 'host')->assertDontSee('dusk="signup-more"', false);
 });

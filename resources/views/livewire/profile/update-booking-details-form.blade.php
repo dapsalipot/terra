@@ -6,23 +6,23 @@ use Livewire\Volt\Component;
 
 new class extends Component
 {
+    public string $phone = '';
+    public string $birthday = '';
     public string $gender = '';
-    public string $emergency_contact_name = '';
-    public string $emergency_contact_phone = '';
 
     public function mount(): void
     {
         $user = Auth::user();
 
+        $this->phone = (string) $user->phone;
+        $this->birthday = (string) $user->birthday?->format('Y-m-d');
         $this->gender = (string) $user->gender;
-        $this->emergency_contact_name = (string) $user->emergency_contact_name;
-        $this->emergency_contact_phone = (string) $user->emergency_contact_phone;
     }
 
     /** Everything here is optional: emptying a field takes it back off the account. */
     public function save(): void
     {
-        $saved = JoinerDetails::clean($this->validate(JoinerDetails::rules(), JoinerDetails::messages()));
+        $saved = JoinerDetails::clean($this->validate(JoinerDetails::rules(), JoinerDetails::messages(), JoinerDetails::attributes()));
 
         Auth::user()->update($saved);
 
