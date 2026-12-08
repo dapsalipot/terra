@@ -41,17 +41,59 @@ class ReserveFlowTest extends DuskTestCase
         });
     }
 
-    public function test_a_guest_clicking_join_reaches_registration_without_logging_in(): void
+    public function test_a_guest_clicking_join_is_asked_to_sign_up_and_comes_back_to_register(): void
     {
         $departure = $this->publishedDeparture();
+        $join = '/t/'.$departure->trip->slug.'/join';
 
-        $this->browse(function (Browser $browser) use ($departure) {
+        $this->browse(function (Browser $browser) use ($departure, $join) {
             $browser->visit('/t/'.$departure->trip->slug)
                 ->assertSee('Mount Rinjani Traverse')
-                ->assertSee('spots')
                 ->press('Join this trip')
-                ->waitForText('Where the host reaches you about this booking')
-                ->assertPathIs('/t/'.$departure->trip->slug.'/join');
+                ->waitFor('@account-wall')
+                ->assertPathIs($join)
+                // nothing to book with until there is an account
+                ->assertMissing('@submit-registration')
+                ->assertMissing('@contact-first')
+                ->click('@join-signup')
+                ->waitForLocation('/register')
+                ->assertSee('Create an account or log in to finish registering for Mount Rinjani Traverse')
+                ->type('#name', 'Ada Reyes')
+                ->type('#email', 'ada@example.com')
+                ->type('#password', 'password123')
+                ->type('#password_confirmation', 'password123')
+                ->click('@register-submit')
+                // straight back to the form, as themselves
+                ->waitForLocation($join)
+                ->waitFor('@submit-registration')
+                ->assertMissing('@account-wall')
+                ->assertInputValue('@contact-email', 'ada@example.com');
+
+            $browser->logout();
+        });
+
+        $this->assertNotNull(User::where('email', 'ada@example.com')->first());
+    }
+
+    public function test_a_guest_with_an_account_logs_in_from_the_wall_and_comes_back_to_register(): void
+    {
+        $departure = $this->publishedDeparture();
+        $join = '/t/'.$departure->trip->slug.'/join';
+        User::factory()->create(['role' => 'joiner', 'name' => 'Mika Ramos', 'email' => 'mika@example.com']);
+
+        $this->browse(function (Browser $browser) use ($join) {
+            $browser->visit($join)
+                ->waitFor('@account-wall')
+                ->click('@join-login')
+                ->waitForLocation('/login')
+                ->type('#email', 'mika@example.com')
+                ->type('#password', 'password')
+                ->press('Log in')
+                ->waitForLocation($join)
+                ->waitFor('@submit-registration')
+                ->assertMissing('@account-wall');
+
+            $browser->logout();
         });
     }
 

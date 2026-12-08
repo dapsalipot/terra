@@ -284,6 +284,23 @@ JS;
         });
     }
 
+    /** The registration form, which only a signed-in joiner is shown (a guest gets the sign-in wall, read with the public pages). */
+    public function test_the_registration_form_reads_clearly(): void
+    {
+        $w = $this->world();
+
+        $this->browse(function (Browser $browser) use ($w) {
+            // One with no booking on this trip: someone who holds a seat is sent to it instead of the form.
+            $browser->loginAs(User::factory()->create(['role' => 'joiner', 'name' => 'Nena Cruz']));
+
+            $this->assertClean($this->audit($browser, [
+                'join form' => '/t/'.$w['trip']->slug.'/join',
+            ]));
+
+            $browser->logout();
+        });
+    }
+
     public function test_a_joiners_pages_read_clearly(): void
     {
         $w = $this->world();

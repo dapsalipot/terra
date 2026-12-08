@@ -81,6 +81,45 @@
             </form>
         @endif
     </div>
+@elseif(! $this->isSignedIn)
+    {{--
+        A registration belongs to an account, so a guest gets this in place of the form. Showing the form and asking at the
+        end would cost them every photo ID they had added (an upload cannot ride through a redirect), and a booking made
+        without an account is one nobody can find again. Both buttons come back to this page: see Register::signUp().
+    --}}
+    <div class="max-w-xl mx-auto px-5 py-12 sm:py-16" dusk="account-wall">
+        <a href="{{ route('trips.show', $trip) }}" wire:navigate class="inline-flex items-center min-h-[44px] -my-3 text-sm text-ink/65 hover:text-ink">← {{ $trip->title }}</a>
+        <h1 class="tracking-tight font-semibold text-3xl mt-2">Sign in to join this trip</h1>
+        <p class="text-ink/70 mt-2">
+            Your registration, the host's payment details and your seat live in your joinr.ph account.
+            Create one, or log in to the one you have, and you'll come straight back here to finish.
+        </p>
+
+        <dl class="mt-6 rounded-2xl border border-ink/10 bg-surface p-4 sm:p-5 text-sm">
+            <dt class="sr-only">Trip</dt>
+            <dd class="font-semibold text-base">{{ $trip->title }}</dd>
+            <dt class="sr-only">Host</dt>
+            <dd class="mt-1 text-ink/70">Hosted by {{ $trip->host->name }}</dd>
+            <dt class="sr-only">Dates</dt>
+            <dd class="mt-1 text-ink/70">
+                {{ $departure->starts_at->format('D, j M Y') }}@if($departure->ends_at && ! $departure->ends_at->isSameDay($departure->starts_at)) → {{ $departure->ends_at->format('D, j M Y') }}@endif
+            </dd>
+            <dt class="sr-only">Price</dt>
+            <dd class="mt-1 text-ink/70">{{ $money($perSeat) }} per person</dd>
+        </dl>
+
+        <div class="mt-6 space-y-3">
+            <button type="button" wire:click="signUp" wire:loading.attr="disabled" wire:target="signUp,logIn" dusk="join-signup"
+                    class="w-full rounded-full bg-pine text-cream min-h-[52px] font-semibold hover:bg-pine/90 disabled:opacity-60 transition-colors">
+                Create an account
+            </button>
+            <button type="button" wire:click="logIn" wire:loading.attr="disabled" wire:target="signUp,logIn" dusk="join-login"
+                    class="w-full rounded-full border border-ink/20 bg-surface min-h-[52px] font-semibold hover:border-ink/40 disabled:opacity-60 transition-colors">
+                I have an account · Log in
+            </button>
+        </div>
+        <p class="mt-4 text-xs text-ink/65 text-center">Nothing is charged here.</p>
+    </div>
 @else
 
 {{--
@@ -346,9 +385,9 @@
     @if($showBookerCard)
     @php($me = auth()->user())
     @php($contactKeys = ['contact.first_name', 'contact.last_name', 'contact.email', 'contact.phone'])
-    @php($meMatches = $me && strcasecmp(trim($contact['first_name'] ?? ''), trim($me->first_name ?? '')) === 0 && strcasecmp(trim($contact['email'] ?? ''), $me->email) === 0)
+    @php($meMatches = strcasecmp(trim($contact['first_name'] ?? ''), trim($me->first_name ?? '')) === 0 && strcasecmp(trim($contact['email'] ?? ''), $me->email) === 0)
     <section class="card p-4 sm:p-5 mb-3 sm:mb-4"
-             x-data="{ edit: @js(! $me || $errors->hasAny($contactKeys) || blank($contact['first_name'] ?? '') || blank($contact['last_name'] ?? '') || blank($contact['email'] ?? '') || blank($contact['phone'] ?? '')) }">
+             x-data="{ edit: @js($errors->hasAny($contactKeys) || blank($contact['first_name'] ?? '') || blank($contact['last_name'] ?? '') || blank($contact['email'] ?? '') || blank($contact['phone'] ?? '')) }">
         <div class="flex items-baseline gap-3">
             <span class="grid place-items-center w-6 h-6 rounded-full bg-pine text-cream text-xs font-bold shrink-0">2</span>
             <div>
@@ -357,26 +396,19 @@
             </div>
         </div>
 
-        @if($me)
-            {{-- Signed in: they are already here, so show who, not four boxes to retype. --}}
-            <div class="mt-4 flex items-center gap-3 rounded-xl border border-ink/10 bg-canvas px-3.5 py-3" dusk="me-row">
-                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-moss text-sm font-semibold text-cream" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(trim(($contact['first_name'] ?? '') ?: $me->name), 0, 1)) }}</span>
-                <div class="min-w-0 flex-1">
-                    <p class="truncate text-sm font-semibold">{{ trim(($contact['first_name'] ?? '').' '.($contact['last_name'] ?? '')) ?: $me->name }}@if($meMatches) <span class="font-normal text-ink/65">· me</span>@endif</p>
-                    <p class="truncate text-xs text-ink/65">{{ $contact['email'] ?? '' }}@if(filled($contact['phone'] ?? '')) · {{ \App\Support\PhoneNumber::pretty($contact['phone']) }}@endif</p>
-                </div>
-                @unless($meMatches)
-                    <button type="button" wire:click="useMe(-1)" dusk="use-me" class="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-moss hover:bg-moss/8">Use my details</button>
-                @endunless
-                <button type="button" x-on:click="edit = ! edit" x-bind:aria-expanded="edit" dusk="edit-me"
-                        class="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-moss hover:bg-moss/8" x-text="edit ? 'Done' : 'Edit'">Edit</button>
+        {{-- They are signed in (a guest is shown the wall above), so show who, not four boxes to retype. --}}
+        <div class="mt-4 flex items-center gap-3 rounded-xl border border-ink/10 bg-canvas px-3.5 py-3" dusk="me-row">
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-moss text-sm font-semibold text-cream" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(trim(($contact['first_name'] ?? '') ?: $me->name), 0, 1)) }}</span>
+            <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold">{{ trim(($contact['first_name'] ?? '').' '.($contact['last_name'] ?? '')) ?: $me->name }}@if($meMatches) <span class="font-normal text-ink/65">· me</span>@endif</p>
+                <p class="truncate text-xs text-ink/65">{{ $contact['email'] ?? '' }}@if(filled($contact['phone'] ?? '')) · {{ \App\Support\PhoneNumber::pretty($contact['phone']) }}@endif</p>
             </div>
-        @else
-            <p class="mt-2 text-xs text-ink/65">
-                Have an account? <a href="{{ route('login') }}" wire:navigate class="font-semibold text-moss underline underline-offset-2">Log in</a>
-                to fill this in, or <button type="button" wire:click="goToSignup" dusk="to-signup" class="font-semibold text-moss underline underline-offset-2">create one first</button> and we'll carry what you typed over.
-            </p>
-        @endif
+            @unless($meMatches)
+                <button type="button" wire:click="useMe(-1)" dusk="use-me" class="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-moss hover:bg-moss/8">Use my details</button>
+            @endunless
+            <button type="button" x-on:click="edit = ! edit" x-bind:aria-expanded="edit" dusk="edit-me"
+                    class="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-moss hover:bg-moss/8" x-text="edit ? 'Done' : 'Edit'">Edit</button>
+        </div>
 
         <div x-show="edit" x-cloak>
         <div class="grid sm:grid-cols-3 gap-3 mt-4">
@@ -494,7 +526,7 @@
                     <span class="grid place-items-center w-7 h-7 rounded-full text-xs font-bold shrink-0
                                  {{ $isBooker ? 'bg-moss text-cream' : 'bg-ink/8 text-ink/70' }}">{{ $i + 1 }}</span>
                     <p class="font-semibold text-sm">{{ $isBooker ? 'You' : 'Seat '.($i + 1) }}</p>
-                    @if(auth()->check() && ! $bookerIsTraveling)
+                    @if(! $bookerIsTraveling)
                         <button type="button" wire:click="useMe({{ $i }})" dusk="seat-{{ $i }}-use-me"
                                 class="ml-auto min-h-[44px] rounded-lg px-3 text-sm font-semibold text-moss hover:bg-moss/8">This is me</button>
                     @endif
@@ -716,45 +748,19 @@
     {{--
         ═══ 4 · CONFIRM ═══
 
-        A row rather than a stack on a laptop: the account offer takes the width it needs for its
-        two lines of prose, and the button sits beside it instead of below a band of empty card.
+        A row rather than a stack on a laptop: the reassurance takes the width it needs for its two lines of prose, and
+        the button sits beside it instead of below a band of empty card.
     --}}
     {{-- Pinned to the bottom of the phone viewport. The form is long enough that the button
          was often a screen or two below whatever the joiner was filling in; sticky keeps the way
          forward on screen without a second copy of the button to keep in sync. --}}
-    {{-- The account offer stays in normal flow. Pinning it along with the button made the sticky
-         block a third of a phone screen tall, which is a panel that follows you rather than a bar.
-         Only the thing you press should be always-on. --}}
-    @unless($this->isSignedIn)
-        <label class="flex lg:hidden items-start gap-3 rounded-2xl bg-moss/8 border border-moss/15 p-4 mb-3 cursor-pointer">
-            <input type="checkbox" wire:model="createAccount" dusk="create-account-mobile"
-                   class="mt-0.5 rounded border-ink/25 text-moss focus:ring-moss">
-            <span class="text-sm">
-                <b class="font-semibold">Create my joinr.ph account</b>
-                <span class="block text-ink/70 mt-0.5">Track this trip, chat with your group, and rebook in one tap. No password needed.</span>
-            </span>
-        </label>
-    @endunless
-
     <section class="rounded-2xl border border-ink/10 bg-surface p-4 sm:p-5 lg:flex lg:items-center lg:gap-6
                     max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:shadow-[0_-8px_24px_-12px_rgba(31,28,21,.25)]">
-        @if($this->isSignedIn)
-            {{-- Signed in there is no account offer, so the reassurance takes the left side rather
-                 than leaving the button to stretch across the whole column as a 1100px pill. --}}
-            <p class="hidden lg:block lg:flex-1 text-sm text-ink/65">
-                Nothing is charged here. You'll get {{ $trip->host->name }}'s payment details on the next screen,
-                and your seat is held while you pay.
-            </p>
-        @else
-            <label class="hidden lg:flex items-start gap-3 rounded-xl bg-moss/8 border border-moss/15 p-4 mb-4 lg:mb-0 lg:flex-1 cursor-pointer hover:bg-moss/12 transition-colors">
-                <input type="checkbox" wire:model="createAccount" dusk="create-account"
-                       class="mt-0.5 rounded border-ink/25 text-moss focus:ring-moss">
-                <span class="text-sm">
-                    <b class="font-semibold">Create my joinr.ph account</b>
-                    <span class="block text-ink/70 mt-0.5">Track this trip, chat with your group, and rebook in one tap. No password needed.</span>
-                </span>
-            </label>
-        @endif
+        {{-- The reassurance takes the left side rather than leaving the button to stretch across the whole column as a 1100px pill. --}}
+        <p class="hidden lg:block lg:flex-1 text-sm text-ink/65">
+            Nothing is charged here. You'll get {{ $trip->host->name }}'s payment details on the next screen,
+            and your seat is held while you pay.
+        </p>
 
         <div class="lg:w-80 lg:shrink-0">
 
@@ -773,11 +779,6 @@
             <span wire:loading.remove wire:target="review">Review booking · {{ $money($payableNow) }}</span>
             <span wire:loading wire:target="review">Checking your {{ \Illuminate\Support\Str::plural('seat', $seats) }}…</span>
         </button>
-
-            <p class="hidden lg:block text-xs text-ink/65 text-center mt-3 {{ $this->isSignedIn ? 'lg:hidden' : '' }}">
-                No payment now. You'll get the host's payment details on the next screen.
-                @unless($this->isSignedIn) Booking as a guest? Untick the box. @endunless
-            </p>
         </div>
     </section>
 

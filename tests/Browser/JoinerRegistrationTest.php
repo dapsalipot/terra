@@ -29,12 +29,25 @@ class JoinerRegistrationTest extends DuskTestCase
         return TripDeparture::factory()->for($trip)->create(['capacity' => 10, 'starts_at' => now()->addWeek()]);
     }
 
-    public function test_a_stranger_registers_as_a_guest_and_reaches_their_booking(): void
+    /** A joiner with only a name on their profile, so the details boxes are open for typing. */
+    private function joiner(): User
+    {
+        return User::factory()->create(['role' => 'joiner', 'name' => 'Mika Ramos']);
+    }
+
+    /** The booking page, by its address: what it says is the booking page's own business. */
+    private function waitForBookingPage(Browser $browser): Browser
+    {
+        return $browser->waitUsing(15, 100, fn () => str_contains($browser->driver->getCurrentURL(), '/r/'));
+    }
+
+    public function test_a_joiner_registers_and_reaches_their_booking(): void
     {
         $departure = $this->publishedDeparture();
+        $joiner = $this->joiner();
 
-        $this->browse(function (Browser $browser) use ($departure) {
-            $browser->visit('/t/'.$departure->trip->slug.'/join')
+        $this->browse(function (Browser $browser) use ($departure, $joiner) {
+            $browser->loginAs($joiner)->visit('/t/'.$departure->trip->slug.'/join')
                 ->waitForText('Join this trip')
                 ->type('@contact-first', 'Ada')
                 ->type('@contact-last', 'Reyes')
@@ -43,18 +56,16 @@ class JoinerRegistrationTest extends DuskTestCase
                 ->keys('@seat-0-birthday', '04', '02', '1998')
                 ->type('@seat-0-ec-name', 'Rosa Reyes')
                 ->type('@seat-0-ec-phone', '09171112222')
-                ->uncheck('@create-account')
                 ->click('@submit-registration')
                 // the primary button opens the review sheet; the booking is confirmed inside it
                 ->waitFor('@confirm-booking')
-                ->click('@confirm-booking')
-                ->waitForText('Save this link')
-                ->assertVisible('@booking-link');
+                ->click('@confirm-booking');
+            $this->waitForBookingPage($browser);
         });
 
         $reservation = Reservation::firstOrFail();
 
-        $this->assertNull($reservation->joiner_id);
+        $this->assertSame($joiner->id, $reservation->joiner_id);
         $this->assertSame('ada@example.com', $reservation->contact_email);
         $this->assertCount(1, $reservation->participants);
         $this->assertTrue($reservation->participants->first()->is_booker);
@@ -72,9 +83,10 @@ class JoinerRegistrationTest extends DuskTestCase
     public function test_the_birthday_survives_a_slow_connection(): void
     {
         $departure = $this->publishedDeparture();
+        $joiner = $this->joiner();
 
-        $this->browse(function (Browser $browser) use ($departure) {
-            $browser->visit('/t/'.$departure->trip->slug.'/join')
+        $this->browse(function (Browser $browser) use ($departure, $joiner) {
+            $browser->loginAs($joiner)->visit('/t/'.$departure->trip->slug.'/join')
                 ->waitForText('Join this trip')->script(self::SLOW_CONNECTION);
 
             // Each field saves when the next is entered, so the phone's save is still on its way while the date is typed.
@@ -85,12 +97,11 @@ class JoinerRegistrationTest extends DuskTestCase
                 ->keys('@seat-0-birthday', '04', '02', '1998')
                 ->type('@seat-0-ec-name', 'Rosa Reyes')
                 ->type('@seat-0-ec-phone', '09171112222')
-                ->uncheck('@create-account')
                 ->pause(2500)
                 ->click('@submit-registration')
                 ->waitFor('@confirm-booking', 15)
-                ->click('@confirm-booking')
-                ->waitForText('Save this link', 15);
+                ->click('@confirm-booking');
+            $this->waitForBookingPage($browser);
         });
 
         $this->assertSame('1998-04-02', Reservation::firstOrFail()->participants->first()->birthday?->format('Y-m-d'));
@@ -99,9 +110,10 @@ class JoinerRegistrationTest extends DuskTestCase
     public function test_going_back_to_a_booked_form_and_confirming_again_books_once(): void
     {
         $departure = $this->publishedDeparture();
+        $joiner = $this->joiner();
 
-        $this->browse(function (Browser $browser) use ($departure) {
-            $browser->visit('/t/'.$departure->trip->slug.'/join')
+        $this->browse(function (Browser $browser) use ($departure, $joiner) {
+            $browser->loginAs($joiner)->visit('/t/'.$departure->trip->slug.'/join')
                 ->waitForText('Join this trip')
                 ->type('@contact-first', 'Ada')
                 ->type('@contact-last', 'Reyes')
@@ -110,16 +122,15 @@ class JoinerRegistrationTest extends DuskTestCase
                 ->keys('@seat-0-birthday', '04', '02', '1998')
                 ->type('@seat-0-ec-name', 'Rosa Reyes')
                 ->type('@seat-0-ec-phone', '09171112222')
-                ->uncheck('@create-account')
                 ->click('@submit-registration')
                 ->waitFor('@confirm-booking')
-                ->click('@confirm-booking')
-                ->waitForText('Save this link')
+                ->click('@confirm-booking');
+            $this->waitForBookingPage($browser)
                 // The form comes back as it was left, review sheet open and Confirm live.
                 ->back()
                 ->waitFor('@confirm-booking')
-                ->click('@confirm-booking')
-                ->waitForText('Save this link');
+                ->click('@confirm-booking');
+            $this->waitForBookingPage($browser);
         });
 
         $this->assertSame(1, Reservation::count());
@@ -136,9 +147,10 @@ class JoinerRegistrationTest extends DuskTestCase
     public function test_a_card_typed_while_a_seat_is_being_added_is_kept(): void
     {
         $departure = $this->publishedDeparture();
+        $joiner = $this->joiner();
 
-        $this->browse(function (Browser $browser) use ($departure) {
-            $browser->visit('/t/'.$departure->trip->slug.'/join')
+        $this->browse(function (Browser $browser) use ($departure, $joiner) {
+            $browser->loginAs($joiner)->visit('/t/'.$departure->trip->slug.'/join')
                 ->waitForText('Join this trip')->script(self::SLOW_CONNECTION);
 
             // The new seat's answer is a second away while seat 1's card is filled in.
@@ -156,9 +168,10 @@ class JoinerRegistrationTest extends DuskTestCase
     public function test_a_card_typed_while_the_seat_count_is_being_typed_is_kept(): void
     {
         $departure = $this->publishedDeparture();
+        $joiner = $this->joiner();
 
-        $this->browse(function (Browser $browser) use ($departure) {
-            $browser->visit('/t/'.$departure->trip->slug.'/join')
+        $this->browse(function (Browser $browser) use ($departure, $joiner) {
+            $browser->loginAs($joiner)->visit('/t/'.$departure->trip->slug.'/join')
                 ->waitForText('Join this trip')->script(self::SLOW_CONNECTION);
 
             // The box sends half a second after the last key, and that send is then a second on its way.
@@ -177,9 +190,10 @@ class JoinerRegistrationTest extends DuskTestCase
     public function test_a_card_typed_while_a_seat_is_being_taken_off_is_kept(): void
     {
         $departure = $this->publishedDeparture();
+        $joiner = $this->joiner();
 
-        $this->browse(function (Browser $browser) use ($departure) {
-            $browser->visit('/t/'.$departure->trip->slug.'/join')
+        $this->browse(function (Browser $browser) use ($departure, $joiner) {
+            $browser->loginAs($joiner)->visit('/t/'.$departure->trip->slug.'/join')
                 ->waitForText('Join this trip')
                 ->click('@seat-plus')
                 ->waitFor('@seat-1-first');
@@ -197,40 +211,13 @@ class JoinerRegistrationTest extends DuskTestCase
         });
     }
 
-    public function test_leaving_the_toggle_on_creates_a_passwordless_account(): void
-    {
-        $departure = $this->publishedDeparture();
-
-        $this->browse(function (Browser $browser) use ($departure) {
-            $browser->visit('/t/'.$departure->trip->slug.'/join')
-                ->waitForText('Join this trip')
-                ->type('@contact-first', 'Ben')
-                ->type('@contact-last', 'Cruz')
-                ->type('@contact-email', 'ben@example.com')
-                ->type('@contact-phone', '09998887777')
-                ->keys('@seat-0-birthday', '01', '10', '1995')
-                ->type('@seat-0-ec-name', 'Rosa Reyes')
-                ->type('@seat-0-ec-phone', '09171112222')
-                ->click('@submit-registration')
-                // the primary button opens the review sheet; the booking is confirmed inside it
-                ->waitFor('@confirm-booking')
-                ->click('@confirm-booking')          // toggle left checked
-                ->waitForText('Save this link');
-        });
-
-        $user = User::where('email', 'ben@example.com')->firstOrFail();
-
-        $this->assertNull($user->password);          // signs in by emailed link only
-        $this->assertSame('joiner', $user->role);
-        $this->assertSame('Ben', $user->first_name);
-    }
-
     public function test_a_booker_can_pay_for_others_without_taking_a_seat(): void
     {
         $departure = $this->publishedDeparture();
+        $joiner = $this->joiner();
 
-        $this->browse(function (Browser $browser) use ($departure) {
-            $browser->visit('/t/'.$departure->trip->slug.'/join')
+        $this->browse(function (Browser $browser) use ($departure, $joiner) {
+            $browser->loginAs($joiner)->visit('/t/'.$departure->trip->slug.'/join')
                 ->waitForText('Join this trip')
                 ->type('@contact-first', 'Cara')
                 ->type('@contact-last', 'Lim')
@@ -249,12 +236,11 @@ class JoinerRegistrationTest extends DuskTestCase
                 ->keys('@seat-0-birthday', '03', '15', '2000')
                 ->type('@seat-0-ec-name', 'Rosa Reyes')
                 ->type('@seat-0-ec-phone', '09171112222')
-                ->uncheck('@create-account')
                 ->click('@submit-registration')
                 // the primary button opens the review sheet; the booking is confirmed inside it
                 ->waitFor('@confirm-booking')
-                ->click('@confirm-booking')
-                ->waitForText('Save this link');
+                ->click('@confirm-booking');
+            $this->waitForBookingPage($browser);
         });
 
         $reservation = Reservation::firstOrFail();
@@ -268,14 +254,15 @@ class JoinerRegistrationTest extends DuskTestCase
     public function test_extra_seats_reveal_a_card_each(): void
     {
         $departure = $this->publishedDeparture();
+        $joiner = $this->joiner();
 
         // Roomy, because the stepper now caps at seats remaining and the default capacity of 10
         // would clamp the two-digit case below. The cap has its own coverage in
         // RegisterComponentTest; what is under test here is the typing.
         $departure->update(['capacity' => 30]);
 
-        $this->browse(function (Browser $browser) use ($departure) {
-            $browser->visit('/t/'.$departure->trip->slug.'/join')
+        $this->browse(function (Browser $browser) use ($departure, $joiner) {
+            $browser->loginAs($joiner)->visit('/t/'.$departure->trip->slug.'/join')
                 ->waitForText('Join this trip')
                 // One seat has no traveller cards at all now — the booker's own fields live in
                 // "Your details". The cards are what extra seats reveal.

@@ -29,7 +29,7 @@ function auditTrip(bool $requiresId = false): TripDeparture
 it('refuses a registration with no ID when the trip requires one', function () {
     $departure = auditTrip(requiresId: true);
 
-    Livewire::test(Register::class, ['trip' => $departure->trip])
+    Livewire::actingAs(User::factory()->create())->test(Register::class, ['trip' => $departure->trip])
         ->set('contact.first_name', 'Ada')->set('contact.last_name', 'Reyes')
         ->set('contact.email', 'ada@example.com')->set('contact.phone', '09171234567')
         ->set('participants.0.birthday', '1998-04-02')
@@ -46,7 +46,7 @@ it('accepts one and files it against the traveller', function () {
     Storage::fake('local');
     $departure = auditTrip(requiresId: true);
 
-    Livewire::test(Register::class, ['trip' => $departure->trip])
+    Livewire::actingAs(User::factory()->create())->test(Register::class, ['trip' => $departure->trip])
         ->set('contact.first_name', 'Ada')->set('contact.last_name', 'Reyes')
         ->set('contact.email', 'ada@example.com')->set('contact.phone', '09171234567')
         ->set('participants.0.birthday', '1998-04-02')
@@ -66,7 +66,7 @@ it('accepts one and files it against the traveller', function () {
 it('asks for nothing extra on a trip that does not require an ID', function () {
     $departure = auditTrip(requiresId: false);
 
-    Livewire::test(Register::class, ['trip' => $departure->trip])
+    Livewire::actingAs(User::factory()->create())->test(Register::class, ['trip' => $departure->trip])
         ->set('contact.first_name', 'Ada')->set('contact.last_name', 'Reyes')
         ->set('contact.email', 'ada@example.com')->set('contact.phone', '09171234567')
         ->set('participants.0.birthday', '1998-04-02')

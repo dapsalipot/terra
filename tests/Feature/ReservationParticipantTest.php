@@ -6,6 +6,7 @@ use App\Models\Reservation;
 use App\Models\ReservationParticipant;
 use App\Models\Trip;
 use App\Models\TripDeparture;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -130,7 +131,7 @@ it('will not take a booking without someone to call', function () {
     $trip = Trip::factory()->published()->create(['price' => 1000]);
     TripDeparture::factory()->for($trip)->create(['capacity' => 10, 'starts_at' => now()->addWeek()]);
 
-    Livewire::test(Register::class, ['trip' => $trip])
+    Livewire::actingAs(User::factory()->create())->test(Register::class, ['trip' => $trip])
         ->set('contact.first_name', 'Ada')
         ->set('contact.last_name', 'Reyes')
         ->set('contact.email', 'ada@example.com')
@@ -151,14 +152,13 @@ it('carries the emergency contact all the way to the row', function () {
     $trip = Trip::factory()->published()->create(['price' => 1000]);
     TripDeparture::factory()->for($trip)->create(['capacity' => 10, 'starts_at' => now()->addWeek()]);
 
-    Livewire::test(Register::class, ['trip' => $trip])
+    Livewire::actingAs(User::factory()->create())->test(Register::class, ['trip' => $trip])
         ->set('contact.first_name', 'Ada')
         ->set('contact.last_name', 'Reyes')
         ->set('contact.email', 'ada@example.com')
         ->set('contact.phone', '09171234567')
         ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
         ->set('participants.0.emergency_contact_phone', '0917 111 2222')
-        ->set('createAccount', false)
         ->call('submit')
         ->assertHasNoErrors();
 

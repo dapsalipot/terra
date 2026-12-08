@@ -246,7 +246,7 @@ class SystemAuditTest extends DuskTestCase
             $this->sweep($browser, '/t/'.$w['trip']->slug, 'trip detail', 'Mount Pulag Sunrise Traverse');
             $browser->script('window.scrollTo(0, document.body.scrollHeight / 2);');
             $browser->pause(self::BEAT);
-            $this->sweep($browser, '/t/'.$w['trip']->slug.'/join', 'registration form', 'Where the host reaches you');
+            $this->sweep($browser, '/t/'.$w['trip']->slug.'/join', 'sign-in wall', 'Sign in to join this trip');
             $this->sweep($browser, '/login', 'login', 'Continue with Google');
             $this->sweep($browser, '/register', 'register', 'Name');
         });
@@ -299,11 +299,11 @@ class SystemAuditTest extends DuskTestCase
     {
         $w = $this->seedWorld();
 
-        $this->browse(function (Browser $browser) {
+        $this->browse(function (Browser $browser) use ($w) {
             $browser->resize(1440, 900);
 
-            // Discover the trip the way a stranger would.
-            $browser->visit('/trips')
+            // Discover the trip as a joiner who has signed in: a registration belongs to an account.
+            $browser->loginAs($w['joiner'])->visit('/trips')
                 ->waitForText('Mount Pulag Sunrise Traverse')
                 ->pause(self::BEAT)
                 ->clickLink('Mount Pulag Sunrise Traverse')
@@ -338,12 +338,11 @@ class SystemAuditTest extends DuskTestCase
             $this->a11y($browser, 'registration form (filled)');
             $this->noExceptionPage($browser, 'registration form (filled)');
 
-            $browser->uncheck('@create-account')
-                ->click('@submit-registration')
+            $browser->click('@submit-registration')
                 // the primary button opens the review sheet; the booking is confirmed inside it
                 ->waitFor('@confirm-booking')
                 ->click('@confirm-booking')
-                ->waitForText('Save this link', 10)
+                ->waitUsing(10, 100, fn () => str_contains($browser->driver->getCurrentURL(), '/r/'))
                 ->pause(self::BEAT);
 
             $this->noExceptionPage($browser, 'booking page');
@@ -475,7 +474,7 @@ class SystemAuditTest extends DuskTestCase
                 '/' => ['home', 'Find your next group trip'],
                 '/trips' => ['discovery', 'Mount Pulag'],
                 '/t/'.$w['trip']->slug => ['trip detail', 'Mount Pulag'],
-                '/t/'.$w['trip']->slug.'/join' => ['registration form', 'Where the host reaches you'],
+                '/t/'.$w['trip']->slug.'/join' => ['sign-in wall', 'Sign in to join this trip'],
             ];
 
             foreach ($pages as $url => [$where, $expect]) {

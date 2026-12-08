@@ -32,16 +32,6 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
         if (! in_array($this->role, ['joiner', 'host'], true)) {
             $this->role = 'joiner';
         }
-
-        // A guest who left a booking form to sign up brings what they typed there (set by the booking form, once).
-        if ($carried = session()->pull('signup_prefill')) {
-            $this->role = 'joiner';
-            $this->name = (string) ($carried['name'] ?? '');
-            $this->email = (string) ($carried['email'] ?? '');
-            $this->phone = (string) ($carried['phone'] ?? '');
-            $this->birthday = (string) ($carried['birthday'] ?? '');
-            $this->gender = (string) ($carried['gender'] ?? '');
-        }
     }
 
     /**

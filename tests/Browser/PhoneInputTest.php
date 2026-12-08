@@ -28,7 +28,7 @@ class PhoneInputTest extends DuskTestCase
             // emptied the way a person does, with an input event (WebDriver's clear() sends none)
             $empty = "const e = document.querySelector('[dusk=contact-phone]'); e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true }))";
 
-            $browser->resize(1280, 900)->visit('/t/'.$trip->slug.'/join')->waitFor('@contact-phone')
+            $browser->loginAs(User::factory()->create(['role' => 'joiner']))->resize(1280, 900)->visit('/t/'.$trip->slug.'/join')->waitFor('@contact-phone')
                 // the prefix is printed beside the box, not typed
                 ->assertSee('+63')
                 // typed the old way, with the 0, it is the same ten digits

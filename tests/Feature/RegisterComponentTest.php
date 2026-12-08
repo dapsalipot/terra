@@ -1,14 +1,13 @@
 <?php
 
 use App\Livewire\Reservations\Register;
-use App\Mail\MagicLinkMail;
+use App\Models\EmergencyContact;
 use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
@@ -21,7 +20,21 @@ beforeEach(function () {
     $this->departure = TripDeparture::factory()->create([
         'trip_id' => $this->trip->id, 'capacity' => 10, 'status' => 'open',
     ]);
+
+    // A registration belongs to an account, so the form is a signed-in joiner's. The guest wall has its own tests below.
+    $this->joiner = User::factory()->create();
+    $this->actingAs($this->joiner);
 });
+
+/**
+ * The form as a joiner with nothing on their profile yet meets it. A signed-in joiner's name, email and mobile are
+ * filled in for them, so a test of what is asked of an empty form starts by emptying it.
+ */
+function formWithoutDetails(object $test): Testable
+{
+    return Livewire::test(Register::class, ['trip' => $test->trip])
+        ->set('contact', ['first_name' => '', 'middle_name' => '', 'last_name' => '', 'email' => '', 'phone' => '']);
+}
 
 it('starts with one seat, one participant and the booker travelling', function () {
     Livewire::test(Register::class, ['trip' => $this->trip])
@@ -73,7 +86,6 @@ it('books only the seats left after one is taken off', function () {
         ->set('contact.phone', '09171234567')
         ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
         ->set('participants.0.emergency_contact_phone', '09171112222')
-        ->set('createAccount', false)
         ->call('submit')
         ->assertHasNoErrors()
         ->assertRedirect();
@@ -185,7 +197,7 @@ it('keeps the photos of the other seats when seat one changes hands', function (
 });
 
 it('requires the booker contact block', function () {
-    Livewire::test(Register::class, ['trip' => $this->trip])
+    formWithoutDetails($this)
 
         ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
         ->set('participants.0.emergency_contact_phone', '09171112222')
@@ -316,7 +328,6 @@ it('accepts the same email on more than one seat', function () {
         ->set('participants.2.first_name', 'Cee')->set('participants.2.last_name', 'Cruz')
         ->call('useBookerEmail', 1)
         ->call('useBookerEmail', 2)
-        ->set('createAccount', false)
 
         ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
         ->set('participants.0.emergency_contact_phone', '09171112222')
@@ -343,7 +354,6 @@ it('fills the booker seat email from their contact details without asking twice'
         ->set('contact.last_name', 'Reyes')
         ->set('contact.email', 'ada@example.com')
         ->set('contact.phone', '09171234567')
-        ->set('createAccount', false)
 
         ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
         ->set('participants.0.emergency_contact_phone', '09171112222')
@@ -365,7 +375,6 @@ it('keeps a different email the booker chose for their own seat', function () {
         ->set('contact.email', 'ada@example.com')
         ->set('contact.phone', '09171234567')
         ->set('participants.0.email', 'ada.personal@example.com')
-        ->set('createAccount', false)
 
         ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
         ->set('participants.0.emergency_contact_phone', '09171112222')
@@ -438,7 +447,7 @@ it('shows carousel controls only when there is more than one photo', function ()
  * and the booker would go looking for a second field that does not exist on screen.
  */
 it('does not report the booker seat and the contact block as two separate problems', function () {
-    $component = Livewire::test(Register::class, ['trip' => $this->trip])
+    $component = formWithoutDetails($this)
         ->set('contact.email', 'ada@example.com')
         ->set('contact.phone', '09171234567')
 
@@ -469,7 +478,7 @@ it('requires seat one when the booker is not travelling', function () {
         ->assertHasErrors(['participants.0.first_name' => 'required']);
 });
 
-it('registers a guest and sends them to their booking', function () {
+it('registers a joiner and sends them to their booking', function () {
     Livewire::test(Register::class, ['trip' => $this->trip])
         ->set('contact.first_name', 'Ada')
         ->set('contact.last_name', 'Reyes')
@@ -477,7 +486,6 @@ it('registers a guest and sends them to their booking', function () {
         ->set('contact.phone', '09171234567')
         ->set('participants.0.birthday', '1998-04-02')
         ->set('participants.0.gender', 'female')
-        ->set('createAccount', false)
 
         ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
         ->set('participants.0.emergency_contact_phone', '09171112222')
@@ -486,17 +494,16 @@ it('registers a guest and sends them to their booking', function () {
 
     $reservation = Reservation::first();
 
-    expect($reservation->joiner_id)->toBeNull()
+    expect($reservation->joiner_id)->toBe($this->joiner->id)
         ->and($reservation->contact_email)->toBe('ada@example.com')
         ->and($reservation->participants)->toHaveCount(1);
 });
 
 /*
  * Back from a booking restores the form as it was left, review sheet open and its Confirm button live, and that copy
- * knows nothing of the booking its twin made. A joiner is caught by the live booking they hold. A guest has none to
- * find (an address is never matched, so nobody can probe who has booked), so the form has to remember it booked.
+ * knows nothing of the booking its twin made. A joiner is caught by the live booking they hold.
  */
-function guestFormAtReview(object $test): Testable
+function formAtReview(object $test): Testable
 {
     return Livewire::test(Register::class, ['trip' => $test->trip])
         ->set('contact.first_name', 'Ada')
@@ -506,12 +513,11 @@ function guestFormAtReview(object $test): Testable
         ->set('participants.0.birthday', '1998-04-02')
         ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
         ->set('participants.0.emergency_contact_phone', '09171112222')
-        ->set('createAccount', false)
         ->call('review');
 }
 
-it('books a guest once when a form they already booked from is confirmed again', function () {
-    $form = guestFormAtReview($this);
+it('books once when a form that already booked is confirmed again', function () {
+    $form = formAtReview($this);
     $leftAs = invade($form)->lastState;     // the copy of the page the browser keeps, and puts back on Back
 
     $form->call('submit')->assertRedirect();
@@ -525,8 +531,8 @@ it('books a guest once when a form they already booked from is confirmed again',
         ->and(RateLimiter::attempts('booking:email:'.sha1('ada@example.com')))->toBe(1);
 });
 
-it('lets a guest book again from the same form once the booking it made is cancelled', function () {
-    $form = guestFormAtReview($this);
+it('lets a joiner book again from the same form once the booking it made is cancelled', function () {
+    $form = formAtReview($this);
     $leftAs = invade($form)->lastState;
 
     $form->call('submit');
@@ -538,29 +544,6 @@ it('lets a guest book again from the same form once the booking it made is cance
     expect(Reservation::count())->toBe(2);
 });
 
-it('mails the sign-in link and keeps no copy where the person booking could reach it', function () {
-    Mail::fake();
-    // Someone else's account: the link mailed here signs in to it, and the person booking only typed the address.
-    User::factory()->create(['email' => 'ada@example.com']);
-
-    Livewire::test(Register::class, ['trip' => $this->trip])
-        ->set('contact.first_name', 'Ada')
-        ->set('contact.last_name', 'Reyes')
-        ->set('contact.email', 'ada@example.com')
-        ->set('contact.phone', '09171234567')
-        ->set('participants.0.birthday', '1998-04-02')
-        ->set('createAccount', true)
-
-        ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
-        ->set('participants.0.emergency_contact_phone', '09171112222')
-        ->call('submit')
-        ->assertRedirect();
-
-    Mail::assertSent(MagicLinkMail::class, 1);
-    expect(session('registration_outcome'))->toBe('email_taken')
-        ->and(json_encode(session()->all(), JSON_UNESCAPED_SLASHES))->not->toContain('/magic/');
-});
-
 it('normalises a +63 mobile number to the 09 form', function () {
     Livewire::test(Register::class, ['trip' => $this->trip])
         ->set('contact.first_name', 'Ada')
@@ -568,7 +551,6 @@ it('normalises a +63 mobile number to the 09 form', function () {
         ->set('contact.email', 'ada@example.com')
         ->set('contact.phone', '+63 917 123 4567')
         ->set('participants.0.birthday', '1998-04-02')
-        ->set('createAccount', false)
 
         ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
         ->set('participants.0.emergency_contact_phone', '09171112222')
@@ -602,8 +584,8 @@ it('pre-fills the first emergency contact they saved on their account', function
     $joiner = User::factory()->create([
         'role' => 'joiner', 'first_name' => 'Ada', 'last_name' => 'Reyes', 'gender' => 'female',
     ]);
-    \App\Models\EmergencyContact::create(['user_id' => $joiner->id, 'name' => 'Rosa Reyes', 'phone' => '09171112222']);
-    \App\Models\EmergencyContact::create(['user_id' => $joiner->id, 'name' => 'Lito Cruz', 'phone' => '09175550000']);
+    EmergencyContact::create(['user_id' => $joiner->id, 'name' => 'Rosa Reyes', 'phone' => '09171112222']);
+    EmergencyContact::create(['user_id' => $joiner->id, 'name' => 'Lito Cruz', 'phone' => '09175550000']);
 
     Livewire::actingAs($joiner)
         ->test(Register::class, ['trip' => $this->trip])
@@ -755,8 +737,7 @@ it('refuses to oversell and says how many seats are left', function () {
         ->set('contact.first_name', 'Ada')
         ->set('contact.last_name', 'Reyes')
         ->set('contact.email', 'ada@example.com')
-        ->set('contact.phone', '09171234567')
-        ->set('createAccount', false);
+        ->set('contact.phone', '09171234567');
 
     // Fully filled, so the booking is stopped by the seat guard and not merely by the traveller
     // rules — otherwise this would pass without the oversell check existing at all.
@@ -819,7 +800,7 @@ it('rejects a birthday with an implausible year', function () {
 
 it('names fields in plain language when validation fails', function () {
     // Laravel would otherwise render "The contact.first name field is required."
-    $component = Livewire::test(Register::class, ['trip' => $this->trip])
+    $component = formWithoutDetails($this)
         ->set('participants.0.emergency_contact_name', 'Rosa Reyes')
         ->set('participants.0.emergency_contact_phone', '09171112222')
         ->call('submit');
@@ -901,7 +882,7 @@ it('refuses to submit with an empty seat field', function () {
  */
 
 it('refuses to open the review sheet over a form that would be rejected', function () {
-    Livewire::test(Register::class, ['trip' => $this->trip])
+    formWithoutDetails($this)
         ->call('review')
         ->assertHasErrors(['contact.first_name'])
         // Showing a tidy summary and only then reporting a missing field is worse than never
@@ -971,8 +952,7 @@ function threeTravellerForm(Trip $trip): Testable
         ->set('contact', [
             'first_name' => 'Ada', 'middle_name' => '', 'last_name' => 'Reyes',
             'email' => 'ada@example.com', 'phone' => '09171234567',
-        ])
-        ->set('createAccount', false);
+        ]);
 
     foreach ([1 => 'Ben', 2 => 'Cara'] as $seat => $name) {
         $form->set("participants.{$seat}.first_name", $name)

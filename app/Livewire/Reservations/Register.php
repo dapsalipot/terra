@@ -70,8 +70,6 @@ class Register extends Component
     #[Locked]
     public string $attempt = '';
 
-    public bool $createAccount = true;
-
     public ?string $error = null;
 
     /** True when this departure can no longer be joined. Renders a dead-end notice, not a form. */
@@ -515,24 +513,28 @@ class Register extends Component
         $this->saveDraft();
     }
 
-    /**
-     * A guest who would rather have an account first: carry what they typed to the sign-up page, once.
-     * It goes in the session, not the address, so a name and a birthday never sit in a URL or a history entry.
+    /*
+     * A registration belongs to an account. A guest is shown a wall in place of the form (the page, not just the
+     * buttons, so no photo ID is uploaded to a form that cannot book), and these two take them to sign up or log in
+     * and bring them back here: Laravel's own `url.intended`, which password log-in, sign-up and Google all honour.
+     * It is set on the tap, not on every visit, so a guest who only looked is not sent here by a later log-in.
      */
-    public function goToSignup()
+    public function signUp()
     {
-        $seat = $this->bookerIsTraveling ? ($this->participants[0] ?? []) : [];
+        return $this->sendToAccount('register');
+    }
 
-        session()->put('signup_prefill', [
-            'name' => trim(implode(' ', array_filter([$this->contact['first_name'] ?? '', $this->contact['last_name'] ?? '']))),
-            'email' => trim((string) ($this->contact['email'] ?? '')),
-            'phone' => trim((string) ($this->contact['phone'] ?? '')),
-            'birthday' => (string) ($seat['birthday'] ?? ''),
-            'gender' => (string) ($seat['gender'] ?? ''),
-        ]);
-        $this->saveDraft();
+    public function logIn()
+    {
+        return $this->sendToAccount('login');
+    }
 
-        return $this->redirect(route('register'), navigate: true);
+    private function sendToAccount(string $route)
+    {
+        session()->put('url.intended', route('trips.join', $this->trip));
+        session()->flash('status', 'Create an account or log in to finish registering for '.$this->trip->title.'.');
+
+        return $this->redirect(route($route), navigate: true);
     }
 
     /** Copy the booker's name into their own seat; never their birthday or gender. */
@@ -734,10 +736,15 @@ class Register extends Component
      * over a form that is going to be rejected — being shown a tidy summary and *then* told a
      * seat is missing an email is worse than never seeing the summary at all.
      */
-    public function review(): void
+    public function review()
     {
+        // The page shows a guest no form, so this is only a request made by hand.
+        if (! $this->isSignedIn) {
+            return $this->signUp();
+        }
+
         if ($this->closed) {
-            return;
+            return null;
         }
 
         $this->error = null;
@@ -746,6 +753,8 @@ class Register extends Component
         $this->validateOrFocus();
 
         $this->showReview = true;
+
+        return null;
     }
 
     /**
@@ -770,6 +779,11 @@ class Register extends Component
 
     public function submit(RegistrationService $service)
     {
+        // Nothing is counted, stored or booked for a guest, however the request came.
+        if (! $this->isSignedIn) {
+            return $this->signUp();
+        }
+
         if ($this->closed) {
             return null;
         }
@@ -815,7 +829,6 @@ class Register extends Component
                 'contact' => $this->normalisedContact(),
                 'booker_is_traveling' => $this->bookerIsTraveling,
                 'participants' => $participants,
-                'create_account' => $this->isSignedIn ? false : $this->createAccount,
                 'actor' => Auth::user(),
             ]);
         } catch (AlreadyBookedException $e) {

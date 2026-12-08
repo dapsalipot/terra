@@ -122,16 +122,15 @@ function idDeparture(): TripDeparture
     return TripDeparture::factory()->for($trip)->create(['capacity' => 10]);
 }
 
-/** The join form filled in for `$seats` travellers, each with a photo. */
-function idJoinForm(Trip $trip, int $seats = 1): Testable
+/** The join form filled in for `$seats` travellers, each with a photo, by the joiner given or one of its own. */
+function idJoinForm(Trip $trip, int $seats = 1, ?User $joiner = null): Testable
 {
-    $form = Livewire::test(Register::class, ['trip' => $trip])
+    $form = Livewire::actingAs($joiner ?? User::factory()->create())->test(Register::class, ['trip' => $trip])
         ->set('partySize', $seats)
         ->set('contact', [
             'first_name' => 'Ada', 'middle_name' => '', 'last_name' => 'Reyes',
             'email' => 'ada@example.com', 'phone' => '09171234567',
-        ])
-        ->set('createAccount', false);
+        ]);
 
     foreach (range(0, $seats - 1) as $seat) {
         $form->set("participants.{$seat}.first_name", 'Guest')
@@ -170,7 +169,7 @@ it('keeps no ID photo when another submit got the booking in first', function ()
     $departure = idDeparture();
     $joiner = User::factory()->create(['role' => 'joiner']);
     $this->actingAs($joiner);
-    $form = idJoinForm($departure->trip);
+    $form = idJoinForm($departure->trip, 1, $joiner);
     $planted = false;
 
     // As in RegisterComponentTest: the rival lands just after the form has looked and found nothing.

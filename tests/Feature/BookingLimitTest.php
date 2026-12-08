@@ -4,6 +4,7 @@ use App\Livewire\Reservations\Register;
 use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDeparture;
+use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -20,7 +21,10 @@ beforeEach(function () {
     $this->departure = TripDeparture::factory()->create(['trip_id' => $this->trip->id, 'capacity' => 100]);
 });
 
-/** A join form filled in well enough to book. */
+/**
+ * A join form filled in well enough to book. Each one is a joiner of its own: an account holds one live booking on a
+ * departure, so the same joiner booking again would be sent to the booking they have, and the limits would never be met.
+ */
 function filledJoinForm(Trip $trip, string $email, int $seats = 1): Testable
 {
     $travellers = array_map(fn (int $seat) => array_merge(Register::BLANK_PARTICIPANT, [
@@ -31,14 +35,13 @@ function filledJoinForm(Trip $trip, string $email, int $seats = 1): Testable
         'emergency_contact_phone' => '09171112222',
     ]), range(1, $seats));
 
-    return Livewire::test(Register::class, ['trip' => $trip])
+    return Livewire::actingAs(User::factory()->create())->test(Register::class, ['trip' => $trip])
         ->set('partySize', $seats)
         ->set('contact', [
             'first_name' => 'Ada', 'middle_name' => '', 'last_name' => 'Reyes',
             'email' => $email, 'phone' => '09171234567',
         ])
-        ->set('participants', $travellers)
-        ->set('createAccount', false);
+        ->set('participants', $travellers);
 }
 
 /** Every request from here on arrives from this address. */

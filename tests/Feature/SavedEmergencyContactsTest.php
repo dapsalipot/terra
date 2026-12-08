@@ -113,23 +113,6 @@ it('lets a booker who is not travelling put themselves on a seat', function () {
         ->assertSet('participants.0.birthday', '1998-04-02');
 });
 
-it('offers a guest the sign-up page with what they typed, kept out of the address', function () {
-    $page = Livewire::test(Register::class, ['trip' => $this->trip])
-        ->set('contact.first_name', 'Ben')->set('contact.last_name', 'Cruz')
-        ->set('contact.email', 'ben@example.com')->set('contact.phone', '0917 123 4567')
-        ->set('participants.0.birthday', '1995-06-01')->set('participants.0.gender', 'male')
-        ->call('goToSignup');
-
-    $page->assertRedirect(route('register'));
-    expect(str_contains(session('signup_prefill.email'), 'ben@example.com'))->toBeTrue();
-
-    $this->get(route('register'))->assertOk()
-        ->assertSee('Ben Cruz')->assertSee('ben@example.com')->assertSee('1995-06-01');
-
-    // used once: a second visit starts empty
-    $this->get(route('register'))->assertDontSee('ben@example.com');
-});
-
 it('asks for a mobile number, birthday and gender at sign-up, and no emergency contact', function () {
     $this->get(route('register'))->assertOk()
         ->assertSee('Mobile, birthday and gender')
