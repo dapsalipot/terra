@@ -867,15 +867,17 @@
                            class="mt-4 rounded-xl bg-terra/10 text-terra-deep px-4 py-3 text-sm font-semibold">{{ $error }}</p>
                     @endif
 
-                    <div class="flex items-center gap-2 mt-5">
-                        <button type="button" wire:click="closeReview"
-                                class="rounded-full border border-ink/20 px-5 min-h-[48px] text-sm font-semibold hover:border-ink/40 transition-colors">
-                            Back
-                        </button>
+                    {{-- One clear action, full width, with the way back under it as a quiet button: two pills side by side
+                         made the main one a squeezed second to a ghost twin. --}}
+                    <div class="mt-5 flex flex-col gap-1.5">
                         <button wire:click="submit" wire:loading.attr="disabled" wire:target="submit" dusk="confirm-booking"
-                                class="flex-1 rounded-full bg-pine text-cream min-h-[48px] font-semibold hover:bg-pine/90 disabled:opacity-60 transition-colors">
-                            <span wire:loading.remove wire:target="submit">Confirm registration · {{ $money($payableNow) }}</span>
+                                class="inline-flex w-full items-center justify-center rounded-full bg-pine px-6 min-h-[52px] text-base font-semibold text-cream transition hover:bg-pine/90 active:scale-[.99] disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-moss focus-visible:ring-offset-2">
+                            <span wire:loading.remove wire:target="submit">Confirm registration<span class="mx-2 opacity-60" aria-hidden="true">·</span><span class="tabular-nums">{{ $money($payableNow) }}</span></span>
                             <span wire:loading wire:target="submit">Booking your {{ \Illuminate\Support\Str::plural('seat', $seats) }}…</span>
+                        </button>
+                        <button type="button" wire:click="closeReview"
+                                class="inline-flex w-full items-center justify-center rounded-full min-h-[44px] text-sm font-semibold text-ink/70 transition-colors hover:bg-ink/5 hover:text-ink">
+                            Back
                         </button>
                     </div>
                 </div>
