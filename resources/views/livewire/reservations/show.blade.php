@@ -900,7 +900,7 @@
                             <label class="block mt-3 sm:mt-0 sm:w-44 sm:shrink-0">
                                 <span class="sr-only">Emergency contact mobile</span>
                                 <input type="tel" wire:model="edit_emergency_contact_phone" dusk="edit-ec-phone"
-                                       placeholder="09XX XXX XXXX" class="field">
+                                       placeholder="+63 917 123 4567" class="field">
                                 @error('edit_emergency_contact_phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                             </label>
                         </div>

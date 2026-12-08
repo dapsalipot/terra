@@ -103,7 +103,8 @@
     whole list, and a birthday or emergency contact typed while the request was out goes with it. Copied in the browser
     in the same update, the answer has nothing new to say. It is why the seat count is set here and not by a method.
 --}}
-<div x-data="joinForm(@js(\App\Livewire\Reservations\Register::BLANK_PARTICIPANT))">
+<div x-data="joinForm(@js(\App\Livewire\Reservations\Register::BLANK_PARTICIPANT))"
+     x-on:focus-first-error.window="$nextTick(() => { const el = [...$root.querySelectorAll('input, select, textarea')].find(e => e.getAttribute('aria-invalid') === 'true' || e.classList.contains('!border-terra')); el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el?.focus({ preventScroll: true }) })">
 
     {{--
         The heading sits above the form, not inside the same wrapper — this is what keeps the
@@ -253,29 +254,6 @@
     @endif
 
     {{--
-        Error summary.
-
-        A six-seat booking is taller than the viewport, so an inline message on the offending card
-        can sit entirely off-screen — the booker presses Confirm, nothing visibly happens, and the
-        form looks broken. Every problem is listed here, at the top, each one a link to its field.
-    --}}
-    @if($errors->any())
-        <div role="alert" tabindex="-1" dusk="reg-summary"
-             class="rounded-2xl border-2 border-terra/40 bg-terra/5 px-5 py-4 mb-5">
-            <p class="font-semibold text-terra mb-2">
-                {{ $errors->count() }} {{ \Illuminate\Support\Str::plural('thing', $errors->count()) }} to fix before we can book this
-            </p>
-            <ul class="space-y-1 text-sm">
-                @foreach($errors->getMessages() as $key => $messages)
-                    <li>
-                        <a href="#{{ $fieldId($key) }}" class="text-ink/80 underline decoration-terra/40 underline-offset-2 hover:text-terra">{{ $messages[0] }}</a>
-                    </li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    {{--
         Steps 1 and 2 share a row from `lg` up.
 
         The seats card is a stepper and a line of status; a full-width band of its own was the
@@ -380,7 +358,8 @@
                 @error('contact.first_name')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
             </label>
             <label class="block"><span class="field-label">Middle name <span class="font-normal text-ink/65">optional</span></span>
-                <input wire:model.blur="contact.middle_name" autocomplete="additional-name" class="field">
+                <input wire:model.blur="contact.middle_name" autocomplete="additional-name" class="field @error('contact.middle_name') !border-terra @enderror">
+                @error('contact.middle_name')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
             </label>
             <label class="block"><span class="field-label">Last name</span>
                 <input wire:model.blur="contact.last_name" dusk="contact-last" autocomplete="family-name"
@@ -399,7 +378,7 @@
             </label>
             <label class="block"><span class="field-label">Mobile</span>
                 <input type="tel" inputmode="tel" autocomplete="tel" wire:model.blur="contact.phone" dusk="contact-phone"
-                       placeholder="0917 123 4567" id="{{ $fieldId('contact.phone') }}"
+                       placeholder="+63 917 123 4567" id="{{ $fieldId('contact.phone') }}"
                        @error('contact.phone') aria-invalid="true" @enderror
                        class="field @error('contact.phone') !border-terra @enderror">
                 @error('contact.phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
@@ -457,7 +436,7 @@
                         <span class="sr-only">Emergency contact mobile</span>
                         <input type="tel" inputmode="tel"
                                wire:model.blur="participants.0.emergency_contact_phone"
-                               dusk="seat-0-ec-phone" placeholder="09XX XXX XXXX"
+                               dusk="seat-0-ec-phone" placeholder="+63 917 123 4567"
                                id="{{ $fieldId('participants.0.emergency_contact_phone') }}"
                                class="field @error('participants.0.emergency_contact_phone') !border-terra @enderror">
                         @error('participants.0.emergency_contact_phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
@@ -567,7 +546,7 @@
                         <label class="block"><span class="field-label">Mobile</span>
                             <input type="tel" inputmode="tel" autocomplete="tel"
                                    wire:model.blur="contact.phone" dusk="contact-phone"
-                                   placeholder="0917 123 4567" id="{{ $fieldId('contact.phone') }}"
+                                   placeholder="+63 917 123 4567" id="{{ $fieldId('contact.phone') }}"
                                    @error('contact.phone') aria-invalid="true" @enderror
                                    class="field @error('contact.phone') !border-terra @enderror">
                             @error('contact.phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
@@ -650,7 +629,7 @@
                             <span class="sr-only">Emergency contact mobile</span>
                             <input type="tel" inputmode="tel"
                                    wire:model.blur="participants.{{ $i }}.emergency_contact_phone"
-                                   dusk="seat-{{ $i }}-ec-phone" placeholder="09XX XXX XXXX"
+                                   dusk="seat-{{ $i }}-ec-phone" placeholder="+63 917 123 4567"
                                    id="{{ $fieldId('participants.'.$i.'.emergency_contact_phone') }}"
                                    class="field @error('participants.'.$i.'.emergency_contact_phone') !border-terra @enderror">
                             @error('participants.'.$i.'.emergency_contact_phone')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror

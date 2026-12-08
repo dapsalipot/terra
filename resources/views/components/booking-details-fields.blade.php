@@ -35,7 +35,7 @@
             <div>
                 <label for="emergency_contact_phone" class="mb-1.5 block text-sm font-medium text-ink/70">Mobile number</label>
                 <input wire:model="emergency_contact_phone" id="emergency_contact_phone" name="emergency_contact_phone" type="tel" inputmode="tel"
-                       placeholder="09XX XXX XXXX" class="field" autocomplete="off" dusk="detail-ec-phone">
+                       placeholder="+63 917 123 4567" class="field" autocomplete="off" dusk="detail-ec-phone">
                 <x-input-error :messages="$errors->get('emergency_contact_phone')" class="mt-2" />
             </div>
         </div>

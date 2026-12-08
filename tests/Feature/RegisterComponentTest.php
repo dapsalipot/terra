@@ -242,7 +242,7 @@ it('names the seat in the message so the booker knows which card to fix', functi
         ->set('participants.1.emergency_contact_name', 'Rosa Reyes')
         ->set('participants.1.emergency_contact_phone', '09171112222')
         ->call('submit')
-        ->assertSee('Seat 2 needs a first name.');
+        ->assertSee('Add a first name for seat 2.');
 });
 
 /*
@@ -265,7 +265,7 @@ it('requires an email on every traveller seat', function () {
         ->set('participants.1.emergency_contact_phone', '09171112222')
         ->call('submit')
         ->assertHasErrors(['participants.1.email' => 'required'])
-        ->assertSee('Seat 2 needs an email address.');
+        ->assertSee('Add an email address for seat 2.');
 
     expect(Reservation::count())->toBe(0);
 });
@@ -1019,4 +1019,44 @@ it('leaves the form as it was when no seat is left at all', function () {
         ->assertSet('partySize', 3)
         ->assertCount('participants', 3)
         ->assertSet('error', 'This departure is full.');
+});
+
+it('never shows a raw field path, and has no list of errors at the top', function () {
+    $page = Livewire::test(Register::class, ['trip' => $this->trip])
+        ->set('contact.first_name', 'Ada')
+        ->set('contact.last_name', 'Reyes')
+        ->set('contact.email', 'ada@example.com')
+        ->set('contact.phone', '09171234567')
+        ->call('submit')
+        ->assertHasErrors(['participants.0.emergency_contact_name' => 'required', 'participants.0.emergency_contact_phone' => 'required'])
+        ->assertSee('Add someone we can call in an emergency.')
+        ->assertDontSee('to fix before we can book this')
+        ->assertDispatched('focus-first-error');
+
+    foreach ($page->errors()->all() as $message) {
+        expect($message)->not->toContain('participants.')->not->toContain('_');
+    }
+});
+
+it('takes a Philippine mobile written any usual way, and refuses the rest', function (string $number, bool $ok) {
+    $page = Livewire::test(Register::class, ['trip' => $this->trip])->set('contact.phone', $number)->call('review');
+
+    $ok ? $page->assertHasNoErrors('contact.phone') : $page->assertHasErrors(['contact.phone']);
+})->with([
+    'plus 63 spaced' => ['+63 917 123 4567', true],
+    'plus 63 dashed' => ['+63-917-123-4567', true],
+    '63 plain' => ['639171234567', true],
+    '09 plain' => ['09171234567', true],
+    'no prefix' => ['917 123 4567', true],
+    'a landline' => ['02 8123 4567', false],
+    'another country' => ['+1 415 555 0132', false],
+    'too short' => ['0917 123', false],
+    'letters' => ['call me', false],
+]);
+
+it('says what is wrong with a mobile in plain words', function () {
+    Livewire::test(Register::class, ['trip' => $this->trip])
+        ->set('contact.phone', '+1 415 555 0132')
+        ->call('review')
+        ->assertSee('Use a Philippine mobile number, like +63 917 123 4567.');
 });

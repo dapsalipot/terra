@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
+use App\Rules\PhMobile;
 use App\Services\RegistrationService;
 use App\Services\WaitlistService;
 use App\Support\PageMeta;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -462,11 +464,15 @@ class Register extends Component
         $this->validate([
             'waitlistName' => ['required', 'string', 'max:120'],
             'waitlistEmail' => ['required', 'email', 'max:180'],
-            'waitlistPhone' => ['nullable', 'string', 'max:32'],
-        ], attributes: [
+            'waitlistPhone' => ['nullable', 'string', 'max:32', new PhMobile],
+        ], [
+            'waitlistName.required' => 'Tell us your name.',
+            'waitlistEmail.required' => 'We need an email to tell you when a seat opens.',
+            'waitlistEmail.email' => 'That email address does not look right.',
+        ], [
             'waitlistName' => 'name',
             'waitlistEmail' => 'email',
-            'waitlistPhone' => 'mobile',
+            'waitlistPhone' => 'mobile number',
         ]);
 
         try {
@@ -495,15 +501,15 @@ class Register extends Component
             'contact.middle_name' => ['nullable', 'string', 'max:80'],
             'contact.last_name' => ['required', 'string', 'max:80'],
             'contact.email' => ['required', 'email', 'max:180'],
-            'contact.phone' => ['required', 'string', 'max:32'],
+            'contact.phone' => ['required', 'string', 'max:32', new PhMobile],
             'participants.*.middle_name' => ['nullable', 'string', 'max:80'],
             'participants.*.birthday' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
             'participants.*.gender' => ['nullable', 'string', 'max:24'],
-            'participants.*.phone' => ['nullable', 'string', 'max:32'],
+            'participants.*.phone' => ['nullable', 'string', 'max:32', new PhMobile],
             // Required, unlike every other per-traveller field. A trip up a mountain with
             // nobody to call is the one gap worth blocking a booking over.
             'participants.*.emergency_contact_name' => ['required', 'string', 'max:120'],
-            'participants.*.emergency_contact_phone' => ['required', 'string', 'max:32'],
+            'participants.*.emergency_contact_phone' => ['required', 'string', 'max:32', new PhMobile],
             'ids.*' => ['nullable', 'image', 'max:5120'],
         ];
 
@@ -538,10 +544,13 @@ class Register extends Component
         return $rules;
     }
 
-    /** Laravel would otherwise surface the attribute path: "The contact.first name field...". */
+    /**
+     * Field names in plain words, so no message ever shows a path like "participants.0.emergency_contact_name".
+     * Every message is also written out in messages(): this is the net under any rule that has none.
+     */
     protected function validationAttributes(): array
     {
-        return [
+        $names = [
             'partySize' => 'number of seats',
             'contact.first_name' => 'first name',
             'contact.middle_name' => 'middle name',
@@ -549,6 +558,29 @@ class Register extends Component
             'contact.email' => 'email',
             'contact.phone' => 'mobile number',
         ];
+
+        foreach (array_keys($this->participants) as $i) {
+            $seat = $this->seatLabel($i);
+
+            foreach ([
+                'first_name' => 'first name', 'middle_name' => 'middle name', 'last_name' => 'last name',
+                'email' => 'email', 'phone' => 'mobile number', 'birthday' => 'birthday', 'gender' => 'gender',
+                'emergency_contact_name' => 'emergency contact name',
+                'emergency_contact_phone' => 'emergency contact number',
+            ] as $field => $label) {
+                $names["participants.{$i}.{$field}"] = $label.($seat === '' ? '' : ' for '.$seat);
+            }
+
+            $names["ids.{$i}"] = 'photo ID'.($seat === '' ? '' : ' for '.$seat);
+        }
+
+        return $names;
+    }
+
+    /** "" when there is one traveller, else "seat 2": a message only says which seat when there is a choice. */
+    private function seatLabel(int $i): string
+    {
+        return count($this->participants) > 1 || ! $this->bookerIsTraveling ? 'seat '.($i + 1) : '';
     }
 
     /**
@@ -557,36 +589,38 @@ class Register extends Component
      * Named `messages()`, not `validationMessages()`. Livewire reads only the former
      * (HandlesValidation::getMessages) even though it accepts either name for attributes, so
      * everything in here was silently inert until the seat messages needed to reach the screen.
+     *
+     * Each message sits under its own field, so it says what to do there, not which field it is.
      */
     protected function messages(): array
     {
         $messages = [
-            // The summary at the top of the form is read as a list of things to go and do, so
-            // these are phrased as requests rather than as "The X field is required."
+            'partySize.required' => 'Enter how many seats.',
+            'partySize.integer' => 'Enter a whole number of seats.',
+            'partySize.min' => 'Book at least one seat.',
+            'partySize.max' => 'You can book up to 20 seats at a time.',
             'contact.first_name.required' => 'We need your first name.',
             'contact.last_name.required' => 'We need your last name.',
-            'contact.email.required' => 'We need an email — your booking link goes there.',
+            'contact.email.required' => 'We need an email. Your booking link goes there.',
             'contact.email.email' => 'That email address does not look right.',
             'contact.phone.required' => 'We need a mobile number so the host can reach you.',
-            'participants.*.birthday.before' => 'A birthday has to be in the past.',
-            'participants.*.birthday.after' => 'That birthday looks like a typo — please check the year.',
         ];
 
-        /*
-         * Say which seat.
-         *
-         * The default renders the attribute path — "The participants.1.first name field is
-         * required" — which makes the booker count cards to find the one at fault. On a six-seat
-         * booking the offending card is usually off-screen, so the message is the only pointer
-         * they have.
-         */
         foreach (array_keys($this->participants) as $i) {
-            $seat = 'Seat '.($i + 1);
+            $who = $this->seatLabel($i) === '' ? '' : ' for seat '.($i + 1);
 
-            $messages["participants.{$i}.first_name.required"] = "{$seat} needs a first name.";
-            $messages["participants.{$i}.last_name.required"] = "{$seat} needs a last name.";
-            $messages["participants.{$i}.email.required"] = "{$seat} needs an email address.";
-            $messages["participants.{$i}.email.email"] = "The email on {$seat} does not look right.";
+            $messages["participants.{$i}.first_name.required"] = 'Add a first name'.$who.'.';
+            $messages["participants.{$i}.last_name.required"] = 'Add a last name'.$who.'.';
+            $messages["participants.{$i}.email.required"] = 'Add an email address'.$who.'.';
+            $messages["participants.{$i}.email.email"] = 'That email address does not look right.';
+            $messages["participants.{$i}.birthday.date"] = 'Enter a real date.';
+            $messages["participants.{$i}.birthday.before"] = 'A birthday has to be in the past.';
+            $messages["participants.{$i}.birthday.after"] = 'That birthday looks like a typo. Check the year.';
+            $messages["participants.{$i}.emergency_contact_name.required"] = 'Add someone we can call in an emergency'.$who.'.';
+            $messages["participants.{$i}.emergency_contact_phone.required"] = 'Add their mobile number'.$who.'.';
+            $messages["ids.{$i}.required"] = 'Add a photo of the ID'.$who.'.';
+            $messages["ids.{$i}.image"] = 'That file is not a photo. Use a JPG or PNG.';
+            $messages["ids.{$i}.max"] = 'That photo is over 5 MB. Choose a smaller one.';
         }
 
         return $messages;
@@ -611,9 +645,24 @@ class Register extends Component
         $this->error = null;
         $this->trimToPartySize();
         $this->mirrorBookerSeat();
-        $this->validate();
+        $this->validateOrFocus();
 
         $this->showReview = true;
+    }
+
+    /**
+     * Validate; when something is wrong, tell the page to bring the first marked field into view.
+     * With no summary at the top the message sits on its field, which on a long booking can be off screen.
+     */
+    private function validateOrFocus(): void
+    {
+        try {
+            $this->validate();
+        } catch (ValidationException $e) {
+            $this->dispatch('focus-first-error');
+
+            throw $e;
+        }
     }
 
     public function closeReview(): void
@@ -641,7 +690,7 @@ class Register extends Component
         $this->mirrorBookerSeat();
 
         $this->error = null;
-        $this->validate();
+        $this->validateOrFocus();
 
         // After validation, so a typo costs nothing. Before any ID photo is saved.
         if (! $this->claimBooking()) {

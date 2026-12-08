@@ -3,6 +3,7 @@
 namespace App\Livewire\Reservations;
 
 use App\Models\Reservation;
+use App\Rules\PhMobile;
 use App\Services\ReservationService;
 use App\Support\PageMeta;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -185,12 +186,27 @@ class Show extends Component
             'edit_birthday' => ['required', 'date'],
             'edit_gender' => ['nullable', 'in:male,female,other,undisclosed'],
             'edit_email' => ['nullable', 'email', 'max:120'],
-            'edit_phone' => ['nullable', 'string', 'max:60'],
+            'edit_phone' => ['nullable', 'string', 'max:60', new PhMobile],
             'edit_emergency_contact_name' => ['required', 'string', 'max:120'],
-            'edit_emergency_contact_phone' => ['required', 'string', 'max:32'],
+            'edit_emergency_contact_phone' => ['required', 'string', 'max:32', new PhMobile],
             // Only an image, and small enough that a phone photo goes through but a scan of a
             // whole passport book does not sit in storage forever.
             'edit_id' => ['nullable', 'image', 'max:5120'],
+        ], [
+            'edit_first_name.required' => 'Add a first name.',
+            'edit_last_name.required' => 'Add a last name.',
+            'edit_birthday.required' => 'Add a birthday.',
+            'edit_birthday.date' => 'Enter a real date.',
+            'edit_email.email' => 'That email address does not look right.',
+            'edit_emergency_contact_name.required' => 'Add someone we can call in an emergency.',
+            'edit_emergency_contact_phone.required' => 'Add their mobile number.',
+            'edit_id.image' => 'That file is not a photo. Use a JPG or PNG.',
+            'edit_id.max' => 'That photo is over 5 MB. Choose a smaller one.',
+        ], [
+            'edit_first_name' => 'first name', 'edit_middle_name' => 'middle name', 'edit_last_name' => 'last name',
+            'edit_birthday' => 'birthday', 'edit_gender' => 'gender', 'edit_email' => 'email', 'edit_phone' => 'mobile number',
+            'edit_emergency_contact_name' => 'emergency contact name', 'edit_emergency_contact_phone' => 'emergency contact number',
+            'edit_id' => 'photo ID',
         ]);
 
         $participant->update([
