@@ -4,7 +4,6 @@
 
     {{-- The page opens on a full screen of photo with the search on it; what is below scrolls up to meet it. --}}
     @include('home.hero')
-    <div id="below-hero" class="scroll-mt-[68px]" aria-hidden="true"></div>
 
     {{-- ═══════════════════════════════ TRIPS ═══════════════════════════════ --}}
     @php($tripSlot = 'shrink-0 snap-start w-[72vw] sm:w-[calc(50%-10px)] md:w-[calc(33.333%-13.34px)] lg:w-[calc(25%-15px)]')

@@ -18,30 +18,32 @@ class HomeFeaturesTest extends DuskTestCase
     use ChecksPhotoPages;
     use DatabaseTruncation;
 
-    public function test_the_hero_s_buttons_and_links_sit_above_the_bottom_bar(): void
+    // The page has no bottom bar on a phone: the two buttons and the links at the foot all sit in the first screen.
+    public function test_the_hero_buttons_and_links_fit_on_the_first_screen(): void
     {
         $this->browse(function (Browser $browser) {
-            // 320x568 is the smallest phone
-            foreach ([[320, 568], [360, 640], [375, 667], [376, 738], [360, 780]] as [$width, $height]) {
-                $this->onScreen($browser, $width, $height, true, function () use ($browser, $width, $height) {
-                    $browser->visit('/')->waitFor('@hero-joiners')->waitUntil('document.fonts.status === "loaded"');
+            foreach ([[360, 740], [375, 667], [390, 844], [1440, 900]] as [$width, $height]) {
+                $this->onScreen($browser, $width, $height, $width < 640, function () use ($browser, $width, $height) {
+                    $browser->visit('/')->waitFor('@hero-jumps')->waitUntil('document.fonts.status === "loaded"');
                     $seen = $browser->script(<<<'JS'
-                        const bar = document.querySelector('[data-tabbar]').getBoundingClientRect().top;
-                        const under = (el) => el.getBoundingClientRect().bottom - bar;
+                        const reach = (el) => ({ words: el.textContent.trim(), bottom: el.getBoundingClientRect().bottom, height: el.offsetHeight });
                         return {
-                            links: [...document.querySelectorAll('[dusk=hero-cta] a')].map((a) => ({ words: a.textContent.trim(), under: under(a), height: a.offsetHeight })),
-                            note: under(document.querySelector('[dusk=hero-cta] > p')),
+                            buttons: [...document.querySelectorAll('[dusk=hero-cta] a')].map(reach),
+                            jumps: [...document.querySelectorAll('[dusk=hero-jumps] a')].map(reach),
+                            tabbar: document.querySelectorAll('[data-tabbar]').length,
+                            sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                         };
                     JS)[0];
 
-                    $this->assertCount(4, $seen['links']);
+                    $this->assertCount(2, $seen['buttons']);
+                    $this->assertCount(2, $seen['jumps'], 'with no trips, only the two sections are linked');
+                    $this->assertSame(0, $seen['tabbar']);
+                    $this->assertSame(0, $seen['sideways']);
 
-                    foreach ($seen['links'] as $link) {
-                        $this->assertLessThanOrEqual(0, $link['under'], "at {$width}x{$height}: {$link['words']} is behind the bottom bar");
+                    foreach ([...$seen['buttons'], ...$seen['jumps']] as $link) {
+                        $this->assertLessThanOrEqual($height, $link['bottom'], "at {$width}x{$height}: {$link['words']} is below the first screen");
                         $this->assertGreaterThanOrEqual(44, $link['height'], "at {$width}x{$height}: {$link['words']} is small");
                     }
-
-                    $this->assertLessThanOrEqual(0, $seen['note'], "at {$width}x{$height}: the note is behind the bottom bar");
                 });
             }
         });
@@ -53,7 +55,7 @@ class HomeFeaturesTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             foreach ([[320, 568, true], [376, 738, true], [640, 900, false], [1440, 900, false]] as [$width, $height, $phone]) {
                 $this->onScreen($browser, $width, $height, $phone, function () use ($browser, $width, $phone) {
-                    $browser->visit('/')->waitFor('@hero-joiners')->waitUntil('document.fonts.status === "loaded"');
+                    $browser->visit('/')->waitFor('@hero-jumps')->waitUntil('document.fonts.status === "loaded"');
                     $types = $browser->script(<<<'JS'
                         const links = [...document.querySelectorAll('[dusk=home-hero] nav[aria-label="Trip types"] a')];
                         const at = links.map((a) => a.getBoundingClientRect());
@@ -74,41 +76,13 @@ class HomeFeaturesTest extends DuskTestCase
         });
     }
 
-    // "Where to next?" only where it has room: on a short phone it sat behind the bottom bar.
-    public function test_the_scroll_cue_shows_only_where_there_is_room(): void
-    {
-        $this->browse(function (Browser $browser) {
-            foreach ([[360, 640, false], [376, 738, false], [376, 760, true], [390, 844, true]] as [$width, $height, $shown]) {
-                $this->onScreen($browser, $width, $height, true, function () use ($browser, $width, $height, $shown) {
-                    $browser->visit('/')->waitFor('@hero-joiners')->waitUntil('document.fonts.status === "loaded"');
-                    $cue = $browser->script(<<<'JS'
-                        const cue = document.querySelector('[dusk=home-hero] a[href="#below-hero"]');
-                        if (! cue.getClientRects().length) return null;
-                        const [c, note, bar] = [cue, document.querySelector('[dusk=hero-cta] > p'), document.querySelector('[data-tabbar]')].map((el) => el.getBoundingClientRect());
-                        return { underNote: c.top - note.bottom, behindBar: c.bottom - bar.top };
-                    JS)[0];
-
-                    if (! $shown) {
-                        $this->assertNull($cue, "at {$width}x{$height}: the cue shows");
-
-                        return;
-                    }
-
-                    $this->assertNotNull($cue, "at {$width}x{$height}: no cue");
-                    $this->assertGreaterThanOrEqual(0, $cue['underNote'], "at {$width}x{$height}: the cue covers the note");
-                    $this->assertLessThanOrEqual(0, $cue['behindBar'], "at {$width}x{$height}: the cue is behind the bottom bar");
-                });
-            }
-        });
-    }
-
     public function test_each_hero_link_lands_on_its_section(): void
     {
         $this->browse(function (Browser $browser) {
             foreach ([[1440, 900, false], [390, 844, true]] as [$width, $height, $phone]) {
                 $this->onScreen($browser, $width, $height, $phone, function () use ($browser) {
                     foreach (['joiners', 'hosts'] as $id) {
-                        $browser->visit('/')->waitFor("@hero-{$id}")->click("@hero-{$id}")
+                        $browser->visit('/')->waitFor('@hero-jumps')->click("[dusk=hero-jumps] a[href=\"#{$id}\"]")
                             // just under the 68px top bar
                             ->waitUntil("Math.abs(document.getElementById('{$id}').getBoundingClientRect().top - 80) <= 2");
                     }
@@ -156,7 +130,7 @@ class HomeFeaturesTest extends DuskTestCase
             try {
                 foreach (['no-preference' => 'smooth', 'reduce' => 'auto'] as $asked => $behaviour) {
                     $devTools->execute('Emulation.setEmulatedMedia', ['features' => [['name' => 'prefers-reduced-motion', 'value' => $asked]]]);
-                    $browser->visit('/')->waitFor('@hero-joiners')->assertScript('getComputedStyle(document.documentElement).scrollBehavior', $behaviour);
+                    $browser->visit('/')->waitFor('@hero-jumps')->assertScript('getComputedStyle(document.documentElement).scrollBehavior', $behaviour);
                 }
             } finally {
                 $devTools->execute('Emulation.setEmulatedMedia', ['features' => []]);
@@ -164,42 +138,38 @@ class HomeFeaturesTest extends DuskTestCase
         });
     }
 
-    public function test_on_the_narrowest_phone_each_link_stays_under_its_button(): void
+    public function test_on_the_narrowest_phone_nothing_overflows(): void
     {
         $this->browse(function (Browser $browser) {
             $this->onScreen($browser, 320, 568, true, function () use ($browser) {
-                $browser->visit('/')->waitFor('@hero-joiners')->waitUntil('document.fonts.status === "loaded"');
-                $pairs = $browser->script(<<<'JS'
-                    return ['joiners', 'hosts'].map((id) => {
-                        const link = document.querySelector(`[dusk=hero-${id}]`);
-                        const [l, b] = [link.getBoundingClientRect(), link.previousElementSibling.getBoundingClientRect()];
-                        return { id, under: l.top - b.bottom, off: Math.abs(l.left - b.left) + Math.abs(l.width - b.width), clipped: link.scrollWidth > link.clientWidth + 1 };
-                    });
-                JS)[0];
-
-                foreach ($pairs as $pair) {
-                    $this->assertTrue($pair['under'] >= 0 && $pair['under'] <= 16 && $pair['off'] <= 2 && ! $pair['clipped'], json_encode($pairs));
-                }
+                $browser->visit('/')->waitFor('@hero-jumps')->waitUntil('document.fonts.status === "loaded"');
 
                 $browser->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth', 0);
 
-                // the two sign-up buttons stay side by side with their words whole
+                // the two sign-up buttons are stacked, each with its words whole
                 $buttons = $browser->script(<<<'JS'
-                    const buttons = [...document.querySelectorAll('[dusk=hero-cta] a:not([dusk])')];
+                    const buttons = [...document.querySelectorAll('[dusk=hero-cta] a')];
                     return {
                         count: buttons.length,
                         rows: new Set(buttons.map((a) => Math.round(a.getBoundingClientRect().top))).size,
                         clipped: buttons.filter((a) => a.scrollWidth > a.clientWidth + 1).length,
                     };
                 JS)[0];
-                $this->assertEquals(['count' => 2, 'rows' => 1, 'clipped' => 0], $buttons);
+                $this->assertEquals(['count' => 2, 'rows' => 2, 'clipped' => 0], $buttons);
+
+                // the links at the foot are whole, and inside the screen
+                $jumps = $browser->script(<<<'JS'
+                    const links = [...document.querySelectorAll('[dusk=hero-jumps] a')];
+                    return links.filter((a) => a.getBoundingClientRect().right > document.documentElement.clientWidth || a.scrollWidth > a.clientWidth + 1).length;
+                JS)[0];
+                $this->assertSame(0, $jumps);
 
                 // and the top bar's words keep to one line, side by side, inside the screen
                 $top = $browser->script(<<<'JS'
-                    const [logo, host, signUp] = ['.wordmark', '[dusk=nav-host]', '.nav-cta'].map((s) => document.querySelector(`.site-nav ${s}`).getBoundingClientRect());
+                    const [logo, discover, signUp] = ['.wordmark', '[dusk=nav-discover]', '.nav-cta'].map((s) => document.querySelector(`.site-nav ${s}`).getBoundingClientRect());
                     return {
                         oneLine: signUp.height <= 44,
-                        apart: logo.right <= host.left + 0.5 && host.right <= signUp.left + 0.5,
+                        apart: logo.right <= discover.left + 0.5 && discover.right <= signUp.left + 0.5,
                         inside: signUp.right <= document.documentElement.clientWidth - 12,
                     };
                 JS)[0];
