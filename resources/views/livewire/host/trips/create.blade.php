@@ -806,7 +806,10 @@
                 {{-- None of the three would list a trip that moderation took down, so a taken-down one is not asked. --}}
                 @unless($takenDown)
                 <section class="card mt-5 px-5 py-5">
-                    <h2 id="visibility-heading" class="font-semibold text-lg mb-3">Who can see this trip</h2>
+                    <div class="mb-3 flex flex-wrap items-center gap-x-2.5">
+                        <h2 id="visibility-heading" class="font-semibold text-lg">Who can see this trip</h2>
+                        <x-hint term="visibility" />
+                    </div>
                     <div>
                         <div role="radiogroup" aria-labelledby="visibility-heading" class="space-y-2">
                             @foreach(\App\Support\Visibility::CATALOG as $key => $label)

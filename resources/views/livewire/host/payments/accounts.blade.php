@@ -22,9 +22,11 @@
     </div>
 
     <section aria-labelledby="payout-accounts-title">
-        <div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+        {{-- The "?" opens its line on a row of its own at the end (it is order-last), so the title, the "?" and the quiet line keep their places. --}}
+        <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
             <h2 id="payout-accounts-title" class="text-base font-semibold leading-6 tracking-tight">Payout accounts</h2>
-            <p class="text-[13px] leading-5 text-ink-soft">Joiners are shown the ones that are on, in this order.</p>
+            <x-hint term="payout-accounts" />
+            <p class="basis-full text-[13px] leading-5 text-ink-soft sm:ml-auto sm:basis-auto">Joiners are shown the ones that are on, in this order.</p>
         </div>
 
         {{-- Suggestions, not a list to be held to: a host's own wording ("BPI Savings") still wins. --}}

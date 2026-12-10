@@ -191,6 +191,18 @@ JS;
         return $failures;
     }
 
+    /**
+     * Taps every "?" on the page, so each one's line is on screen, and waits out the fade. A hint is hidden until it is tapped, so no pass over a
+     * page reads its words unless this has run first. Returns how many opened, so a test can say it really found them.
+     */
+    private function openHints(Browser $browser): int
+    {
+        $opened = $browser->script("const marks = [...document.querySelectorAll('[dusk^=\"hint-\"]:not([dusk\$=\"-text\"])')]; marks.forEach(mark => mark.click()); return marks.length")[0];
+        $browser->pause(500);
+
+        return $opened;
+    }
+
     private function assertClean(array $failures): void
     {
         $this->assertSame([], $failures, "Text below WCAG AA contrast:\n".implode("\n", $failures));
@@ -276,6 +288,7 @@ JS;
                 'hosts' => '/hosts',
                 'host page' => '/@'.$w['host']->handle,
                 'trip' => '/t/'.$w['trip']->slug,
+                'help' => '/help',
                 'join' => '/t/'.$w['trip']->slug.'/join',
                 'login' => '/login',
                 'register' => '/register',
@@ -305,10 +318,17 @@ JS;
     {
         $w = $this->world();
 
-        $this->browse(function (Browser $browser) use ($w) {
+        // A seat held until the proof arrives: the booking page then asks for it, in a sentence that ends in a "?".
+        $held = Reservation::factory()->for(TripDeparture::factory()->for($w['trip'])->create(['capacity' => 12, 'starts_at' => now()->addDays(50)]), 'departure')->create([
+            'joiner_id' => $w['joiner']->id, 'status' => 'confirmed', 'confirmed_at' => now(), 'proof_due_at' => now()->addDays(2), 'party_size' => 1,
+            'contact_first_name' => 'Mika', 'contact_last_name' => 'Ramos', 'contact_email' => 'mika@example.com',
+        ]);
+        ReservationParticipant::factory()->for($held)->create(['position' => 0, 'first_name' => 'Mika', 'last_name' => 'Ramos', 'birthday' => '1995-02-11']);
+
+        $this->browse(function (Browser $browser) use ($w, $held) {
             $browser->loginAs($w['joiner']);
 
-            $this->assertClean($this->audit($browser, [
+            $failures = $this->audit($browser, [
                 'my trips' => '/my-trips',
                 'my trips: pay' => '/my-trips?panel=pay',
                 'booking (owes)' => '/r/'.$w['unpaid']->public_token,
@@ -316,7 +336,21 @@ JS;
                 'booking (overdue)' => '/r/'.$w['overdue']->public_token,
                 'pass page' => '/r/'.$w['paid']->public_token.'/pass',
                 'chat' => '/chat/'.$w['open']->id,
-            ]));
+                'help' => '/help',
+            ]);
+
+            // the same booking with its "?" open: the words in it are on no page above until it is tapped
+            foreach (self::WIDTHS as [$width, $height]) {
+                $browser->resize($width, $height)->visit('/r/'.$held->public_token)->waitFor('@hint-proof-of-payment');
+                $this->assertSame(1, $this->openHints($browser), 'The booking that asks for proof has one "?" to open.');
+
+                foreach ($browser->script(self::PROBE)[0] as $f) {
+                    $failures[] = sprintf('booking asking for proof, "?" open @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                }
+            }
+
+            $browser->resize(1920, 1080);
+            $this->assertClean($failures);
         });
     }
 
@@ -438,6 +472,7 @@ JS;
                 'host profile' => '/host/profile',
                 'payments' => '/host/payments',
                 'account settings' => '/profile',
+                'help' => '/help',
                 'pickup points' => '/host/meetup-points',
                 'drop-off points' => '/host/dropoff-points',
                 'roster: money' => $roster,
@@ -494,6 +529,16 @@ JS;
                 }
             }
 
+            // A host with nothing yet: the go-live card draws its first steps, the one primary button and the booking row that has to wait.
+            // Then the same host with a trip live and no booking, where the booking row is the next step.
+            $newcomer = User::factory()->host()->create(['name' => 'Nena Newcomer']);
+            $browser->loginAs($newcomer);
+            $failures = [...$failures, ...$this->audit($browser, ['new host dashboard' => '/host'])];
+
+            $first = Trip::factory()->published()->create(['host_id' => $newcomer->id]);
+            TripDeparture::factory()->for($first)->create(['capacity' => 10, 'starts_at' => now()->addDays(14)]);
+            $failures = [...$failures, ...$this->audit($browser, ['host dashboard, a trip and no booking' => '/host'])];
+
             $browser->resize(1920, 1080);
             $this->assertClean($failures);
         });
@@ -549,6 +594,20 @@ JS;
             }
 
             $this->assertCount(Create::LAST_STEP, array_unique($buttons), 'The audit did not reach every step of the form: '.implode(' | ', $buttons));
+
+            // The two steps that carry a "?": pricing (three, as the draft confirms bookings by itself) and the last, which asks who can see the trip.
+            foreach ([5 => 3, Create::LAST_STEP => 1] as $step => $marks) {
+                $draft->update(['step' => $step]);
+
+                foreach (self::WIDTHS as [$width, $height]) {
+                    $browser->resize($width, $height)->visit('/host/trips/create')->waitFor('@hint-'.($step === 5 ? 'auto-confirm' : 'visibility'));
+                    $this->assertSame($marks, $this->openHints($browser), "Step {$step} of the form should have {$marks} \"?\" to open.");
+
+                    foreach ($browser->script(self::PROBE)[0] as $f) {
+                        $failures[] = sprintf('trip form, step %d, "?" open @%d  %.2f:1 (needs %s)  "%s"  [%s]', $step, $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                    }
+                }
+            }
 
             $failures = [...$failures, ...$this->audit($browser, ['edit a followers-first trip' => '/host/trips/'.$early->slug.'/edit'])];
 

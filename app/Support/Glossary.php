@@ -29,8 +29,8 @@ class Glossary
             'How long a joiner has to send proof of payment after booking an Automatic trip. The host chooses it for each trip, :hours if they leave it alone. A reminder goes out before it ends, and a seat with no proof by then is released.',
         ],
         'visibility' => [
-            'Who can see a trip',
-            "Everyone lists the trip on Explore, Home and the host's page. Followers first lists it to the host's followers for :windows, then to everyone. Link only never appears in a list. Whichever is picked, anyone with the trip's link can open it.",
+            'Trip visibility',
+            "Everyone: the trip is listed on Explore, Home and the host's page. Followers first: it is listed to the host's followers for a time the host picks (:windows), then to everyone. Link only: it is not listed anywhere. Whichever is picked, anyone with the trip's link can open it.",
         ],
         'early-bird' => [
             'Early-bird price',
@@ -38,7 +38,7 @@ class Glossary
         ],
         'payout-accounts' => [
             'Payout accounts',
-            'Where joiners send your money: a payment method, an account number and the name on the account. Joiners see the ones that are switched on, in order. Your trips stay hidden from everyone until one account is on and complete.',
+            "Where a host is paid: a payment method, an account number and the name on the account. Joiners see the accounts that are switched on, in order. A host's trips stay hidden from everyone until one account is on and complete.",
         ],
     ];
 

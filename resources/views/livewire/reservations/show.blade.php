@@ -69,6 +69,7 @@
                 Your seat on {{ $departure->starts_at->format('j M') }} is held.
                 {{ $overdue ? 'Proof of payment was due' : 'Send proof of payment by' }}
                 <strong class="{{ $overdue ? 'text-terra-deep' : 'text-ink' }}" dusk="proof-deadline">{{ $nextDue->format('j M') }}, {{ $nextDue->format('g:ia') }}</strong>{{ $overdue ? '.' : ', or it is released.' }}
+                <x-hint term="proof-of-payment" />
             @elseif($state === 'confirmed' && $due > 0 && $nextDue)
                 {{-- The one line that matters on a granted seat: what happens next, and by when. --}}
                 Your seat on {{ $departure->starts_at->format('j M') }} is held.

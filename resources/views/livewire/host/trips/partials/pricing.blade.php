@@ -107,13 +107,16 @@
 
             {{-- ── 3 · How a booking is confirmed ────────────────────────────── --}}
             {{-- The default is the quick way: a joiner who books has a seat at once and a short time to prove they mean it. A host who wants to look at each person first can say so. --}}
-            <x-pricing.section n="3" title="Confirming bookings" sub="How a joiner's registration becomes a seat.">
+            <x-pricing.section n="3" title="Confirming bookings" hint="auto-confirm" sub="How a joiner's registration becomes a seat.">
                 <x-segmented :options="['auto' => 'Automatic', 'manual' => 'I confirm first']"
                              :value="$confirmMode" set="confirmMode" dusk="confirm-mode" label="How bookings are confirmed" />
 
                 @if($auto)
                     <div class="mt-4" dusk="proof-window">
-                        <h3 class="font-semibold">Proof of payment due within</h3>
+                        <div class="flex flex-wrap items-center gap-x-2.5">
+                            <h3 class="font-semibold">Proof of payment due within</h3>
+                            <x-hint term="proof-window" />
+                        </div>
                         <div class="mt-2.5 flex flex-wrap items-center gap-2">
                             <x-presets :options="[24 => '1 day', 48 => '2 days', 72 => '3 days', 168 => '1 week']" :current="$proofHours" set="proofHours"
                                        dusk="proof-hours" label="Hours a joiner has to send proof of payment" />
@@ -212,7 +215,7 @@
 
             {{-- ── 5 · Early-bird windows ────────────────────────────────────── --}}
             {{-- A rate that expires on its own beats one the host has to remember to change. No window means the one price above applies. --}}
-            <x-pricing.section n="5" title="Early-bird prices" optional sub="Charge less for booking early. Whichever window covers the day a joiner books is the price they pay.">
+            <x-pricing.section n="5" title="Early-bird prices" optional hint="early-bird" sub="Charge less for booking early. Whichever window covers the day a joiner books is the price they pay.">
                 <div class="space-y-4">
                     @foreach($priceTiers as $i => $tier)
                         @php($windowName = filled($tier['label'] ?? '') ? $tier['label'] : 'Window '.($i + 1))

@@ -6,6 +6,8 @@
     'sub' => null,
     // Shows an "Optional" tag, for a part that can be skipped.
     'optional' => false,
+    // A Glossary slug: a "?" beside the title that says in a few words what the part's own word means (see x-hint).
+    'hint' => null,
 ])
 
 {{--
@@ -24,6 +26,9 @@
                 <h2 id="{{ $id }}" class="text-lg font-semibold leading-7 tracking-tight">{{ $title }}</h2>
                 @if($optional)
                     <span class="rounded-full bg-fog px-2.5 py-0.5 text-xs font-semibold text-ink/70">Optional</span>
+                @endif
+                @if($hint)
+                    <x-hint :term="$hint" />
                 @endif
             </div>
             @if($sub)
