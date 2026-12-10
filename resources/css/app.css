@@ -276,6 +276,16 @@ body {
     .confirm-pop { animation: none; }
 }
 
+/* The ring the site tour (components/coach) draws round the part of the navigation it points at. Its very large shadow is the dim over
+   the rest of the screen, so there is one shape to place and nothing to cut out; the pale line keeps the part's edge clear where the
+   page behind it is dark, as the host console's sidebar is. It takes no clicks: the sheet it sits in does. */
+.coach-ring {
+    position: fixed;
+    border-radius: 16px;
+    box-shadow: 0 0 0 2px rgb(247 244 236 / .9), 0 0 0 9999px rgb(31 28 21 / .55);
+    pointer-events: none;
+}
+
 /* The band behind the days of a date range (the sheet in components/date-range-sheet). Each cell paints it edge to edge, so the days
    between read as one stretch; the first day has it on its right half and the last on its left, so the band starts and stops at the
    middle of those two. Moss at 15%, the tint `bg-moss/15` makes, because a gradient cannot be written in a utility. */

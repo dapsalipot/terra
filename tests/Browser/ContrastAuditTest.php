@@ -203,6 +203,28 @@ JS;
         return $opened;
     }
 
+    /**
+     * The site tour's card on its first stop, at each width, as a signed-in host or joiner starts it from Help. It is hidden until then, so no
+     * pass over a page reads its words unless this has run: they are the first a new account is shown.
+     *
+     * @return list<string>
+     */
+    private function readTour(Browser $browser, string $who): array
+    {
+        $failures = [];
+
+        foreach (self::WIDTHS as [$width, $height]) {
+            $browser->resize($width, $height)->visit('/help')->waitFor('@help-tour')->click('@help-tour')->waitFor('@coach')
+                ->waitUntil("document.getAnimations().every(a => a.playState !== 'running')")->pause(300);
+
+            foreach ($browser->script(self::PROBE)[0] as $f) {
+                $failures[] = sprintf('site tour card, %s @%d  %.2f:1 (needs %s)  "%s"  [%s]', $who, $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+            }
+        }
+
+        return $failures;
+    }
+
     private function assertClean(array $failures): void
     {
         $this->assertSame([], $failures, "Text below WCAG AA contrast:\n".implode("\n", $failures));
@@ -348,6 +370,9 @@ JS;
                     $failures[] = sprintf('booking asking for proof, "?" open @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
                 }
             }
+
+            // and the tour a new joiner is offered, open on its first stop
+            $failures = [...$failures, ...$this->readTour($browser, 'a joiner')];
 
             $browser->resize(1920, 1080);
             $this->assertClean($failures);
@@ -538,6 +563,9 @@ JS;
             $first = Trip::factory()->published()->create(['host_id' => $newcomer->id]);
             TripDeparture::factory()->for($first)->create(['capacity' => 10, 'starts_at' => now()->addDays(14)]);
             $failures = [...$failures, ...$this->audit($browser, ['host dashboard, a trip and no booking' => '/host'])];
+
+            // and the tour a new host is offered, open on its first stop
+            $failures = [...$failures, ...$this->readTour($browser, 'a host')];
 
             $browser->resize(1920, 1080);
             $this->assertClean($failures);

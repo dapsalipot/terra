@@ -1,4 +1,5 @@
 import './bootstrap';
+import coach from './coach';
 import dateRange from './date-range';
 import joinForm from './join-form';
 import shareMap from './share-map';
@@ -11,6 +12,7 @@ import tripList from './trip-list';
 
 // Livewire brings Alpine and starts it once the page is read, after this file has run.
 document.addEventListener('alpine:init', () => {
+    window.Alpine.data('coach', coach);
     window.Alpine.data('dateRange', dateRange);
     window.Alpine.data('joinForm', joinForm);
     window.Alpine.data('shareMap', shareMap);

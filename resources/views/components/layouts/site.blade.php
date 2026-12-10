@@ -27,9 +27,9 @@
         @endif
         <div class="hidden md:flex gap-6 ml-3 text-sm font-semibold">
             @unless($overlayNav ?? false)
-                <a href="{{ route('trips.index') }}" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('trips.*')]) @if(request()->routeIs('trips.*')) aria-current="page" @endif>Explore</a>
+                <a href="{{ route('trips.index') }}" data-coach="explore" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('trips.*')]) @if(request()->routeIs('trips.*')) aria-current="page" @endif>Explore</a>
             @endunless
-            <a href="{{ route('discover') }}" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('discover')]) @if(request()->routeIs('discover')) aria-current="page" @endif>Discover</a>
+            <a href="{{ route('discover') }}" data-coach="discover" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('discover')]) @if(request()->routeIs('discover')) aria-current="page" @endif>Discover</a>
             <a href="{{ route('hosts.index') }}" @class(['inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link transition-opacity', 'is-current' => request()->routeIs('hosts.*')]) @if(request()->routeIs('hosts.*')) aria-current="page" @endif>Hosts</a>
         </div>
         @if($overlayNav ?? false)
@@ -56,9 +56,9 @@
                 @if(auth()->user()->isHost())
                     <a href="{{ route('host.dashboard') }}" class="max-md:hidden inline-flex items-center min-h-[44px] px-2 -mx-2 text-sm font-semibold">Dashboard</a>
                 @else
-                    <a href="{{ route('my.trips') }}" class="max-md:hidden inline-flex items-center min-h-[44px] px-2 -mx-2 text-sm font-semibold" dusk="nav-my-trips">Your trips</a>
+                    <a href="{{ route('my.trips') }}" class="max-md:hidden inline-flex items-center min-h-[44px] px-2 -mx-2 text-sm font-semibold" data-coach="my-trips" dusk="nav-my-trips">Your trips</a>
                 @endif
-                <a href="{{ route('help') }}" class="max-md:hidden inline-flex items-center min-h-[44px] px-2 -mx-2 text-sm font-semibold" @if(request()->routeIs('help')) aria-current="page" @endif dusk="nav-help">Help</a>
+                <a href="{{ route('help') }}" class="max-md:hidden inline-flex items-center min-h-[44px] px-2 -mx-2 text-sm font-semibold" @if(request()->routeIs('help')) aria-current="page" @endif data-coach="help" dusk="nav-help">Help</a>
                 <form method="POST" action="{{ route('logout') }}" class="max-md:hidden">@csrf<button class="inline-flex items-center min-h-[44px] px-2 -mx-2 nav-link text-sm font-semibold transition-opacity">Log out</button></form>
             @else
                 {{-- Organisers do not know they can register and list for free, so the invitation lives in
@@ -77,6 +77,8 @@
     <x-notice />
     {{-- What a joiner's action did ("Booking cancelled."), said once it is done and announced to a screen reader. --}}
     <x-toast />
+    {{-- The tour of the navigation a new joiner is offered: nothing is drawn until it is started. --}}
+    <x-coach />
 
     @if($footer ?? true)
     {{-- A link per line, so each is a target of its own: a thumb's height on a phone, a lighter row beside a pointer. --}}
@@ -166,12 +168,12 @@
         @if($showTabbar)
             {{-- Home is the dashboard once there is an account (the home page is for guests, who are sent on from it), so it leads there. --}}
             @php($tabs = [
-                ['label' => 'Home', 'href' => $me ? route($me->homeRoute()) : route('home'), 'icon' => 'home', 'active' => $me ? $mine : request()->routeIs('home'), 'dusk' => 'tab-home'],
-                ['label' => 'Explore', 'href' => route('trips.index'), 'icon' => 'compass', 'active' => request()->routeIs('trips.*'), 'dusk' => 'tab-explore'],
-                ['label' => 'Actions', 'icon' => 'apps', 'action' => true, 'click' => 'more = true', 'dusk' => 'tab-actions'],
-                ['label' => 'Discover', 'href' => route('discover'), 'icon' => 'discover', 'active' => request()->routeIs('discover'), 'dusk' => 'tab-discover'],
+                ['label' => 'Home', 'href' => $me ? route($me->homeRoute()) : route('home'), 'icon' => 'home', 'active' => $me ? $mine : request()->routeIs('home'), 'dusk' => 'tab-home', 'coach' => 'my-trips'],
+                ['label' => 'Explore', 'href' => route('trips.index'), 'icon' => 'compass', 'active' => request()->routeIs('trips.*'), 'dusk' => 'tab-explore', 'coach' => 'explore'],
+                ['label' => 'Actions', 'icon' => 'apps', 'action' => true, 'click' => 'more = true', 'dusk' => 'tab-actions', 'coach' => 'actions'],
+                ['label' => 'Discover', 'href' => route('discover'), 'icon' => 'discover', 'active' => request()->routeIs('discover'), 'dusk' => 'tab-discover', 'coach' => 'discover'],
                 $me
-                    ? ['label' => 'Account', 'href' => route('profile'), 'icon' => 'user', 'active' => request()->routeIs('profile'), 'dusk' => 'tab-account']
+                    ? ['label' => 'Account', 'href' => route('profile'), 'icon' => 'user', 'active' => request()->routeIs('profile'), 'dusk' => 'tab-account', 'coach' => 'account']
                     : ['label' => 'Log in', 'href' => route('login'), 'icon' => 'login', 'active' => false, 'dusk' => 'tab-login'],
             ])
             @php($links = match (true) {

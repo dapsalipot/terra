@@ -46,13 +46,15 @@
         {{-- The two things done most sit on their own panel at the top: where you are, and the one action that starts a trip. The rest
              is grouped under a label each, so a long list reads as four short ones. --}}
         @php($groups = ['host.trips.index' => 'Trips', 'host.profile' => 'Profile', 'host.payments' => 'Money', 'profile' => 'Account'])
+        {{-- The parts of the sidebar the site tour points at, by the key App\Support\Coach gives each stop. --}}
+        @php($coach = ['host.trips.index' => 'trips', 'host.profile' => 'page', 'host.payments' => 'payments', 'help' => 'help'])
         @php($link = 'flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream/70')
         <nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="Host">
             <div class="space-y-1.5 rounded-2xl bg-cream/[.07] p-1.5">
                 @foreach(array_filter($nav, fn ($n) => in_array($n[0], ['host.dashboard', 'host.trips.create'], true)) as [$route, $label, $path])
                     @php($active = request()->routeIs($route === 'host.trips.create' ? ['host.trips.create', 'host.trips.duplicate'] : $route))
                     @if($route === 'host.trips.create')
-                        <a href="{{ route($route) }}" @if($active) aria-current="page" @endif dusk="side-new-trip"
+                        <a href="{{ route($route) }}" @if($active) aria-current="page" @endif data-coach="new-trip" dusk="side-new-trip"
                            class="{{ $link }} justify-center bg-terra text-white shadow-sm hover:bg-terra-deep {{ $active ? 'ring-2 ring-cream/70' : '' }}">
                             <svg viewBox="0 0 24 24" class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="{{ $path }}"/></svg>
                             {{ $label }}
@@ -73,6 +75,7 @@
                     <p class="px-3 pb-1.5 pt-6 text-[11px] font-semibold uppercase tracking-widest text-cream/65">{{ $groups[$route] }}</p>
                 @endif
                 <a href="{{ $param ? route($route, $param) : route($route) }}" @if($active) aria-current="page" @endif
+                   @if(isset($coach[$route])) data-coach="{{ $coach[$route] }}" @endif
                    @if($route === 'hosts.show') target="_blank" rel="noopener" @endif
                    class="{{ $link }} mb-0.5 {{ $active ? 'bg-cream/12 text-cream' : 'text-cream/80 hover:text-cream hover:bg-cream/10' }}">
                     <svg viewBox="0 0 24 24" class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $path }}"/></svg>
@@ -124,15 +127,17 @@
         <x-notice />
         {{-- What a roster action did ("Marked as refunded."), said once it is done and announced to a screen reader. --}}
         <x-toast />
+        {{-- The tour of the console a new host is offered: nothing is drawn until it is started. --}}
+        <x-coach />
     </div>
 
     {{-- ══ PHONE: tab bar + the "More" sheet ══ --}}
     @php($tabs = [
         ['label' => 'Dashboard', 'href' => route('host.dashboard'), 'icon' => 'grid', 'active' => request()->routeIs('host.dashboard'), 'dusk' => 'tab-dashboard'],
-        ['label' => 'Trips', 'href' => route('host.trips.index'), 'icon' => 'map', 'active' => request()->routeIs('host.trips.index', 'host.trips.edit', 'host.roster', 'host.checkin'), 'dusk' => 'tab-trips'],
-        ['label' => 'New trip', 'href' => route('host.trips.create'), 'icon' => 'plus', 'action' => true, 'active' => request()->routeIs('host.trips.create', 'host.trips.duplicate'), 'dusk' => 'tab-new'],
-        ['label' => 'Your page', 'href' => route('host.profile'), 'icon' => 'user', 'active' => request()->routeIs('host.profile'), 'dusk' => 'tab-page'],
-        ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => request()->routeIs('host.meetup-presets', 'host.dropoff-points', 'host.payments', 'profile', 'help'), 'dusk' => 'tab-more', 'badge' => $pending ?: null],
+        ['label' => 'Trips', 'href' => route('host.trips.index'), 'icon' => 'map', 'active' => request()->routeIs('host.trips.index', 'host.trips.edit', 'host.roster', 'host.checkin'), 'dusk' => 'tab-trips', 'coach' => 'trips'],
+        ['label' => 'New trip', 'href' => route('host.trips.create'), 'icon' => 'plus', 'action' => true, 'active' => request()->routeIs('host.trips.create', 'host.trips.duplicate'), 'dusk' => 'tab-new', 'coach' => 'new-trip'],
+        ['label' => 'Your page', 'href' => route('host.profile'), 'icon' => 'user', 'active' => request()->routeIs('host.profile'), 'dusk' => 'tab-page', 'coach' => 'page'],
+        ['label' => 'More', 'icon' => 'dots', 'click' => 'more = true', 'active' => request()->routeIs('host.meetup-presets', 'host.dropoff-points', 'host.payments', 'profile', 'help'), 'dusk' => 'tab-more', 'coach' => 'more', 'badge' => $pending ?: null],
     ])
     @php($moreLinks = collect($nav)
         ->filter(fn ($n) => in_array($n[0], ['host.meetup-presets', 'host.payments', 'hosts.show', 'profile'], true))

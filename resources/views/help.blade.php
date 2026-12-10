@@ -57,6 +57,13 @@
     <div @class(['mx-auto max-w-5xl px-5 py-8 sm:px-6 md:py-12' => ! $console])>
         <x-page-header title="Help" :crumbs="$crumbs" :quiet="$console" :bar="$console">
             How joinr.ph works, in plain words.
+            {{-- The tour of the navigation, again, for whoever skipped it or wants it back. A guest has no account to find their way round, and
+                 an admin is staff who know the place, so Coach has no stops for either and there is nothing to start. --}}
+            @if(\App\Support\Coach::stops($me))
+                <x-slot:actions>
+                    <button type="button" x-data x-on:click="$dispatch('coach-start')" class="con-btn" dusk="help-tour">Take the tour</button>
+                </x-slot:actions>
+            @endif
         </x-page-header>
 
         <div class="items-start lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12">

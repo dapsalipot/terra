@@ -3,6 +3,7 @@
     //   'action' => true   raised primary action (a filled disc), never marked active
     //   'click'  => '...'  an Alpine expression: renders a button instead of a link (the "More" sheet, the site's Actions tray)
     //   'dusk'   => '...'  test hook
+    //   'coach'  => '...'  the key the site tour finds this tab by (App\Support\Coach)
     'tabs',
     'tone' => 'light',   // light: over canvas · dark: over the pine host console
     'name' => 'site',    // keys the remembered position, so each bar slides from where it last was
@@ -88,14 +89,16 @@
 
             @if(! empty($tab['click']))
                 <button type="button" @click="navigator.vibrate?.(8); {{ $tab['click'] }}" class="{{ $classes }}" aria-haspopup="dialog"
-                        @if(! empty($tab['dusk'])) dusk="{{ $tab['dusk'] }}" @endif>
+                        @if(! empty($tab['dusk'])) dusk="{{ $tab['dusk'] }}" @endif
+                        @if(! empty($tab['coach'])) data-coach="{{ $tab['coach'] }}" @endif>
                     <span class="tab-icon">{!! $svg !!}</span>
                     <span class="tab-label">{{ $tab['label'] }}@if(! empty($tab['badge']))<span class="sr-only">, {{ $tab['badge'] }} waiting</span>@endif</span>
                 </button>
             @else
                 <a href="{{ $tab['href'] }}" wire:navigate @click="navigator.vibrate?.(8)" class="{{ $classes }}"
                    @if(! empty($tab['active']) && ! $isAction) aria-current="page" @endif
-                   @if(! empty($tab['dusk'])) dusk="{{ $tab['dusk'] }}" @endif>
+                   @if(! empty($tab['dusk'])) dusk="{{ $tab['dusk'] }}" @endif
+                   @if(! empty($tab['coach'])) data-coach="{{ $tab['coach'] }}" @endif>
                     <span class="tab-icon">{!! $svg !!}</span>
                     <span class="tab-label">{{ $tab['label'] }}@if(! empty($tab['badge']))<span class="sr-only">, {{ $tab['badge'] }} waiting</span>@endif</span>
                 </a>
