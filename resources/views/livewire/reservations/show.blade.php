@@ -86,6 +86,12 @@
             @endif
         </p>
 
+        {{-- The first payment is still to come: a newcomer is told the order, which is to pay the host and then send proof. Not before the seat is
+             granted (there is nothing to pay yet), and not once a payment has been confirmed: a balance or a second payment is a smaller thing. --}}
+        @if($state === 'confirmed' && $owed['paid'] <= 0 && $due > 0)
+            <x-booking.next-steps :manual="! $trip->auto_confirm" :proof-sent="$awaitingReview" :host="$host->name" class="mt-5" />
+        @endif
+
         {{-- Once the trip has run, a picture of it to post. Whoever holds the booking link may make one, signed in or not. --}}
         @if(\App\Support\TripCard::joinerMay($reservation))
             <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
