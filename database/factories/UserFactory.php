@@ -31,7 +31,15 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            // Offered the tour already: a test that wants the card asks for newAccount().
+            'welcomed_at' => now(),
         ];
+    }
+
+    /** An account made today, which has not been offered the tour of the site yet. */
+    public function newAccount(): static
+    {
+        return $this->state(['welcomed_at' => null]);
     }
 
     /** A host whose profile already says where to be paid, so their trips are not on hold (see PaymentDetails). */

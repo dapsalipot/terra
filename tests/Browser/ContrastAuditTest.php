@@ -374,6 +374,10 @@ JS;
             // and the tour a new joiner is offered, open on its first stop
             $failures = [...$failures, ...$this->readTour($browser, 'a joiner')];
 
+            // and the card that offers it, on the dashboard of an account made today
+            $browser->loginAs(User::factory()->newAccount()->create());
+            $failures = [...$failures, ...$this->audit($browser, ['new joiner dashboard' => '/my-trips'])];
+
             $browser->resize(1920, 1080);
             $this->assertClean($failures);
         });
@@ -556,7 +560,8 @@ JS;
 
             // A host with nothing yet: the go-live card draws its first steps, the one primary button and the booking row that has to wait.
             // Then the same host with a trip live and no booking, where the booking row is the next step.
-            $newcomer = User::factory()->host()->create(['name' => 'Nena Newcomer']);
+            // A new account too, so the dashboard also draws the card that offers the tour.
+            $newcomer = User::factory()->newAccount()->host()->create(['name' => 'Nena Newcomer']);
             $browser->loginAs($newcomer);
             $failures = [...$failures, ...$this->audit($browser, ['new host dashboard' => '/host'])];
 

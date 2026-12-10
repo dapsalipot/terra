@@ -11,6 +11,9 @@
         </x-slot:actions>
     </x-page-header>
 
+    {{-- A new account is offered the tour of the console here, once. It reads nothing of this page and asks nothing of it. --}}
+    <livewire:onboarding.welcome />
+
     {{-- A trip with nowhere to send the money is not shown to anybody, so say so first and say what fixes it. --}}
     @if($onHold)
         <x-host.hold-banner :missing="$missingPayment" :published="$publishedCount" />

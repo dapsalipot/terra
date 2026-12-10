@@ -108,6 +108,8 @@ class User extends Authenticatable
             'premium_asked_at' => 'datetime',
             'premium_since' => 'datetime',
             'premium_until' => 'date',
+            // Not mass assignable either: only markWelcomed() writes it.
+            'welcomed_at' => 'datetime',
         ];
     }
 
@@ -151,6 +153,24 @@ class User extends Authenticatable
     {
         if ($this->premium_asked_at === null) {
             $this->forceFill(['premium_asked_at' => now()])->save();
+        }
+    }
+
+    /**
+     * Whether the card that offers the tour of the site is still to be answered: a host or joiner made since the tour was added, who has
+     * neither taken it nor skipped it. Staff are not offered it. An account loaded without the column, by a query that picked only some,
+     * is not asked either, as nothing says it has not been.
+     */
+    public function needsWelcome(): bool
+    {
+        return array_key_exists('welcomed_at', $this->attributes) && $this->welcomed_at === null && ! $this->isAdmin();
+    }
+
+    /** The first time the offer was answered, whichever way. A second answer leaves the first one's time. */
+    public function markWelcomed(): void
+    {
+        if ($this->welcomed_at === null) {
+            $this->forceFill(['welcomed_at' => now()])->save();
         }
     }
 

@@ -60,6 +60,9 @@
         </a>
     </div>
 
+    {{-- A new account is offered the tour of the site here, once. It reads nothing of this page and asks nothing of it. --}}
+    <livewire:onboarding.welcome />
+
     {{--
         60/40 from xl.
 

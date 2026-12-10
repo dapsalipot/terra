@@ -73,7 +73,7 @@
         </div>
     </nav>
 
-    <main id="main">{{ $slot }}</main>
+    <main id="main" tabindex="-1" class="focus:outline-none">{{ $slot }}</main>
     <x-notice />
     {{-- What a joiner's action did ("Booking cancelled."), said once it is done and announced to a screen reader. --}}
     <x-toast />
