@@ -24,8 +24,14 @@
     ]" />
 
     {{-- ═══ GO LIVE ═══ --}}
-    @if($onHold || $completeness['percent'] < 100)
-        <x-section :title="$onHold ? 'Get ready to go live' : 'Finish your page'" sub="Joiners choose a host by their page, and can only book a host who says how to be paid." sub-class="max-sm:hidden" dusk="go-live">
+    {{-- The first steps stay on this card until the first trip is live and has a booking, so a new host sees what comes next, in order.
+         Both are read from the figures above: no query of their own. A booking that is waiting on a payment counts, as it is a joiner who booked. --}}
+    @php($hasBooking = $confirmedGuests + $toConfirm + $awaitingPayment > 0)
+    @php($firstSteps = $publishedCount === 0 || ! $hasBooking)
+    @if($onHold || $completeness['percent'] < 100 || $firstSteps)
+        <x-section :title="$onHold ? 'Get ready to go live' : ($firstSteps ? 'Get started' : 'Finish your page')"
+                   :sub="$firstSteps && ! $onHold ? 'The steps to your first booking, in order.' : 'Joiners choose a host by their page, and can only book a host who says how to be paid.'"
+                   sub-class="max-sm:hidden" dusk="go-live">
             <ul class="divide-y divide-ink/10 border-t border-ink/10">
                 <li class="flex items-center gap-3 py-3 sm:gap-4 sm:py-3.5">
                     <span class="max-sm:hidden grid place-items-center w-9 h-9 rounded-full shrink-0 {{ $onHold ? 'bg-terra/[.12] text-terra-deep' : 'bg-moss/[.15] text-pine' }}" aria-hidden="true">
@@ -62,6 +68,48 @@
                             @endforeach
                         </ul>
                     </li>
+                @endif
+
+                {{-- The two steps after the page: a trip that is live, and the first booking on it. The one to do next is the one primary button.
+                     Only while they are still first steps: a host who has been booked is shown the card as it always was. --}}
+                @if($firstSteps)
+                @php($steps = [
+                    [
+                        'key' => 'trip', 'done' => $publishedCount > 0, 'title' => 'Publish your first trip',
+                        'todo' => 'Six short steps, and your draft saves as you go.',
+                        'did' => $publishedCount.' '.\Illuminate\Support\Str::plural('trip', $publishedCount).' published.',
+                        'href' => route('host.trips.create'), 'go' => 'Post a trip', 'again' => 'New trip',
+                        'icon' => 'M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z',
+                        'primary' => ! $onHold && $publishedCount === 0,
+                    ],
+                    [
+                        'key' => 'booking', 'done' => $hasBooking, 'title' => 'Get your first booking',
+                        'todo' => $publishedCount > 0 ? 'Share the link, a Facebook post or a QR code from My trips.' : 'Comes once a trip is live.',
+                        'did' => 'Guests and payments are counted above.',
+                        'href' => $publishedCount > 0 ? route('host.trips.index') : null, 'go' => 'Share a trip', 'again' => 'My trips',
+                        'icon' => 'M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2',
+                        'primary' => ! $onHold && $publishedCount > 0 && ! $hasBooking,
+                    ],
+                ])
+                @foreach($steps as $step)
+                    <li class="flex items-center gap-3 py-3 sm:gap-4 sm:py-3.5">
+                        <span class="max-sm:hidden grid place-items-center w-9 h-9 rounded-full shrink-0 {{ $step['done'] ? 'bg-moss/[.15] text-pine' : 'bg-ink/[.06] text-ink/70' }}" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $step['done'] ? 'M5 12.5l4.5 4.5L19 7.5' : $step['icon'] }}"/></svg>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold">{{ $step['title'] }}
+                                @if($step['done'])
+                                    <x-badge tone="moss" class="ml-1.5 align-middle">Done</x-badge>
+                                @endif
+                            </p>
+                            <p class="text-sm text-ink/65 {{ $step['done'] ? 'max-sm:hidden' : '' }}">{{ $step['done'] ? $step['did'] : $step['todo'] }}</p>
+                        </div>
+                        @if($step['href'])
+                            <a href="{{ $step['href'] }}" wire:navigate dusk="go-live-{{ $step['key'] }}"
+                               class="con-btn shrink-0 {{ $step['primary'] ? 'con-btn-primary' : '' }}">{{ $step['done'] ? $step['again'] : $step['go'] }}</a>
+                        @endif
+                    </li>
+                @endforeach
                 @endif
             </ul>
         </x-section>

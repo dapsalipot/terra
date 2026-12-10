@@ -10,6 +10,7 @@ use App\Models\Trip;
 use App\Models\User;
 use App\Services\ModerationService;
 use App\Services\ReservationService;
+use App\Support\HostCompleteness;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -525,6 +526,81 @@ it('lets a host go once the details are saved, with no banner and the checklist 
     Livewire::actingAs($host->fresh())->test(Dashboard::class)
         ->assertDontSeeHtml('dusk="hold-banner"')
         ->assertSee('Saved');
+});
+
+// ──────────────────────────────────────── the first steps on the go-live card
+
+/** A host whose page is filled in all the way, so the card has nothing left to ask about the page. */
+function finishedPageHost(): User
+{
+    $host = dashHost();
+    $host->forceFill(['avatar' => 'avatars/me.jpg'])->save();
+    $host->hostProfile->forceFill([
+        'cover_photo' => 'covers/me.jpg', 'tagline' => 'Slow hikes', 'bio' => str_repeat('A long bio. ', 5), 'location' => 'Baguio',
+        'vibes' => ['chill', 'scenic'], 'highlights' => ['One reason', 'Another'], 'links' => ['instagram' => 'https://instagram.com/me'],
+    ])->save();
+    \App\Models\Post::factory()->create(['host_id' => $host->id]);
+
+    return $host->fresh();
+}
+
+/** Whether the card's button for a step is the one primary button (the step to do next) or a plain one. */
+function stepIsNext(string $html, string $step): bool
+{
+    return (bool) preg_match('/dusk="go-live-'.$step.'"\s+class="con-btn shrink-0 con-btn-primary"/', $html);
+}
+
+it('shows a new host the steps to a first booking, and which one is next', function () {
+    $host = dashHost();
+    expect(HostCompleteness::for($host)['percent'])->toBeLessThan(100);
+
+    // nothing posted: the trip is the next step, and the booking behind it has to wait
+    $html = Livewire::actingAs($host)->test(Dashboard::class)
+        ->assertSee('Get started')->assertDontSee('Finish your page')
+        ->assertSee('Publish your first trip')->assertSee('Get your first booking')
+        ->assertSee('Comes once a trip is live.')->assertDontSeeHtml('dusk="go-live-booking"')
+        ->html();
+    expect(stepIsNext($html, 'trip'))->toBeTrue();
+
+    // a trip is live: it is done, and getting someone to book it is next
+    $trip = schedule($host, now()->addWeek()->toDateString());
+    $html = Livewire::actingAs($host)->test(Dashboard::class)
+        ->assertSee('Get started')->assertSee('1 trip published.')->assertSee('Share the link, a Facebook post or a QR code from My trips.')
+        ->assertSeeHtml('dusk="go-live-booking"')->assertSee(route('host.trips.index'), false)
+        ->html();
+    expect(stepIsNext($html, 'trip'))->toBeFalse()->and(stepIsNext($html, 'booking'))->toBeTrue();
+
+    // the first booking, even one still waiting on its payment: both steps are done, and only the page is left
+    Reservation::create(['trip_departure_id' => $trip->departures->sole()->id, 'joiner_id' => User::factory()->create()->id, 'party_size' => 1, 'status' => 'pending']);
+    $html = Livewire::actingAs($host)->test(Dashboard::class)
+        ->assertSee('Finish your page')->assertDontSee('Get started')->assertDontSee('Comes once a trip is live.')
+        // the card is back to what it was: the first steps are behind this host, and are not listed as done for ever
+        ->assertDontSee('Publish your first trip')->assertDontSee('Get your first booking')->assertDontSeeHtml('dusk="go-live-booking"')
+        ->html();
+    expect(stepIsNext($html, 'booking'))->toBeFalse();
+});
+
+it('keeps the card for a host whose page is finished until someone has booked, and then puts it away', function () {
+    $host = finishedPageHost();
+    expect(HostCompleteness::for($host)['percent'])->toBe(100);
+
+    // a finished page and nothing else: the card is still there for the trip
+    Livewire::actingAs($host)->test(Dashboard::class)->assertSeeHtml('dusk="go-live"')->assertSee('Get started');
+
+    $trip = schedule($host, now()->addWeek()->toDateString());
+    Livewire::actingAs($host)->test(Dashboard::class)->assertSeeHtml('dusk="go-live"')->assertSee('Get started');
+
+    Reservation::create(['trip_departure_id' => $trip->departures->sole()->id, 'joiner_id' => User::factory()->create()->id, 'party_size' => 1, 'status' => 'confirmed']);
+    Livewire::actingAs($host)->test(Dashboard::class)->assertDontSeeHtml('dusk="go-live"');
+});
+
+it('leaves Add details as the one primary button while payment details are missing', function () {
+    $html = Livewire::actingAs(unpaidHost())->test(Dashboard::class)
+        ->assertSee('Get ready to go live')->assertSee('Publish your first trip')
+        ->html();
+
+    expect(stepIsNext($html, 'trip'))->toBeFalse()
+        ->and($html)->toMatch('/dusk="go-live-payment"\s+class="con-btn shrink-0 con-btn-primary"/');
 });
 
 it('lists what waits on the host, each row opening that roster', function () {
