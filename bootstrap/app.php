@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,6 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind a load balancer or reverse proxy that ends TLS: trust its client address, scheme and port, so uploads work over https and
+        // per-address limits count visitors, not the proxy. X-Forwarded-Host is deliberately not trusted (see docs/DEPLOY.md). '*' is for
+        // when only the proxy can reach the app; list its addresses instead if they are fixed.
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_AWS_ELB);
+
         $middleware->alias([
             'host' => \App\Http\Middleware\EnsureUserIsHost::class,
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
