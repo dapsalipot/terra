@@ -15,6 +15,8 @@ Route::get('/hosts', \App\Livewire\Hosts\Index::class)->name('hosts.index');
 Route::get('/discover', \App\Livewire\Discover::class)->name('discover');
 // How the site works, for anyone: a guest reads it before signing up, and it opens in the shell of whoever is signed in. Reserved in Handles.
 Route::view('/help', 'help')->name('help');
+// A voucher link staff give out: a year of Premium for one account. Opening it claims nothing; the page asks for a tap. Throttled like the join page.
+Route::get('/v/{code}', \App\Livewire\Premium\Voucher::class)->middleware('throttle:30,1')->name('premium.voucher');
 Route::get('/@{user:handle}', \App\Livewire\Hosts\Show::class)->name('hosts.show');
 
 // After login/registration, route by role instead of the stock Breeze dashboard. Hosts get the

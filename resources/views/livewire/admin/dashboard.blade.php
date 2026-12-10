@@ -61,6 +61,9 @@
             @endisset
         </x-page-header>
         <div>
+            @if($tab === 'premium')
+                <livewire:admin.premium-vouchers />
+            @endif
 
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <x-filter-chips :options="\App\Livewire\Admin\Dashboard::FILTERS[$tab]" :counts="$filterCounts" :current="$filter" />
