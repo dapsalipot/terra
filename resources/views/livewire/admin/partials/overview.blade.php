@@ -31,6 +31,15 @@
             ]" />
         </x-card>
 
+        <x-card title="Visitors" sub="People who opened joinr.ph, counted once for each day they came. No cookies and no IP addresses are kept: a visitor is an anonymous code that changes every day. Staff, crawlers and link previews are left out." flush>
+            <x-stat-row flush cell="bg-canvas" at="lg" :items="[
+                ['label' => 'Today', 'value' => number_format($visits['today']['visitors']), 'note' => number_format($visits['today']['views']).' '.\Illuminate\Support\Str::plural('page', $visits['today']['views']).' opened'],
+                ['label' => 'Last 7 days', 'value' => number_format($visits['week']['visitors']), 'note' => number_format($visits['week']['views']).' '.\Illuminate\Support\Str::plural('page', $visits['week']['views']).' opened'],
+                ['label' => 'Last 30 days', 'value' => number_format($visits['month']['visitors']), 'note' => number_format($visits['month']['views']).' '.\Illuminate\Support\Str::plural('page', $visits['month']['views']).' opened'],
+                ['label' => 'Signed-in accounts, 7 days', 'value' => number_format($visits['accountsWeek']), 'note' => number_format($visits['accountsMonth']).' in 30 days'],
+            ]" />
+        </x-card>
+
         <x-card title="Host money" sub="What hosts were paid this month and what is still to arrive. Joiners pay hosts directly. Each number opens Finance." flush>
             <x-stat-row flush cell="bg-canvas" figures :items="[
                 ['label' => 'Received this month', 'value' => $fmt($money['collected_month']), 'href' => $to('finance')],

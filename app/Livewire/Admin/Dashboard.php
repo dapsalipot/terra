@@ -15,6 +15,7 @@ use App\Services\FinanceReport;
 use App\Services\ModerationService;
 use App\Services\PlaceService;
 use App\Services\ReservationService;
+use App\Services\VisitReport;
 use App\Support\PlaceNames;
 use App\Support\Premium;
 use App\Support\Provinces;
@@ -593,6 +594,7 @@ class Dashboard extends Component
                 'hidden' => Review::whereNotNull('hidden_at')->count(),
                 'places' => Place::whereNotNull('added_at')->count(),
             ],
+            'visits' => VisitReport::summary(),
             'latestTrips' => Trip::with('host')->latest()->limit(5)->get(),
             'latestHosts' => User::where('role', 'host')->latest()->limit(5)->get(),
             'latestReviews' => Review::with(['joiner', 'reviewable'])->latest()->limit(5)->get(),

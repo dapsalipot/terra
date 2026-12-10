@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureUserIsHost;
+use App\Http\Middleware\TrackVisit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,9 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // when only the proxy can reach the app; list its addresses instead if they are fixed.
         $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_AWS_ELB);
 
+        $middleware->web(append: [TrackVisit::class]);
+
         $middleware->alias([
-            'host' => \App\Http\Middleware\EnsureUserIsHost::class,
-            'admin' => \App\Http\Middleware\EnsureAdmin::class,
+            'host' => EnsureUserIsHost::class,
+            'admin' => EnsureAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
