@@ -6,7 +6,7 @@ use App\Models\Trip;
 
 /**
  * A trip as one journey: the pickups in order, the place it goes to, then the drop-offs. The place has no coordinates of its own, so
- * Google finds it by name and country; the stops the host pinned or gave an address for are sent as they are. A stop with neither cannot
+ * Google finds it by name, town, province and country; the stops the host pinned or gave an address for are sent as they are. A stop with neither cannot
  * be placed and is left off, both from the route and from the caption.
  */
 class TripJourney
@@ -18,7 +18,7 @@ class TripJourney
             return null;
         }
 
-        $trip->loadMissing('meetups.municipality', 'dropoffs.municipality', 'place');
+        $trip->loadMissing('meetups.municipality', 'dropoffs.municipality', 'place.municipality');
 
         $stops = [];
 
@@ -27,7 +27,8 @@ class TripJourney
         }
 
         if ($trip->place) {
-            $stops[] = [$trip->place->name, trim($trip->place->name.', '.$trip->place->country, ', ')];
+            // Town and province too: Google reads a bare "White Beach" as whichever one it likes best.
+            $stops[] = [$trip->place->name, implode(', ', array_filter([$trip->place->name, $trip->place->locationLabel(), $trip->place->country]))];
         }
 
         foreach ($trip->dropoffs as $spot) {

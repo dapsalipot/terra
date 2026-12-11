@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Joiner\Dashboard;
+use App\Models\Municipality;
 use App\Models\Place;
 use App\Models\Reservation;
 use App\Models\Trip;
@@ -164,4 +165,14 @@ it('shows no journey for a trip with a destination but no pickups', function () 
     $trip = Trip::factory()->published()->create(['place_id' => Place::factory()->create(['name' => 'Mount Pulag', 'country' => 'Philippines'])->id]);
 
     $this->get(route('trips.show', $trip))->assertOk()->assertDontSee('The journey');
+});
+
+it('names the town and province of a destination so a place with namesakes is not mistaken for another', function () {
+    $town = Municipality::factory()->inProvince('oriental-mindoro')->create(['name' => 'Puerto Galera']);
+    $trip = Trip::factory()->published()->create(['place_id' => Place::factory()->inMunicipality($town)->create(['name' => 'White Beach'])->id]);
+    TripMeetup::create(['trip_id' => $trip->id, 'kind' => 'pickup', 'position' => 0, 'label' => 'Manila pier', 'lat' => 14.58, 'lng' => 120.97]);
+
+    $url = TripJourney::for($trip->fresh())['url'];
+
+    expect(rawurldecode($url))->toContain('destination=White Beach, Puerto Galera, ')->toContain(', Philippines');
 });
