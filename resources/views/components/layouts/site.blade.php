@@ -135,7 +135,7 @@
 
         <div class="border-t border-ink/10">
             <div class="mx-auto flex max-w-7xl flex-col px-6 py-2 text-sm text-ink/65 sm:flex-row sm:items-center sm:justify-between sm:gap-x-8">
-                <p class="py-3">&copy; {{ date('Y') }} joinr.ph</p>
+                <p class="flex flex-wrap items-center gap-x-1.5 py-1.5 sm:py-3"><span>&copy; {{ date('Y') }} joinr.ph</span> <a href="{{ route('privacy') }}" class="inline-flex min-h-[44px] items-center px-1.5 underline underline-offset-4 hover:text-ink">Privacy</a> <a href="{{ route('terms') }}" class="inline-flex min-h-[44px] items-center px-1.5 underline underline-offset-4 hover:text-ink">Terms</a></p>
                 {{-- Where the places and their towns come from. Each name is a link and each link a target of its own. --}}
                 @php($creditLink = 'inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-ink')
                 <p class="flex flex-wrap items-center gap-x-1.5"><span>Place data from</span> <a href="https://www.openstreetmap.org/copyright" class="{{ $creditLink }}">OpenStreetMap contributors</a> <span>(ODbL), the</span> <a href="https://psa.gov.ph/classification/psgc" class="{{ $creditLink }}">Philippine Statistics Authority</a> <span>and</span> <a href="https://www.geoboundaries.org" class="{{ $creditLink }}">geoBoundaries</a> <span>(CC BY 3.0 IGO)</span></p>

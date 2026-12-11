@@ -105,6 +105,8 @@
                         @endforeach
                     </dl>
                 </x-dynamic-component>
+
+                <p class="px-1 text-sm text-ink/65" dusk="help-legal">The small print: <a href="{{ route('terms') }}" class="font-semibold text-pine underline underline-offset-4">Terms and conditions</a> and <a href="{{ route('privacy') }}" class="font-semibold text-pine underline underline-offset-4">Privacy</a>.</p>
             </div>
         </div>
     </div>

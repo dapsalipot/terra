@@ -15,6 +15,9 @@ Route::get('/hosts', \App\Livewire\Hosts\Index::class)->name('hosts.index');
 Route::get('/discover', \App\Livewire\Discover::class)->name('discover');
 // How the site works, for anyone: a guest reads it before signing up, and it opens in the shell of whoever is signed in. Reserved in Handles.
 Route::view('/help', 'help')->name('help');
+// The small print, public so it can be read before signing up. `privacy` and `terms` are reserved handles.
+Route::view('/privacy', 'legal.privacy')->name('privacy');
+Route::view('/terms', 'legal.terms')->name('terms');
 // A voucher link staff give out: a year of Premium for one account. Opening it claims nothing; the page asks for a tap. Throttled like the join page.
 Route::get('/v/{code}', \App\Livewire\Premium\Voucher::class)->middleware('throttle:30,1')->name('premium.voucher');
 Route::get('/@{user:handle}', \App\Livewire\Hosts\Show::class)->name('hosts.show');

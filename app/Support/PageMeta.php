@@ -59,6 +59,12 @@ class PageMeta
         ] + self::default();
     }
 
+    /** Privacy and Terms: public and worth finding. */
+    public static function legal(string $title, string $description): array
+    {
+        return ['title' => $title.' · joinr.ph', 'description' => $description] + self::default();
+    }
+
     /**
      * A booking, or the passes on it. They hold one person's name, contact details and check-in codes and are only
      * ever reached by the token the booker was sent, so they stay out of a search whatever trip they are for.

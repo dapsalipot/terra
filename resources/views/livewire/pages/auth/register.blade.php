@@ -182,6 +182,12 @@ new #[Layout('layouts.guest', ['ownColumns' => true])] class extends Component
                 <span wire:loading wire:target="register">Creating your account…</span>
             </button>
 
+            <p class="mt-4 text-center text-xs leading-relaxed text-ink/65" dusk="register-legal">
+                By creating an account, or continuing with Google or Facebook, you agree to the
+                <a href="{{ route('terms') }}" target="_blank" class="font-semibold underline underline-offset-4">Terms</a> and the
+                <a href="{{ route('privacy') }}" target="_blank" class="font-semibold underline underline-offset-4">Privacy page</a>.
+            </p>
+
             <p class="mt-4 text-center text-sm text-ink/65">
                 Already have an account?
                 <a href="{{ route('login') }}" wire:navigate class="rounded font-semibold text-ink underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-moss">Log in</a>
