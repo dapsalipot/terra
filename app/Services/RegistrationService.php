@@ -9,6 +9,7 @@ use App\Mail\MagicLinkMail;
 use App\Models\EmergencyContact;
 use App\Models\Reservation;
 use App\Models\TripDeparture;
+use App\Models\TripMeetup;
 use App\Models\User;
 use App\Support\AccountOutcome;
 use App\Support\PhoneNumber;
@@ -76,6 +77,8 @@ class RegistrationService
                 'contact_last_name' => $contact['last_name'] ?? null,
                 'contact_email' => $contact['email'] ?? null,
                 'contact_phone' => $contact['phone'] ?? null,
+                'pickup_id' => $this->pointOf($departure, 'pickup', $data['pickup_id'] ?? null),
+                'dropoff_id' => $this->pointOf($departure, 'dropoff', $data['dropoff_id'] ?? null),
             ]);
 
             $this->writeParticipants($reservation, $data);
@@ -98,6 +101,14 @@ class RegistrationService
         $this->notifier->notifyHostOfRequest($result->reservation);
 
         return $result;
+    }
+
+    /** The id of this trip's point of that kind, or null: a point of another trip, or of the other kind, is never stored. */
+    private function pointOf(TripDeparture $departure, string $kind, mixed $id): ?int
+    {
+        return filled($id)
+            ? TripMeetup::where('trip_id', $departure->trip_id)->where('kind', $kind)->whereKey((int) $id)->value('id')
+            : null;
     }
 
     /**

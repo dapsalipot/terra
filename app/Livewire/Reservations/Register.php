@@ -16,10 +16,12 @@ use App\Services\WaitlistService;
 use App\Support\PageMeta;
 use App\Support\PhoneNumber;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -71,6 +73,14 @@ class Register extends Component
     public string $attempt = '';
 
     public ?string $error = null;
+
+    /**
+     * The pickup and drop-off the joiner chose, as the ids of the host's points (a radio sends a string, and nothing sends
+     * null, so neither is typed). Scalars, not a list: a list of choices would be swapped whole by Livewire's merge.
+     */
+    public $pickupId = null;
+
+    public $dropoffId = null;
 
     /** True when this departure can no longer be joined. Renders a dead-end notice, not a form. */
     public bool $closed = false;
@@ -519,6 +529,38 @@ class Register extends Component
      * and bring them back here: Laravel's own `url.intended`, which password log-in, sign-up and Google all honour.
      * It is set on the tap, not on every visit, so a guest who only looked is not sent here by a later log-in.
      */
+    /** The host's points of one kind for this trip, in order. */
+    private function pointsOf(string $kind): Collection
+    {
+        $this->trip->loadMissing('meetups.municipality', 'dropoffs.municipality');
+
+        return $kind === 'pickup' ? $this->trip->meetups : $this->trip->dropoffs;
+    }
+
+    /** With exactly one point of a kind there is nothing to choose, so it is the joiner's; with none, nothing is. */
+    private function settlePoints(): void
+    {
+        foreach (['pickup' => 'pickupId', 'dropoff' => 'dropoffId'] as $kind => $field) {
+            $points = $this->pointsOf($kind);
+
+            if ($points->count() === 1) {
+                $this->{$field} = (string) $points->first()->id;
+            } elseif ($points->isEmpty()) {
+                $this->{$field} = null;
+            }
+        }
+    }
+
+    public function updatedPickupId(): void
+    {
+        $this->saveDraft();
+    }
+
+    public function updatedDropoffId(): void
+    {
+        $this->saveDraft();
+    }
+
     public function signUp()
     {
         return $this->sendToAccount('register');
@@ -613,6 +655,14 @@ class Register extends Component
             'ids.*' => ['nullable', 'image', 'max:5120'],
         ];
 
+        // Required only when there is something to choose between; a lone point is recorded for them (settlePoints).
+        foreach (['pickup' => 'pickupId', 'dropoff' => 'dropoffId'] as $kind => $field) {
+            $rules[$field] = [
+                $this->pointsOf($kind)->count() > 1 ? 'required' : 'nullable',
+                Rule::exists('trip_meetups', 'id')->where('trip_id', $this->trip->id)->where('kind', $kind),
+            ];
+        }
+
         /*
          * Names are required per seat, not by wildcard, because seat 1 is a special case.
          *
@@ -652,6 +702,8 @@ class Register extends Component
     {
         $names = [
             'partySize' => 'number of seats',
+            'pickupId' => 'pickup point',
+            'dropoffId' => 'drop-off point',
             'contact.first_name' => 'first name',
             'contact.middle_name' => 'middle name',
             'contact.last_name' => 'last name',
@@ -704,6 +756,10 @@ class Register extends Component
             'contact.email.required' => 'We need an email. Your booking link goes there.',
             'contact.email.email' => 'That email address does not look right.',
             'contact.phone.required' => 'We need a mobile number so the host can reach you.',
+            'pickupId.required' => 'Choose where you will join the trip.',
+            'pickupId.exists' => 'Choose one of the pickup points listed.',
+            'dropoffId.required' => 'Choose where you will get off.',
+            'dropoffId.exists' => 'Choose one of the drop-off points listed.',
         ];
 
         foreach (array_keys($this->participants) as $i) {
@@ -750,6 +806,7 @@ class Register extends Component
         $this->error = null;
         $this->trimToPartySize();
         $this->mirrorBookerSeat();
+        $this->settlePoints();
         $this->validateOrFocus();
 
         $this->showReview = true;
@@ -800,6 +857,7 @@ class Register extends Component
         // touched may not have synced when the button was clicked.
         $this->trimToPartySize();
         $this->mirrorBookerSeat();
+        $this->settlePoints();
 
         $this->error = null;
         $this->validateOrFocus();
@@ -829,6 +887,8 @@ class Register extends Component
                 'contact' => $this->normalisedContact(),
                 'booker_is_traveling' => $this->bookerIsTraveling,
                 'participants' => $participants,
+                'pickup_id' => $this->pickupId,
+                'dropoff_id' => $this->dropoffId,
                 'actor' => Auth::user(),
             ]);
         } catch (AlreadyBookedException $e) {
@@ -973,6 +1033,8 @@ class Register extends Component
             'contact' => $this->contact,
             'bookerIsTraveling' => $this->bookerIsTraveling,
             'participants' => $this->participants,
+            'pickupId' => $this->pickupId,
+            'dropoffId' => $this->dropoffId,
         ]);
     }
 
@@ -987,6 +1049,10 @@ class Register extends Component
         $this->partySize = $draft['partySize'] ?? $this->partySize;
         $this->contact = array_merge($this->contact, $draft['contact'] ?? []);
         $this->bookerIsTraveling = $draft['bookerIsTraveling'] ?? $this->bookerIsTraveling;
+
+        // A point the host has removed since is dropped, not kept as a choice nobody can see.
+        $this->pickupId = $this->pointsOf('pickup')->contains('id', (int) ($draft['pickupId'] ?? 0)) ? (string) $draft['pickupId'] : null;
+        $this->dropoffId = $this->pointsOf('dropoff')->contains('id', (int) ($draft['dropoffId'] ?? 0)) ? (string) $draft['dropoffId'] : null;
         $this->participants = collect($draft['participants'] ?? $this->participants)
             ->map(fn ($p) => array_merge(self::BLANK_PARTICIPANT, is_array($p) ? $p : []))
             ->all();

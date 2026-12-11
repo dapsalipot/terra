@@ -313,6 +313,10 @@
     {{-- Full width. Boxed into two of five columns it was a title and a 150px stepper marooned
          in a card three times their size, which read as something broken rather than something
          small. Across the column the question and its answer sit at opposite ends of one line. --}}
+    {{-- A choice is only asked for where there is one to make: two or more points of a kind. --}}
+    @php($pickups = $trip->meetups)
+    @php($dropoffs = $trip->dropoffs)
+    @php($choosing = $pickups->count() > 1 || $dropoffs->count() > 1)
     <section class="card p-4 sm:p-5 mb-3 sm:mb-4">
         {{--
             Heading and control on one line.
@@ -394,12 +398,49 @@
     @php($showBookerCard = $seats === 1 || ! $bookerIsTraveling)
     @if($showBookerCard)
     @php($me = auth()->user())
+    {{--
+        Which pickup and which drop-off: one of each, from the host's list, when there is a choice to make. With one point of a kind
+        it is recorded without asking (the summary above already names it); with none there is nothing to ask.
+    --}}
+    @if($choosing)
+        <section class="card p-4 sm:p-5 mb-3 sm:mb-4" dusk="choose-points" aria-labelledby="choose-points-title">
+            <div class="flex items-center gap-3">
+                <span class="grid place-items-center w-6 h-6 rounded-full bg-pine text-cream text-xs font-bold shrink-0">2</span>
+                <div>
+                    <h2 id="choose-points-title" class="text-base font-semibold leading-6 tracking-tight">Where will you join, and get off?</h2>
+                    <p class="text-[13px] leading-5 text-ink-soft">Pick one of each from the host's list.</p>
+                </div>
+            </div>
+
+            @foreach([['pickup', 'pickupId', 'Join the trip at', $pickups, $pickupId], ['dropoff', 'dropoffId', 'Get off at', $dropoffs, $dropoffId]] as [$kind, $field, $heading, $spots, $chosen])
+                @if($spots->count() > 1)
+                    <fieldset class="mt-4">
+                        <legend class="text-sm font-semibold">{{ $heading }}</legend>
+                        <div class="mt-2 space-y-2">
+                            @foreach($spots as $spot)
+                                <label class="flex items-start gap-3 rounded-xl border p-3.5 cursor-pointer transition-colors {{ (string) $chosen === (string) $spot->id ? 'border-pine bg-pine/5' : 'border-ink/10 hover:bg-ink/[.03]' }}">
+                                    <input type="radio" name="{{ $kind }}" value="{{ $spot->id }}" wire:model.live="{{ $field }}" dusk="{{ $kind }}-{{ $spot->id }}"
+                                           class="mt-1 h-4 w-4 shrink-0 accent-pine">
+                                    <span class="min-w-0">
+                                        <span class="block font-semibold">@if($spot->time_label){{ $spot->time_label }} · @endif{{ $spot->label }}</span>
+                                        @if($where = $spot->fullAddress())<span class="block text-sm text-ink/65">{{ $where }}</span>@endif
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                        @error($field)<p class="text-terra text-sm mt-2 font-semibold">{{ $message }}</p>@enderror
+                    </fieldset>
+                @endif
+            @endforeach
+        </section>
+    @endif
+
     @php($contactKeys = ['contact.first_name', 'contact.last_name', 'contact.email', 'contact.phone'])
     @php($meMatches = strcasecmp(trim($contact['first_name'] ?? ''), trim($me->first_name ?? '')) === 0 && strcasecmp(trim($contact['email'] ?? ''), $me->email) === 0)
     <section class="card p-4 sm:p-5 mb-3 sm:mb-4"
              x-data="{ edit: @js($errors->hasAny($contactKeys) || blank($contact['first_name'] ?? '') || blank($contact['last_name'] ?? '') || blank($contact['email'] ?? '') || blank($contact['phone'] ?? '')) }">
         <div class="flex items-baseline gap-3">
-            <span class="grid place-items-center w-6 h-6 rounded-full bg-pine text-cream text-xs font-bold shrink-0">2</span>
+            <span class="grid place-items-center w-6 h-6 rounded-full bg-pine text-cream text-xs font-bold shrink-0">{{ $choosing ? 3 : 2 }}</span>
             <div>
                 <h2 class="text-base font-semibold leading-6 tracking-tight">Your details</h2>
                 <p class="text-[13px] leading-5 text-ink-soft">Where the host reaches you about this booking.</p>
@@ -506,7 +547,7 @@
     @if($showTravellers)
     <section class="card p-4 sm:p-5 mb-3 sm:mb-4">
         <div class="flex items-baseline gap-3">
-            <span class="grid place-items-center w-6 h-6 rounded-full bg-pine text-cream text-xs font-bold shrink-0">3</span>
+            <span class="grid place-items-center w-6 h-6 rounded-full bg-pine text-cream text-xs font-bold shrink-0">{{ $choosing ? 4 : 3 }}</span>
             <div>
                 <h2 class="text-base font-semibold leading-6 tracking-tight">Who's going?</h2>
                 <p class="text-[13px] leading-5 text-ink-soft">The host needs a name and an email for every seat.</p>
@@ -853,6 +894,21 @@
                             </div>
                         @endforeach
                     </div>
+
+                    @php($joinAt = $pickups->count() === 1 ? $pickups->first() : $pickups->firstWhere('id', (int) $pickupId))
+                    @php($getOffAt = $dropoffs->count() === 1 ? $dropoffs->first() : $dropoffs->firstWhere('id', (int) $dropoffId))
+                    @if($joinAt || $getOffAt)
+                        <dl class="mt-4 rounded-xl border border-ink/10 divide-y divide-ink/8 text-sm" dusk="review-points">
+                            @foreach([['Join at', $joinAt], ['Get off at', $getOffAt]] as [$term, $spot])
+                                @if($spot)
+                                    <div class="flex items-start justify-between gap-4 px-4 py-3">
+                                        <dt class="text-ink/65">{{ $term }}</dt>
+                                        <dd class="min-w-0 text-right font-semibold">@if($spot->time_label){{ $spot->time_label }} · @endif{{ $spot->label }}</dd>
+                                    </div>
+                                @endif
+                            @endforeach
+                        </dl>
+                    @endif
 
                     <div class="mt-4 rounded-xl bg-canvas p-4">
                         <div class="flex items-baseline justify-between gap-3 text-sm">

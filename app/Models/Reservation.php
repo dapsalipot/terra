@@ -6,6 +6,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class Reservation extends Model
@@ -48,6 +49,29 @@ class Reservation extends Model
     public function departure()
     {
         return $this->belongsTo(TripDeparture::class, 'trip_departure_id');
+    }
+
+    /** The pickup the joiner chose when booking, from the host's list. Null if none was chosen or the host has since removed it. */
+    public function pickup()
+    {
+        return $this->belongsTo(TripMeetup::class, 'pickup_id');
+    }
+
+    public function dropoff()
+    {
+        return $this->belongsTo(TripMeetup::class, 'dropoff_id');
+    }
+
+    /** Where this booking joins: the pickup chosen, else every pickup the host listed (a booking from before the choice, or a removed point). */
+    public function pickupPoints(): Collection
+    {
+        return $this->pickup ? collect([$this->pickup]) : $this->departure->trip->meetups;
+    }
+
+    /** Where this booking gets off: the drop-off chosen, else every drop-off the host listed. */
+    public function dropoffPoints(): Collection
+    {
+        return $this->dropoff ? collect([$this->dropoff]) : $this->departure->trip->dropoffs;
     }
 
     public function joiner()
