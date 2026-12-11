@@ -21,8 +21,11 @@
         @endforeach
     </ul>
 
-    {{-- One map, for the first pickup that has a pin: the others are a Directions tap away, and three maps would bury the card. --}}
-    @if($map && ($pinned = $spots->first(fn ($spot) => $spot->map_embed_url)))
+    {{-- The whole journey when it can be drawn; else one map, for the first pickup that has a pin: the others are a Directions tap away, and three maps would bury the card. --}}
+    @php($journey = $map ? \App\Support\TripJourney::for($trip) : null)
+    @if($journey)
+        <x-trip-journey :journey="$journey" class="mt-3" />
+    @elseif($map && ($pinned = $spots->first(fn ($spot) => $spot->map_embed_url)))
         <iframe src="{{ $pinned->map_embed_url }}" title="Map of {{ $pinned->label }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
                 class="mt-3 h-44 w-full rounded-xl border-0 print:hidden" allowfullscreen></iframe>
     @endif

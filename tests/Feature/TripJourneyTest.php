@@ -1,11 +1,16 @@
 <?php
 
+use App\Livewire\Joiner\Dashboard;
 use App\Models\Place;
+use App\Models\Reservation;
 use App\Models\Trip;
+use App\Models\TripDeparture;
 use App\Models\TripMeetup;
+use App\Models\User;
 use App\Support\GoogleMaps;
 use App\Support\TripJourney;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 
 /*
  * The journey: pickups in order, the destination, then drop-offs, as one road route in Google's free embed.
@@ -103,4 +108,60 @@ it('draws the map and a caption in the hosts own words', function () {
 
 it('prints nothing for no journey', function () {
     expect(trim((string) $this->blade('<x-trip-journey :journey="null" />')))->toBe('');
+});
+
+/** A journey trip with an upcoming departure and a confirmed booking for $joiner. Returns [trip, reservation]. */
+function journeyBooked(User $joiner): array
+{
+    $trip = journeyTrip();
+    $departure = TripDeparture::factory()->create(['trip_id' => $trip->id, 'capacity' => 10, 'starts_at' => now()->addWeeks(2)]);
+    $reservation = Reservation::factory()->create(['trip_departure_id' => $departure->id, 'joiner_id' => $joiner->id, 'status' => 'confirmed', 'confirmed_at' => now()]);
+
+    return [$trip, $reservation];
+}
+
+it('puts the journey on the trip page above the pickups and keeps the per-spot maps', function () {
+    $html = $this->get(route('trips.show', journeyTrip()))->assertOk()
+        ->assertSee('The journey')->assertSeeHtml('embed/v1/directions')->assertSeeHtml('embed/v1/place')
+        ->getContent();
+
+    expect(strpos($html, 'embed/v1/directions'))->toBeLessThan(strpos($html, 'embed/v1/place'));
+});
+
+it('puts the journey at the top of Where to meet on the booking page', function () {
+    [, $reservation] = journeyBooked(User::factory()->create(['role' => 'joiner']));
+
+    $html = $this->get(route('reservations.show', $reservation->public_token))->assertOk()
+        ->assertSee('Where to meet')->assertSeeHtml('embed/v1/directions')->getContent();
+
+    expect(strpos($html, 'embed/v1/directions'))->toBeLessThan(strpos($html, 'embed/v1/place'));
+});
+
+it('replaces the single-pin map with the journey on the dashboard card and the booking summary', function () {
+    $joiner = User::factory()->create(['role' => 'joiner']);
+    [$trip] = journeyBooked($joiner);
+
+    Livewire::actingAs($joiner)->test(Dashboard::class)
+        ->assertSeeHtml('embed/v1/directions')->assertDontSeeHtml('embed/v1/place');
+
+    $this->actingAs(User::factory()->create(['role' => 'joiner']))->get(route('trips.join', $trip))->assertOk()
+        ->assertSeeHtml('embed/v1/directions')->assertDontSeeHtml('embed/v1/place');
+});
+
+it('falls back to the single-pin map, and shows no journey anywhere, without a key', function () {
+    config(['services.google.maps_key' => null]);
+    $joiner = User::factory()->create(['role' => 'joiner']);
+    [$trip, $reservation] = journeyBooked($joiner);
+
+    Livewire::actingAs($joiner)->test(Dashboard::class)
+        ->assertSeeHtml('maps.google.com/maps?q=14.622,121.053')->assertDontSeeHtml('embed/v1/directions');
+
+    $this->get(route('trips.show', $trip))->assertOk()->assertDontSee('The journey')->assertDontSeeHtml('embed/v1/directions');
+    $this->get(route('reservations.show', $reservation->public_token))->assertOk()->assertDontSeeHtml('embed/v1/directions');
+});
+
+it('shows no journey for a trip with a destination but no pickups', function () {
+    $trip = Trip::factory()->published()->create(['place_id' => Place::factory()->create(['name' => 'Mount Pulag', 'country' => 'Philippines'])->id]);
+
+    $this->get(route('trips.show', $trip))->assertOk()->assertDontSee('The journey');
 });
