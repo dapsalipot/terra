@@ -2,6 +2,7 @@ import './bootstrap';
 import coach from './coach';
 import dateRange from './date-range';
 import joinForm from './join-form';
+import pinPicker from './pin-picker';
 import shareMap from './share-map';
 import shareTrip from './share-trip';
 import { signupIntro, signupTour } from './signup-tour';
@@ -15,6 +16,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('coach', coach);
     window.Alpine.data('dateRange', dateRange);
     window.Alpine.data('joinForm', joinForm);
+    window.Alpine.data('pinPicker', pinPicker);
     window.Alpine.data('shareMap', shareMap);
     window.Alpine.data('shareTrip', shareTrip);
     window.Alpine.data('signupTour', signupTour);

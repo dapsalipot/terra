@@ -46,9 +46,27 @@
 
         {{-- The pin. Google Maps is where a host finds the spot and copies its coordinates, so the button to it sits here,
              above the two boxes it fills. --}}
+        @php($mapsKey = \App\Support\GoogleMaps::key())
         <fieldset>
             <legend class="field-label">Map pin <span class="font-normal text-ink-soft">· optional</span></legend>
-            <p class="mb-3 text-sm text-ink-soft">Joiners get a map to this spot. Find it on Google Maps, click it, then click the coordinates to copy them and paste them below.</p>
+
+            @if($mapsKey)
+                {{-- With a Maps key the host finds the spot by name or taps it on a map. The search and the map are built by the browser
+                     (resources/js/pin-picker.js), so Livewire is told to leave this box alone. --}}
+                <p class="mb-3 text-sm text-ink-soft">Joiners get a map to this spot. Search for it, or tap the map where it is. Drag the pin to adjust.</p>
+
+                <div x-data="pinPicker({{ \Illuminate\Support\Js::from($mapsKey) }})" x-init="start()" x-on:maps-failed.document="fail()" wire:ignore dusk="pin-picker">
+                    <div x-ref="search" class="mb-3"></div>
+                    <div x-ref="map" class="h-60 w-full overflow-hidden rounded-xl bg-ink/5" aria-label="Map: tap where the spot is"></div>
+                    <p x-show="failed" x-cloak class="mt-2 text-sm text-terra" role="alert">The map did not load. Enter the coordinates below instead.</p>
+                </div>
+
+                <details id="spot-coords" wire:ignore.self class="mt-3" @if($errors->has('lat') || $errors->has('lng')) open @endif>
+                    <summary class="cursor-pointer text-sm font-medium text-ink/75">Enter coordinates yourself</summary>
+                    <div class="mt-3">
+            @else
+                <p class="mb-3 text-sm text-ink-soft">Joiners get a map to this spot. Find it on Google Maps, click it, then click the coordinates to copy them and paste them below.</p>
+            @endif
 
             <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" dusk="open-maps" class="con-btn"
                x-on:click="$el.href = mapsUrl()" x-on:auxclick="$el.href = mapsUrl()">
@@ -70,6 +88,10 @@
                 </div>
             </div>
             <p class="mt-2 text-sm text-ink-soft">Google Maps copies both numbers together, like 14.6220, 121.0530. Paste them into either box and they split.</p>
+            @if($mapsKey)
+                    </div>
+                </details>
+            @endif
         </fieldset>
 
         <div>
