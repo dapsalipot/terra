@@ -749,3 +749,10 @@ body {
     .home-showcase .tour-show-stage { height: 20rem; }
     [data-home-steps] .tour-show-scene, .home-showcase .tour-show-scene { font-size: min(calc(96cqw / var(--w)), calc(100cqh / var(--h)), 17px); }
 }
+
+/* ── jump targets (resources/js/jump.js) ──────────────────────────────────────
+   A section the Actions tray can take you to stops under the sticky top bar rather than behind it, and rings itself for a moment
+   so a tap that scrolled the page also shows where it landed. Colour only, no movement, so it stays for reduced motion. */
+[data-jump] { scroll-margin-top: calc(var(--nav-h, 68px) + 12px); }
+@keyframes jump-flash { 0%, 55% { outline-color: rgb(94 107 68 / .75); } 100% { outline-color: rgb(94 107 68 / 0); } }
+.jump-flash { outline: 2px solid transparent; outline-offset: 6px; border-radius: 1rem; animation: jump-flash 1.6s ease-out; }

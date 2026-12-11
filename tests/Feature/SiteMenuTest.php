@@ -43,7 +43,6 @@ it('gives a signed-in joiner a menu on the pages that have no tab bar', function
     $url = match ($page) {
         'trip' => route('trips.show', $trip),
         'join' => route('trips.join', $trip),
-        'booking' => route('reservations.show', ['token' => menuBooking($trip, $joiner)->public_token]),
     };
 
     $response = $this->actingAs($joiner)->get($url)->assertOk()
@@ -60,7 +59,7 @@ it('gives a signed-in joiner a menu on the pages that have no tab bar', function
         ->toContain('href="'.route('help').'"')
         ->not->toContain('View public site');
     $response->assertSee('dusk="more-logout"', false);
-})->with(['trip', 'join', 'booking']);
+})->with(['trip', 'join']);
 
 it('leads a host back to the console from the same pages', function () {
     $trip = menuTrip();

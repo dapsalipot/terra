@@ -104,7 +104,8 @@
     <aside class="px-3 sm:px-8 pt-4 xl:p-0
                   xl:fixed xl:top-[var(--nav-h)] xl:right-0 xl:z-10
                   xl:w-1/3 xl:h-[calc(100dvh-var(--nav-h))]">
-        <div class="rounded-2xl border border-ink/10 bg-surface overflow-hidden shadow-sm sm:flex
+        <div id="booking-trip" tabindex="-1" data-jump="Trip &amp; payment" data-jump-icon="trip"
+             class="rounded-2xl border border-ink/10 bg-surface overflow-hidden shadow-sm sm:flex
                     xl:rounded-none xl:border-0 xl:border-l xl:shadow-none
                     xl:h-full xl:flex-col xl:overflow-y-auto">
             @if($gallery)
@@ -191,7 +192,7 @@
          Only one of them ever renders: the checkout launcher while money is owed, the receipt
          bar once something has been sent for review. --}}
     @php($hasPinnedBar = $due > 0 || $awaitingReview)
-    <div class="px-3 sm:px-8 2xl:px-12 pt-5 xl:w-2/3 space-y-4 {{ $hasPinnedBar ? 'pb-28 lg:pb-10' : 'pb-10' }}">
+    <div class="px-3 sm:px-8 2xl:px-12 pt-5 xl:w-2/3 space-y-4 {{ $hasPinnedBar ? 'pb-20 lg:pb-10' : 'pb-10' }}">
         {{-- Money owed back. The booking is over, so this is the only thing left on the page
              that matters to the person reading it. --}}
         @if($reservation->refund_due > 0)
@@ -229,13 +230,15 @@
                 waiting: "did the right thing go through?"
             --}}
             <div x-data="{ proof: $wire.entangle('proofOpen') }"
+                 x-on:open-proof.window="proof = true"
                  x-on:keydown.escape.window="proof = false"
                  x-effect="document.body.classList.toggle('overflow-hidden', proof && window.matchMedia('(max-width: 1023px)').matches)"
                  x-on:livewire:navigating.window="document.body.classList.remove('overflow-hidden')">
 
+                {{-- Floats above the tab bar on a phone, and at the bottom of the screen where there is none. --}}
                 <button type="button" x-on:click="proof = true" dusk="open-proof"
-                        class="lg:hidden fixed inset-x-0 bottom-0 z-30 px-4 py-3
-                               bg-amber/15 backdrop-blur border-t border-amber/30 text-left
+                        class="lg:hidden fixed inset-x-3 mx-auto max-w-md z-30 bottom-[calc(var(--tabbar-top)+8px)] md:bottom-3
+                               rounded-2xl px-4 py-3 bg-canvas border border-amber/40 shadow-[0_10px_28px_-12px_rgba(31,28,21,.5)] text-left
                                flex items-center gap-3">
                     <span class="grid place-items-center w-9 h-9 rounded-full bg-amber/20 text-amber-deep shrink-0">
                         <x-icon.check class="w-5 h-5" />
@@ -251,7 +254,7 @@
                      x-on:click="proof = false"
                      class="lg:hidden fixed inset-0 z-40 bg-ink/50" aria-hidden="true"></div>
 
-                <div data-sheet x-bind:data-open="proof" dusk="proof-sheet"
+                <div data-sheet x-bind:data-open="proof" dusk="proof-sheet" data-jump="Proof sent" data-jump-icon="check" data-jump-open="open-proof"
                      class="rounded-2xl bg-amber/10 border border-amber/25 p-4 sm:p-6
                             max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50
                             max-lg:max-h-[92dvh] max-lg:overflow-y-auto max-lg:bg-surface
@@ -327,7 +330,8 @@
             only record of who is coming — which is exactly why a row showing nothing but a name
             was wrong. Everything the host will be asked for at a permit desk is on the card.
         --}}
-        <div class="rounded-2xl border border-ink/10 bg-surface p-4 sm:p-6">
+        <div id="booking-going" tabindex="-1" data-jump="Who's going" data-jump-icon="people"
+             class="rounded-2xl border border-ink/10 bg-surface p-4 sm:p-6">
             <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
                 <h2 class="font-semibold text-lg">Who's going</h2>
                 <p class="text-sm text-ink/65">
@@ -443,6 +447,7 @@
                 and nothing for Livewire's DOM diffing to lose track of between renders.
             --}}
             <div x-data="{ pay: $wire.entangle('payOpen') }"
+                 x-on:open-pay.window="pay = true"
                  x-on:keydown.escape.window="pay = false"
                  {{-- Lock the page behind the sheet, but only while it is actually a sheet. --}}
                  x-effect="document.body.classList.toggle('overflow-hidden', pay && window.matchMedia('(max-width: 1023px)').matches)"
@@ -450,10 +455,10 @@
 
                 {{-- The launcher. Pinned low on a phone so the amount and the way to pay it are
                      reachable by thumb from anywhere on the page. --}}
-                <div class="lg:hidden fixed inset-x-0 bottom-0 z-30 px-3 py-3 bg-canvas/95 backdrop-blur
-                            border-t border-ink/10">
+                <div class="lg:hidden fixed inset-x-3 mx-auto max-w-md z-30 bottom-[calc(var(--tabbar-top)+8px)] md:bottom-3">
                     <button type="button" x-on:click="pay = true" dusk="open-pay"
                             class="w-full rounded-full bg-pine text-cream min-h-[52px] font-semibold text-[15px]
+                                   shadow-[0_10px_28px_-10px_rgba(31,28,21,.55)]
                                    hover:bg-pine/90 transition-colors flex items-center justify-center gap-2">
                         Pay {{ $money(min($amount, $due)) }}
                     </button>
@@ -468,7 +473,7 @@
                 <div data-sheet
                      x-bind:data-open="pay"
                      x-bind:aria-hidden="window.matchMedia('(max-width: 1023px)').matches && ! pay"
-                     dusk="pay-sheet"
+                     dusk="pay-sheet" data-jump="Pay {{ $money(min($amount, $due)) }}" data-jump-icon="card" data-jump-open="open-pay"
                      class="rounded-2xl border border-ink/10 bg-surface p-4 sm:p-6
                             max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50
                             max-lg:max-h-[92dvh] max-lg:overflow-y-auto
@@ -722,7 +727,8 @@
              was last on is not guaranteed to survive to the next render. --}}
         @php($activePass = $passes->firstWhere('id', $passTab) ?: $passes->first())
         @if($passes->isNotEmpty())
-            <section class="mb-6" dusk="pass-section">
+            <section id="booking-pass" tabindex="-1" data-jump="{{ $travellers->count() > 1 ? 'Check-in passes' : 'Check-in pass' }}" data-jump-icon="pass"
+                     class="mb-6" dusk="pass-section">
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
                     <h2 class="marker text-[11px] font-semibold text-ink/70">
                         {{ $travellers->count() > 1 ? 'Check-in passes' : 'Your check-in pass' }}
@@ -806,7 +812,7 @@
             @include('livewire.reservations.partials.where-to-meet')
         @endif
 
-        <div class="grid sm:grid-cols-2 gap-4">
+        <div id="booking-more" tabindex="-1" data-jump="Calendar &amp; link" data-jump-icon="calendar" class="grid sm:grid-cols-2 gap-4">
             {{-- Into whatever calendar they already live in. A file, not an integration: it works
                  with Google, Apple and Outlook alike and asks nobody for account access. --}}
             <a href="{{ route('calendar.booking', ['token' => $reservation->public_token]) }}"

@@ -45,7 +45,7 @@
         @endif
         <div class="ml-auto flex items-center gap-2 md:gap-4" @if($overlayNav ?? false) :class="{ 'max-md:hidden': find }" @endif>
             @auth
-                {{-- A page with a bottom bar of its own (the trip, the join form, the booking, its pass, the trip chat) has no
+                {{-- A page with a bottom bar of its own (the trip, the join form, its pass, the trip chat) has no
                      tab bar on a phone, so this is the way to the rest of the site from there. --}}
                 @unless($showTabbar)
                     <button type="button" x-data x-on:click="$dispatch('open-menu')" aria-label="Menu" aria-haspopup="dialog" dusk="site-menu"
@@ -147,7 +147,7 @@
     @php($me = auth()->user())
     {{-- How a phone reaches what the top bar holds on a desktop. Most pages have a tab bar, whose middle button, Actions, opens a tray of the
          pages the bar has no room for (Home, Explore, Discover and the account are already on it). A page with a bottom bar of its own
-         (the trip, the join form, the booking, its pass, the trip chat) has no tab bar, so its top bar has a Menu button that lists all of it. --}}
+         (the trip, the join form, its pass, the trip chat) has no tab bar, so its top bar has a Menu button that lists all of it. --}}
     @if($showTabbar || $me)
         @php($ico = [
             'console' => 'M4 4h6.6v8H4zM13.4 4H20v4.6h-6.6zM13.4 11.6H20V20h-6.6zM4 15.4h6.6V20H4z',

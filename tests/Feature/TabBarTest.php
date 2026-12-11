@@ -41,7 +41,7 @@ function trayLinks(string $html): array
 
 function siteXpath(string $html): DOMXPath
 {
-    $dom = new DOMDocument();
+    $dom = new DOMDocument;
     @$dom->loadHTML($html);
 
     return new DOMXPath($dom);
@@ -86,7 +86,7 @@ it('raises Actions in the middle as the one button that opens a tray rather than
     $html = $this->get('/trips')->assertOk()->getContent();
 
     expect(array_keys(siteTabs($html))[2])->toBe('tab-actions')
-        ->and(Str::between($html, 'dusk="tab-actions"', '</button>'))->not->toContain('href=')
+        ->and(Str::before(Str::after($html, 'dusk="tab-actions"'), '</button>'))->not->toContain('href=')
         ->and($html)->toMatch('/<button[^>]*aria-haspopup="dialog"[^>]*dusk="tab-actions"/')
         ->and($html)->toMatch('/class="tab\s+is-action"[^>]*>\s*<span class="tab-icon">/')
         ->and($html)->toContain('dusk="actions-sheet"');

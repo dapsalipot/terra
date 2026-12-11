@@ -426,6 +426,6 @@ class Show extends Component
 
     public function render()
     {
-        return view('livewire.reservations.show')->layout('components.layouts.site', ['tabbar' => false, 'meta' => PageMeta::booking()]);
+        return view('livewire.reservations.show')->layout('components.layouts.site', ['meta' => PageMeta::booking()]);
     }
 }

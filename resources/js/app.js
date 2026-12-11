@@ -2,6 +2,7 @@ import './bootstrap';
 import coach from './coach';
 import dateRange from './date-range';
 import joinForm from './join-form';
+import { jump, jumps } from './jump';
 import pinPicker from './pin-picker';
 import shareMap from './share-map';
 import shareTrip from './share-trip';
@@ -29,6 +30,8 @@ document.addEventListener('alpine:init', () => {
     // For a pop-up's focus trap. x-show shows an element on the next frame, but x-trap starts 15ms after it is told to,
     // so on a slow frame it would start on a pop-up still hidden and leave the focus on the page behind. $afterShow runs
     // its callback two frames on, when the pop-up is on screen.
+    window.Alpine.magic('jumps', () => jumps);
+    window.Alpine.magic('jump', () => jump);
     window.Alpine.magic('afterShow', () => (callback) => requestAnimationFrame(() => requestAnimationFrame(callback)));
 });
 

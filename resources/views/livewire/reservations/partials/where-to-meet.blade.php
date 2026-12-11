@@ -5,7 +5,7 @@
 @php($pickups = $reservation->pickupPoints())
 @php($dropoffs = $reservation->dropoffPoints())
 
-<section dusk="where-to-meet" class="mb-6" aria-labelledby="where-to-meet-title">
+<section id="booking-meet" tabindex="-1" data-jump="Where to meet" data-jump-icon="pin" dusk="where-to-meet" class="mb-6" aria-labelledby="where-to-meet-title">
     <div class="mb-3 flex items-center justify-between gap-3">
         <h2 id="where-to-meet-title" class="marker text-[11px] font-semibold text-ink/70">Where to meet</h2>
         @if($this->canChangePoints && ! $changingPoints)

@@ -5,8 +5,10 @@ namespace Tests\Browser;
 use App\Models\HostProfile;
 use App\Models\Place;
 use App\Models\Reservation;
+use App\Models\ReservationParticipant;
 use App\Models\Trip;
 use App\Models\TripDeparture;
+use App\Models\TripMeetup;
 use App\Models\User;
 use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -215,6 +217,55 @@ class MobileNavTest extends DuskTestCase
         });
     }
 
+    public function test_the_actions_tray_on_a_booking_jumps_to_each_section_and_focuses_it(): void
+    {
+        $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);
+        HostProfile::factory()->for($host)->create(['currency' => 'PHP']);
+        $trip = Trip::factory()->published()->create(['host_id' => $host->id, 'price' => 2000]);
+        $departure = TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addWeek()]);
+        TripMeetup::create(['trip_id' => $trip->id, 'kind' => 'pickup', 'position' => 0, 'label' => 'Cubao terminal', 'time' => '22:00']);
+        $joiner = User::factory()->create(['role' => 'joiner']);
+        $booking = Reservation::factory()->for($departure, 'departure')->create([
+            'joiner_id' => $joiner->id, 'status' => 'confirmed', 'confirmed_at' => now(), 'party_size' => 1,
+        ]);
+        ReservationParticipant::factory()->for($booking)->create(['position' => 1, 'is_booker' => true, 'pass_code' => 'TRA-JUMPTEST0001']);
+
+        $this->browse(function (Browser $browser) use ($joiner, $booking) {
+            // the tray has finished sliding up once the focus is inside it; a row tapped before that is still moving
+            $inTray = "document.querySelector('[dusk=actions-sheet]').contains(document.activeElement)";
+            $onSection = fn (string $id) => "return document.activeElement.id === '{$id}'";
+            // one expression, which waitUntil() turns into a return: the section's top edge sits just under the 68px top bar, in the upper half
+            $inView = fn (string $id) => "(t => t >= 60 && t < window.innerHeight / 2)(document.getElementById('{$id}').getBoundingClientRect().top)";
+
+            $browser->loginAs($joiner)->resize(390, 844)
+                ->visit(route('reservations.show', ['token' => $booking->public_token], false))
+                ->waitFor('@tab-actions')->script(self::SLOW_FRAMES);
+
+            // The booking now carries the bar, and its tray leads with the booking's own sections.
+            $browser->assertVisible('@tab-home')->assertMissing('@site-menu')
+                ->click('@tab-actions')->waitFor('@actions-sheet')->waitFor('@jump-list')->waitUntil($inTray, 3)
+                ->assertSeeIn('@jump-list', 'Check-in pass')
+                ->assertSeeIn('@jump-list', 'Where to meet')
+                ->assertSeeIn('@jump-list', "Who's going")
+                ->assertSeeIn('@jump-list', 'Pay PHP');
+
+            // A row closes the tray, scrolls its section into view under the top bar and puts the focus in it, not back on Actions.
+            $browser->click('@jump-booking-meet')->waitUntilMissing('@actions-sheet')
+                ->waitUntil($onSection('booking-meet'), 3)->waitUntil($inView('booking-meet'), 3);
+
+            $browser->click('@tab-actions')->waitFor('@actions-sheet')->waitUntil($inTray, 3)
+                ->click('@jump-booking-pass')->waitUntilMissing('@actions-sheet')
+                ->waitUntil($onSection('booking-pass'), 3)->waitUntil($inView('booking-pass'), 3);
+
+            // Pay is a sheet on a phone: its row opens it rather than scrolling.
+            $browser->click('@tab-actions')->waitFor('@actions-sheet')->waitUntil($inTray, 3)
+                ->click('@jump-open-pay')->waitUntilMissing('@actions-sheet')
+                ->waitFor('@close-pay')->assertVisible('@pay-sheet');
+
+            $browser->logout()->resize(1920, 1080);
+        });
+    }
+
     public function test_trail_controls_keep_44px_targets_on_a_phone(): void
     {
         $host = User::factory()->create(['role' => 'host']);
@@ -282,21 +333,18 @@ class MobileNavTest extends DuskTestCase
         $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);
         HostProfile::factory()->for($host)->create();
         $trip = Trip::factory()->published()->create(['host_id' => $host->id]);
-        $departure = TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addWeek()]);
+        TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addWeek()]);
         $joiner = User::factory()->create(['role' => 'joiner']);
-        $booking = Reservation::factory()->for($departure, 'departure')->create([
-            'joiner_id' => $joiner->id, 'status' => 'confirmed', 'confirmed_at' => now(), 'party_size' => 1,
-        ]);
 
-        $this->browse(function (Browser $browser) use ($joiner, $booking) {
+        $this->browse(function (Browser $browser) use ($joiner, $trip) {
             $inMenu = "document.querySelector('[dusk=menu-sheet]').contains(document.activeElement)";
             $onButton = "document.activeElement.getAttribute('dusk') === 'site-menu'";
 
             $browser->loginAs($joiner)->resize(390, 844)
-                ->visit(route('reservations.show', ['token' => $booking->public_token], false))
+                ->visit(route('trips.show', $trip, false))
                 ->waitFor('@site-menu')->script(self::SLOW_FRAMES);
 
-            // The booking has a bottom bar of its own, so no tab bar: the menu is the way to the rest of the site.
+            // The trip page has a reserve bar of its own, so no tab bar: the menu is the way to the rest of the site.
             $browser->assertMissing('[data-tabbar]')
                 ->click('@site-menu')->waitFor('@menu-sheet')->waitUntil($inMenu, 3)
                 ->assertSeeIn('@menu-sheet', 'Your trips')

@@ -35,6 +35,20 @@
          class="absolute inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] rounded-3xl bg-canvas text-ink shadow-[0_24px_60px_-18px_rgba(31,28,21,.55)] ring-1 ring-ink/10 pb-2">
         <div class="pt-3 pb-2 grid place-items-center"><span class="h-1 w-10 rounded-full bg-ink/20"></span></div>
 
+        {{-- The page's own sections, when it marks any ([data-jump], see resources/js/jump.js): read each time the tray opens, so
+             they match what is on the page now, and above the site's links because they are what someone on this page wants. --}}
+        <div x-data="{ items: [] }" x-effect="items = more ? $jumps() : items" x-show="items.length" x-cloak role="group" aria-label="On this page"
+             dusk="jump-list" class="px-3 pb-1 mb-1 border-b border-ink/8">
+            <p class="px-3 pt-1 pb-1 marker text-[11px] font-semibold text-ink/70">On this page</p>
+            <template x-for="item in items" :key="item.label">
+                <button type="button" @click="more = false; $nextTick(() => $jump(item))" :dusk="'jump-' + (item.id || item.open)"
+                        class="flex items-center gap-3 w-full px-3 min-h-[52px] rounded-xl text-left text-[15px] font-semibold active:bg-ink/5">
+                    <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="item.icon"/></svg>
+                    <span x-text="item.label"></span>
+                </button>
+            </template>
+        </div>
+
         <nav class="px-3" aria-label="{{ $label }}">
             @foreach($links as $link)
                 <a href="{{ $link['href'] }}" wire:navigate @click="more = false" @if(! empty($link['active'])) aria-current="page" @endif
