@@ -387,20 +387,6 @@
     </section>
 
     {{--
-        ═══ 2 · BOOKER ═══
-
-        Shown only when it is not a duplicate of a seat.
-
-        On a one-seat booking the booker is the traveller, so this block alone is the whole
-        answer and "Who's going" below is switched off. Add a second seat and the reverse
-        applies: seat 1 becomes "You" and collects the same three names, so this card would ask
-        for them twice on one screen — it steps aside and the seat carries the contact fields.
-        A booker who is not travelling has no seat to hide behind, so it always returns for them.
-    --}}
-    @php($showBookerCard = $seats === 1 || ! $bookerIsTraveling)
-    @if($showBookerCard)
-    @php($me = auth()->user())
-    {{--
         Which pickup and which drop-off: one of each, from the host's list, when there is a choice to make. With one point of a kind
         it is recorded without asking (the summary above already names it); with none there is nothing to ask.
     --}}
@@ -437,6 +423,20 @@
         </section>
     @endif
 
+    {{--
+        ═══ 2 · BOOKER ═══
+
+        Shown only when it is not a duplicate of a seat.
+
+        On a one-seat booking the booker is the traveller, so this block alone is the whole
+        answer and "Who's going" below is switched off. Add a second seat and the reverse
+        applies: seat 1 becomes "You" and collects the same three names, so this card would ask
+        for them twice on one screen — it steps aside and the seat carries the contact fields.
+        A booker who is not travelling has no seat to hide behind, so it always returns for them.
+    --}}
+    @php($showBookerCard = $seats === 1 || ! $bookerIsTraveling)
+    @if($showBookerCard)
+    @php($me = auth()->user())
     @php($contactKeys = ['contact.first_name', 'contact.last_name', 'contact.email', 'contact.phone'])
     @php($meMatches = strcasecmp(trim($contact['first_name'] ?? ''), trim($me->first_name ?? '')) === 0 && strcasecmp(trim($contact['email'] ?? ''), $me->email) === 0)
     <section class="card p-4 sm:p-5 mb-3 sm:mb-4"
@@ -549,7 +549,7 @@
     @if($showTravellers)
     <section class="card p-4 sm:p-5 mb-3 sm:mb-4">
         <div class="flex items-baseline gap-3">
-            <span class="grid place-items-center w-6 h-6 rounded-full bg-pine text-cream text-xs font-bold shrink-0">{{ $choosing ? 4 : 3 }}</span>
+            <span class="grid place-items-center w-6 h-6 rounded-full bg-pine text-cream text-xs font-bold shrink-0">{{ 2 + (int) $choosing + (int) $showBookerCard }}</span>
             <div>
                 <h2 class="text-base font-semibold leading-6 tracking-tight">Who's going?</h2>
                 <p class="text-[13px] leading-5 text-ink-soft">The host needs a name and an email for every seat.</p>

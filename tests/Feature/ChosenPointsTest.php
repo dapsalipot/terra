@@ -195,3 +195,17 @@ it('puts only the chosen pickup in the calendar invite', function () {
     expect($ics)->toContain('LOCATION:Baguio pickup\\, Session Road')->toContain('GEO:16.4;120.6')
         ->toContain('Meet at 05:30\\, Baguio pickup')->not->toContain('Cubao pickup');
 });
+
+it('asks for the points on a group booking too, where the booker card steps aside', function () {
+    $trip = $this->trip;
+    point($trip, 'pickup', 'Cubao', 0);
+    point($trip, 'pickup', 'Baguio', 1);
+    point($trip, 'dropoff', 'Cubao drop', 0);
+    point($trip, 'dropoff', 'Manila drop', 1);
+
+    $form = readyForm($trip)->set('partySize', 2)->set('bookerIsTraveling', true)
+        ->assertSee('Where will you join')->assertSeeHtml('dusk="choose-points"');
+
+    $form->call('review')->assertHasErrors(['pickupId' => 'required', 'dropoffId' => 'required'])
+        ->assertSee('Choose where you will join the trip.');
+});
