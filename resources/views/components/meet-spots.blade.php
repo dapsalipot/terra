@@ -1,4 +1,4 @@
-@props(['trip', 'directions' => true])
+@props(['trip', 'directions' => true, 'map' => false])
 
 {{--
     Where to meet, for a joiner's own pages: each of the trip's pickup points with its time, address and (when asked, and when there is
@@ -20,6 +20,12 @@
             </li>
         @endforeach
     </ul>
+
+    {{-- One map, for the first pickup that has a pin: the others are a Directions tap away, and three maps would bury the card. --}}
+    @if($map && ($pinned = $spots->first(fn ($spot) => $spot->map_embed_url)))
+        <iframe src="{{ $pinned->map_embed_url }}" title="Map of {{ $pinned->label }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+                class="mt-3 h-44 w-full rounded-xl border-0 print:hidden" allowfullscreen></iframe>
+    @endif
 @elseif(filled($trip->meetup_point))
     <span {{ $attributes }}>{{ $trip->meetup_point }}</span>
 @endif

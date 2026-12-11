@@ -125,3 +125,35 @@ it('shows a dash on the pass when a trip has no meeting place at all', function 
 
     expect($html)->toContain('Meet at')->toContain('—')->and($html)->not->toContain('col-span-2');
 });
+
+it('draws one map for the first pinned pickup when asked, and none otherwise', function () {
+    $trip = spotsTrip(bare: true);
+
+    $with = (string) $this->blade('<x-meet-spots :trip="$trip" :map="true" />', ['trip' => $trip]);
+    $without = (string) $this->blade('<x-meet-spots :trip="$trip" />', ['trip' => $trip]);
+
+    expect(substr_count($with, '<iframe'))->toBe(1)
+        ->and($with)->toContain('Map of Cubao &amp; Aurora')->toContain('14.622')
+        ->and($without)->not->toContain('<iframe');
+});
+
+it('draws no map for a trip whose pickups are not pinned', function () {
+    $trip = Trip::factory()->published()->create();
+    TripMeetup::create(['trip_id' => $trip->id, 'kind' => 'pickup', 'position' => 0, 'label' => 'Baguio stop', 'address' => 'Session Road']);
+
+    expect((string) $this->blade('<x-meet-spots :trip="$trip" :map="true" />', ['trip' => $trip]))->not->toContain('<iframe');
+});
+
+it('shows the map on the dashboard card and the booking flow summary, but not on the pass', function () {
+    $joiner = User::factory()->create(['role' => 'joiner']);
+    $trip = spotsTrip();
+    $departure = TripDeparture::factory()->create(['trip_id' => $trip->id, 'capacity' => 10, 'starts_at' => now()->addWeeks(2)]);
+    Reservation::factory()->create(['trip_departure_id' => $departure->id, 'joiner_id' => $joiner->id, 'status' => 'confirmed']);
+
+    Livewire::actingAs($joiner)->test(Dashboard::class)->assertSeeHtml('title="Map of Cubao &amp; Aurora"');
+
+    $other = User::factory()->create(['role' => 'joiner']);
+    test()->actingAs($other)->get(route('trips.join', $trip))->assertOk()->assertSee('Map of Cubao &amp; Aurora', false);
+
+    expect(spotsPass($trip))->not->toContain('<iframe');
+});

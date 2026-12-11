@@ -710,7 +710,7 @@
                         @if($nextTrip->meetups->isNotEmpty() || $nextTrip->meetup_point)
                             <div class="flex items-start gap-2 text-sm text-ink/70">
                                 <x-icon.mountain class="w-4 h-4 mt-0.5 shrink-0 text-moss" />
-                                <div class="min-w-0"><span class="font-semibold text-ink">Meet at</span> <x-meet-spots :trip="$nextTrip" class="mt-1" /></div>
+                                <div class="min-w-0 flex-1"><span class="font-semibold text-ink">Meet at</span> <x-meet-spots :trip="$nextTrip" :map="true" class="mt-1" /></div>
                             </div>
                         @endif
 
