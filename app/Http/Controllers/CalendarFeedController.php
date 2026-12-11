@@ -25,7 +25,7 @@ class CalendarFeedController extends Controller
         $user = User::where('calendar_token', $token)->firstOrFail();
 
         $reservations = Reservation::where('joiner_id', $user->id)
-            ->with('departure.trip.host', 'departure.trip.place')
+            ->with('departure.trip.host', 'departure.trip.place', 'departure.trip.meetups.municipality')
             ->get()
             ->filter(fn (Reservation $r) => $r->departure !== null)
             ->sortBy(fn (Reservation $r) => $r->departure->starts_at)
@@ -43,7 +43,7 @@ class CalendarFeedController extends Controller
     public function booking(string $token)
     {
         $reservation = Reservation::where('public_token', $token)
-            ->with('departure.trip.host', 'departure.trip.place')
+            ->with('departure.trip.host', 'departure.trip.place', 'departure.trip.meetups.municipality')
             ->firstOrFail();
 
         abort_if($reservation->departure === null, 404);

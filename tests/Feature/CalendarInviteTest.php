@@ -5,6 +5,7 @@ use App\Models\HostProfile;
 use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDeparture;
+use App\Models\TripMeetup;
 use App\Models\User;
 use App\Services\ReservationService;
 use App\Support\Ics;
@@ -177,4 +178,44 @@ it('writes to the account address, falling back to the one typed at booking', fu
     $r->update(['joiner_id' => null]);
 
     expect($r->fresh()->recipientEmail())->toBe('ada@example.com');
+});
+
+/** A trip's pickup points: the first is pinned, with a name that has to be escaped; the second is only a name. */
+function invitePickups(Reservation $r): void
+{
+    $trip = $r->departure->trip;
+
+    TripMeetup::create([
+        'trip_id' => $trip->id, 'kind' => 'pickup', 'position' => 0, 'label' => 'Cubao, Aurora; Gate 2',
+        'time' => '22:00', 'address' => 'EDSA', 'lat' => 14.622, 'lng' => 121.053,
+    ]);
+    TripMeetup::create(['trip_id' => $trip->id, 'kind' => 'pickup', 'position' => 1, 'label' => 'Baguio stop', 'time' => '23:30']);
+}
+
+it('puts the first pickup, its map pin and directions in the invite', function () {
+    $r = inviteBooking();
+    invitePickups($r);
+
+    $ics = unfolded(Ics::single($r->fresh(), 'trips'));
+
+    expect($ics)->toContain('LOCATION:Cubao\\, Aurora\\; Gate 2\\, EDSA')
+        ->toContain("GEO:14.622;121.053\r\n")
+        ->toContain('Meet at 22:00\\, Cubao\\, Aurora\\; Gate 2\\, EDSA. Directions: https://www.google.com/maps/dir/?api=1&destination=14.622\\,121.053')
+        ->toContain('Meet at 23:30\\, Baguio stop');
+});
+
+it('keeps the old location and has no pin when a trip has no pickup points', function () {
+    $ics = unfolded(Ics::single(inviteBooking()->fresh(), 'trips'));
+
+    expect($ics)->toContain('LOCATION:Baguio terminal')->not->toContain('GEO:')->not->toContain('Directions:');
+});
+
+it('leaves the pin out when the first pickup is not pinned', function () {
+    $r = inviteBooking();
+    TripMeetup::create(['trip_id' => $r->departure->trip->id, 'kind' => 'pickup', 'position' => 0, 'label' => 'Baguio stop', 'address' => 'Session Road']);
+
+    $ics = unfolded(Ics::single($r->fresh(), 'trips'));
+
+    expect($ics)->toContain('LOCATION:Baguio stop\\, Session Road')->not->toContain('GEO:')
+        ->toContain('destination='.urlencode('Session Road'));
 });

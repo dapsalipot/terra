@@ -92,11 +92,22 @@ class Ics
         $start = $departure->starts_at->format('Ymd\THis');
         $end = ($departure->ends_at ?: $departure->starts_at->copy()->addHours(8))->format('Ymd\THis');
 
-        $where = collect([$trip->meetup_point, $trip->place?->name, $trip->place?->country])
-            ->filter()->implode(', ');
+        // Where to be, then how to get there: the first pickup is the event's place (with its pin, so a calendar can open it in
+        // Maps) and every pickup is listed in the notes with its time and a link to directions. A trip with no pickup points
+        // keeps the one-line meeting point and the destination it always had.
+        $pickups = $trip->loadMissing('meetups.municipality')->meetups;
+        $first = $pickups->first();
+
+        $where = $first
+            ? collect([$first->label, $first->fullAddress()])->filter()->implode(', ')
+            : collect([$trip->meetup_point, $trip->place?->name, $trip->place?->country])->filter()->implode(', ');
+
+        $meet = $pickups->map(fn ($spot) => 'Meet at '.collect([$spot->time_label, $spot->label, $spot->fullAddress()])->filter()->implode(', ').'.'
+            .($spot->directions_link ? ' Directions: '.$spot->directions_link : ''))->implode("\n");
 
         $description = collect([
             $trip->description,
+            $meet,
             'Host: '.$trip->host->name,
             'Your booking: '.route('reservations.show', ['token' => $reservation->public_token]),
         ])->filter()->implode("\n\n");
@@ -116,6 +127,7 @@ class Ics
             'DTEND:'.$end,
             'SUMMARY:'.self::escape($trip->title),
             $where ? 'LOCATION:'.self::escape($where) : null,
+            $first?->hasPin() ? 'GEO:'.$first->lat.';'.$first->lng : null,
             'DESCRIPTION:'.self::escape($description),
             // A taken-down trip's page is a 404, so the event does not point at it; the description still has the booking page.
             $trip->isTakenDown() ? null : 'URL:'.route('trips.show', $trip),

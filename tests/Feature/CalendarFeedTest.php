@@ -5,9 +5,11 @@ use App\Models\HostProfile;
 use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDeparture;
+use App\Models\TripMeetup;
 use App\Models\User;
 use App\Services\ModerationService;
 use App\Support\Ics;
+use Illuminate\Support\Facades\DB;
 
 function calBooking(array $attrs = [], array $tripAttrs = []): Reservation
 {
@@ -183,4 +185,22 @@ it('mints and shows the address when the joiner asks', function () {
 
     expect($token)->not->toBeNull()
         ->and($page->get('calendarUrl'))->toContain($token);
+});
+
+it('loads the pickup points of a whole feed in one query, not one per booking', function () {
+    $user = User::factory()->create(['role' => 'joiner']);
+
+    foreach (range(1, 3) as $i) {
+        $trip = Trip::factory()->published()->create();
+        TripMeetup::create(['trip_id' => $trip->id, 'kind' => 'pickup', 'position' => 0, 'label' => "Spot $i"]);
+        $departure = TripDeparture::factory()->for($trip)->create(['capacity' => 10, 'starts_at' => now()->addWeek()]);
+        Reservation::factory()->for($departure, 'departure')->create(['joiner_id' => $user->id, 'status' => 'confirmed', 'confirmed_at' => now(), 'party_size' => 1]);
+    }
+
+    DB::enableQueryLog();
+    $body = $this->get(route('calendar.feed', ['token' => $user->calendarToken()]))->getContent();
+    $pickupQueries = collect(DB::getQueryLog())->filter(fn ($q) => str_starts_with($q['query'], 'select') && str_contains($q['query'], 'trip_meetups'))->count();
+
+    expect($body)->toContain('Spot 1')->toContain('Spot 2')->toContain('Spot 3')
+        ->and($pickupQueries)->toBe(1);
 });
