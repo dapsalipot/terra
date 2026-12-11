@@ -4,7 +4,7 @@
     $trip = $reservation->departure->trip;
     $departure = $reservation->departure;
     $host = $trip->host;
-    $trip->loadMissing('meetups.municipality');
+    $pickups = $reservation->pickupPoints();
     $qr = route('passes.qr', ['participant' => $participant, 'token' => $reservation->public_token]);
 @endphp
 
@@ -51,10 +51,10 @@
             @endforeach
 
             {{-- Several pickups, each with its time, take the whole width and none is cut short. A trip with none keeps the old single cell. --}}
-            @if($trip->meetups->isNotEmpty())
+            @if($pickups->isNotEmpty())
                 <div class="col-span-2 min-w-0">
                     <dt class="text-[10px] uppercase tracking-[0.09em] text-cream/70 font-semibold">Meet at</dt>
-                    <dd class="mt-0.5"><x-meet-spots :trip="$trip" class="font-semibold" /></dd>
+                    <dd class="mt-0.5"><x-meet-spots :trip="$trip" :pickups="$pickups" class="font-semibold" /></dd>
                 </div>
             @else
                 <div class="min-w-0">

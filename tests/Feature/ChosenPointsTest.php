@@ -1,11 +1,16 @@
 <?php
 
 use App\Livewire\Reservations\Register;
+use App\Mail\BookingMail;
 use App\Models\Reservation;
+use App\Models\ReservationParticipant;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\TripMeetup;
 use App\Models\User;
+use App\Support\Ics;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -137,4 +142,56 @@ it('shows the chosen points in the confirm sheet', function () {
 
     readyForm($this->trip)->set('pickupId', (string) $baguio->id)->set('dropoffId', (string) $manila->id)
         ->call('review')->assertSet('showReview', true)->assertSeeHtmlInOrder(['review-sheet', 'Baguio', 'Manila drop']);
+});
+
+/** A confirmed booking on a trip with two pickups (Cubao, Baguio) and two drop-offs, that chose the second of each. */
+function bookedWithChoice(bool $choose = true): Reservation
+{
+    $trip = Trip::factory()->create(['status' => 'published', 'meetup_point' => 'Old line']);
+    $departure = TripDeparture::factory()->create(['trip_id' => $trip->id, 'capacity' => 10, 'starts_at' => now()->addWeek()]);
+    point($trip, 'pickup', 'Cubao pickup', 0);
+    $baguio = TripMeetup::create(['trip_id' => $trip->id, 'kind' => 'pickup', 'position' => 1, 'label' => 'Baguio pickup', 'time' => '05:30', 'address' => 'Session Road', 'lat' => 16.4, 'lng' => 120.6]);
+    point($trip, 'dropoff', 'Cubao drop-off', 0);
+    $manila = point($trip, 'dropoff', 'Manila drop-off', 1);
+
+    $booking = Reservation::factory()->create([
+        'trip_departure_id' => $departure->id, 'status' => 'confirmed', 'confirmed_at' => now(), 'contact_email' => 'ada@example.com',
+        'pickup_id' => $choose ? $baguio->id : null, 'dropoff_id' => $choose ? $manila->id : null,
+    ]);
+    ReservationParticipant::factory()->for($booking)->create(['position' => 0, 'pass_code' => 'TRA-'.strtoupper(Str::random(12))]);
+
+    return $booking->fresh();
+}
+
+it('lists only the chosen pickup and drop-off on the booking page, and every point for a booking that chose none', function () {
+    $this->get(route('reservations.show', bookedWithChoice()->public_token))->assertOk()
+        ->assertSee('Baguio pickup')->assertSee('Manila drop-off')
+        ->assertDontSee('Cubao pickup')->assertDontSee('Cubao drop-off');
+
+    $this->get(route('reservations.show', bookedWithChoice(false)->public_token))->assertOk()
+        ->assertSee('Cubao pickup')->assertSee('Baguio pickup')->assertSee('Cubao drop-off')->assertSee('Manila drop-off');
+});
+
+it('names only the chosen pickup on the check-in pass', function () {
+    $booking = bookedWithChoice();
+    $participant = $booking->participants->first();
+
+    $html = (string) $this->blade('<x-check-in-pass :participant="$p" :reservation="$r" />', ['p' => $participant, 'r' => $booking]);
+
+    expect($html)->toContain('Baguio pickup')->not->toContain('Cubao pickup');
+});
+
+it('names only the chosen pickup in the booking emails', function (string $kind) {
+    Mail::to('ada@example.com')->send(new BookingMail(bookedWithChoice(), $kind));
+
+    $html = app('mail.manager')->mailer()->getSymfonyTransport()->messages()->last()->getOriginalMessage()->getHtmlBody();
+
+    expect($html)->toContain('Baguio pickup')->not->toContain('Cubao pickup');
+})->with(['booked', 'confirmed', 'pre_trip']);
+
+it('puts only the chosen pickup in the calendar invite', function () {
+    $ics = preg_replace("/\r\n[ \t]/", '', Ics::single(bookedWithChoice(), 'trips'));
+
+    expect($ics)->toContain('LOCATION:Baguio pickup\\, Session Road')->toContain('GEO:16.4;120.6')
+        ->toContain('Meet at 05:30\\, Baguio pickup')->not->toContain('Cubao pickup');
 });

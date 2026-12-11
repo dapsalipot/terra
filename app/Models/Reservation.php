@@ -65,13 +65,17 @@ class Reservation extends Model
     /** Where this booking joins: the pickup chosen, else every pickup the host listed (a booking from before the choice, or a removed point). */
     public function pickupPoints(): Collection
     {
-        return $this->pickup ? collect([$this->pickup]) : $this->departure->trip->meetups;
+        return $this->pickup
+            ? collect([$this->pickup->loadMissing('municipality')])
+            : $this->departure->trip->loadMissing('meetups.municipality')->meetups;
     }
 
     /** Where this booking gets off: the drop-off chosen, else every drop-off the host listed. */
     public function dropoffPoints(): Collection
     {
-        return $this->dropoff ? collect([$this->dropoff]) : $this->departure->trip->dropoffs;
+        return $this->dropoff
+            ? collect([$this->dropoff->loadMissing('municipality')])
+            : $this->departure->trip->loadMissing('dropoffs.municipality')->dropoffs;
     }
 
     public function joiner()

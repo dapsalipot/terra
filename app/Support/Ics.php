@@ -93,9 +93,9 @@ class Ics
         $end = ($departure->ends_at ?: $departure->starts_at->copy()->addHours(8))->format('Ymd\THis');
 
         // Where to be, then how to get there: the first pickup is the event's place (with its pin, so a calendar can open it in
-        // Maps) and every pickup is listed in the notes with its time and a link to directions. A trip with no pickup points
+        // Maps) and the booking's own pickup (every pickup, for a booking that chose none) is listed in the notes with its time and a link to directions. A trip with no pickup points
         // keeps the one-line meeting point and the destination it always had.
-        $pickups = $trip->loadMissing('meetups.municipality')->meetups;
+        $pickups = $reservation->pickupPoints();
         $first = $pickups->first();
 
         $where = $first

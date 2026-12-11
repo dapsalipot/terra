@@ -2,8 +2,8 @@
     Where to meet, for a joiner holding a seat: each pickup and drop-off with its time, a way to get there and, where the host pinned it, a
     map. The joiner needs this on the day, on this page, not back on the trip page they booked from. $trip is the booking's trip.
 --}}
-@php($pickups = $trip->meetups)
-@php($dropoffs = $trip->dropoffs)
+@php($pickups = $reservation->pickupPoints())
+@php($dropoffs = $reservation->dropoffPoints())
 
 <section dusk="where-to-meet" class="mb-6" aria-labelledby="where-to-meet-title">
     <h2 id="where-to-meet-title" class="marker mb-3 text-[11px] font-semibold text-ink/70">Where to meet</h2>
