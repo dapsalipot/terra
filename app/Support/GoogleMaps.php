@@ -26,6 +26,32 @@ class GoogleMaps
             : "https://maps.google.com/maps?q={$lat},{$lng}&z=15&output=embed";
     }
 
+    /**
+     * One road route through every stop in order, for an iframe: the first is the start, the last the end, the rest waypoints.
+     * Stops are places as Google reads them ("lat,lng" or an address). Null without a key, with fewer than two stops, or with more than ten:
+     * the Embed API does not say how many waypoints it takes, so ten is the ceiling we trust. (ponytail: raise it if Google documents more.)
+     *
+     * @param  list<string>  $stops
+     */
+    public static function journeyUrl(array $stops): ?string
+    {
+        $key = self::key();
+        // A pipe is what separates waypoints, so one inside an address would split it in two.
+        $stops = array_values(array_map(fn ($stop) => trim(str_replace('|', '', $stop)), $stops));
+
+        if (! $key || count($stops) < 2 || count($stops) > 10) {
+            return null;
+        }
+
+        $query = ['key' => $key, 'origin' => $stops[0], 'destination' => $stops[count($stops) - 1], 'mode' => 'driving'];
+
+        if (count($stops) > 2) {
+            $query['waypoints'] = implode('|', array_slice($stops, 1, -1));
+        }
+
+        return 'https://www.google.com/maps/embed/v1/directions?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    }
+
     /** Turn-by-turn to a spot from wherever the person is: to the pin if there is one, else to the address, else nowhere. */
     public static function directionsUrl(?float $lat, ?float $lng, ?string $address): ?string
     {
