@@ -3,12 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ReservationParticipant;
-use Endroid\QrCode\Builder\Builder;
-use Endroid\QrCode\Color\Color;
-use Endroid\QrCode\Encoding\Encoding;
-use Endroid\QrCode\ErrorCorrectionLevel;
-use Endroid\QrCode\RoundBlockSizeMode;
-use Endroid\QrCode\Writer\PngWriter;
+use App\Support\Accents;
+use App\Support\PassQr;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -37,20 +33,10 @@ class PassQrController extends Controller
         abort_unless($isHost || $isJoiner || $holdsToken, 403);
         abort_unless((bool) $participant->pass_code, 404);
 
-        $png = (new Builder(
-            writer: new PngWriter,
-            data: $participant->pass_code,
-            encoding: new Encoding('UTF-8'),
-            errorCorrectionLevel: ErrorCorrectionLevel::High,
-            size: 720,
-            margin: 16,
-            roundBlockSizeMode: RoundBlockSizeMode::Margin,
-            foregroundColor: new Color(31, 28, 21),      // ink, for maximum contrast on white
-            backgroundColor: new Color(255, 255, 255),
-        ))->build();
+        $accent = Accents::text($trip->host?->hostProfile?->accent);
 
-        return response($png->getString(), 200, [
-            'Content-Type' => $png->getMimeType(),
+        return response(PassQr::png($participant->pass_code, $accent), 200, [
+            'Content-Type' => 'image/png',
             'Content-Disposition' => 'inline; filename="joinr-pass-'.$participant->pass_code.'.png"',
             'Cache-Control' => 'private, max-age=3600',
         ]);

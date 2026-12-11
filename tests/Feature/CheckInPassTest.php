@@ -130,8 +130,8 @@ it('shows the joiner a pass they can open and download', function () {
     Livewire::test(Pass::class, ['token' => $reservation->public_token])
         ->assertSee('Ada Reyes')
         ->assertSee($code)
-        // the name keeps its lowercase inside a label that is set in capitals
-        ->assertSeeHtml('<span class="normal-case">joinr.ph</span> check-in pass')
+        // the logo and the word keep their lowercase
+        ->assertSeeHtml('wordmark')->assertSee('Check-in pass')
         ->assertSeeHtml('download="joinr-pass-'.$code.'.png"')
         ->assertSeeHtml('dusk="download-pass-'.$participant->id.'"');
 
