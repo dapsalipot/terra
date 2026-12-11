@@ -109,17 +109,19 @@ it('lists the pickups on the check-in pass and keeps Directions out of print', f
         ->toContain('Cubao &amp; Aurora')
         ->toContain('22:00')
         ->toContain('destination=14.622,121.053')
-        ->toMatch('/print:hidden">Directions/');
+        ->toMatch('/print:hidden">Directions/')
+        ->toContain('col-span-2');   // several pickups get the whole width of the pass
 });
 
 it('keeps the one-line meeting point on the pass when a trip has no pickups', function () {
     $html = spotsPass(Trip::factory()->published()->create(['meetup_point' => 'Jeepney stop at the market']));
 
-    expect($html)->toContain('Meet at')->toContain('Jeepney stop at the market')->not->toContain('Directions');
+    expect($html)->toContain('Meet at')->toContain('Jeepney stop at the market')->not->toContain('Directions')
+        ->and($html)->not->toContain('col-span-2');   // the old four-cell grid, no extra row or empty cell
 });
 
 it('shows a dash on the pass when a trip has no meeting place at all', function () {
     $html = spotsPass(Trip::factory()->published()->create(['meetup_point' => null]));
 
-    expect($html)->toContain('Meet at')->toContain('—');
+    expect($html)->toContain('Meet at')->toContain('—')->and($html)->not->toContain('col-span-2');
 });
