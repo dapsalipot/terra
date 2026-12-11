@@ -81,10 +81,13 @@ it('renders within its query budget', function () {
      * the bookings. One grouped query for the page — without it, every booking asks separately
      * and the sibling flatness test below fails loudly.
      *
+     * And one more: the pickup points of the next trip, for its "Meet at" lines. One query for the one trip
+     * the card is about (plus its towns, when it has pickup points), not one per booking.
+     *
      * The ceiling sits one above. It is not a target to grow into: an N+1 regression costs six
      * or more at this fixture size, so it still fails loudly.
      */
-    expect(count($queries))->toBeLessThanOrEqual(16);
+    expect(count($queries))->toBeLessThanOrEqual(17);
 });
 
 it('does not issue more queries as bookings grow', function () {

@@ -250,11 +250,12 @@
                         </dd>
                     </div>
 
-                    @if($trip->meetup_point)
+                    @php($trip->loadMissing('meetups.municipality'))
+                    @if($trip->meetups->isNotEmpty() || $trip->meetup_point)
                         <div class="flex items-start gap-2.5">
                             <dt class="sr-only">Meeting point</dt>
                             <x-icon.mountain class="w-4 h-4 mt-0.5 text-moss shrink-0" />
-                            <dd class="text-ink/75">{{ $trip->meetup_point }}</dd>
+                            <dd class="text-ink/75"><x-meet-spots :trip="$trip" :directions="false" /></dd>
                         </div>
                     @endif
                 </dl>
