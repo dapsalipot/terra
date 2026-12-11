@@ -356,8 +356,8 @@
                                     @if($where = $spot->fullAddress())<p class="text-sm text-ink/65 mt-0.5">{{ $where }}</p>@endif
                                     @if($spot->note)<p class="text-sm text-ink/70 mt-1.5">{{ $spot->note }}</p>@endif
                                 </div>
-                                @if($spot->map_link)
-                                    <a href="{{ $spot->map_link }}" target="_blank" rel="noopener noreferrer"
+                                @if($spot->directions_link)
+                                    <a href="{{ $spot->directions_link }}" target="_blank" rel="noopener noreferrer"
                                        class="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-ink/15 px-3.5 py-2 text-xs font-semibold hover:bg-ink/5 transition-colors">
                                         Directions
                                         <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>

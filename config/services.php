@@ -35,7 +35,6 @@ return [
         ],
     ],
 
-
     /*
      * Social sign-in. Credentials live in .env and are never committed. A provider with no
      * client_id is simply not offered to users — see App\Support\SocialProviders::enabled().
@@ -45,6 +44,8 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI', env('APP_URL').'/auth/google/callback'),
+        // The browser key for Google Maps (pin picker, embedded maps). Blank leaves every map as it was, keyless.
+        'maps_key' => env('GOOGLE_MAPS_KEY'),
     ],
 
     'facebook' => [

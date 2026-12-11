@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\LocatedInMunicipality;
+use App\Support\GoogleMaps;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
@@ -41,17 +42,16 @@ class TripMeetup extends Model
         return $this->lat !== null && $this->lng !== null;
     }
 
-    /**
-     * Google Maps embed. The `output=embed` form needs no API key, which keeps the app
-     * deployable without credentials; swap for the official Embed API if you add a key.
-     */
+    /** A map of the pin for an iframe: the Embed API when GOOGLE_MAPS_KEY is set, the keyless embed otherwise. */
     public function getMapEmbedUrlAttribute(): ?string
     {
-        if (! $this->hasPin()) {
-            return null;
-        }
+        return $this->hasPin() ? GoogleMaps::embedUrl($this->lat, $this->lng) : null;
+    }
 
-        return 'https://maps.google.com/maps?q='.$this->lat.','.$this->lng.'&z=15&output=embed';
+    /** Turn-by-turn from where the person is: to the pin, else to the address, else none. */
+    public function getDirectionsLinkAttribute(): ?string
+    {
+        return GoogleMaps::directionsUrl($this->lat, $this->lng, $this->fullAddress());
     }
 
     /** Deep link that opens the native Maps app on mobile. */
