@@ -56,7 +56,9 @@
                 <p class="mb-3 text-sm text-ink-soft">Joiners get a map to this spot. Search for it, or tap the map where it is. Drag the pin to adjust.</p>
 
                 <div x-data="pinPicker({{ \Illuminate\Support\Js::from($mapsKey) }})" x-init="start()" x-on:maps-failed.document="fail()" wire:ignore dusk="pin-picker">
-                    <div x-ref="search" class="mb-3"></div>
+                    <p class="field-label">Search for the spot</p>
+                    {{-- Google draws the search box itself and it has no outline of its own until it is clicked, so this gives it one. --}}
+                    <div x-ref="search" class="mb-3 overflow-hidden rounded-xl border border-ink/20 bg-white focus-within:border-ink/50"></div>
                     <div x-ref="map" class="h-60 w-full overflow-hidden rounded-xl bg-ink/5" aria-label="Map: tap where the spot is"></div>
                     <p x-show="failed" x-cloak class="mt-2 text-sm text-terra" role="alert">The map did not load. Enter the coordinates below instead.</p>
                 </div>

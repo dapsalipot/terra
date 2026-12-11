@@ -76,6 +76,8 @@ export default (key) => {
                 map.addListener('click', (event) => this.put(event.latLng.lat(), event.latLng.lng()));
 
                 const search = new PlaceAutocompleteElement({ includedRegionCodes: ['ph'] });
+                search.placeholder = 'Like Victory Liner Cubao';
+                search.setAttribute('aria-label', 'Search for the spot');
                 // The element fires `gmp-select` today; its older name is kept so a Google rename does not leave the box dead.
                 const chosen = async (event) => {
                     const place = event.placePrediction ? event.placePrediction.toPlace() : event.place;

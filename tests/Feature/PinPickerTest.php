@@ -24,6 +24,7 @@ it('draws the pin picker, with the coordinate boxes tucked under it, when there 
     Livewire::actingAs(pickerHost())->test(MeetupPresets::class)->call('create')
         ->assertSeeHtml('pinPicker')
         ->assertSee('Enter coordinates yourself')
+        ->assertSee('Search for the spot')
         ->assertSeeHtml('dusk="spot-lat"')
         ->assertSeeHtml('dusk="spot-lng"')
         ->assertSee('Open Google Maps');
@@ -35,6 +36,7 @@ it('is the plain coordinate form when there is no Maps key', function () {
     Livewire::actingAs(pickerHost())->test(MeetupPresets::class)->call('create')
         ->assertDontSeeHtml('pinPicker')
         ->assertDontSee('Enter coordinates yourself')
+        ->assertDontSee('Search for the spot')
         ->assertSeeHtml('dusk="spot-lat"')
         ->assertSee('Open Google Maps');
 });
