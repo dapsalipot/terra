@@ -39,6 +39,16 @@ class Show extends Component
     public bool $proofOpen = false;
 
     /**
+     * Changing where the booking joins and gets off: whether the form is open, and the points picked in it (ids, as a radio sends
+     * them). Scalars, not a list, so Livewire's whole-array merge cannot swap one for the other.
+     */
+    public bool $changingPoints = false;
+
+    public $pickupId = null;
+
+    public $dropoffId = null;
+
+    /**
      * Which traveller's check-in pass is showing.
      *
      * A party of five is five passes, and stacking them means the fifth person scrolls past four
@@ -338,6 +348,72 @@ class Show extends Component
         $service->cancel($this->reservation, 'Cancelled by joiner');
 
         return $this->redirectRoute('home', navigate: true);
+    }
+
+    /** The host's points of one kind for this booking's trip. */
+    private function pointsOf(string $kind)
+    {
+        $trip = $this->reservation->departure->trip;
+
+        return $kind === 'pickup' ? $trip->meetups : $trip->dropoffs;
+    }
+
+    /** Whether the joiner can still swap their pickup or drop-off: the booking holds a seat, the trip has not left, and there is a choice to make. */
+    public function getCanChangePointsProperty(): bool
+    {
+        return $this->canEdit()
+            && $this->reservation->isMovable()
+            && $this->reservation->departure->starts_at->isFuture()
+            && ($this->pointsOf('pickup')->count() > 1 || $this->pointsOf('dropoff')->count() > 1);
+    }
+
+    public function changePoints(): void
+    {
+        $this->authorizeEdit();
+
+        if (! $this->canChangePoints) {
+            return;
+        }
+
+        $this->pickupId = $this->reservation->pickup_id ? (string) $this->reservation->pickup_id : null;
+        $this->dropoffId = $this->reservation->dropoff_id ? (string) $this->reservation->dropoff_id : null;
+        $this->changingPoints = true;
+    }
+
+    public function cancelChangePoints(): void
+    {
+        $this->changingPoints = false;
+        $this->resetValidation();
+    }
+
+    public function savePoints(): void
+    {
+        $this->authorizeEdit();
+        abort_unless($this->canChangePoints, 403);
+
+        $trip = $this->reservation->departure->trip;
+        $rules = [];
+
+        // Only a kind with a choice is asked about; a lone point stays as the booking has it.
+        foreach (['pickup' => 'pickupId', 'dropoff' => 'dropoffId'] as $kind => $field) {
+            if ($this->pointsOf($kind)->count() > 1) {
+                $rules[$field] = ['required', Rule::exists('trip_meetups', 'id')->where('trip_id', $trip->id)->where('kind', $kind)];
+            }
+        }
+
+        $data = $this->validate($rules, [
+            'pickupId.required' => 'Choose where you will join the trip.',
+            'dropoffId.required' => 'Choose where you will get off.',
+            'pickupId.exists' => 'Choose one of the pickup points listed.',
+            'dropoffId.exists' => 'Choose one of the drop-off points listed.',
+        ]);
+
+        $this->reservation->update(array_filter([
+            'pickup_id' => $data['pickupId'] ?? null,
+            'dropoff_id' => $data['dropoffId'] ?? null,
+        ]));
+        $this->reservation->unsetRelation('pickup')->unsetRelation('dropoff');
+        $this->changingPoints = false;
     }
 
     private function authorizeEdit(): void
