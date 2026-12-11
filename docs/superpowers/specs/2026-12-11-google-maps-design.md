@@ -19,7 +19,7 @@ Goals:
 
 ## Approaches considered
 
-- **A. Google for the interactive picker; Embed API for display (chosen).** Maps JavaScript API and Places Autocomplete only in the host pin dialog, used rarely. Display maps use the Maps Embed API with the same key. As far as we know the Embed API has no usage charge; the picker is the only billed use, and it is low volume.
+- **A. Google for the interactive picker; Embed API for display (chosen).** Maps JavaScript API and Places Autocomplete (Places API (New); the legacy widget is closed to new projects) only in the host pin dialog, used rarely. Display maps use the Maps Embed API with the same key. As far as we know the Embed API has no usage charge; the picker is the only billed use, and it is low volume.
 - **B. Live JS maps everywhere.** Nicest to look at, but every public page view is billed.
 - **C. Only the picker, leave display alone.** Smallest, but the trip page keeps its plain keyless embed.
 
@@ -36,9 +36,9 @@ Goals:
 Pins are set in one place: the shared `x-point-dialog` (used by the points pages and by the trip form's "add a point"; the trip wizard only picks saved points). Pins stay in the existing `lat` and `lng` columns on `host_meetup_presets` and `trip_meetups`.
 
 - With a key, the dialog's "Map pin" section shows a search box (Places Autocomplete, Philippines only) and a map (about 240px high). Choosing a result, tapping the map or dragging the marker writes `lat` and `lng`. The two boxes stay in the dialog, tucked under "Enter coordinates yourself", and keep working, including the paste-a-pair splitting in `spot-pin.js`.
-- The map opens on the saved pin; with none, on the province or town the host picked; with neither, on the Philippines.
+- The map opens on the saved pin, otherwise on the whole Philippines; the search box does the narrowing. (Opening on the picked town would need the Geocoding API, a fourth billed API, so it is left out.)
 - The Google script loads lazily, only when the dialog opens and a key exists.
-- Choosing a search result fills "Rest of the address" only if it is empty. It does not touch the province or town selects.
+- Choosing a search result sets the pin only. It does not fill the address or the province and town selects: Google's formatted address repeats the town and province, which the point already stores separately.
 - A map inside a dialog renders blank if built while hidden, so it is built when the dialog is shown.
 
 ### Phase 2: joiners get the map where they need it
