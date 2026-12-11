@@ -5,13 +5,7 @@
 
     <p>{{ $when }} · with {{ $hostName }}</p>
 
-    @foreach($meetups as $spot)
-        <p style="margin:14px 0;">
-            @if($spot->time_label)<strong>Meet at {{ $spot->time_label }}</strong><br>@endif
-            {{ $spot->label }}@if($where = $spot->fullAddress()) · {{ $where }}@endif
-            @if($spot->note)<br><span style="color:#8A857A;">{{ $spot->note }}</span>@endif
-        </p>
-    @endforeach
+    <x-mail.spots :spots="$meetups" />
 
     @if($bring)
         <p>Bring: {{ implode(', ', $bring) }}</p>

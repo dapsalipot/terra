@@ -7,6 +7,8 @@
         {{ $when }}@if($meetup) · meeting at {{ $meetup }}@endif
     </p>
 
+    @isset($meetups)<x-mail.spots :spots="$meetups" />@endisset
+
     @if($due > 0)
         <p style="color:#A8761F;"><strong>{{ $due }} is still to pay.</strong> You can send it from your booking page.</p>
     @else

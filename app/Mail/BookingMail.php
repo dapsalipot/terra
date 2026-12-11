@@ -107,6 +107,8 @@ class BookingMail extends Mailable
                 'passUrl' => route('reservations.pass', ['token' => $this->reservation->public_token]),
                 'dueBy' => $this->kind === 'pass_ready' ? $this->reservation->nextPaymentDue()?->format('j M') : null,
                 ...($this->kind === 'pre_trip' ? $this->preTripDetails($trip) : []),
+                // The confirmations list where to meet too (pre_trip brings its own above, with the rest of its details).
+                ...(in_array($this->kind, ['booked', 'confirmed'], true) ? ['meetups' => $trip->loadMissing('meetups.municipality')->meetups] : []),
                 'receiptLine' => $this->kind === 'receipt' ? $this->receiptLine() : null,
                 'passPending' => $this->kind === 'receipt' ? $this->passPending() : null,
                 'refund' => $fmt((float) $this->reservation->refund_due),

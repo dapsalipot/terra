@@ -7,6 +7,8 @@
         {{ $when }} · {{ $seats }}@if($meetup) · meeting at {{ $meetup }}@endif
     </p>
 
+    @isset($meetups)<x-mail.spots :spots="$meetups" />@endisset
+
     @if($proofBy)
         <p style="background:#FBF3E2; border-left:3px solid #A8761F; padding:12px 14px; margin:16px 0;">
             <strong>Your seat is held until {{ $proofBy }}.</strong>
