@@ -8,6 +8,7 @@ use App\Models\Place;
 use App\Models\Trip;
 use App\Models\TripDestination;
 use App\Models\TripDraft;
+use App\Models\TripMeetup;
 use App\Services\PlaceService;
 use App\Services\ReservationService;
 use App\Services\TripReminderService;
@@ -183,7 +184,7 @@ class Create extends Component
      * is never saved. Both are strings, like `lat` and `lng`, because a select hands the form a string.
      */
     public const BLANK_SPOT = [
-        'label' => '', 'address' => '', 'province' => '', 'municipality_id' => '', 'lat' => '', 'lng' => '', 'time' => '',
+        'id' => null, 'label' => '', 'address' => '', 'province' => '', 'municipality_id' => '', 'lat' => '', 'lng' => '', 'time' => '',
         'note' => '', 'image' => null,
     ];
 
@@ -1025,6 +1026,50 @@ class Create extends Component
      * @param  array<int, array<string, mixed>>  $rows
      * @return array<int, array<string, mixed>>
      */
+    /**
+     * Write the form's pickups and drop-offs, keeping each point's row.
+     *
+     * A joiner's booking points at the pickup and drop-off they chose, so a point the host edits has to stay the same row: its
+     * id travels in the form, and a row whose id is one of this trip's points is updated in place. Anything else is new (an id
+     * from another trip is no point of this one), and this trip's points the form no longer has are deleted, of either kind.
+     */
+    private function savePoints(Trip $trip, array $pickups, array $dropoffs): void
+    {
+        $mine = TripMeetup::where('trip_id', $trip->id)->get()->keyBy('id');
+        $kept = [];
+
+        foreach (['pickup' => $pickups, 'dropoff' => $dropoffs] as $kind => $rows) {
+            foreach (array_values($rows) as $i => $m) {
+                $existing = filled($m['id'] ?? null) ? $mine->get((int) $m['id']) : null;
+                $existing = $existing && ! in_array($existing->id, $kept, true) ? $existing : null;
+
+                $fields = [
+                    'kind' => $kind,
+                    'label' => $m['label'],
+                    'address' => ($m['address'] ?? '') ?: null,
+                    'municipality_id' => $m['municipality_id'],
+                    'lat' => ($m['lat'] ?? '') !== '' ? $m['lat'] : null,
+                    'lng' => ($m['lng'] ?? '') !== '' ? $m['lng'] : null,
+                    'time' => ($m['time'] ?? '') ?: null,
+                    'note' => ($m['note'] ?? '') ?: null,
+                    // The photo the point already has stays as it is; anything else is stored (a stored one is copied, so no two
+                    // points share a file).
+                    'image' => $existing && ($m['image'] ?? null) === $existing->image ? $existing->image : $this->storeImage($m['image'] ?? null, 'meetups'),
+                    'position' => $i,
+                ];
+
+                if ($existing) {
+                    $existing->update($fields);
+                    $kept[] = $existing->id;
+                } else {
+                    $kept[] = TripMeetup::create(['trip_id' => $trip->id, ...$fields])->id;
+                }
+            }
+        }
+
+        TripMeetup::where('trip_id', $trip->id)->whereNotIn('id', $kept)->delete();
+    }
+
     private function spotsToSave(array $rows, bool $philippine): array
     {
         return collect($rows)
@@ -1083,7 +1128,6 @@ class Create extends Component
         $trip->save();
 
         $trip->photos()->delete();
-        $trip->meetups()->delete();
         $trip->inclusionItems()->delete();
         $trip->priceTiers()->delete();
 
@@ -1174,41 +1218,7 @@ class Create extends Component
             ]);
         }
 
-        foreach ($meetups as $i => $m) {
-            $image = $this->storeImage($m['image'] ?? null, 'meetups');
-
-            $trip->meetups()->create([
-                'kind' => 'pickup',
-                'label' => $m['label'],
-                'address' => $m['address'] ?: null,
-                'municipality_id' => $m['municipality_id'],
-                'lat' => $m['lat'] !== '' ? $m['lat'] : null,
-                'lng' => $m['lng'] !== '' ? $m['lng'] : null,
-                'time' => ($m['time'] ?? '') ?: null,
-                'note' => $m['note'] ?: null,
-                'image' => $image,
-                'position' => $i,
-            ]);
-
-        }
-
-        foreach (array_values($dropoffs) as $i => $d) {
-            $image = $this->storeImage($d['image'] ?? null, 'meetups');
-
-            $trip->meetups()->create([
-                'kind' => 'dropoff',
-                'label' => $d['label'],
-                'address' => ($d['address'] ?? '') ?: null,
-                'municipality_id' => $d['municipality_id'],
-                'lat' => ($d['lat'] ?? '') !== '' ? $d['lat'] : null,
-                'lng' => ($d['lng'] ?? '') !== '' ? $d['lng'] : null,
-                'time' => ($d['time'] ?? '') ?: null,
-                'note' => ($d['note'] ?? '') ?: null,
-                'image' => $image,
-                'position' => $i,
-            ]);
-
-        }
+        $this->savePoints($trip, $meetups, $dropoffs);
 
         // The departure exists now, so the URL can carry its date. First publish only: after that the address is on
         // shared links and printed QR codes, so no edit moves it.
@@ -1536,7 +1546,9 @@ class Create extends Component
         // saved before the town was asked for has none, and the host is asked for it on the next step.
         $trip->loadMissing('meetups.municipality', 'dropoffs.municipality');
 
+        // Only an edit keeps a point's id: the row is the same point, and a booking may point at it. A copy's points are new.
         $fromSpot = fn ($m) => [
+            'id' => $editing ? $m->id : null,
             'label' => (string) $m->label,
             'address' => (string) $m->address,
             'province' => (string) $m->municipality?->province,
