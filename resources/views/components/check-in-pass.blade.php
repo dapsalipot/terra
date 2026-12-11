@@ -30,12 +30,12 @@
 <article {{ $attributes->merge(['class' => 'overflow-hidden rounded-3xl bg-surface border border-ink/10 shadow-[0_16px_44px_-28px_rgba(31,28,21,.5)] md:flex print:shadow-none print:break-inside-avoid']) }}
          dusk="pass-{{ $participant->id }}">
     <div class="min-w-0 flex-1">
-        <div class="relative isolate h-44 overflow-hidden bg-pine text-white">
+        <div class="relative isolate overflow-hidden bg-pine text-white">
             @if($photo)
                 <img src="{{ $photo }}" alt="" class="absolute inset-0 -z-10 h-full w-full object-cover print:hidden" decoding="async">
                 <div class="absolute inset-0 -z-10 bg-gradient-to-t from-ink/85 via-ink/45 via-60% to-transparent print:hidden" aria-hidden="true"></div>
             @endif
-            <div class="flex h-full flex-col justify-between p-4 sm:p-5">
+            <div class="flex min-h-28 flex-col justify-between gap-2 p-3.5 sm:min-h-44 sm:gap-3 sm:p-5">
                 <div class="flex items-start justify-between gap-3">
                     <span class="{{ $logo }}"><x-wordmark size="sm" /></span>
                     @if($participant->checked_in_at)
@@ -44,16 +44,16 @@
                 </div>
                 <div class="min-w-0">
                     <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-white">Check-in pass</p>
-                    <p class="mt-1 text-xl sm:text-2xl font-semibold leading-tight tracking-tight line-clamp-2">{{ $trip->title }}</p>
+                    <p class="mt-1 text-lg sm:text-2xl font-semibold leading-snug sm:leading-tight tracking-tight line-clamp-2">{{ $trip->title }}</p>
                 </div>
             </div>
         </div>
 
-        <div class="p-5 sm:p-6">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.09em] text-ink/70">Traveller</p>
-            <p class="truncate text-2xl font-semibold leading-tight tracking-tight">{{ $participant->fullName() }}</p>
+        <div class="p-4 sm:p-6">
+            <p class="sr-only sm:not-sr-only text-[10px] font-semibold uppercase tracking-[0.09em] text-ink/70">Traveller</p>
+            <p class="truncate text-xl sm:text-2xl font-semibold leading-tight tracking-tight">{{ $participant->fullName() }}</p>
 
-            <dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+            <dl class="mt-2.5 sm:mt-5 grid grid-cols-2 gap-x-6 gap-y-2.5 sm:gap-y-4 text-sm">
                 <div class="min-w-0">
                     <dt class="text-[10px] font-semibold uppercase tracking-[0.09em] text-ink/70">Host</dt>
                     <dd class="mt-1 flex items-center gap-2 font-semibold">
@@ -77,7 +77,7 @@
         </div>
     </div>
 
-    <div class="relative flex shrink-0 flex-col items-center justify-center bg-pine px-5 py-7 text-cream md:w-80">
+    <div class="relative flex shrink-0 flex-col items-center justify-center bg-pine px-5 py-4 sm:py-7 text-cream md:w-80">
         <span class="absolute -top-3 -left-3 h-6 w-6 rounded-full bg-canvas print:bg-white md:hidden" aria-hidden="true"></span>
         <span class="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-canvas print:bg-white md:hidden" aria-hidden="true"></span>
         <span class="absolute -left-3 -top-3 hidden h-6 w-6 rounded-full bg-canvas print:bg-white md:block" aria-hidden="true"></span>

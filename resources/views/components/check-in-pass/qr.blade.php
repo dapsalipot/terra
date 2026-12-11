@@ -11,18 +11,18 @@
     discover at the trailhead. The corners sit in the white around the code, clear of every module, like the frame of a camera finder.
 --}}
 <div class="flex flex-col items-center">
-    <div class="relative rounded-3xl bg-white p-5 shadow-[0_14px_34px_-16px_rgba(0,0,0,.55)] ring-1 ring-ink/5 print:shadow-none">
-        @foreach(['top-3 left-3 border-t-[3px] border-l-[3px] rounded-tl-xl', 'top-3 right-3 border-t-[3px] border-r-[3px] rounded-tr-xl', 'bottom-3 left-3 border-b-[3px] border-l-[3px] rounded-bl-xl', 'bottom-3 right-3 border-b-[3px] border-r-[3px] rounded-br-xl'] as $corner)
-            <span class="absolute h-5 w-5 {{ $corner }}" style="border-color: {{ $accent }}" aria-hidden="true"></span>
+    <div class="relative rounded-3xl bg-white p-3 sm:p-5 shadow-[0_14px_34px_-16px_rgba(0,0,0,.55)] ring-1 ring-ink/5 print:shadow-none">
+        @foreach(['top-1.5 left-1.5 sm:top-3 sm:left-3 border-t-[3px] border-l-[3px] rounded-tl-xl', 'top-1.5 right-1.5 sm:top-3 sm:right-3 border-t-[3px] border-r-[3px] rounded-tr-xl', 'bottom-1.5 left-1.5 sm:bottom-3 sm:left-3 border-b-[3px] border-l-[3px] rounded-bl-xl', 'bottom-1.5 right-1.5 sm:bottom-3 sm:right-3 border-b-[3px] border-r-[3px] rounded-br-xl'] as $corner)
+            <span class="absolute h-4 w-4 sm:h-5 sm:w-5 {{ $corner }}" style="border-color: {{ $accent }}" aria-hidden="true"></span>
         @endforeach
         <img src="{{ $qr }}" alt="Check-in code for {{ $participant->fullName() }}"
-             class="{{ $compact ? 'w-44 h-44 sm:w-52 sm:h-52' : 'w-56 h-56 sm:w-64 sm:h-64' }} object-contain">
+             class="{{ $compact ? 'w-32 h-32 sm:w-52 sm:h-52' : 'w-36 h-36 sm:w-64 sm:h-64' }} object-contain">
     </div>
 
-    <p class="mt-4 rounded-full px-4 py-1.5 font-mono text-base font-semibold tracking-[0.12em] {{ $dark ? 'bg-cream/10 text-cream' : 'bg-ink/[.06] text-ink' }}">{{ $participant->pass_code }}</p>
-    <p class="mt-2 text-center text-[11px] {{ $dark ? 'text-cream/70' : 'text-ink/70' }}">Show this to {{ $host->name }} at the meeting point</p>
+    <p class="mt-3 sm:mt-4 rounded-full px-4 py-1.5 font-mono text-base font-semibold tracking-[0.12em] {{ $dark ? 'bg-cream/10 text-cream' : 'bg-ink/[.06] text-ink' }}">{{ $participant->pass_code }}</p>
+    <p class="mt-1.5 sm:mt-2 text-center text-[11px] {{ $dark ? 'text-cream/70' : 'text-ink/70' }}">Show this to {{ $host->name }} at the meeting point</p>
 
-    <div class="print:hidden mt-4 flex flex-wrap items-center justify-center gap-2">
+    <div class="print:hidden mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2">
         <a href="{{ $qr }}" download="joinr-pass-{{ $participant->pass_code }}.png"
            dusk="download-pass-{{ $participant->id }}"
            class="inline-flex items-center justify-center gap-2 rounded-full px-4 min-h-[44px] text-sm font-semibold transition-colors {{ $dark ? 'bg-cream/15 hover:bg-cream/25 text-cream' : 'bg-pine hover:bg-moss text-cream' }}">
