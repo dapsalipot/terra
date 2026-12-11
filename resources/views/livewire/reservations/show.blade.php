@@ -147,7 +147,7 @@
                         </dd>
                     </div>
 
-                    @if($trip->meetup_point)
+                    @if($trip->meetup_point && $trip->meetups->isEmpty())
                         <div class="flex items-start gap-2.5">
                             <dt class="sr-only">Meeting point</dt>
                             <x-icon.mountain class="w-4 h-4 mt-0.5 text-moss shrink-0" />
@@ -800,6 +800,10 @@
                     Screenshot or print {{ $passes->count() > 1 ? 'them' : 'it' }} — the trailhead may have no signal.
                 </p>
             </section>
+        @endif
+
+        @if(in_array($reservation->status, \App\Models\Reservation::HOLDING, true) && ($trip->meetups->isNotEmpty() || $trip->dropoffs->isNotEmpty()))
+            @include('livewire.reservations.partials.where-to-meet')
         @endif
 
         <div class="grid sm:grid-cols-2 gap-4">
