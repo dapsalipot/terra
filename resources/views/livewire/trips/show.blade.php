@@ -485,16 +485,17 @@
              x-effect="document.documentElement.classList.toggle('overflow-hidden', open && matchMedia('(max-width: 767px)').matches)"
              x-on:keydown.escape.window="open = false"
              x-on:resize.window="if (matchMedia('(min-width: 768px)').matches) open = false"
-             class="md:sticky md:top-24
-                    max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40">
+             {{-- Closed, a card floating above the tab bar; open, a sheet that covers it (z-50 against the bar's 40). --}}
+             :class="open ? 'max-md:inset-x-0 max-md:bottom-0 max-md:z-50' : 'max-md:inset-x-3 max-md:bottom-[calc(var(--tabbar-top)+8px)] max-md:z-40'"
+             class="md:sticky md:top-24 max-md:fixed">
 
             {{-- The scrim: dark behind the open sheet so it reads as a layer over the page, and a tap on it puts the sheet away. --}}
             <div x-show="open" x-cloak x-transition.opacity.duration.200ms x-on:click="open = false" dusk="sheet-scrim" aria-hidden="true"
                  class="md:hidden fixed inset-0 -z-10 bg-ink/50"></div>
 
-            <div class="bg-canvas border border-ink/10 rounded-2xl p-5 md:p-6 shadow-sm
-                        max-md:glass max-md:rounded-none max-md:rounded-t-3xl max-md:border-x-0 max-md:border-b-0 max-md:p-5
-                        max-md:shadow-[0_-12px_40px_-16px_rgba(31,28,21,.35)]">
+            <div :class="open ? 'max-md:rounded-t-3xl max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0' : 'max-md:rounded-3xl'"
+                 class="bg-canvas border border-ink/10 rounded-2xl p-5 md:p-6 shadow-sm
+                        max-md:glass max-md:p-5 max-md:shadow-[0_-12px_40px_-16px_rgba(31,28,21,.35)]">
 
                 {{-- summary row: on mobile this is the collapsed sheet handle --}}
                 @php($cur = $trip->host->hostProfile?->currency ?? 'PHP')
@@ -583,6 +584,6 @@
 
     {{-- clears the fixed sheet so the last of the page is never trapped underneath it --}}
     @if($trip->openDepartures->isNotEmpty())
-        <div class="md:hidden h-24" aria-hidden="true"></div>
+        <div class="md:hidden h-28" aria-hidden="true"></div>
     @endif
 </div>

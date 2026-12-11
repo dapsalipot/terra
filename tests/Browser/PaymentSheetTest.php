@@ -119,11 +119,11 @@ class PaymentSheetTest extends DuskTestCase
     }
 
     /**
-     * Both bars hover, rather than sticking.
+     * Both bars hover, rather than sticking, just above the tab bar.
      *
      * `sticky bottom-0` only holds while its containing block still has room below it, so each
      * bar scrolled away once the page continued past its own section — exactly where a joiner
-     * still needs it.
+     * still needs it. They float a few pixels over the tab bar, never under it.
      */
     public function test_the_pinned_bars_stay_on_screen_at_the_bottom_of_the_page(): void
     {
@@ -135,7 +135,7 @@ class PaymentSheetTest extends DuskTestCase
                 ->waitFor('@open-pay')
                 ->script('window.scrollTo(0, document.body.scrollHeight)');
             $browser->pause(400)
-                ->assertScript('Math.round(document.querySelector(\'[dusk="open-pay"]\').closest("div").getBoundingClientRect().bottom) === window.innerHeight');
+                ->assertScript($this->restsOnTabBar('[dusk="open-pay"]', true));
 
             // and again once the receipt bar has replaced it
             $browser->click('@open-pay')->pause(600)
@@ -144,7 +144,15 @@ class PaymentSheetTest extends DuskTestCase
                 ->waitFor('@open-proof')
                 ->script('window.scrollTo(0, 0)');
             $browser->pause(400)
-                ->assertScript('Math.round(document.querySelector(\'[dusk="open-proof"]\').getBoundingClientRect().bottom) === window.innerHeight');
+                ->assertScript($this->restsOnTabBar('[dusk="open-proof"]', false));
         });
+    }
+
+    /** A script: the bar's lower edge is just above the tab bar's top, not behind it. `$wrapped` when the bar is the button's parent div. */
+    private function restsOnTabBar(string $selector, bool $wrapped): string
+    {
+        $bar = "document.querySelector('{$selector}')".($wrapped ? '.closest("div")' : '');
+
+        return "(() => { const b = {$bar}.getBoundingClientRect().bottom, t = document.querySelector('[data-tabbar]').getBoundingClientRect().top; return b <= t && t - b < 16; })()";
     }
 }

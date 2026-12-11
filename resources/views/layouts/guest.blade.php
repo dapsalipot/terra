@@ -10,13 +10,15 @@
         <title>{{ config('app.name', 'joinr.ph') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-full font-sans antialiased text-ink">
+    @php($showTabbar = ! ($ownColumns ?? false))
+    <body class="min-h-full font-sans antialiased text-ink {{ $showTabbar ? 'has-tabbar' : '' }}">
         {{-- Sign-up draws both columns itself (ownColumns), because its photo column follows the Joiner or Host choice and
              this layout is drawn only once. --}}
         @if($ownColumns ?? false)
             {{ $slot }}
         @else
-            <div class="min-h-screen lg:grid lg:grid-cols-2">
+            {{-- The bar and the padding the body keeps for it take the phone's last 88px, so the page is that much shorter than the screen and does not scroll. --}}
+            <div class="min-h-screen max-md:min-h-[calc(100svh-var(--tabbar-top)-16px)] lg:grid lg:grid-cols-2">
                 <x-auth.photo-panel>
                     <div class="mt-auto">
                         <h1 class="max-w-md text-balance text-3xl font-semibold leading-tight tracking-tight text-cream">Hikes, islands and everywhere between, led by people who know the way.</h1>
@@ -32,6 +34,10 @@
                     {{ $slot }}
                 </x-auth.form-column>
             </div>
+        @endif
+
+        @if($showTabbar)
+            <x-site-tabbar />
         @endif
     </body>
 </html>

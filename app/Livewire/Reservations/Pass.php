@@ -30,6 +30,6 @@ class Pass extends Component
     public function render()
     {
         return view('livewire.reservations.pass')
-            ->layout('components.layouts.site', ['title' => 'joinr.ph · Check-in pass', 'tabbar' => false, 'meta' => PageMeta::booking()]);
+            ->layout('components.layouts.site', ['title' => 'joinr.ph · Check-in pass', 'meta' => PageMeta::booking()]);
     }
 }

@@ -45,14 +45,6 @@
         @endif
         <div class="ml-auto flex items-center gap-2 md:gap-4" @if($overlayNav ?? false) :class="{ 'max-md:hidden': find }" @endif>
             @auth
-                {{-- A page with a bottom bar of its own (the trip, the join form, its pass, the trip chat) has no
-                     tab bar on a phone, so this is the way to the rest of the site from there. --}}
-                @unless($showTabbar)
-                    <button type="button" x-data x-on:click="$dispatch('open-menu')" aria-label="Menu" aria-haspopup="dialog" dusk="site-menu"
-                            class="md:hidden grid h-11 w-11 -mr-2 place-items-center rounded-full text-ink hover:bg-ink/5 active:bg-ink/10">
-                        <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-                    </button>
-                @endunless
                 @if(auth()->user()->isHost())
                     <a href="{{ route('host.dashboard') }}" class="max-md:hidden inline-flex items-center min-h-[44px] px-2 -mx-2 text-sm font-semibold">Dashboard</a>
                 @else
@@ -144,65 +136,9 @@
     </footer>
     @endif
 
-    @php($me = auth()->user())
-    {{-- How a phone reaches what the top bar holds on a desktop. Most pages have a tab bar, whose middle button, Actions, opens a tray of the
-         pages the bar has no room for (Home, Explore, Discover and the account are already on it). A page with a bottom bar of its own
-         (the trip, the join form, its pass, the trip chat) has no tab bar, so its top bar has a Menu button that lists all of it. --}}
-    @if($showTabbar || $me)
-        @php($ico = [
-            'console' => 'M4 4h6.6v8H4zM13.4 4H20v4.6h-6.6zM13.4 11.6H20V20h-6.6zM4 15.4h6.6V20H4z',
-            'list' => 'M4 6h16M4 12h16M4 18h10',
-            'trips' => 'M9 5 4.5 7v12L9 17l6 2 4.5-2V5L15 7zM9 5v12M15 7v12',
-            'explore' => 'M12 3.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2zM15.6 8.4l-2 5.2-5.2 2 2-5.2z',
-            'discover' => 'M7.6 3.6h8.8a4 4 0 0 1 4 4v8.8a4 4 0 0 1-4 4H7.6a4 4 0 0 1-4-4V7.6a4 4 0 0 1 4-4zM10.2 8.8l5 3.2-5 3.2z',
-            'hosts' => 'M9 5.2a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM3.4 19.6c0-3.1 2.5-5 5.6-5s5.6 1.9 5.6 5M15.6 5.4a3 3 0 0 1 0 6M17.4 14.9c2 .5 3.2 2.1 3.2 4.7',
-            'account' => 'M12 4.5a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2',
-            'plus' => 'M12 5.5v13M5.5 12h13',
-            'pin' => 'M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z',
-        ])
-        @php($go = fn (string $label, string $href, string $icon, bool $active = false) => compact('label', 'href', 'icon', 'active'))
-        @php($hosts = $go('Hosts', route('hosts.index'), $ico['hosts'], request()->routeIs('hosts.*')))
-        {{-- A host has their own console, so a joiner's pages are never lit for them. --}}
-        @php($mine = ! $me?->isHost() && request()->routeIs('my.trips', 'my.map', 'reservations.*', 'chat.*'))
-
-        @if($showTabbar)
-            {{-- Home is the dashboard once there is an account (the home page is for guests, who are sent on from it), so it leads there. --}}
-            @php($tabs = [
-                ['label' => 'Home', 'href' => $me ? route($me->homeRoute()) : route('home'), 'icon' => 'home', 'active' => $me ? $mine : request()->routeIs('home'), 'dusk' => 'tab-home', 'coach' => 'my-trips'],
-                ['label' => 'Explore', 'href' => route('trips.index'), 'icon' => 'compass', 'active' => request()->routeIs('trips.*'), 'dusk' => 'tab-explore', 'coach' => 'explore'],
-                ['label' => 'Actions', 'icon' => 'apps', 'action' => true, 'click' => 'more = true', 'dusk' => 'tab-actions', 'coach' => 'actions'],
-                ['label' => 'Discover', 'href' => route('discover'), 'icon' => 'discover', 'active' => request()->routeIs('discover'), 'dusk' => 'tab-discover', 'coach' => 'discover'],
-                $me
-                    ? ['label' => 'Account', 'href' => route('profile'), 'icon' => 'user', 'active' => request()->routeIs('profile'), 'dusk' => 'tab-account', 'coach' => 'account']
-                    : ['label' => 'Log in', 'href' => route('login'), 'icon' => 'login', 'active' => false, 'dusk' => 'tab-login'],
-            ])
-            @php($links = match (true) {
-                ! $me => [$hosts, $go('Host your trips', route('register', ['role' => 'host']), $ico['plus']), $go('Sign up', route('register'), $ico['account'])],
-                $me->isHost() => [$go('Post a trip', route('host.trips.create'), $ico['plus']), $go('My trips', route('host.trips.index'), $ico['list']), $hosts],
-                $me->role === 'joiner' => [$go('Your Philippines', route('my.map'), $ico['pin']), $hosts],
-                default => [$hosts],
-            })
-        @else
-            @php($links = [
-                ...($me->isHost()
-                    ? [$go('Dashboard', route('host.dashboard'), $ico['console']), $go('My trips', route('host.trips.index'), $ico['list'])]
-                    : [$go('Your trips', route('my.trips'), $ico['trips'], $mine)]),
-                $go('Explore', route('trips.index'), $ico['explore'], request()->routeIs('trips.*')),
-                $go('Discover', route('discover'), $ico['discover']),
-                $hosts,
-                $go('Settings', route('profile'), $ico['account']),
-            ])
-        @endif
-
-        <div x-data="{ more: false }" x-on:open-menu.window="more = true" x-on:keydown.escape.window="more = false"
-             x-on:resize.window="if (window.innerWidth >= 768) more = false">
-            @if($showTabbar)
-                <x-tabbar :tabs="$tabs" tone="light" name="site" label="Main" />
-            @endif
-            <x-more-sheet :label="$showTabbar ? 'Actions' : 'Menu'" :dusk="$showTabbar ? 'actions-sheet' : 'menu-sheet'" :public-site="false" :logout="(bool) $me" :links="$links" />
-        </div>
+    @if($showTabbar)
+        <x-site-tabbar />
     @endif
-
     @livewireScripts
 </body>
 </html>

@@ -1073,6 +1073,6 @@ class Register extends Component
             'total' => $this->trip->current_price * $seats,
             'payableNow' => $this->trip->payable_now * $seats,
             'savedContacts' => EmergencyContact::savedBy(Auth::user()),
-        ])->layout('components.layouts.site', ['tabbar' => false, 'meta' => PageMeta::join($this->trip)]);
+        ])->layout('components.layouts.site', ['meta' => PageMeta::join($this->trip)]);
     }
 }

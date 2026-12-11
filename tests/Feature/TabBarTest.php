@@ -124,13 +124,12 @@ it('marks the tab for the page you are on', function () {
         ->not->toMatch('/aria-current="page"\s+dusk="tab-home"/');
 });
 
-it('keeps the bar off pages that carry their own bottom bar', function () {
+it('carries the bar on a trip page too, with Explore lit', function () {
     $host = tabbarHost();
     $trip = Trip::factory()->published()->create(['host_id' => $host->id]);
 
-    $this->get(route('trips.show', $trip))
-        ->assertOk()
-        ->assertDontSee('data-tabbar', false);
+    expect($this->get(route('trips.show', $trip))->assertOk()->assertSee('data-tabbar="site"', false)->getContent())
+        ->toMatch('/aria-current="page"\s+dusk="tab-explore"/');
 });
 
 it('gives the host console its own tabs, with the primary action raised', function () {

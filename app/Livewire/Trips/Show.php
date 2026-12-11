@@ -139,6 +139,6 @@ class Show extends Component
         )->take(6);
 
         return view('livewire.trips.show', ['reviews' => $reviews, 'hostExtras' => $hostExtras, 'more' => $more])
-            ->layout('components.layouts.site', ['tabbar' => false, 'meta' => $meta, 'title' => $meta['title']]);
+            ->layout('components.layouts.site', ['meta' => $meta, 'title' => $meta['title']]);
     }
 }

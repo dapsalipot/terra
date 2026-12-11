@@ -70,7 +70,7 @@
      @focusin.window="typing = $event.target.matches('input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=button],[type=submit],[type=hidden]),textarea,select,[contenteditable=true]')"
      @focusout.window="typing = false"
      :class="{ 'is-away': typing }"
-     class="tabbar md:hidden fixed z-40">
+     class="tabbar md:hidden print:hidden fixed z-40">
 
     <div class="tabbar-track relative grid h-[60px]" style="grid-template-columns: repeat({{ count($tabs) }}, minmax(0, 1fr));">
         {{-- Behind the icons. Hidden until Alpine places it, so it never flashes at the wrong tab. --}}

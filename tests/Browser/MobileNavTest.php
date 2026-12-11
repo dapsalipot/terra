@@ -193,7 +193,7 @@ class MobileNavTest extends DuskTestCase
         });
     }
 
-    public function test_the_tab_bar_is_phone_only_and_steps_aside_on_the_booking_page(): void
+    public function test_the_tab_bar_is_phone_only_and_the_home_page_goes_without_it(): void
     {
         $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);
         HostProfile::factory()->for($host)->create();
@@ -208,9 +208,13 @@ class MobileNavTest extends DuskTestCase
                 ->visit('/trips')
                 ->waitFor('@tab-home')
                 ->assertVisible('@tab-home')
-                // the trip page has its own reserve bar, and two bars at the bottom is one too many
+                // the trip page carries it too, with its booking card floating just above
                 ->visit('/t/'.$trip->slug)
-                ->pause(500)
+                ->waitFor('@tab-home')
+                ->assertVisible('@tab-home')
+                // and the home page, a photo that fills the screen, is the one page without it
+                ->visit('/')
+                ->waitFor('@nav-discover')
                 ->assertMissing('@tab-home');
 
             $browser->resize(1920, 1080);
@@ -325,42 +329,6 @@ class MobileNavTest extends DuskTestCase
                 // the desktop rail is hidden here, so the compact stepper must carry it
                 ->assertSee('Step 1 of 6')
                 ->assertSee("Where you're going");
-        });
-    }
-
-    public function test_a_joiner_can_open_the_menu_on_a_page_with_no_tab_bar_and_go_elsewhere(): void
-    {
-        $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);
-        HostProfile::factory()->for($host)->create();
-        $trip = Trip::factory()->published()->create(['host_id' => $host->id]);
-        TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addWeek()]);
-        $joiner = User::factory()->create(['role' => 'joiner']);
-
-        $this->browse(function (Browser $browser) use ($joiner, $trip) {
-            $inMenu = "document.querySelector('[dusk=menu-sheet]').contains(document.activeElement)";
-            $onButton = "document.activeElement.getAttribute('dusk') === 'site-menu'";
-
-            $browser->loginAs($joiner)->resize(390, 844)
-                ->visit(route('trips.show', $trip, false))
-                ->waitFor('@site-menu')->script(self::SLOW_FRAMES);
-
-            // The trip page has a reserve bar of its own, so no tab bar: the menu is the way to the rest of the site.
-            $browser->assertMissing('[data-tabbar]')
-                ->click('@site-menu')->waitFor('@menu-sheet')->waitUntil($inMenu, 3)
-                ->assertSeeIn('@menu-sheet', 'Your trips')
-                ->assertSeeIn('@menu-sheet', 'Discover')
-                ->assertSeeIn('@menu-sheet', 'Settings')
-                ->assertSeeIn('@menu-sheet', 'Log out')
-                ->assertDontSeeIn('@menu-sheet', 'View public site');
-
-            // Escape closes it and gives the focus back to the button that opened it
-            $browser->driver->switchTo()->activeElement()->sendKeys(WebDriverKeys::ESCAPE);
-            $browser->waitUntilMissing('@menu-sheet')->waitUntil($onButton, 3)
-                // and a link in it really goes there
-                ->click('@site-menu')->waitFor('@menu-sheet')
-                ->clickLink('Discover')->waitForLocation('/discover');
-
-            $browser->logout()->resize(1920, 1080);
         });
     }
 

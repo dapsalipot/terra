@@ -808,7 +808,7 @@
          was often a screen or two below whatever the joiner was filling in; sticky keeps the way
          forward on screen without a second copy of the button to keep in sync. --}}
     <section class="rounded-2xl border border-ink/10 bg-surface p-4 sm:p-5 lg:flex lg:items-center lg:gap-6
-                    max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:shadow-[0_-8px_24px_-12px_rgba(31,28,21,.25)]">
+                    max-lg:sticky max-md:bottom-[calc(var(--tabbar-top)+8px)] md:max-lg:bottom-0 max-lg:z-20 max-lg:shadow-[0_-8px_24px_-12px_rgba(31,28,21,.25)]">
         {{-- The reassurance takes the left side rather than leaving the button to stretch across the whole column as a 1100px pill. --}}
         <p class="hidden lg:block lg:flex-1 text-sm text-ink/65">
             @if($proofWindow)
