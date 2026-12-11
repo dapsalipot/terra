@@ -4,6 +4,7 @@
     $trip = $reservation->departure->trip;
     $departure = $reservation->departure;
     $host = $trip->host;
+    $trip->loadMissing('meetups.municipality');
     $qr = route('passes.qr', ['participant' => $participant, 'token' => $reservation->public_token]);
 @endphp
 
@@ -42,13 +43,24 @@
                 ['Trip', $trip->title],
                 ['Host', $host->name],
                 ['Departs', $departure->starts_at->format('D, j M Y')],
-                ['Meet at', $trip->meetup_point ?: '—'],
             ] as [$term, $value])
                 <div class="min-w-0">
                     <dt class="text-[10px] uppercase tracking-[0.09em] text-cream/70 font-semibold">{{ $term }}</dt>
                     <dd class="font-semibold truncate">{{ $value }}</dd>
                 </div>
             @endforeach
+
+            {{-- Every pickup with its time, across the whole pass: there can be several and none of them should be cut short. --}}
+            <div class="col-span-2 min-w-0">
+                <dt class="text-[10px] uppercase tracking-[0.09em] text-cream/70 font-semibold">Meet at</dt>
+                <dd class="mt-0.5">
+                    @if($trip->meetups->isNotEmpty() || $trip->meetup_point)
+                        <x-meet-spots :trip="$trip" class="font-semibold" />
+                    @else
+                        <span class="font-semibold">—</span>
+                    @endif
+                </dd>
+            </div>
         </dl>
     </div>
 

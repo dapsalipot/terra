@@ -2,6 +2,7 @@
 
 use App\Livewire\Joiner\Dashboard;
 use App\Models\Reservation;
+use App\Models\ReservationParticipant;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\TripMeetup;
@@ -90,4 +91,35 @@ it('shows the time and name, but no Directions, in the booking flow summary', fu
         ->assertSee('Cubao &amp; Aurora', false)
         ->assertSee('22:00')
         ->assertDontSee('Directions');
+});
+
+/** The pass of a confirmed booking on $trip's departure, drawn as the booking page and the print page draw it. */
+function spotsPass(?Trip $trip = null): string
+{
+    $booking = journeyBooking(['status' => 'confirmed', 'confirmed_at' => now()], $trip ? TripDeparture::factory()->for($trip)->create(['capacity' => 10, 'starts_at' => now()->addWeek()]) : null);
+    $participant = ReservationParticipant::factory()->for($booking)->create(['position' => 0, 'first_name' => 'Ada', 'last_name' => 'Reyes', 'birthday' => '1998-04-02']);
+
+    return (string) test()->blade('<x-check-in-pass :participant="$p" :reservation="$r" />', ['p' => $participant, 'r' => $booking->fresh()]);
+}
+
+it('lists the pickups on the check-in pass and keeps Directions out of print', function () {
+    $html = spotsPass(spotsTrip());
+
+    expect($html)->toContain('Meet at')
+        ->toContain('Cubao &amp; Aurora')
+        ->toContain('22:00')
+        ->toContain('destination=14.622,121.053')
+        ->toMatch('/print:hidden">Directions/');
+});
+
+it('keeps the one-line meeting point on the pass when a trip has no pickups', function () {
+    $html = spotsPass(Trip::factory()->published()->create(['meetup_point' => 'Jeepney stop at the market']));
+
+    expect($html)->toContain('Meet at')->toContain('Jeepney stop at the market')->not->toContain('Directions');
+});
+
+it('shows a dash on the pass when a trip has no meeting place at all', function () {
+    $html = spotsPass(Trip::factory()->published()->create(['meetup_point' => null]));
+
+    expect($html)->toContain('Meet at')->toContain('—');
 });
