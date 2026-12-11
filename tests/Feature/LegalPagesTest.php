@@ -37,3 +37,8 @@ it('states the free place limit from config', function () {
 
     $this->get(route('terms'))->assertSee('trips to 7 places at a time');
 });
+
+it('writes to admin@joinr.ph by default, on both pages', function () {
+    $this->get(route('privacy'))->assertSee('mailto:admin@joinr.ph', false);
+    $this->get(route('terms'))->assertSee('mailto:admin@joinr.ph', false);
+});
