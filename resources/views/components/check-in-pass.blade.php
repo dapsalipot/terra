@@ -27,7 +27,7 @@
 @endphp
 
 {{-- A light ticket: the photo and the details on white, and the code on a pine stub — down the right-hand side on a wide screen, below on a phone. --}}
-<article {{ $attributes->merge(['class' => 'mx-auto max-w-3xl overflow-hidden rounded-3xl bg-surface border border-ink/10 shadow-[0_16px_44px_-28px_rgba(31,28,21,.5)] md:flex print:shadow-none print:break-inside-avoid']) }}
+<article {{ $attributes->merge(['class' => 'overflow-hidden rounded-3xl bg-surface border border-ink/10 shadow-[0_16px_44px_-28px_rgba(31,28,21,.5)] md:flex print:shadow-none print:break-inside-avoid']) }}
          dusk="pass-{{ $participant->id }}">
     <div class="min-w-0 flex-1">
         <div class="relative isolate h-44 overflow-hidden bg-pine text-white">
