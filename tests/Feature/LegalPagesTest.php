@@ -13,6 +13,12 @@ it('says in Privacy that visits are counted without keeping who they are', funct
         ->assertSee('different code the next day');
 });
 
+it('says in Privacy that maps come from Google', function () {
+    $this->get(route('privacy'))->assertSee('maps are shown by Google')
+        ->assertSee('Google, which shows the maps')
+        ->assertDontSee('There are no advertising or tracking cookies.');
+});
+
 it('opens inside the console for a host and for staff', function () {
     $this->actingAs(User::factory()->create(['role' => 'host']))->get(route('terms'))->assertOk()->assertSee('Terms and conditions');
     $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('privacy'))->assertOk()->assertSee('Privacy');

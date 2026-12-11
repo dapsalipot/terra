@@ -41,12 +41,13 @@
     <ul>
         <li><strong>The host of a trip you book</strong> sees the details of your booking: the travellers, mobile number, emergency contacts, any photo ID, and your proof of payment. They need them to run the trip. Hosts agree to use them for that and for nothing else.</li>
         <li><strong>Other people on the site</strong> see what you choose to show: your name in a trip's chat, and your reviews. Your ID photos, payment proof and emergency contacts are never shown to other joiners.</li>
-        <li><strong>Companies that help us run joinr.ph:</strong> the services that host the site and deliver its emails, and Google or Facebook if you sign in with them. They handle your information only to do that work for us.</li>
+        <li><strong>Companies that help us run joinr.ph:</strong> the services that host the site and deliver its emails, Google, which shows the maps (see Cookies), and Google or Facebook if you sign in with them. They handle your information only to do that work for us.</li>
         <li><strong>Authorities,</strong> when the law requires it.</li>
     </ul>
 
     <h2>Cookies</h2>
-    <p>We use only the cookies the site needs to work: one that keeps your visit together and keeps you signed in, one that protects forms from being sent by someone else, and, if you ask to be remembered, one that keeps you signed in on that device. There are no advertising or tracking cookies.</p>
+    <p>We use only the cookies the site needs to work: one that keeps your visit together and keeps you signed in, one that protects forms from being sent by someone else, and, if you ask to be remembered, one that keeps you signed in on that device. We add no advertising or tracking cookies of our own.</p>
+    <p>Pages that show a map (a trip's pickup and drop-off points, your booking, and the pin search hosts use) load it from Google. These maps are shown by Google, which sees your address and may set its own cookies. A page with no map sets none.</p>
 
     <h2>How long we keep it</h2>
     <p>We keep your account for as long as you have one. You can delete it yourself in Settings, and your account is then removed. A host may keep their own record of a trip you joined, such as who paid, and we may keep what the law or a dispute requires. Visit counts hold no names, and the codes in them cannot be linked to you after the day they were made.</p>
