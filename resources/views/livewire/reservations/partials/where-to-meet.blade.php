@@ -8,7 +8,7 @@
 <section dusk="where-to-meet" class="mb-6" aria-labelledby="where-to-meet-title">
     <h2 id="where-to-meet-title" class="marker mb-3 text-[11px] font-semibold text-ink/70">Where to meet</h2>
 
-    <x-trip-journey :journey="\App\Support\TripJourney::for($trip)" class="mb-3" />
+    <x-trip-journey :journey="\App\Support\TripJourney::for($trip, $reservation->pickupPoints(), $reservation->dropoffPoints())" class="mb-3" />
 
     <div class="space-y-3">
         @foreach([['Pickup', $pickups], ['Drop-off', $dropoffs]] as [$kind, $spots])

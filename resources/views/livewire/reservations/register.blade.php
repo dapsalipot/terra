@@ -250,12 +250,18 @@
                         </dd>
                     </div>
 
-                    @php($trip->loadMissing('meetups.municipality'))
+                    {{-- A choice is only asked for where there is one to make: two or more points of a kind. --}}
+                    @php($pickups = $trip->loadMissing('meetups.municipality')->meetups)
+                    @php($dropoffs = $trip->loadMissing('dropoffs.municipality')->dropoffs)
+                    @php($choosing = $pickups->count() > 1 || $dropoffs->count() > 1)
+                    {{-- The journey follows what has been chosen so far; until then, every point the host listed. --}}
+                    @php($chosenPickups = ($c = $pickups->firstWhere('id', (int) $pickupId)) ? collect([$c]) : $pickups)
+                    @php($chosenDropoffs = ($c = $dropoffs->firstWhere('id', (int) $dropoffId)) ? collect([$c]) : $dropoffs)
                     @if($trip->meetups->isNotEmpty() || $trip->meetup_point)
                         <div class="flex items-start gap-2.5">
                             <dt class="sr-only">Meeting point</dt>
                             <x-icon.mountain class="w-4 h-4 mt-0.5 text-moss shrink-0" />
-                            <dd class="min-w-0 flex-1 text-ink/75"><x-meet-spots :trip="$trip" :directions="false" :map="true" /></dd>
+                            <dd class="min-w-0 flex-1 text-ink/75"><x-meet-spots :trip="$trip" :directions="false" :map="true" :pickups="$chosenPickups" :dropoffs="$chosenDropoffs" /></dd>
                         </div>
                     @endif
                 </dl>
@@ -313,10 +319,6 @@
     {{-- Full width. Boxed into two of five columns it was a title and a 150px stepper marooned
          in a card three times their size, which read as something broken rather than something
          small. Across the column the question and its answer sit at opposite ends of one line. --}}
-    {{-- A choice is only asked for where there is one to make: two or more points of a kind. --}}
-    @php($pickups = $trip->meetups)
-    @php($dropoffs = $trip->dropoffs)
-    @php($choosing = $pickups->count() > 1 || $dropoffs->count() > 1)
     <section class="card p-4 sm:p-5 mb-3 sm:mb-4">
         {{--
             Heading and control on one line.

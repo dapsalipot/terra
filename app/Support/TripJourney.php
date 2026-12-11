@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Trip;
+use App\Models\TripMeetup;
+use Illuminate\Support\Collection;
 
 /**
  * A trip as one journey: the pickups in order, the place it goes to, then the drop-offs. The place has no coordinates of its own, so
@@ -11,18 +13,27 @@ use App\Models\Trip;
  */
 class TripJourney
 {
-    /** @return array{url: string, labels: list<string>}|null  Null when there is no key or fewer than two stops can be placed. */
-    public static function for(Trip $trip): ?array
+    /**
+     * `$pickups` and `$dropoffs` are the points the journey runs through: a booking's own two, or the form's choice so far. Left out,
+     * they are every point the host listed.
+     *
+     * @param  Collection<int, TripMeetup>|null  $pickups
+     * @param  Collection<int, TripMeetup>|null  $dropoffs
+     * @return array{url: string, labels: list<string>}|null Null when there is no key or fewer than two stops can be placed.
+     */
+    public static function for(Trip $trip, ?Collection $pickups = null, ?Collection $dropoffs = null): ?array
     {
         if (! GoogleMaps::key()) {
             return null;
         }
 
-        $trip->loadMissing('meetups.municipality', 'dropoffs.municipality', 'place.municipality');
+        $trip->loadMissing('place.municipality');
+        $pickups ??= $trip->loadMissing('meetups.municipality')->meetups;
+        $dropoffs ??= $trip->loadMissing('dropoffs.municipality')->dropoffs;
 
         $stops = [];
 
-        foreach ($trip->meetups as $spot) {
+        foreach ($pickups as $spot) {
             $stops[] = [$spot->label, self::where($spot)];
         }
 
@@ -31,7 +42,7 @@ class TripJourney
             $stops[] = [$trip->place->name, implode(', ', array_filter([$trip->place->name, $trip->place->locationLabel(), $trip->place->country]))];
         }
 
-        foreach ($trip->dropoffs as $spot) {
+        foreach ($dropoffs as $spot) {
             $stops[] = [$spot->label, self::where($spot)];
         }
 

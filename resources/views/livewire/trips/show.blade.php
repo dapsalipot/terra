@@ -336,13 +336,6 @@
                 </x-card>
             @endif
 
-            {{-- ═══ THE JOURNEY ═══ --}}
-            @if($journey = \App\Support\TripJourney::for($trip))
-                <x-card title="The journey" sub="Pickup points, then the destination, then drop-off points, in order.">
-                    <x-trip-journey :journey="$journey" />
-                </x-card>
-            @endif
-
             {{-- ═══ MEETUP POINTS ═══ --}}
             {{-- Pickups and drop-offs render identically; only the heading differs. --}}
             @foreach([['Pickup', 'Pickup points', $trip->meetups], ['Drop-off', 'Drop-off points', $trip->dropoffs]] as [$one, $many, $spots])

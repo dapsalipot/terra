@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Joiner\Dashboard;
+use App\Livewire\Reservations\Register;
 use App\Models\Municipality;
 use App\Models\Place;
 use App\Models\Reservation;
@@ -121,12 +122,9 @@ function journeyBooked(User $joiner): array
     return [$trip, $reservation];
 }
 
-it('puts the journey on the trip page above the pickups and keeps the per-spot maps', function () {
-    $html = $this->get(route('trips.show', journeyTrip()))->assertOk()
-        ->assertSee('The journey')->assertSeeHtml('embed/v1/directions')->assertSeeHtml('embed/v1/place')
-        ->getContent();
-
-    expect(strpos($html, 'embed/v1/directions'))->toBeLessThan(strpos($html, 'embed/v1/place'));
+it('leaves the journey off the trip page, where nobody has chosen their points yet, and keeps the per-point maps', function () {
+    $this->get(route('trips.show', journeyTrip()))->assertOk()
+        ->assertDontSee('The journey')->assertDontSeeHtml('embed/v1/directions')->assertSeeHtml('embed/v1/place');
 });
 
 it('puts the journey at the top of Where to meet on the booking page', function () {
@@ -175,4 +173,66 @@ it('names the town and province of a destination so a place with namesakes is no
     $url = TripJourney::for($trip->fresh())['url'];
 
     expect(rawurldecode($url))->toContain('destination=White Beach, Puerto Galera, ')->toContain(', Philippines');
+});
+
+/** A Mount Pulag trip with two pinned pickups and two pinned drop-offs, and an upcoming departure. */
+function choiceTrip(): Trip
+{
+    $trip = Trip::factory()->published()->create(['place_id' => Place::factory()->create(['name' => 'Mount Pulag', 'country' => 'Philippines'])->id]);
+    $trip->departures()->create(['capacity' => 10, 'starts_at' => now()->addWeeks(2), 'status' => 'open']);
+
+    TripMeetup::create(['trip_id' => $trip->id, 'kind' => 'pickup', 'position' => 0, 'label' => 'Cubao pickup', 'lat' => 14.6, 'lng' => 121.0]);
+    TripMeetup::create(['trip_id' => $trip->id, 'kind' => 'pickup', 'position' => 1, 'label' => 'Baguio pickup', 'lat' => 16.4, 'lng' => 120.6]);
+    TripMeetup::create(['trip_id' => $trip->id, 'kind' => 'dropoff', 'position' => 0, 'label' => 'Cubao drop-off', 'lat' => 14.7, 'lng' => 121.1]);
+    TripMeetup::create(['trip_id' => $trip->id, 'kind' => 'dropoff', 'position' => 1, 'label' => 'Manila drop-off', 'lat' => 14.5, 'lng' => 120.9]);
+
+    return $trip->fresh();
+}
+
+/** A confirmed booking on `choiceTrip()` that chose the second pickup and the second drop-off, or none when `$choose` is false. */
+function chosenBooking(User $joiner, bool $choose = true): Reservation
+{
+    $trip = choiceTrip();
+
+    return Reservation::factory()->create([
+        'trip_departure_id' => $trip->departures()->first()->id, 'joiner_id' => $joiner->id, 'status' => 'confirmed', 'confirmed_at' => now(),
+        'pickup_id' => $choose ? $trip->meetups[1]->id : null, 'dropoff_id' => $choose ? $trip->dropoffs[1]->id : null,
+    ]);
+}
+
+it('runs the journey between only the chosen pickup and drop-off', function () {
+    $trip = choiceTrip();
+
+    $journey = TripJourney::for($trip, collect([$trip->meetups[1]]), collect([$trip->dropoffs[1]]));
+
+    expect($journey['labels'])->toBe(['Baguio pickup', 'Mount Pulag', 'Manila drop-off'])
+        ->and($journey['url'])->toContain('origin=16.4%2C120.6')->toContain('destination=14.5%2C120.9');
+});
+
+it('draws a booking its own journey on the booking page and the dashboard', function () {
+    $joiner = User::factory()->create(['role' => 'joiner']);
+    $booking = chosenBooking($joiner);
+
+    $this->get(route('reservations.show', $booking->public_token))->assertOk()
+        ->assertSee('Baguio pickup → Mount Pulag → Manila drop-off');
+
+    Livewire::actingAs($joiner)->test(Dashboard::class)->assertSee('Baguio pickup → Mount Pulag → Manila drop-off');
+});
+
+it('still draws every point for a booking that chose none', function () {
+    $joiner = User::factory()->create(['role' => 'joiner']);
+    $booking = chosenBooking($joiner, choose: false);
+
+    $this->get(route('reservations.show', $booking->public_token))->assertOk()
+        ->assertSee('Cubao pickup → Baguio pickup → Mount Pulag → Cubao drop-off → Manila drop-off');
+});
+
+it('draws the summary journey for whatever the joiner has chosen so far', function () {
+    $trip = choiceTrip();
+    $this->actingAs(User::factory()->create(['role' => 'joiner']));
+
+    Livewire::test(Register::class, ['trip' => $trip])
+        ->assertSeeHtml('origin=14.6%2C121')
+        ->set('pickupId', (string) $trip->meetups[1]->id)->set('dropoffId', (string) $trip->dropoffs[1]->id)
+        ->assertSeeHtml('origin=16.4%2C120.6')->assertSee('Baguio pickup → Mount Pulag → Manila drop-off');
 });

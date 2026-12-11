@@ -1,11 +1,11 @@
-@props(['trip', 'directions' => true, 'map' => false])
+@props(['trip', 'directions' => true, 'map' => false, 'booking' => null, 'pickups' => null, 'dropoffs' => null])
 
 {{--
     Where to meet, for a joiner's own pages: each of the trip's pickup points with its time, address and (when asked, and when there is
     somewhere to go) a Directions link. A trip with no pickup points keeps the one-line meeting point it always had. It takes its text
     colour from whoever draws it, so it sits on white, on the pass's dark green and in print alike; Directions is left out of print.
 --}}
-@php($spots = $trip->loadMissing('meetups.municipality')->meetups)
+@php($spots = $pickups ?? $booking?->pickupPoints() ?? $trip->loadMissing('meetups.municipality')->meetups)
 
 @if($spots->isNotEmpty())
     <ul {{ $attributes->class('space-y-2') }} dusk="meet-spots">
@@ -22,7 +22,7 @@
     </ul>
 
     {{-- The whole journey when it can be drawn; else one map, for the first pickup that has a pin: the others are a Directions tap away, and three maps would bury the card. --}}
-    @php($journey = $map ? \App\Support\TripJourney::for($trip) : null)
+    @php($journey = $map && \App\Support\GoogleMaps::key() ? \App\Support\TripJourney::for($trip, $pickups ?? $booking?->pickupPoints(), $dropoffs ?? $booking?->dropoffPoints()) : null)
     @if($journey)
         <x-trip-journey :journey="$journey" class="mt-3" />
     @elseif($map && ($pinned = $spots->first(fn ($spot) => $spot->map_embed_url)))
