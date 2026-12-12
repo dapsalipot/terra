@@ -122,7 +122,9 @@
     {{-- "Needs you" is only there when something does, so an empty card never takes a screen of its own. A host with no trip yet
          still gets it: it is where "Start your first one" lives. Money then has the row to itself. --}}
     @php($showNeeds = count($needs) > 0 || $tripCount === 0)
-    <div class="mt-5 grid gap-x-5 {{ $showNeeds ? 'lg:grid-cols-2' : '' }}">
+    {{-- grid-cols-1, not a bare grid: an implicit column grows to its widest no-wrap line, and a long trip name pushed this
+         card past a phone's edge. minmax(0, 1fr) lets the lines truncate instead. --}}
+    <div class="mt-5 grid grid-cols-1 gap-x-5 {{ $showNeeds ? 'lg:grid-cols-2' : '' }}">
         @if($showNeeds)
         <x-section title="Needs you" dusk="needs-you">
             @forelse($needs as $row)
