@@ -11,7 +11,6 @@ export default (stops) => {
     const wide = window.matchMedia('(min-width: 768px)');
     // Kept out of the component's data: Alpine has nothing to watch in them, and it would wrap each element in a proxy.
     let targets = [];
-    let wasWide = false;
 
     const shown = (el) => {
         const box = el.getBoundingClientRect();
@@ -23,29 +22,20 @@ export default (stops) => {
     const edge = 12;
     const gap = 14;
     // Until it is placed the card is kept out of sight: x-show puts it on screen a frame after `open`, and it has no place yet.
-    const unplaced = { top: 'auto', right: 'auto', bottom: 'auto', left: 'auto', visibility: 'hidden' };
+    const unplaced = { visibility: 'hidden' };
     const clamp = (n, low, high) => Math.max(low, Math.min(n, high));
 
-    /** Where a card of this size goes beside the ring on a wide screen: the first side it fits whole, a corner if none. */
+    /** Where a card of this size goes on a wide screen: under a part of the top bar, beside a part of the sidebar, and always on the screen. */
     const beside = (ring, w, h) => {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const midX = ring.left + ring.width / 2;
-        const midY = ring.top + ring.height / 2;
-        const across = clamp(midX - w / 2, edge, vw - w - edge);
-        const down = clamp(midY - h / 2, edge, vh - h - edge);
+        // Under only while it fits there, so that a very short window does not put the card over the part.
+        const under = ring.top < 100 && ring.top + ring.height + gap + h <= window.innerHeight - edge;
+        const left = under ? ring.left + (ring.width - w) / 2 : ring.left + ring.width + gap;
+        const top = under ? ring.top + ring.height + gap : ring.top + (ring.height - h) / 2;
 
-        const sides = {
-            right: ring.left + ring.width + gap + w <= vw - edge && { left: ring.left + ring.width + gap, top: down },
-            below: ring.top + ring.height + gap + h <= vh - edge && { top: ring.top + ring.height + gap, left: across },
-            above: ring.top - gap - h >= edge && { top: ring.top - gap - h, left: across },
-            left: ring.left - gap - w >= edge && { left: ring.left - gap - w, top: down },
+        return {
+            left: `${clamp(left, edge, window.innerWidth - w - edge)}px`,
+            top: `${clamp(top, edge, window.innerHeight - h - edge)}px`,
         };
-        // A part of the bar along the top is looked down on, so the card goes under it; one in the sidebar, beside it.
-        const order = ring.top < 100 ? ['below', 'right', 'above', 'left'] : ['right', 'below', 'above', 'left'];
-        const side = order.find((name) => sides[name]);
-
-        return side ? sides[side] : { left: edge, top: edge };
     };
 
     return {
@@ -58,7 +48,7 @@ export default (stops) => {
         held: false,
         /** The part being pointed at, with its margin, in screen pixels. */
         ring: { top: 0, left: 0, width: 0, height: 0 },
-        /** CSS for the card's edges. Every edge is always named, so a move leaves none of the last one behind. */
+        /** CSS for the card's edges. Alpine takes the last move's off before it puts the new ones on, so only the edges used are named. */
         card: { ...unplaced },
 
         get step() {
@@ -86,13 +76,14 @@ export default (stops) => {
                 return;
             }
 
-            wasWide = wide.matches;
             this.at = 0;
             this.open = true;
             document.body.classList.add('overflow-hidden');
             this.show();
-            // x-show puts the card on screen a frame later and x-trap starts later still, so it waits for the card to be there.
+            // x-show puts the card on screen a frame later and x-trap starts later still. Until then the card has no size to be placed
+            // by, so it is docked, and the keyboard held in it, once it is there.
             this.$afterShow(() => {
+                this.dock();
                 this.held = this.open;
             });
         },
@@ -148,19 +139,12 @@ export default (stops) => {
         dock() {
             const card = this.$refs.card;
 
-            if (! this.open) {
+            if (! this.open || ! card.offsetHeight) {
                 return;
             }
 
-            // Not on screen yet, so it has no size to place by: try again on the frame that shows it.
-            if (! card.offsetHeight) {
-                return requestAnimationFrame(() => this.dock());
-            }
-
             if (wide.matches) {
-                const at = beside(this.ring, card.offsetWidth, card.offsetHeight);
-
-                this.card = { top: `${at.top}px`, left: `${at.left}px`, right: 'auto', bottom: 'auto', visibility: 'visible' };
+                this.card = beside(this.ring, card.offsetWidth, card.offsetHeight);
 
                 return;
             }
@@ -169,22 +153,21 @@ export default (stops) => {
             // so the card is at the top; for one up there, it sits above the tab bar.
             const low = this.ring.top + this.ring.height / 2 > window.innerHeight / 2;
 
-            this.card = {
-                top: low ? `calc(${edge}px + env(safe-area-inset-top))` : 'auto',
-                bottom: low ? 'auto' : 'calc(var(--tabbar-top) + 0.75rem)',
-                left: `${edge}px`,
-                right: `${edge}px`,
-                visibility: 'visible',
-            };
+            const across = { left: `${edge}px`, right: `${edge}px` };
+
+            this.card = low
+                ? { ...across, top: `calc(${edge}px + env(safe-area-inset-top))` }
+                : { ...across, bottom: 'calc(var(--tabbar-top) + 0.75rem)' };
         },
 
-        /** The screen changed shape. Across the line between a phone and a desktop the navigation is a different one, so the tour ends. */
+        /** The screen changed shape. Across the line between a phone and a desktop the navigation is a different one, and its parts are
+         *  gone from the screen, so the tour ends. */
         resized() {
             if (! this.open) {
                 return;
             }
 
-            if (wide.matches !== wasWide || ! targets[this.at]?.isConnected) {
+            if (! shown(targets[this.at])) {
                 return this.close();
             }
 

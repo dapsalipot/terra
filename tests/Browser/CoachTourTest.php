@@ -219,6 +219,10 @@ class CoachTourTest extends DuskTestCase
             // a phone turned on its side is a desktop's navigation: the parts being pointed at are gone, so the tour is
             $browser->click('@help-tour')->waitFor('@coach')->resize(1200, 800)->waitUntilMissing('@coach')
                 ->assertScript("! document.body.classList.contains('overflow-hidden')");
+
+            // and the other way: a desktop's parts are gone on a phone
+            $browser->click('@help-tour')->waitFor('@coach')->resize(390, 844)->waitUntilMissing('@coach')
+                ->assertScript("! document.body.classList.contains('overflow-hidden')");
         });
     }
 
