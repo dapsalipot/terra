@@ -90,7 +90,7 @@
                         // A held trip is a 404 to anyone who has not booked it, so it is not live, and there is nothing to share yet.
                         'todo' => $publishedCount > 0 && ! $onHold ? 'Share the link, a Facebook post or a QR code from My trips.' : 'Comes once a trip is live.',
                         'did' => 'Guests and payments are counted above.',
-                        // No link once it is done: a host who has been booked and has a live trip is past these two rows.
+                        // Once it is done there is nowhere to send them, so this row has no 'again' as the trip row does.
                         'href' => $publishedCount > 0 && ! $onHold && ! $hasBooking ? route('host.trips.index') : null, 'go' => 'Share a trip',
                         'icon' => 'M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2',
                         'primary' => ! $onHold && $publishedCount > 0 && ! $hasBooking,
