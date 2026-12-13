@@ -89,12 +89,16 @@ it('sits on a new host\'s dashboard and a new joiner\'s, and on nobody else\'s',
     $this->actingAs(User::factory()->create())->get(route('my.trips'))->assertOk()->assertDontSeeHtml('dusk="welcome"');
 });
 
-it('gives the keyboard somewhere to go when the card leaves: the page\'s main takes the focus', function () {
+it('gives the keyboard somewhere to go when the card leaves: a box of its own, not the page', function () {
+    $card = Livewire::actingAs(User::factory()->newAccount()->create())->test(Welcome::class)->html();
+
+    expect($card)->toMatch('/tabindex="-1"[^>]*dusk="welcome-root"/')->toContain('$root.focus({ preventScroll: true })');
+
+    // the page's main stays unfocusable: a focusable one takes the focus off any field in a pop-up inside it (see PopupKeyboardTest)
     $host = $this->actingAs(User::factory()->host()->create())->get(route('host.dashboard'))->getContent();
     $joiner = $this->actingAs(User::factory()->create())->get(route('my.trips'))->getContent();
 
-    expect($host)->toMatch('/<main id="host-main" tabindex="-1"/')
-        ->and($joiner)->toMatch('/<main id="main" tabindex="-1"/');
+    expect($host)->not->toMatch('/<main[^>]*tabindex/')->and($joiner)->not->toMatch('/<main[^>]*tabindex/');
 });
 
 it('lets the tour start from the button without asking the page to go anywhere', function () {

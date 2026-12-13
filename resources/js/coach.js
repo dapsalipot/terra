@@ -107,6 +107,11 @@ export default (stops) => {
 
         back() {
             this.go(Math.max(this.at - 1, 0));
+
+            // Back is not there at the first stop, so the keyboard is moved off it before it goes.
+            if (this.at === 0) {
+                this.$refs.next.focus();
+            }
         },
 
         go(index) {

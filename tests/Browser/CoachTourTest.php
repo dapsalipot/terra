@@ -144,7 +144,25 @@ class CoachTourTest extends DuskTestCase
 
             $browser->waitForTextIn('@coach-title', 'Explore')->click('@coach-next')->waitForTextIn('@coach-title', 'Discover')
                 ->assertVisible('@coach-back')->click('@coach-back')->waitForTextIn('@coach-title', 'Explore')
-                ->assertSeeIn('@coach-count', '1 of 5')->assertMissing('@coach-back');
+                ->assertSeeIn('@coach-count', '1 of 5')->assertMissing('@coach-back')
+                // Back is gone at the first stop, and the keyboard is not left on it: it is on the way on
+                ->assertScript("document.activeElement === document.querySelector('[dusk=\"coach-next\"]')");
+        });
+    }
+
+    public function test_a_click_on_the_dimmed_page_leaves_the_keyboard_in_the_card(): void
+    {
+        $joiner = User::factory()->create();
+
+        $this->browse(function (Browser $browser) use ($joiner) {
+            $this->begin($browser, $joiner, 1440, 900);
+
+            // the sheet takes the click, and the card keeps the focus, so Escape still ends the tour
+            $browser->click('@coach-ring')->pause(200)
+                ->assertScript("document.querySelector('[dusk=\"coach\"]').contains(document.activeElement)");
+
+            $this->escape($browser);
+            $this->assertTourIsOver($browser);
         });
     }
 

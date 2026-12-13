@@ -17,7 +17,8 @@
          x-on:livewire:navigating.window="close()"
          x-on:resize.window.debounce.100ms="resized()">
 
-        <div x-show="open" x-cloak class="fixed inset-0 z-[70]" aria-hidden="true" dusk="coach-ring">
+        {{-- A click on it does nothing, and in particular does not take the focus off the card, which is where Escape and Enter are heard. --}}
+        <div x-show="open" x-cloak x-on:mousedown.prevent class="fixed inset-0 z-[70]" aria-hidden="true" dusk="coach-ring">
             <div class="coach-ring" :style="{ top: ring.top + 'px', left: ring.left + 'px', width: ring.width + 'px', height: ring.height + 'px' }"></div>
         </div>
 
@@ -40,7 +41,7 @@
                         class="-ml-2 inline-flex min-h-[44px] items-center rounded-xl px-2 text-sm font-semibold text-ink/70 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">Skip tour</button>
                 <span class="flex-1"></span>
                 <button type="button" x-show="at > 0" x-on:click="back()" dusk="coach-back" class="con-btn">Back</button>
-                <button type="button" x-on:click="next()" autofocus dusk="coach-next" class="con-btn con-btn-primary" x-text="last ? 'Done' : 'Next'">Next</button>
+                <button type="button" x-ref="next" x-on:click="next()" autofocus dusk="coach-next" class="con-btn con-btn-primary" x-text="last ? 'Done' : 'Next'">Next</button>
             </div>
         </div>
     </div>

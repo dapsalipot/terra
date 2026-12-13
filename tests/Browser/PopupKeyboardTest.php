@@ -261,6 +261,22 @@ class PopupKeyboardTest extends DuskTestCase
         });
     }
 
+    public function test_a_click_on_a_pop_up_s_text_lets_go_of_the_field(): void
+    {
+        $booking = $this->booking($this->departure($this->host()), 'pending');
+        $second = $booking->participants()->where('position', 1)->firstOrFail();
+
+        $this->browse(function (Browser $browser) use ($booking, $second) {
+            $browser->visit('/r/'.$booking->public_token)->waitFor('@edit-participant-'.$second->id)->script(self::SLOW_FRAMES);
+            $this->clickInView($browser, 'edit-participant-'.$second->id)->waitFor('@edit-modal')->pause(500);
+
+            // as a tap outside a field on a phone: the field is left, so the keyboard goes down, and nothing takes the focus back to it.
+            // A focusable ancestor of the pop-up, such as a focusable <main>, would take the focus and have the pop-up pull it back.
+            $browser->click('@edit-first-name')->click('#edit-traveller-title')->pause(400)
+                ->assertScript('document.activeElement === document.body', true);
+        });
+    }
+
     public function test_escape_still_closes_after_a_click_on_a_pop_up_s_text(): void
     {
         $host = $this->host();
