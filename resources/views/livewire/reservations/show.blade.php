@@ -87,8 +87,13 @@
         </p>
 
         {{-- The first payment is still to come: a newcomer is told the order, which is to pay the host and then send proof. Not before the seat is
-             granted (there is nothing to pay yet), and not once a payment has been confirmed: a balance or a second payment is a smaller thing. --}}
-        @if($state === 'confirmed' && $owed['paid'] <= 0 && $due > 0)
+             granted (there is nothing to pay yet), and not once a payment has been confirmed: a balance or a second payment is a smaller thing.
+             A refused proof is told instead of the order: the money may already have gone, and "pay the host" would have them send it twice. --}}
+        @if($state === 'confirmed' && $due > 0 && $lastPayment?->rejected_reason)
+            <p class="mt-5 rounded-xl bg-terra/10 px-4 py-3 text-sm text-terra-deep" role="status" dusk="payment-refused">
+                {{ $host->name }} couldn't verify your last payment: {{ $lastPayment->rejected_reason }}
+            </p>
+        @elseif($state === 'confirmed' && $owed['paid'] <= 0 && $due > 0)
             <x-booking.next-steps :manual="! $trip->auto_confirm" :proof-sent="$awaitingReview" :host="$host->name" class="mt-5" />
         @endif
 
@@ -494,9 +499,9 @@
                             </button>
                         </div>
                     </div>
-                @if($state === 'awaiting_payment' && $reservation->latestPayment?->rejected_reason)
+                @if($lastPayment?->rejected_reason)
                     <p class="mb-4 rounded-xl bg-terra/10 text-terra-deep text-sm px-4 py-3">
-                        {{ $host->name }} couldn't verify your last payment: {{ $reservation->latestPayment->rejected_reason }}
+                        {{ $host->name }} couldn't verify your last payment: {{ $lastPayment->rejected_reason }}
                     </p>
                 @endif
 

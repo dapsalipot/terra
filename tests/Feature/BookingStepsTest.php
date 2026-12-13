@@ -112,3 +112,14 @@ it('is not shown once a payment has been confirmed, whether the rest is owed or 
     app(ReservationService::class)->markFullyPaid($paid->fresh(), $paid->departure->trip->host);
     bookingPage($paid->fresh())->assertDontSeeHtml('dusk="next-steps"');
 });
+
+it('says why a proof was refused, in place of the steps, so nobody pays twice', function () {
+    $reservation = bookingToPay();
+    PaymentSubmission::factory()->for($reservation)->create(['reference_no' => 'GC-3', 'method' => 'GCash', 'submitted_at' => now()]);
+    app(ReservationService::class)->reject($reservation->fresh(), $reservation->departure->trip->host, 'The reference number matches no transfer.');
+
+    $page = bookingPage($reservation->fresh())->assertDontSeeHtml('dusk="next-steps"')->assertSeeHtml('dusk="payment-refused"');
+
+    // under the heading, and again in the payment sheet, where the next proof is sent from
+    expect(substr_count($page->getContent(), "couldn't verify your last payment: The reference number matches no transfer."))->toBe(2);
+});
