@@ -639,12 +639,6 @@ class SignupTourFlowTest extends DuskTestCase
         });
     }
 
-    /** Slows every screen frame, as a busy or slow phone does. Alpine shows an element on the next frame. */
-    private const SLOW_FRAMES = <<<'JS'
-    const frame = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) => setTimeout(() => frame(callback), 60);
-    JS;
-
     public function test_the_focus_moves_into_the_tray_on_a_slow_phone_too(): void
     {
         $this->browse(function (Browser $browser) {

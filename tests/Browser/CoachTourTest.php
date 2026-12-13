@@ -18,11 +18,6 @@ class CoachTourTest extends DuskTestCase
 {
     use DatabaseTruncation;
 
-    private const SLOW_FRAMES = <<<'JS'
-    const frame = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) => setTimeout(() => frame(callback), 60);
-    JS;
-
     private const HOST_PHONE = ['new-trip' => 'Post a trip', 'trips' => 'My trips', 'page' => 'Your page', 'more' => 'More'];
 
     private const HOST_DESKTOP = ['new-trip' => 'Post a trip', 'trips' => 'My trips', 'payments' => 'Payments', 'page' => 'Your page', 'help' => 'Help'];

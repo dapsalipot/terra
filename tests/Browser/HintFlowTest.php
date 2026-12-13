@@ -21,11 +21,6 @@ class HintFlowTest extends DuskTestCase
 {
     use DatabaseTruncation;
 
-    private const SLOW_FRAMES = <<<'JS'
-    const frame = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) => setTimeout(() => frame(callback), 60);
-    JS;
-
     /** A seat confirmed on the spot, with two days to send proof: the state in which the booking page asks for it. */
     private function awaitingProof(): Reservation
     {

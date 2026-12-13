@@ -18,6 +18,15 @@ abstract class DuskTestCase extends BaseTestCase
     private static bool $driverStarted = false;
 
     /**
+     * Run in the page with $browser->script(), this makes every screen frame come 60ms late, as on a busy phone. Alpine shows an element
+     * on a later frame, and x-trap starts on a timer of its own, so a pop-up focused or placed too early only shows up this way.
+     */
+    protected const SLOW_FRAMES = <<<'JS'
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => setTimeout(() => frame(callback), 60);
+    JS;
+
+    /**
      * Prepare for Dusk test execution.
      *
      * One ChromeDriver for the whole run, not one per test class.

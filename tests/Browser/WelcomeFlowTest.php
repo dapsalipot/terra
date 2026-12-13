@@ -16,11 +16,6 @@ class WelcomeFlowTest extends DuskTestCase
 {
     use DatabaseTruncation;
 
-    private const SLOW_FRAMES = <<<'JS'
-    const frame = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) => setTimeout(() => frame(callback), 60);
-    JS;
-
     private const ON_BOX = "document.activeElement === document.querySelector('[dusk=\"welcome-root\"]')";
 
     public function test_taking_the_tour_walks_it_and_hands_the_keyboard_back(): void

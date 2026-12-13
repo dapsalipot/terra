@@ -49,12 +49,6 @@ class MobileNavTest extends DuskTestCase
         });
     }
 
-    /** Slows every screen frame, as a busy or slow phone does. Alpine shows an element on a later frame. */
-    private const SLOW_FRAMES = <<<'JS'
-    const frame = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) => setTimeout(() => frame(callback), 60);
-    JS;
-
     public function test_the_more_menu_keeps_the_keyboard_inside_and_gives_it_back(): void
     {
         $host = User::factory()->create(['role' => 'host', 'handle' => 'trailco']);

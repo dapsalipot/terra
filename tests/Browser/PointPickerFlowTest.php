@@ -20,12 +20,6 @@ class PointPickerFlowTest extends DuskTestCase
 {
     use DatabaseTruncation;
 
-    /** Every animation frame comes 60ms late, as on a busy phone. x-trap starts on a timer, so a pop-up must not depend on a quick frame. */
-    private const SLOW_FRAMES = <<<'JS'
-    const frame = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) => setTimeout(() => frame(callback), 60);
-    JS;
-
     private User $host;
 
     private Municipality $kabayan;
