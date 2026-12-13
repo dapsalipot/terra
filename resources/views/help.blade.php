@@ -1,14 +1,12 @@
 {{--
     Help: how joinr.ph works in plain words, and what its few special words mean.
 
-    Public, so a guest can read it before signing up. It opens in the shell of whoever is signed in, as account settings does: a host's
-    console, an admin's, or the public site for a joiner or a guest, with that shell's own navigation around it. The reader's own guide
-    comes first. Each guide is a real order of steps, so its steps are numbered; the words are the Glossary, the same lines the "?" beside
-    a setting shows.
+    Public, so a guest can read it before signing up. The page round it, shell, header and rail, is x-rail-page. The reader's own guide comes
+    first. Each guide is a real order of steps, so its steps are numbered; the words are the Glossary, the same lines the "?" beside a
+    setting shows.
 --}}
 @php($me = auth()->user())
 @php($console = $me && ($me->isAdmin() || $me->isHost()))
-@php($shell = $me?->isAdmin() ? 'layouts.admin' : ($me?->isHost() ? 'layouts.host' : 'layouts.site'))
 @php($block = $console ? 'card' : 'flat-section')
 @php($hours = \App\Support\PaymentTerms::describeHours(\App\Models\Trip::DEFAULT_PROOF_HOURS))
 @php($free = \App\Support\HostPlaceLimit::free())
@@ -46,32 +44,22 @@
 {{-- Whose guide comes first: a host's own, otherwise a joiner's (most people who read this before signing up are looking for a trip). --}}
 @php($order = $me?->isHost() ? ['host', 'joiner'] : ['joiner', 'host'])
 @php($sections = collect($order)->mapWithKeys(fn ($key) => [$key => $guides[$key]['title']])->all() + ['words' => 'Words we use'])
-@php($crumbs = $me?->isAdmin() ? [['Overview', route('admin.dashboard')]] : ($me?->isHost() ? [['Dashboard', route('host.dashboard')]] : []))
 
-{{-- As on the account page: the console's phone top bar scrolls away, so its strip sticks to the top of the screen; the site's header stays, and its
-     strip sticks under that. And how far a jump leaves the part from the top. --}}
-@php($top = $console ? 'top-0 lg:top-8' : 'top-[68px] lg:top-24')
-@php($jump = $console ? 'scroll-mt-24 lg:scroll-mt-8' : 'scroll-mt-[9rem] lg:scroll-mt-28')
+<x-rail-page title="Help · joinr.ph" heading="Help" active="help" :meta="\App\Support\PageMeta::help()" :sections="$sections"
+             nav-label="Sections of the help page" nav-dusk="help-sections">
+    <x-slot:intro>How joinr.ph works, in plain words.</x-slot:intro>
 
-<x-dynamic-component :component="$shell" title="Help · joinr.ph" active="help" :meta="\App\Support\PageMeta::help()">
-    <div @class(['mx-auto max-w-5xl px-5 py-8 sm:px-6 md:py-12' => ! $console])>
-        <x-page-header title="Help" :crumbs="$crumbs" :quiet="$console" :bar="$console">
-            How joinr.ph works, in plain words.
-            {{-- The tour of the navigation, again, for whoever skipped it or wants it back. A guest has no account to find their way round, and
-                 an admin is staff who know the place, so Coach has no stops for either and there is nothing to start. --}}
-            @if(\App\Support\Coach::stops($me))
-                <x-slot:actions>
-                    <button type="button" x-data x-on:click="$dispatch('coach-start')" class="con-btn" dusk="help-tour">Take the tour</button>
-                </x-slot:actions>
-            @endif
-        </x-page-header>
-
-        <div class="items-start lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12">
-            <x-section-nav :sections="$sections" label="Sections of the help page" dusk="help-sections" :top="$top" :bg="$console ? 'bg-white/90' : 'bg-canvas/90'" rail />
+    {{-- The tour of the navigation, again, for whoever skipped it or wants it back. A guest has no account to find their way round, and an
+         admin is staff who know the place, so Coach has no stops for either and there is nothing to start. --}}
+    @if(\App\Support\Coach::stops($me))
+        <x-slot:actions>
+            <button type="button" x-data x-on:click="$dispatch('coach-start')" class="con-btn" dusk="help-tour">Take the tour</button>
+        </x-slot:actions>
+    @endif
 
             <div @class(['min-w-0 max-w-3xl', 'space-y-4' => $console])>
                 @foreach($order as $key)
-                    <x-dynamic-component :component="$block" :id="$key" data-spy :title="$guides[$key]['title']" :sub="$guides[$key]['sub']" :class="$jump">
+                    <x-dynamic-component :component="$block" :id="$key" data-spy :title="$guides[$key]['title']" :sub="$guides[$key]['sub']" class="rail-part">
                         <ol class="divide-y divide-ink/10 border-t border-ink/10" dusk="guide-{{ $key }}">
                             @foreach($guides[$key]['steps'] as [$heading, $text, $way])
                                 <li class="flex gap-3.5 py-4">
@@ -95,10 +83,10 @@
                     </x-dynamic-component>
                 @endforeach
 
-                <x-dynamic-component :component="$block" id="words" data-spy title="Words we use" sub="The few terms worth knowing. The ? beside a setting shows the same line." :class="$jump">
+                <x-dynamic-component :component="$block" id="words" data-spy title="Words we use" sub="The few terms worth knowing. The ? beside a setting shows the same line." class="rail-part">
                     <dl class="divide-y divide-ink/10 border-t border-ink/10">
                         @foreach(\App\Support\Glossary::all() as $slug => $entry)
-                            <div id="g-{{ $slug }}" class="py-4 {{ $jump }}">
+                            <div id="g-{{ $slug }}" class="rail-part py-4">
                                 <dt class="font-semibold">{{ $entry['term'] }}</dt>
                                 <dd class="mt-1 text-sm leading-relaxed text-ink/70">{{ $entry['text'] }}</dd>
                             </div>
@@ -108,6 +96,4 @@
 
                 <p class="px-1 text-sm text-ink/65" dusk="help-legal">The small print: <a href="{{ route('terms') }}" class="font-semibold text-pine underline underline-offset-4">Terms and conditions</a> and <a href="{{ route('privacy') }}" class="font-semibold text-pine underline underline-offset-4">Privacy</a>.</p>
             </div>
-        </div>
-    </div>
-</x-dynamic-component>
+</x-rail-page>
