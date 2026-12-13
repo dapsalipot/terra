@@ -99,7 +99,10 @@ it('is linked from every menu', function () {
 
     // a phone's Actions tray, whoever is looking
     foreach ([null, $joiner, $host] as $who) {
-        $html = ($who ? $this->actingAs($who) : $this)->get('/trips')->getContent();
+        // signed out for the guest's turn: the joiner is still signed in from above
+        $who ? $this->actingAs($who) : auth()->logout();
+        expect(auth()->id())->toBe($who?->id);
+        $html = $this->get('/trips')->getContent();
         expect(Str::before(Str::after($html, 'dusk="actions-sheet"'), '</nav>'))->toContain($help);
     }
 
@@ -108,13 +111,16 @@ it('is linked from every menu', function () {
     expect(substr_count($html, $help))->toBeGreaterThanOrEqual(2)
         ->and($html)->toContain('dusk="more-help"');
 
-    // the admin's More sheet
-    $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.dashboard'))->assertSee('dusk="more-help"', false);
+    // the admin console: its sidebar and its More sheet
+    $html = $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.dashboard'))->assertOk()->getContent();
+    expect(substr_count($html, $help))->toBeGreaterThanOrEqual(2)
+        ->and($html)->toContain('dusk="more-help"')->toContain('dusk="side-help"');
 });
 
-it('lights More on a phone while a host reads it', function () {
-    $html = $this->actingAs(helpHost())->get('/help')->getContent();
+it('lights More on a phone while a console reads it', function (string $role) {
+    $reader = $role === 'host' ? helpHost() : User::factory()->create(['role' => 'admin']);
+    $html = $this->actingAs($reader)->get('/help')->getContent();
 
     // More is a button that opens the sheet, so it is lit with a class rather than aria-current
     expect($html)->toMatch('/class="tab is-active"\s+aria-haspopup="dialog"\s+dusk="tab-more"/');
-});
+})->with(['host', 'admin']);

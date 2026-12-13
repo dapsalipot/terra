@@ -572,12 +572,20 @@ it('shows a new host the steps to a first booking, and which one is next', funct
 
     // the first booking, even one still waiting on its payment: both steps are done, and only the page is left
     Reservation::create(['trip_departure_id' => $trip->departures->sole()->id, 'joiner_id' => User::factory()->create()->id, 'party_size' => 1, 'status' => 'pending']);
-    $html = Livewire::actingAs($host)->test(Dashboard::class)
+    Livewire::actingAs($host)->test(Dashboard::class)
         ->assertSee('Finish your page')->assertDontSee('Get started')->assertDontSee('Comes once a trip is live.')
         // the card is back to what it was: the first steps are behind this host, and are not listed as done for ever
-        ->assertDontSee('Publish your first trip')->assertDontSee('Get your first booking')->assertDontSeeHtml('dusk="go-live-booking"')
-        ->html();
-    expect(stepIsNext($html, 'booking'))->toBeFalse();
+        ->assertDontSee('Publish your first trip')->assertDontSee('Get your first booking')->assertDontSeeHtml('dusk="go-live-booking"');
+});
+
+it('does not ask a host whose trips are held to share a link nobody can open', function () {
+    $host = unpaidHost();
+    $trip = schedule($host, now()->addWeek()->toDateString());
+    expect($trip->fresh()->isOnHold())->toBeTrue();
+
+    // published, but not live until it says where to send the money: the hold banner and the payment row say what to do
+    Livewire::actingAs($host)->test(Dashboard::class)
+        ->assertSee('Comes once a trip is live.')->assertDontSee('Share the link')->assertDontSeeHtml('dusk="go-live-booking"');
 });
 
 it('keeps the card for a host whose page is finished until someone has booked, and then puts it away', function () {

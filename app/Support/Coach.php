@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Livewire\Host\Trips\Create;
 use App\Models\User;
 
 /**
@@ -18,7 +19,7 @@ use App\Models\User;
 class Coach
 {
     public const HOST = [
-        ['key' => 'new-trip', 'title' => 'Post a trip', 'text' => 'Start here. A new trip takes six short steps, and your draft saves as you go.'],
+        ['key' => 'new-trip', 'title' => 'Post a trip', 'text' => 'Start here. A new trip takes '.Create::LAST_STEP.' short steps, and your draft saves as you go.'],
         ['key' => 'trips', 'title' => 'My trips', 'text' => 'Your trips and their dates. Open one to see who booked, and to share it as a link, a Facebook post or a QR code.'],
         ['key' => 'payments', 'title' => 'Payments', 'text' => 'Proof of payment waits here for you to check, and this is where you say how joiners pay you.'],
         ['key' => 'page', 'title' => 'Your page', 'text' => 'Your public page: a photo, a short bio and your trips. Joiners choose a host by their page.'],

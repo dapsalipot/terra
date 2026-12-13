@@ -5,7 +5,6 @@
     'dusk' => 'more-sheet',
     'publicSite' => true,       // the consoles end on a way out to the public site; the public site is already there
     'logout' => true,           // a guest has nothing to log out of
-    'help' => true,             // every phone menu ends its own pages with the way to Help, so no page has to remember it
 ])
 
 {{--
@@ -16,6 +15,9 @@
     the layout closes it when the window grows past a phone, because from md up this sheet is hidden and its focus trap
     would keep the keyboard.
 --}}
+{{-- Every phone menu ends its own pages with the way to Help, so no page has to remember it. --}}
+@php($links = [...$links, ['href' => route('help'), 'label' => 'Help', 'active' => request()->routeIs('help'), 'dusk' => 'more-help', 'icon' => 'M12 3.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2zM9.6 9.6a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2-2.4 3.5M12 16.8v.1']])
+
 <div x-show="more" x-cloak class="md:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="{{ $label }}" dusk="{{ $dusk }}">
     <div x-show="more" x-transition.opacity.duration.200ms @click="more = false" class="absolute inset-0 bg-ink/50"></div>
 
@@ -51,7 +53,7 @@
 
         <nav class="px-3" aria-label="{{ $label }}">
             @foreach($links as $link)
-                <a href="{{ $link['href'] }}" wire:navigate @click="more = false" @if(! empty($link['active'])) aria-current="page" @endif
+                <a href="{{ $link['href'] }}" wire:navigate @click="more = false" @if(! empty($link['active'])) aria-current="page" @endif @if(! empty($link['dusk'])) dusk="{{ $link['dusk'] }}" @endif
                    class="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] font-semibold active:bg-ink/5 {{ ! empty($link['active']) ? 'bg-ink/5' : '' }}">
                     <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $link['icon'] }}"/></svg>
                     {!! $link['label'] !!}
@@ -60,13 +62,6 @@
                     @endif
                 </a>
             @endforeach
-            @if($help)
-                <a href="{{ route('help') }}" wire:navigate @click="more = false" @if(request()->routeIs('help')) aria-current="page" @endif dusk="more-help"
-                   class="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] font-semibold active:bg-ink/5 {{ request()->routeIs('help') ? 'bg-ink/5' : '' }}">
-                    <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.6a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2-2.4 3.5M12 16.8v.1"/></svg>
-                    Help
-                </a>
-            @endif
             @if($publicSite)
                 <a href="{{ route('trips.index') }}" class="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] font-semibold active:bg-ink/5">
                     <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2 12 4.6l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19z"/></svg>

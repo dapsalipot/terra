@@ -41,6 +41,6 @@
     </ol>
 
     @if($now)
-        <p class="mt-3 text-sm leading-relaxed text-ink/75" dusk="next-steps-note"><b class="font-semibold text-ink">Now:</b> {{ $now['note'] }}</p>
+        <p class="mt-3 text-sm leading-relaxed text-ink/75"><b class="font-semibold text-ink">Now:</b> {{ $now['note'] }}</p>
     @endif
 </div>

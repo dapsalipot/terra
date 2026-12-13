@@ -25,7 +25,7 @@
             ['Pay the host directly', 'joinr.ph takes no cut and holds no money. Your booking page lists the ways the host takes payment, so pay them through one of those.', null],
             ['Send proof of payment', 'On your booking page, send the reference number from your payment, and a screenshot if you have one. On an Automatic trip your seat is confirmed straight away, and released if no proof arrives by the deadline your booking shows.', null],
             ['Get your QR pass', 'When the host marks you as paid, your booking page shows your QR pass, and you get an email for each update. To change a traveller or cancel, use the same page.', null],
-            ['Travel', 'Show your QR pass at check-in. Chat with your group from your booking page, and rate the trip and your host afterwards. Your trips shows every booking on a calendar, and Your Philippines maps where you have been.', null],
+            ['Travel', 'Show your QR pass at check-in. When someone writes in your trip chat, you get an email with a link to it. Rate the trip and your host afterwards. Your trips shows every booking on a calendar, and Your Philippines maps where you have been.', null],
         ],
     ],
     'host' => [
@@ -34,7 +34,7 @@
         'steps' => [
             ['Say where you get paid', 'In Payments, add at least one payout account: a payment method, an account number and the name on the account. Until you do, your trips stay hidden from everyone.', ['Payout accounts', route('host.payments', ['tab' => 'accounts'])]],
             ['Finish your page', 'Joiners choose a host by their page, so add a photo, a short bio and a few tags. It lives at joinr.ph/yourname.', ['Your page', route('host.profile')]],
-            ['Post a trip', "A new trip takes six short steps: where, the trip, what's included, logistics, pricing and publish. Your draft saves as you go. Copy a past trip to start from it, or add many dates at once. A free host can run trips to {$free} places at a time, with any number of dates.", ['New trip', route('host.trips.create')]],
+            ['Post a trip', "A new trip takes ".\App\Livewire\Host\Trips\Create::LAST_STEP." short steps: where, the trip, what's included, logistics, pricing and publish. Your draft saves as you go. Copy a past trip to start from it, or add many dates at once. A free host can run trips to {$free} places at a time, with any number of dates.", ['New trip', route('host.trips.create')]],
             ['Choose how bookings are confirmed', "Automatic gives a joiner their seat at once, then {$hours} to send proof of payment unless you set another time. I confirm first makes each booking a request that you accept before the joiner sees how to pay. Deadlines for a down payment or the balance are optional.", null],
             ['Share it', 'Once it is published, share the trip as a link, a Facebook post or a QR code from My trips. How widely it is listed is your choice: everyone, followers first, or link only.', ['My trips', route('host.trips.index')]],
             ['Confirm payments', 'When a joiner sends proof you get an email, and it waits under Payments to confirm. Check the reference against your account, then confirm or reject it. Confirming issues their QR pass.', ['Payments', route('host.payments')]],
@@ -81,9 +81,9 @@
                                         <h3 class="font-semibold leading-7">{{ $heading }}</h3>
                                         <p class="text-sm leading-relaxed text-ink/70">{{ $text }}</p>
                                         @if($way && ($key === 'joiner' || $me?->isHost()))
-                                            {{-- Padding with an equal negative margin: a 44px target that takes no more room than the words. --}}
+                                            {{-- A 44px target; the margin below is taken back, so the padding adds no room under the words. --}}
                                             <a href="{{ $way[1] }}" wire:navigate
-                                               class="-my-1.5 mt-1 inline-flex items-center gap-1 py-3 text-sm font-semibold text-pine underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
+                                               class="-mb-1.5 mt-1 inline-flex items-center gap-1 py-3 text-sm font-semibold text-pine underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
                                                 {{ $way[0] }}
                                                 <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>
                                             </a>
@@ -96,9 +96,9 @@
                 @endforeach
 
                 <x-dynamic-component :component="$block" id="words" data-spy title="Words we use" sub="The few terms worth knowing. The ? beside a setting shows the same line." :class="$jump">
-                    <dl class="divide-y divide-ink/10 border-t border-ink/10" dusk="glossary">
+                    <dl class="divide-y divide-ink/10 border-t border-ink/10">
                         @foreach(\App\Support\Glossary::all() as $slug => $entry)
-                            <div id="g-{{ $slug }}" class="py-4 {{ $console ? 'scroll-mt-24 lg:scroll-mt-8' : 'scroll-mt-[9rem] lg:scroll-mt-28' }}">
+                            <div id="g-{{ $slug }}" class="py-4 {{ $jump }}">
                                 <dt class="font-semibold">{{ $entry['term'] }}</dt>
                                 <dd class="mt-1 text-sm leading-relaxed text-ink/70">{{ $entry['text'] }}</dd>
                             </div>

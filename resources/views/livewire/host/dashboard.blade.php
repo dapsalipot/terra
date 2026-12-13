@@ -79,7 +79,7 @@
                 @php($steps = [
                     [
                         'key' => 'trip', 'done' => $publishedCount > 0, 'title' => 'Publish your first trip',
-                        'todo' => 'Six short steps, and your draft saves as you go.',
+                        'todo' => \App\Livewire\Host\Trips\Create::LAST_STEP.' short steps, and your draft saves as you go.',
                         'did' => $publishedCount.' '.\Illuminate\Support\Str::plural('trip', $publishedCount).' published.',
                         'href' => route('host.trips.create'), 'go' => 'Post a trip', 'again' => 'New trip',
                         'icon' => 'M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z',
@@ -87,9 +87,11 @@
                     ],
                     [
                         'key' => 'booking', 'done' => $hasBooking, 'title' => 'Get your first booking',
-                        'todo' => $publishedCount > 0 ? 'Share the link, a Facebook post or a QR code from My trips.' : 'Comes once a trip is live.',
+                        // A held trip is a 404 to anyone who has not booked it, so it is not live, and there is nothing to share yet.
+                        'todo' => $publishedCount > 0 && ! $onHold ? 'Share the link, a Facebook post or a QR code from My trips.' : 'Comes once a trip is live.',
                         'did' => 'Guests and payments are counted above.',
-                        'href' => $publishedCount > 0 ? route('host.trips.index') : null, 'go' => 'Share a trip', 'again' => 'My trips',
+                        // No link once it is done: a host who has been booked and has a live trip is past these two rows.
+                        'href' => $publishedCount > 0 && ! $onHold && ! $hasBooking ? route('host.trips.index') : null, 'go' => 'Share a trip',
                         'icon' => 'M12 12.6a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2',
                         'primary' => ! $onHold && $publishedCount > 0 && ! $hasBooking,
                     ],

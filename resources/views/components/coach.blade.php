@@ -33,7 +33,7 @@
             <div aria-live="polite">
                 <p class="text-xs font-semibold text-ink/70" x-text="`${at + 1} of ${list.length}`" dusk="coach-count"></p>
                 <h2 id="coach-title" class="mt-1 text-base font-semibold leading-snug" x-text="step.title" dusk="coach-title"></h2>
-                <p class="mt-1.5 text-sm leading-relaxed text-ink/75" x-text="step.text" dusk="coach-text"></p>
+                <p class="mt-1.5 text-sm leading-relaxed text-ink/75" x-text="step.text"></p>
             </div>
 
             <div class="mt-4 flex items-center gap-2">
