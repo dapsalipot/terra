@@ -544,8 +544,8 @@
                         {{-- A trip that confirms on its own holds nothing: the seat is theirs and the host's window is for proof of payment.
                              Only a trip whose host answers each request holds the spot while it waits (see ReservationService::$holdHours). --}}
                         <p class="mt-0.5 text-[13px] leading-5 text-ink-soft">
-                            @if($trip->auto_confirm && $trip->payable_now > 0)
-                                Send proof of payment within {{ \App\Support\PaymentTerms::describeHours($trip->proofWindowHours()) }} · you pay the host directly
+                            @if($proofWindow = $trip->proofWindowLabel())
+                                Send proof of payment within {{ $proofWindow }} · you pay the host directly
                             @elseif($trip->auto_confirm)
                                 Your seat is confirmed the moment you book
                             @else

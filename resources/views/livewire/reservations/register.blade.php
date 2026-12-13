@@ -8,7 +8,7 @@
 @php($fieldId = fn ($key) => 'f-'.str_replace(['.', '_'], '-', $key))
 
 {{-- A trip that confirms its own bookings grants the seat at once and holds it only for the time it gives to send proof of payment. --}}
-@php($proofWindow = $trip->auto_confirm && $trip->payable_now > 0 ? \App\Support\PaymentTerms::describeHours($trip->proofWindowHours()) : null)
+@php($proofWindow = $trip->proofWindowLabel())
 
 {{--
     Tight horizontally, never vertically.

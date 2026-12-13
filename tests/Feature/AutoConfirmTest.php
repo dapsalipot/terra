@@ -69,6 +69,12 @@ it('confirms a free trip without a deadline, because there is nothing to send pr
     expect($booking->status)->toBe('confirmed')->and($booking->proof_due_at)->toBeNull()->and($booking->awaitingProof())->toBeFalse();
 });
 
+it('words the window only where there is one: a trip that confirms itself and takes money to book', function () {
+    expect(autoDeparture(['proof_window_hours' => 12])->trip->proofWindowLabel())->toBe(\App\Support\PaymentTerms::describeHours(12))
+        ->and(autoDeparture(['price' => 0])->trip->proofWindowLabel())->toBeNull()
+        ->and(autoDeparture(['auto_confirm' => false])->trip->proofWindowLabel())->toBeNull();
+});
+
 it('leaves a booking a request when the host confirms first', function () {
     Mail::fake();
 

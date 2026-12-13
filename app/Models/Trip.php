@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PaymentTerms;
 use App\Support\StockPhotos;
 use App\Support\Visibility;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -161,6 +162,15 @@ class Trip extends Model
     public function proofWindowHours(): int
     {
         return max(1, min(self::MAX_PROOF_HOURS, (int) ($this->proof_window_hours ?: self::DEFAULT_PROOF_HOURS)));
+    }
+
+    /**
+     * The proof window in words ("48 hours") on a trip that confirms its own bookings and takes money to book, else null: there the host
+     * confirms first, or there is nothing to prove. The trip page and the join form both say it.
+     */
+    public function proofWindowLabel(): ?string
+    {
+        return $this->auto_confirm && $this->payable_now > 0 ? PaymentTerms::describeHours($this->proofWindowHours()) : null;
     }
 
     public function takesDeposit(): bool
