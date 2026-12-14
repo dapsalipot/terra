@@ -86,7 +86,8 @@
         </div>
 
         @if($mode === 'money')
-            <div class="mt-2 sm:mt-0 flex sm:flex-nowrap flex-wrap items-center gap-1.5 whitespace-nowrap">
+            {{-- Wraps: three pills are wider than the column, and on one line the last ran into the amount. --}}
+            <div class="mt-2 sm:mt-0 flex flex-wrap items-center gap-1.5 sm:gap-y-0.5 leading-4">
                 <x-badge :tone="$state[1]" :dot="$state[1] !== 'moss'">{{ $state[0] }}</x-badge>
                 @if($unreviewed)<x-badge tone="terra" dot dusk="new-proof-{{ $r->id }}">New proof</x-badge>@endif
                 @if($r->paymentOverdue())<x-badge tone="terra" dot dusk="overdue-{{ $r->id }}">{{ $r->overdueLabel() }}</x-badge>@endif

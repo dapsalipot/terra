@@ -37,7 +37,7 @@ class RosterLayoutTest extends DuskTestCase
         ]);
 
         $states = [
-            ['status' => 'confirmed', 'confirmed_at' => now(), 'proof' => true],
+            ['status' => 'confirmed', 'confirmed_at' => now(), 'proof' => true, 'downpayment_due_at' => now()->subDay()],
             ['status' => 'confirmed', 'confirmed_at' => now(), 'fully_paid_at' => now()],
             ['status' => 'confirmed', 'confirmed_at' => now()],
             ['status' => 'cancelled', 'cancelled_at' => now(), 'refund_due' => 1722],
@@ -101,6 +101,33 @@ class RosterLayoutTest extends DuskTestCase
                 1, max($heights) - min($heights),
                 'Rows differ in height: '.implode(', ', $heights)
             );
+        });
+    }
+
+    public function test_a_row_with_three_pills_keeps_them_out_of_the_amount(): void
+    {
+        [$host, $departure] = $this->messyDeparture();
+        $first = $departure->reservations()->orderBy('id')->first();
+
+        $this->browse(function (Browser $browser) use ($host, $departure, $first) {
+            $browser->loginAs($host)
+                ->resize(1440, 900)
+                ->visit('/host/departures/'.$departure->id.'/roster')
+                ->waitFor('@roster')
+                ->assertSeeIn('@reservation-'.$first->id, 'New proof')
+                ->assertSeeIn('@reservation-'.$first->id, 'Downpayment overdue')
+                ->pause(300);
+
+            $spilled = $browser->script(<<<'JS'
+return Array.from(document.querySelectorAll('li[dusk^="reservation-"] div.sm\\:grid > :nth-child(2)')).flatMap(cell => {
+  const edge = cell.getBoundingClientRect().right;
+  return Array.from(cell.children).filter(pill => pill.getBoundingClientRect().right > edge + 0.5).map(pill => pill.textContent.trim());
+});
+JS)[0];
+
+            $this->assertSame([], $spilled, 'Pills run into the amount beside them: '.implode(', ', $spilled));
+
+            $browser->resize(1920, 1080);
         });
     }
 
