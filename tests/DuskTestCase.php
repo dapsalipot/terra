@@ -65,6 +65,13 @@ abstract class DuskTestCase extends BaseTestCase
         }
     }
 
+    /** Attaches a screenshot of a payment and waits for it to land: the submit button is off while it uploads. */
+    protected function attachProof(Browser $browser): Browser
+    {
+        return $browser->attach('@proof', base_path('tests/fixtures/proof.png'))
+            ->waitUntil('!! document.querySelector(\'[dusk="proof"]\').closest("[x-data]").querySelector("img")');
+    }
+
     /** An exact screen size: headless Chrome will not make a window narrower than 500px. */
     protected function onScreen(Browser $browser, int $width, int $height, bool $phone, Closure $check): void
     {
@@ -138,6 +145,14 @@ abstract class DuskTestCase extends BaseTestCase
                 '--headless=new',
             ]);
         })->all());
+
+        // Chrome warns that a test password was in a leak with a box of its own, which takes the focus: every click on the page after it
+        // is lost, with no error. So no password manager in the test browser.
+        $options->setExperimentalOption('prefs', [
+            'credentials_enable_service' => false,
+            'profile.password_manager_enabled' => false,
+            'profile.password_manager_leak_detection' => false,
+        ]);
 
         return RemoteWebDriver::create(
             $_ENV['DUSK_DRIVER_URL'] ?? env('DUSK_DRIVER_URL') ?? 'http://localhost:9515',
