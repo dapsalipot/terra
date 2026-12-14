@@ -700,8 +700,10 @@ JS;
             foreach (self::WIDTHS as [$width, $height]) {
                 $browser->resize($width, $height)
                     ->visit('/@'.$w['host']->handle)
-                    ->waitFor('@share-toggle')
-                    ->click('@share-toggle')
+                    ->waitFor('@share-toggle');
+                // from mid-screen the panel opens downward; from lower it flips up over the poster, which the probe skips as a picture
+                $browser->script("document.querySelector('[dusk=share-toggle]').scrollIntoView({block: 'center'})");
+                $browser->click('@share-toggle')
                     ->waitFor('@share-url')
                     ->pause(500);
 

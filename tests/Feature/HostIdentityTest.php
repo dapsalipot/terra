@@ -145,6 +145,17 @@ it("shows a host's vibes, reasons and chosen backdrop in their own colours on th
         ->assertSee('--accent-text: #A94524', false);
 });
 
+it('opens a host page on their face and cover, with the numbers written out readably', function () {
+    $host = identityHost(['cover_photo' => 'covers/ridge.jpg', 'followers_count' => 2501, 'guests_count' => 1200]);
+    $host->forceFill(['avatar' => 'avatars/face.jpg'])->save();
+
+    $this->get(route('hosts.show', $host))->assertOk()
+        ->assertSee('covers/ridge.jpg')
+        ->assertSee('avatars/face.jpg')
+        ->assertSee('2,501')
+        ->assertSee('1,200');
+});
+
 it("gives the host's face and cover their card on the trip page and in the directory, and their initials where they have neither", function () {
     $pictured = identityHost(['cover_photo' => 'covers/ridge.jpg']);
     $pictured->forceFill(['avatar' => 'avatars/face.jpg'])->save();

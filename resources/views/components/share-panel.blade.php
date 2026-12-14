@@ -81,7 +81,7 @@
 
     <template x-if="open">
         <div id="{{ $id }}" role="group" aria-label="Share {{ $title }}" x-anchor.bottom-start.offset.8="$refs.trigger"
-             class="absolute z-20 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-ink/10 bg-surface p-4 shadow-[0_24px_60px_-20px_rgba(31,28,21,.45)]">
+             class="absolute z-30 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-ink/10 bg-surface p-4 shadow-[0_24px_60px_-20px_rgba(31,28,21,.45)]">
             <div class="flex items-center justify-between gap-3 mb-1.5">
                 <label for="{{ $id }}-url" class="text-xs font-semibold text-ink/65">Link</label>
                 {{-- Said aloud as well as shown: the one place a copy that worked, or did not, is told. --}}

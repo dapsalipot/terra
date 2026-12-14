@@ -4,98 +4,114 @@
 @php($accentText = $p?->accent_text ?? '#5E6B44')
 
 <div style="--accent: {{ $accent }}; --accent-soft: {{ $accentSoft }}; --accent-text: {{ $accentText }}">
-    {{-- ══════════════════ COVER ══════════════════ --}}
-    <div class="relative h-56 md:h-80 overflow-hidden">
-        @if($p?->cover_url)
-            <img src="{{ $p->cover_url }}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover">
-        @else
-            <div class="absolute inset-0" style="background:linear-gradient(120deg, var(--accent) 0%, var(--accent-soft) 100%)"></div>
-        @endif
-        <div class="absolute inset-0 bg-gradient-to-t from-ink/35 via-transparent to-transparent"></div>
-        <div class="grain-overlay" style="opacity:.22" aria-hidden="true"></div>
+    <div class="backdrop backdrop-{{ \App\Support\Backdrops::key($p?->backdrop) }}">
+    {{-- ══════════════════ POSTER ══════════════════
+         Their card at full size: the face cut on a slant into their cover, the name on the cover side. Edge to edge on a phone, a
+         rounded panel in the column from md. The shade follows the words, and the poster grows with a name that wraps, so the cream stays
+         readable over any photo and the cover stays clear above. It comes before the face, which keeps the face bright. --}}
+    <div class="mx-auto max-w-5xl md:px-6 md:pt-6">
+        <div class="relative flex min-h-64 flex-col justify-end overflow-hidden bg-[var(--accent)] text-cream md:min-h-[22rem] md:rounded-3xl">
+            <x-host-cover :url="$p?->cover_url" eager />
+            @unless($p?->cover_url)<div class="absolute inset-0 bg-ink/35" aria-hidden="true"></div>@endunless
+            <div class="relative bg-gradient-to-t from-ink/85 via-ink/70 to-transparent pb-4 pl-[44%] pr-4 pt-20 md:pb-7 md:pl-[calc(min(34%,18rem)_+_0.5rem)] md:pr-7">
+                <h1 class="break-words text-2xl font-bold leading-tight tracking-tight md:text-4xl">
+                    {{ $user->name }}
+                    @if($p?->isVerified())
+                        <svg viewBox="0 0 24 24" class="inline-block h-6 w-6 align-[-0.15em] md:h-8 md:w-8" style="color: var(--accent-soft)" role="img" aria-label="Verified host"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="var(--accent-text)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    @endif
+                </h1>
+                <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-cream/90">
+                    <span class="break-all font-semibold">&commat;{{ $user->handle }}</span>
+                    @if($base = $p?->baseLabel())
+                        <span class="inline-flex items-center gap-1"><x-icon.pin class="h-4 w-4" />{{ $base }}</span>
+                    @endif
+                </p>
+            </div>
+            <x-host-face :host="$user" eager class="absolute inset-y-0 left-0 w-[44%] text-5xl md:w-[34%] md:max-w-[18rem] md:text-7xl" />
+
+            @unless($this->isOwner)
+                {{-- Keyed, so Livewire swaps the button rather than patching it and the click goes with the word. --}}
+                @if($this->isFollowing)
+                    <button type="button" wire:key="unfollow" wire:click="unfollow" dusk="follow-toggle"
+                            class="absolute right-3 top-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-cream/60 bg-ink/70 px-5 text-sm font-bold text-cream transition hover:bg-ink/85 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream md:right-5 md:top-5">
+                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                        Following
+                    </button>
+                @else
+                    <button type="button" wire:key="follow" wire:click="follow" dusk="follow-toggle"
+                            class="absolute right-3 top-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-cream px-5 text-sm font-bold text-ink transition hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream md:right-5 md:top-5">
+                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>
+                        Follow
+                    </button>
+                @endif
+            @endunless
+        </div>
     </div>
 
-    <div class="backdrop backdrop-{{ \App\Support\Backdrops::key($p?->backdrop) }}">
-    {{-- ══════════════════ IDENTITY ══════════════════
-         Only the avatar overlaps the cover; all text sits on the canvas so it is
-         always legible regardless of what the host uploaded behind it. --}}
-    <div class="max-w-5xl mx-auto px-6">
-        <div class="flex flex-wrap items-end gap-5 -mt-16 md:-mt-20 relative">
-            <span class="relative grid place-items-center w-32 h-32 md:w-40 md:h-40 rounded-[2rem] ring-[6px] ring-canvas overflow-hidden bg-pine text-cream tracking-tight font-semibold text-5xl shrink-0 shadow-[0_18px_40px_-18px_rgba(31,28,21,.6)]">
-                @if($user->avatar_url)
-                    <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="absolute inset-0 w-full h-full object-cover">
-                @else
-                    {{ $user->initials }}
-                @endif
-            </span>
+    {{-- ══════════════════ DETAILS ══════════════════ --}}
+    <div class="mx-auto max-w-5xl px-6 pt-4 md:pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-10">
+        {{-- The proof and the owner's buttons: first on a phone, on the right from lg. --}}
+        <div class="space-y-3 lg:order-2">
+            @php($rating = $p?->rating)
+            @php($reviewCount = $reviews->count())
+            <dl class="grid grid-cols-4 divide-x divide-ink/10 rounded-2xl border border-ink/10 bg-surface py-3 text-center">
+                @foreach([
+                    [$rating ?? 'New', $reviewCount ? number_format($reviewCount).' '.Str::plural('review', $reviewCount) : ($rating ? 'rating' : 'host'), (bool) $rating],
+                    [number_format($p?->trips_count ?? 0), 'trips led', false],
+                    [number_format($p?->guests_count ?? 0), 'guests', false],
+                    [number_format($p?->followers_count ?? 0), 'followers', false],
+                ] as [$value, $label, $starred])
+                    <div class="flex min-w-0 flex-col-reverse px-1">
+                        <dt class="mt-1.5 truncate text-xs text-ink/65">{{ $label }}</dt>
+                        <dd class="flex items-center justify-center gap-1 text-lg font-bold leading-none tabular-nums">
+                            @if($starred)<x-icon.star class="h-4 w-4 fill-amber text-amber" />@endif{{ $value }}
+                        </dd>
+                    </div>
+                @endforeach
+            </dl>
 
-            {{-- actions sit on the cover side, clear of the name --}}
-            <div class="ml-auto mb-4 flex flex-wrap items-center justify-end gap-2.5">
-                @if($this->isOwner)
+            @if($this->isOwner)
+                <div class="flex flex-wrap items-center gap-2.5">
                     <a href="{{ route('host.profile') }}"
-                       class="inline-flex items-center gap-2 rounded-full bg-pine text-cream px-6 py-3 font-semibold text-sm shadow-sm hover:bg-pine/90 transition-colors">
-                        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/></svg>
+                       class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-pine px-5 text-sm font-semibold text-cream transition-colors hover:bg-pine/90">
+                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/></svg>
                         Edit page
                     </a>
                     <a href="{{ route('host.trips.create') }}"
-                       class="inline-flex items-center gap-2 rounded-full border border-ink/20 bg-surface px-6 py-3 font-semibold text-sm hover:bg-ink/5 transition-colors">
-                        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>
+                       class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-ink/20 bg-surface px-5 text-sm font-semibold transition-colors hover:bg-ink/5">
+                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>
                         New trip
                     </a>
-                    {{-- This page is addressed by the handle, so the host viewing it has one. --}}
-                    <x-share-panel :url="route('hosts.handle', $user)" :title="$user->name" :qr="route('host.profile.qr')" />
-                @else
-                    @if($this->isFollowing)
-                        <button wire:click="unfollow" dusk="follow-toggle"
-                                class="inline-flex items-center gap-2 rounded-full border-2 border-ink/20 bg-surface px-7 py-3 font-semibold text-sm hover:border-ink/35 transition-colors">
-                            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-                            Following
-                        </button>
-                    @else
-                        <button wire:click="follow" dusk="follow-toggle"
-                                class="inline-flex items-center gap-2 rounded-full bg-pine text-cream px-8 py-3 font-semibold text-sm shadow-[0_12px_28px_-14px_rgba(31,28,21,.8)] hover:bg-pine/90 hover:-translate-y-0.5 transition-all">
-                            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>
-                            Follow
-                        </button>
-                    @endif
-                @endif
-            </div>
+                    {{-- This page is addressed by the handle, so the host viewing it has one. Its button is the icon alone, so the three share a row. --}}
+                    <x-share-panel class="[&_.share-label]:sr-only [&>button]:w-11 [&>button]:justify-center [&>button]:px-0" :url="route('hosts.handle', $user)" :title="$user->name" :qr="route('host.profile.qr')" />
+                </div>
+            @endif
         </div>
 
-        {{-- name block, fully on canvas --}}
-        <div class="mt-5">
-            <h1 class="flex items-center gap-2.5 tracking-tight font-semibold text-4xl md:text-5xl leading-none">
-                {{ $user->name }}
-                @if($p?->isVerified())
-                    <svg viewBox="0 0 24 24" class="h-7 w-7 shrink-0 md:h-8 md:w-8" style="color: var(--accent-text)" role="img" aria-label="Verified host"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                @endif
-            </h1>
-            <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-ink/70 mt-2.5">
-                <span class="font-semibold">&commat;{{ $user->handle }}</span>
-                @if($base = $p?->baseLabel())
-                    <span class="text-ink/30" aria-hidden="true">·</span>
-                    <span class="inline-flex items-center gap-1.5">
-                        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
-                        {{ $base }}
-                    </span>
-                @endif
-            </p>
-
+        <div class="mt-5 min-w-0 space-y-4 lg:order-1 lg:mt-0">
             @if($p?->tagline)
-                <p class="tracking-tight text-2xl mt-4" style="color: var(--accent-text)">{{ $p->tagline }}</p>
+                <p class="text-xl font-semibold leading-snug tracking-tight md:text-2xl" style="color: var(--accent-text)">{{ $p->tagline }}</p>
             @endif
             @if($p?->vibeLabels())
-                <div class="mt-4 flex flex-wrap gap-2" aria-label="How {{ $user->name }}'s trips feel">
+                <div class="flex flex-wrap gap-2" aria-label="How {{ $user->name }}'s trips feel">
                     @foreach($p->vibeLabels() as $label)
                         <span class="rounded-full px-3.5 py-1.5 text-sm font-semibold" style="background: var(--accent-soft); color: var(--accent-text)">{{ $label }}</span>
                     @endforeach
                 </div>
             @endif
             @if($p?->bio)
-                <p class="text-ink/75 leading-relaxed mt-4 max-w-2xl">{{ $p->bio }}</p>
+                {{-- A long one is cut to three lines on a phone, so the trips are not pushed off the screen. --}}
+                @php($long = mb_strlen($p->bio) > 150)
+                <div x-data="{ open: false }">
+                    <p @class(['max-w-2xl leading-relaxed text-ink/75', 'max-md:line-clamp-3' => $long]) @if($long) :class="{ 'max-md:line-clamp-3': ! open }" @endif>{{ $p->bio }}</p>
+                    @if($long)
+                        <button type="button" x-on:click="open = ! open" :aria-expanded="open" x-text="open ? 'Show less' : 'Read more'"
+                                class="min-h-[44px] text-sm font-semibold underline underline-offset-4 md:hidden">Read more</button>
+                    @endif
+                </div>
             @endif
             @if($p?->highlightLines())
-                <ul class="mt-5 max-w-2xl space-y-2" aria-label="Why join {{ $user->name }}" dusk="highlights">
+                <ul class="max-w-2xl space-y-2" aria-label="Why join {{ $user->name }}" dusk="highlights">
                     @foreach($p->highlightLines() as $line)
                         <li class="flex items-start gap-2.5 text-ink/85">
                             <svg viewBox="0 0 24 24" class="mt-0.5 h-5 w-5 shrink-0" style="color: var(--accent-text)" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>
@@ -104,53 +120,38 @@
                     @endforeach
                 </ul>
             @endif
-        </div>
-
-        {{-- stats --}}
-        <dl class="flex flex-wrap gap-x-10 gap-y-4 mt-7">
-            @foreach([
-                [$p?->trips_count ?? 0, 'Trips led'],
-                [$p?->guests_count ?? 0, 'Guests'],
-                [$p?->followers_count ?? 0, 'Followers'],
-                [$reviews->count(), 'Reviews'],
-                [$p?->rating ?? '—', 'Rating'],
-            ] as [$value, $label])
-                <div>
-                    <dd class="tracking-tight font-semibold text-3xl leading-none">{{ $value }}</dd>
-                    <dt class="marker text-[11px] font-semibold text-ink/65 mt-2">{{ $label }}</dt>
+            @if($p?->links && array_filter($p->links))
+                <div class="flex flex-wrap gap-2">
+                    @foreach(array_filter($p->links) as $kind => $value)
+                        @php($href = \App\Support\SocialLinks::url($kind, $value))
+                        @continue(! $href)
+                        <a href="{{ $href }}" target="_blank" rel="noopener noreferrer"
+                           class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition hover:brightness-95"
+                           style="background: var(--accent-soft); color: var(--accent-text)">
+                            {{ ucfirst($kind) }} · {{ \App\Support\SocialLinks::label($kind, $value) }}
+                            <svg viewBox="0 0 24 24" class="h-3 w-3 opacity-70" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>
+                        </a>
+                    @endforeach
                 </div>
-            @endforeach
-        </dl>
+            @endif
+        </div>
+    </div>
 
-        @if($p?->links && array_filter($p->links))
-            <div class="flex flex-wrap gap-2 mt-6">
-                @foreach(array_filter($p->links) as $kind => $value)
-                    @php($href = \App\Support\SocialLinks::url($kind, $value))
-                    @continue(! $href)
-                    <a href="{{ $href }}" target="_blank" rel="noopener noreferrer"
-                       class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold hover:brightness-95 hover:-translate-y-0.5 transition-all"
-                       style="background: var(--accent-soft); color: var(--accent-text)">
-                        {{ ucfirst($kind) }} · {{ \App\Support\SocialLinks::label($kind, $value) }}
-                        <svg viewBox="0 0 24 24" class="w-3 h-3 opacity-70" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>
-                    </a>
-                @endforeach
-            </div>
-        @endif
-
-        {{-- ══════════════════ TABS ══════════════════ --}}
-        {{-- Tighter padding on phones so all four fit; scroll is the fallback, not the default. --}}
-        <div class="flex gap-1 mt-9 border-b border-ink/10 overflow-x-auto sm:overflow-x-visible" role="tablist">
+    {{-- ══════════════════ TABS ══════════════════ --}}
+    {{-- They stay under the site bar as the page scrolls. Tighter padding on phones so all four fit; scroll is the fallback. --}}
+    <div class="sticky top-[var(--nav-h)] z-20 mt-6 border-b border-ink/10 bg-canvas/95 backdrop-blur">
+        <div class="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 sm:px-1" role="tablist">
             @php($tabs = ['trips' => 'Trips', 'wall' => 'Wall', 'reviews' => 'Reviews', 'about' => 'About'])
             @foreach($tabs as $key => $label)
                 <button wire:click="setTab('{{ $key }}')" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
                         dusk="tab-{{ $key }}"
-                        class="relative px-3 sm:px-5 py-3.5 min-h-[44px] text-sm font-semibold whitespace-nowrap transition-colors {{ $tab === $key ? 'text-ink' : 'text-ink/65 hover:text-ink' }}">
+                        class="relative min-h-[48px] whitespace-nowrap px-3 text-sm font-semibold transition-colors sm:px-5 {{ $tab === $key ? 'text-ink' : 'text-ink/65 hover:text-ink' }}">
                     {{ $label }}
                     @if($key === 'reviews' && $reviews->isNotEmpty())
-                        <span class="ml-1 text-ink/65 font-normal">{{ $reviews->count() }}</span>
+                        <span class="ml-1 font-normal text-ink/65">{{ $reviews->count() }}</span>
                     @endif
                     @if($tab === $key)
-                        <span class="absolute inset-x-3 -bottom-px h-0.5 rounded-full" style="background: var(--accent)"></span>
+                        <span class="absolute inset-x-3 bottom-0 h-[3px] rounded-full" style="background: var(--accent)"></span>
                     @endif
                 </button>
             @endforeach
@@ -170,12 +171,12 @@
                             <li>
                                 <a href="{{ route('trips.show', $dep->trip) }}" class="block px-5 py-3.5 transition-colors hover:bg-ink/[.03]">
                                     <span class="flex items-center gap-4">
-                                        <span class="w-12 shrink-0 text-center leading-none">
-                                            <span class="block text-xl font-semibold tabular-nums">{{ $dep->starts_at->format('j') }}</span>
-                                            <span class="mt-1 block text-[11px] font-semibold uppercase tracking-wide text-ink/65">{{ $dep->starts_at->format('M') }}</span>
+                                        <span class="grid h-14 w-12 shrink-0 place-content-center rounded-xl bg-[var(--accent-soft)] text-center leading-none text-[var(--accent-text)]">
+                                            <span class="block text-[11px] font-bold uppercase tracking-wide">{{ $dep->starts_at->format('M') }}</span>
+                                            <span class="mt-1 block text-xl font-bold tabular-nums">{{ $dep->starts_at->format('j') }}</span>
                                         </span>
                                         <span class="min-w-0 flex-1">
-                                            <span class="block truncate font-semibold">{{ $dep->trip->title }}</span>
+                                            <span class="line-clamp-2 font-semibold leading-snug">{{ $dep->trip->title }}</span>
                                             <span class="block truncate text-sm text-ink/65">{{ $dep->trip->place?->name }}@if($dep->trip->place?->country), {{ $dep->trip->place->country }}@endif</span>
                                         </span>
                                         <span class="shrink-0 text-right text-sm">
@@ -229,7 +230,7 @@
                                     <div class="relative group" wire:key="staged-{{ $i }}">
                                         <img src="{{ $img->temporaryUrl() }}" alt="" class="aspect-square w-full object-cover rounded-lg">
                                         <button type="button" wire:click="removeStagedImage({{ $i }})" aria-label="Remove image"
-                                                class="absolute top-1 right-1 grid place-items-center w-6 h-6 rounded-full bg-ink/70 text-cream opacity-0 group-hover:opacity-100 transition-opacity">
+                                                class="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-ink/70 text-cream transition-opacity md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100">
                                             <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
                                         </button>
                                     </div>
@@ -303,7 +304,7 @@
                                         cancel-label="Keep it"
                                         tone="terra" icon="trash"
                                         dusk="delete-post-{{ $post->id }}"
-                                        aria-label="Delete post" class="ml-auto text-ink/65 hover:text-terra">
+                                        aria-label="Delete post" class="-mr-2 ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink/65 hover:bg-ink/5 hover:text-terra">
                                         <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
                                     </x-confirm-action>
                                 @endif

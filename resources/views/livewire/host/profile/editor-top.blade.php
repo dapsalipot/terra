@@ -21,14 +21,28 @@
 <div x-data="{ editing: null }">
     <div class="backdrop backdrop-{{ $backdrop }} rounded-3xl p-2 sm:p-5" style="{{ $theme }}" dusk="top-live">
         <article class="overflow-hidden rounded-2xl border border-ink/10 bg-white" aria-label="The top of your page">
-            {{-- The cover. Its buttons are solid and sit in the corner, so nothing is written over the photo. --}}
-            <div class="relative h-36 overflow-hidden sm:h-44" style="background: var(--accent)">
-                @if($photos['cover'])
-                    <img src="{{ $photos['cover'] }}" alt="" class="absolute inset-0 h-full w-full object-cover">
-                @else
-                    <div class="cover-trail absolute inset-0" aria-hidden="true"></div>
-                @endif
-                <div class="absolute bottom-3 right-3 flex flex-wrap items-center justify-end gap-2">
+            {{-- The poster, as joiners see it: your photo cut on a slant into your cover, your name on the cover side. Its buttons are
+                 solid and the name lies on a shade, so both stay readable whatever the pictures are. --}}
+            <div class="relative flex min-h-56 flex-col justify-end overflow-hidden text-cream sm:min-h-64" style="background: var(--accent)">
+                <x-host-cover :url="$photos['cover']" />
+                @unless($photos['cover'])<div class="absolute inset-0 bg-ink/35" aria-hidden="true"></div>@endunless
+                <label class="absolute inset-y-0 left-0 z-10 w-[34%] max-w-[12rem] cursor-pointer sm:w-[40%]">
+                    <input type="file" accept="image/*" wire:model="avatar" dusk="avatar-input" aria-label="{{ $photos['avatar'] ? 'Change your photo' : 'Add a photo' }}" class="peer sr-only">
+                    <x-host-face :host="(object) ['avatar_url' => $photos['avatar'], 'initials' => $photos['initials']]" class="absolute inset-0 text-4xl" />
+                    <span class="absolute bottom-3 left-3 grid h-9 w-9 place-items-center rounded-full bg-white text-ink/70 shadow-sm ring-1 ring-ink/15 peer-focus-visible:ring-2 peer-focus-visible:ring-moss" aria-hidden="true">{!! $camera !!}</span>
+                </label>
+
+                <div class="relative bg-gradient-to-t from-ink/85 via-ink/70 to-transparent pb-2 pl-[34%] pr-2 pt-16 sm:pl-[calc(min(40%,12rem)_+_0.25rem)]">
+                    <button type="button" @click="{{ $toggle('name') }}" :aria-expanded="editing === 'name'" aria-controls="top-panel-name" dusk="live-name"
+                            class="group relative block w-full rounded-2xl px-3 pb-4 pt-2.5 text-left transition-colors hover:bg-ink/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream">
+                        <span class="block break-words text-xl font-bold leading-tight tracking-tight sm:text-2xl">{{ $name ?: 'Your name' }}</span>
+                        <span class="block truncate pr-9 text-sm text-cream/90">&commat;{{ $handle ?: 'handle' }}</span>
+                        {{-- low, beside the handle: a pencil at the top would take its width from every line of the name --}}
+                        {!! str_replace('top-2', 'bottom-1', $pencil) !!}
+                    </button>
+                </div>
+
+                <div class="absolute right-3 top-3 z-20 flex flex-wrap items-center justify-end gap-2 text-ink">
                     <span wire:loading wire:target="cover" class="rounded-full bg-white px-3.5 py-2 text-sm font-semibold shadow-sm">Uploading…</span>
                     @if($cover)
                         <button type="button" wire:click="$set('cover', null)" class="con-btn shadow-sm">Undo</button>
@@ -42,23 +56,7 @@
             </div>
             @error('cover')<p class="border-b border-ink/10 px-4 py-2.5 text-sm text-terra-deep sm:px-8" role="alert">{{ $message }}</p>@enderror
 
-            <div class="px-4 pb-6 sm:px-8">
-                {{-- Photo, name and handle. The photo is the picture; the name opens its fields. --}}
-                <div class="flex flex-col items-start gap-1 sm:flex-row sm:items-end sm:gap-4">
-                    <label class="relative -mt-10 block h-24 w-24 shrink-0 cursor-pointer rounded-3xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-moss/60 has-[:focus-visible]:ring-offset-2">
-                        <input type="file" accept="image/*" wire:model="avatar" dusk="avatar-input" aria-label="{{ $photos['avatar'] ? 'Change your photo' : 'Add a photo' }}" class="sr-only">
-                        <span class="relative grid h-24 w-24 place-items-center overflow-hidden rounded-3xl bg-pine text-2xl font-semibold text-cream ring-4 ring-white">
-                            @if($photos['avatar'])<img src="{{ $photos['avatar'] }}" alt="" class="absolute inset-0 h-full w-full object-cover">@else{{ $photos['initials'] }}@endif
-                        </span>
-                        <span class="absolute -bottom-1.5 -right-1.5 grid h-9 w-9 place-items-center rounded-full bg-white text-ink/70 shadow-sm ring-1 ring-ink/15" aria-hidden="true">{!! $camera !!}</span>
-                    </label>
-                    <button type="button" @click="{{ $toggle('name') }}" :aria-expanded="editing === 'name'" aria-controls="top-panel-name" dusk="live-name"
-                            class="group relative -mx-3 w-[calc(100%+1.5rem)] min-w-0 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-ink/[.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60 sm:mx-0 sm:-mr-3 sm:mb-1 sm:w-auto sm:flex-1">
-                        <span class="block break-words pr-9 text-2xl font-semibold leading-tight tracking-tight">{{ $name ?: 'Your name' }}</span>
-                        <span class="block truncate pr-9 text-sm text-ink/65">&commat;{{ $handle ?: 'handle' }}</span>
-                        {!! $pencil !!}
-                    </button>
-                </div>
+            <div class="px-4 pb-6 pt-2 sm:px-8">
                 <p wire:loading wire:target="avatar" class="mt-2 text-sm text-ink-soft">Uploading your photo…</p>
                 @error('avatar')<p class="mt-2 text-sm text-terra-deep" role="alert">{{ $message }}</p>@enderror
                 @if($avatar)
