@@ -145,7 +145,7 @@ it("shows a host's vibes, reasons and chosen backdrop in their own colours on th
         ->assertSee('--accent-text: #A94524', false);
 });
 
-it("gives the host's face and cover their card on the trip page, and their initials where they have neither", function () {
+it("gives the host's face and cover their card on the trip page and in the directory, and their initials where they have neither", function () {
     $pictured = identityHost(['cover_photo' => 'covers/ridge.jpg']);
     $pictured->forceFill(['avatar' => 'avatars/face.jpg'])->save();
     $plain = identityHost([], 'plain', 'Backcountry Club');
@@ -157,4 +157,9 @@ it("gives the host's face and cover their card on the trip page, and their initi
     $this->get(route('trips.show', Trip::factory()->published()->create(['host_id' => $plain->id])))->assertOk()
         ->assertSee('BC')
         ->assertDontSee('covers/');
+
+    Livewire::test(Index::class)
+        ->assertSee('covers/ridge.jpg')
+        ->assertSee('avatars/face.jpg')
+        ->assertSee('BC');
 });

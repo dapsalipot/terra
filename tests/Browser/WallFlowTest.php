@@ -37,6 +37,23 @@ class WallFlowTest extends DuskTestCase
         $this->assertTrue($joiner->fresh()->isFollowing($host));
     }
 
+    public function test_a_tap_anywhere_on_a_host_card_opens_their_page_and_follow_stays_put(): void
+    {
+        $host = $this->host();
+        $joiner = User::factory()->create(['role' => 'joiner']);
+
+        $this->browse(function (Browser $browser) use ($host, $joiner) {
+            $browser->loginAs($joiner)
+                ->visit('/hosts')
+                ->click('@card-follow-'.$host->id)
+                ->waitForText('Following')
+                ->assertPathIs('/hosts')
+                // the middle of the card: on its words, not on any control
+                ->click('@host-card-'.$host->id)
+                ->waitForLocation('/@'.$host->handle);
+        });
+    }
+
     public function test_a_host_can_post_to_their_own_wall(): void
     {
         $host = $this->host();

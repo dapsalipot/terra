@@ -33,8 +33,8 @@ class ProfileParts
             'items' => ['avatar', 'cover', 'tagline', 'location'],
             'where' => [
                 'page' => 'All of it, across the top: the cover, your photo, name and @handle, your town and tagline. Your colour tints the tagline, tags and tabs, and the pattern sits behind the whole page.',
-                'card' => 'The cover strip, your photo, name, @handle and town, and the tagline. Your colour is on the tags.',
-                'trip' => 'Your photo, name, town and tagline in the “Hosted by” box, with your colour on the tagline and tags. No cover there.',
+                'card' => 'Your cover across the top with your photo and name on it, then your @handle, town and tagline. Your colour is on the tags, and stands in for the cover until you add one.',
+                'trip' => 'Your photo beside your cover in the “Hosted by” box, with your name, tagline and town. Your colour is on the tags, and stands in for the cover until you add one.',
             ],
         ],
         'about' => [

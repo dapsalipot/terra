@@ -29,47 +29,40 @@
          style="--accent: {{ $p?->accent_hex ?? '#5E6B44' }}; --accent-soft: {{ $p?->accent_soft ?? '#EDF0E6' }}; --accent-text: {{ $p?->accent_text ?? '#5E6B44' }}"
          @unless($preview) dusk="host-card-{{ $host->id }}" @endunless>
 
+    {{-- Above the pictures and words, below the two controls: a tap anywhere else opens their page. --}}
     @if(! $preview && filled($host->handle))
-        <a href="{{ route('hosts.show', $host) }}" wire:navigate class="absolute inset-0 z-0 focus:outline-none">
+        <a href="{{ route('hosts.show', $host) }}" wire:navigate class="absolute inset-0 z-10 focus:outline-none">
             <span class="sr-only">View {{ $host->name }}</span>
         </a>
     @endif
 
-    {{-- The cover is the host's photo, or their accent with the trail drawn over it in white. --}}
-    <div class="relative h-20 shrink-0 overflow-hidden" style="background: var(--accent)">
-        @if($p?->cover_url)
-            <img src="{{ $p->cover_url }}" alt="" loading="lazy"
-                 class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-105">
-        @else
-            <div class="cover-trail absolute inset-0" aria-hidden="true"></div>
+    {{-- The same poster as their card on a trip page: their face cut on a slant into their cover, their name on the ink at its
+         foot. The shade there is deep enough for the cream to read over any photo. --}}
+    <div class="relative h-48 shrink-0 overflow-hidden bg-[var(--accent)] text-cream">
+        <x-host-cover :url="$p?->cover_url" class="transition-transform duration-700 ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-105" />
+        {{-- With no photo the cover is the same accent as the face, so it steps back to let the face stand out. --}}
+        @unless($p?->cover_url)<div class="absolute inset-0 bg-ink/35" aria-hidden="true"></div>@endunless
+        <x-host-face :host="$host" class="absolute inset-y-0 left-0 w-[46%] max-w-[11rem] text-4xl" />
+        <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink/85 via-ink/65 to-transparent" aria-hidden="true"></div>
+
+        <h3 class="absolute inset-x-5 bottom-3 flex items-center gap-1.5 text-xl font-bold leading-tight tracking-tight">
+            <span class="truncate">{{ $host->name }}</span>
+            @if($p?->isVerified())
+                <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0" style="color: var(--accent-soft)" role="img" aria-label="Verified host"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="var(--accent-text)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            @endif
+        </h3>
+
+        @if(! $preview && ! $mine)
+            <button type="button" wire:click="toggleFollow({{ $host->id }})" aria-pressed="{{ $following ? 'true' : 'false' }}" dusk="card-follow-{{ $host->id }}"
+                    class="absolute right-3 top-3 z-20 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-sm font-bold transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream {{ $following ? 'border border-cream/60 bg-ink/70 text-cream hover:bg-ink/85' : 'bg-cream text-ink hover:bg-white' }}">
+                <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $following ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 5.5v13M5.5 12h13' }}"/></svg>
+                {{ $following ? 'Following' : 'Follow' }}
+            </button>
         @endif
     </div>
 
-    <div class="relative flex flex-1 flex-col px-5 pb-5">
-        <div class="-mt-7 flex items-end justify-between gap-3">
-            <span class="pointer-events-none relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-pine text-lg font-semibold text-cream ring-4 ring-surface">
-                @if($host->avatar_url)
-                    <img src="{{ $host->avatar_url }}" alt="" class="absolute inset-0 h-full w-full object-cover">
-                @else
-                    {{ $host->initials }}
-                @endif
-            </span>
-
-            @if(! $preview && ! $mine)
-                <button type="button" wire:click="toggleFollow({{ $host->id }})" aria-pressed="{{ $following ? 'true' : 'false' }}" dusk="card-follow-{{ $host->id }}"
-                        class="relative z-10 rounded-full px-4 py-1.5 text-xs font-semibold transition active:scale-95 {{ $following ? 'border border-ink/20 bg-surface text-ink hover:border-ink/35' : 'bg-pine text-cream hover:bg-pine/90' }}">
-                    {{ $following ? 'Following' : 'Follow' }}
-                </button>
-            @endif
-        </div>
-
-        <h3 class="mt-3 flex items-center gap-1.5 font-semibold leading-tight">
-            <span class="truncate">{{ $host->name }}</span>
-            @if($p?->isVerified())
-                <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" style="color: var(--accent-text)" role="img" aria-label="Verified host"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            @endif
-        </h3>
-        <p class="mt-0.5 truncate text-sm text-ink/65">&commat;{{ $host->handle ?: 'handle' }}@if($base = $p?->baseLabel()), {{ $base }}@endif</p>
+    <div class="flex flex-1 flex-col px-5 pb-5 pt-3.5">
+        <p class="truncate text-sm text-ink/65">&commat;{{ $host->handle ?: 'handle' }}@if($base = $p?->baseLabel()), {{ $base }}@endif</p>
 
         @if($p?->tagline)
             <p class="mt-2 line-clamp-2 text-sm font-medium" style="color: var(--accent-text)">{{ $p->tagline }}</p>
@@ -96,7 +89,7 @@
 
         <p class="mt-3 flex flex-wrap items-center gap-x-1.5 text-sm">
             @if($p?->rating)
-                <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.6 6.1 20.8l1.2-6.5L2.5 9.7l6.6-.9z"/></svg>
+                <x-icon.star class="h-3.5 w-3.5 fill-amber text-amber" />
                 <span class="font-semibold">{{ $p->rating }}</span>
                 @if($reviews)<span class="text-ink/65">{{ number_format($reviews) }} {{ Str::plural('review', $reviews) }}</span>@endif
                 <span class="text-ink/65" aria-hidden="true">·</span>
@@ -108,10 +101,12 @@
         </p>
 
         @if($next)
+            {{-- A stub along the foot of the card: a link of its own to the trip. --}}
             <div class="mt-auto pt-4">
                 <a href="{{ route('trips.show', $next->trip) }}" wire:navigate dusk="card-next-{{ $host->id }}"
-                   class="relative z-10 flex items-center justify-between gap-3 rounded-xl border-t border-ink/10 pt-3 text-xs text-ink/65 hover:text-ink">
-                    <span class="min-w-0 truncate">Next: <span class="font-semibold text-ink">{{ $next->trip->place?->name ?: $next->trip->title }}, {{ $next->starts_at->format('M j') }}</span></span>
+                   class="relative z-20 -mx-5 -mb-5 flex min-h-[52px] items-center gap-2.5 border-t border-ink/10 bg-canvas px-5 py-3 text-xs text-ink/65 hover:text-ink">
+                    <x-icon.calendar class="h-4 w-4 shrink-0" />
+                    <span class="min-w-0 flex-1 truncate">Next: <span class="font-semibold text-ink">{{ $next->trip->place?->name ?: $next->trip->title }}, {{ $next->starts_at->format('M j') }}</span></span>
                     @if($seats !== null)
                         <span class="shrink-0 font-semibold {{ $seats <= 4 ? 'text-terra-deep' : '' }}">{{ $seats === 0 ? 'Full' : $seats.' left' }}</span>
                     @endif

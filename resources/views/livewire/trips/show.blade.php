@@ -76,25 +76,14 @@
             <section class="card overflow-hidden" dusk="hosted-by"
                      style="--accent: {{ $hp?->accent_hex ?? '#5E6B44' }}; --accent-soft: {{ $hp?->accent_soft ?? '#EDF0E6' }}; --accent-text: {{ $hp?->accent_text ?? '#5E6B44' }}">
                 <div class="flex">
-                    {{-- The pale layer under the face shows as a thin line along the slant. --}}
                     <{{ $hostTag }} @if($hostUrl) href="{{ $hostUrl }}" wire:navigate tabindex="-1" @endif aria-hidden="true"
-                        class="relative z-10 w-[38%] max-w-[17rem] shrink-0 bg-[var(--accent-soft)] [clip-path:polygon(0_0,100%_0,calc(100%_-_1.5rem)_100%,0_100%)]">
-                        <span class="absolute inset-0 grid place-items-center bg-[var(--accent)] text-5xl font-bold tracking-tight text-cream md:text-7xl [clip-path:polygon(0_0,calc(100%_-_3px)_0,calc(100%_-_1.5rem_-_3px)_100%,0_100%)]">
-                            @if($host->avatar_url)<img src="{{ $host->avatar_url }}" alt="" class="absolute inset-0 h-full w-full object-cover">@else{{ $host->initials }}@endif
-                        </span>
+                        class="relative z-10 w-[38%] max-w-[17rem] shrink-0">
+                        <x-host-face :host="$host" class="absolute inset-0 text-5xl md:text-7xl" />
                     </{{ $hostTag }}>
 
                     <div class="relative isolate -ml-6 flex min-h-[15rem] min-w-0 flex-1 flex-col justify-end bg-[var(--accent)] text-cream md:min-h-[17rem]">
-                        @if($hp?->cover_url)
-                            <img src="{{ $hp->cover_url }}" alt="" aria-hidden="true" class="absolute inset-0 -z-10 h-full w-full object-cover">
-                            <div class="absolute inset-0 -z-10 bg-ink/65"></div>
-                        @else
-                            <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" class="absolute inset-0 -z-10 h-full w-full" aria-hidden="true">
-                                <path d="M0 140 L70 80 L125 122 L200 55 L270 125 L330 85 L400 130 V200 H0Z" fill="#F4E2AE" opacity=".16"/>
-                                <path d="M0 175 L95 125 L175 168 L255 115 L335 162 L400 135 V200 H0Z" fill="#1F1C15" opacity=".35"/>
-                            </svg>
-                            <div class="absolute inset-0 -z-10 bg-gradient-to-br from-ink/30 via-ink/55 to-ink/80"></div>
-                        @endif
+                        <x-host-cover :url="$hp?->cover_url" class="-z-10" />
+                        <div class="absolute inset-0 -z-10 {{ $hp?->cover_url ? 'bg-ink/65' : 'bg-gradient-to-br from-ink/30 via-ink/55 to-ink/80' }}"></div>
 
                         <div class="flex flex-col items-start gap-4 py-4 pl-9 pr-4 md:flex-row md:items-end md:justify-between md:p-6 md:pl-12">
                             <div class="min-w-0">
