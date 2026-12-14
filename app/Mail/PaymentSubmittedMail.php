@@ -26,7 +26,7 @@ class PaymentSubmittedMail extends Mailable
                 'joiner' => $this->reservation->displayName(),
                 'tripTitle' => $trip->title,
                 'when' => $this->reservation->departure->starts_at->format('D, j M Y'),
-                'amount' => $currency.' '.number_format($this->reservation->money()['due']),
+                'amount' => $currency.' '.number_format($this->reservation->nextPaymentAmount()),
                 'reference' => $payment?->reference_no,
                 'url' => route('host.roster', $this->reservation->departure),
             ]);

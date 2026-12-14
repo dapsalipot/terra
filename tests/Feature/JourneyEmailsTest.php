@@ -504,3 +504,10 @@ it('sends nothing when no pass is newly issued', function () {
 
     Mail::assertNothingSent();
 });
+
+it('tells the host the amount the joiner was asked to send, not everything still owed', function () {
+    $booking = journeyBooking(['status' => 'confirmed'], journeyDeparture([], ['price' => 8900, 'deposit_amount' => 3000]));
+    $booking->paymentSubmissions()->create(['submitted_at' => now()]);
+
+    expect((new PaymentSubmittedMail($booking->fresh()))->render())->toContain('PHP 3,000')->not->toContain('PHP 8,900');
+});
