@@ -247,10 +247,10 @@
             @endforeach
 
             {{-- ═══ WHERE IT IS ═══ --}}
-            {{-- No card: the map is the part. Edge to edge and tall below lg, a square from lg. A place has no coordinates, so Google finds
-                 it by name; a trip of many stops shows its main one. --}}
+            {{-- No card: the map is the part. Edge to edge below lg, the whole width of the column from lg, and tall on both. A place
+                 has no coordinates, so Google finds it by name; a trip of many stops shows its main one. --}}
             @if($trip->place)
-                <div class="-mx-4 h-[70svh] sm:-mx-6 lg:mx-auto lg:aspect-square lg:h-auto lg:max-w-[40rem] lg:overflow-hidden lg:rounded-2xl">
+                <div class="-mx-4 h-[70svh] sm:-mx-6 lg:mx-0 lg:h-[32rem] lg:overflow-hidden lg:rounded-2xl">
                     <iframe src="{{ \App\Support\GoogleMaps::placeUrl($trip->place->mapQuery()) }}" title="Map of {{ $trip->place->name }}"
                             class="h-full w-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
                 </div>
