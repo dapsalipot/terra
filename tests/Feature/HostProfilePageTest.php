@@ -4,6 +4,7 @@ use App\Livewire\Host\Profile;
 use App\Livewire\Hosts\Show;
 use App\Models\HostProfile;
 use App\Models\Trip;
+use App\Models\TripDeparture;
 use App\Models\User;
 use App\Support\HostCompleteness;
 use Illuminate\Http\UploadedFile;
@@ -308,3 +309,14 @@ it('refuses a handle that would shadow a route or never reach the page', functio
     'a capital' => 'Trail',
     'a symbol' => 'trail.co',
 ]);
+
+it('pictures each of the next departures with its trip', function () {
+    $host = profileHost();
+    $trip = Trip::factory()->published()->create(['host_id' => $host->id, 'cover_photo' => 'covers/ridge-walk.jpg']);
+    TripDeparture::factory()->for($trip)->create(['starts_at' => now()->addWeek()]);
+
+    // the cards further down show the same photo, so only the departures list is read
+    preg_match('#<section[^>]*dusk="upcoming".*?</section>#s', Livewire::test(Show::class, ['user' => $host])->html(), $section);
+
+    expect($section[0] ?? '')->toContain('covers/ridge-walk.jpg');
+});

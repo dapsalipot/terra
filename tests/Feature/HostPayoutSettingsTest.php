@@ -237,12 +237,14 @@ it('turns ready again when an account is switched back on', function () {
     expect($host->hostProfile->fresh()->payments_ready)->toBeTrue();
 });
 
-it('hides a switched-off account on the public host page', function () {
+it('names only the kind of each payment account on the public host page', function () {
     $host = payoutHost([
-        ['label' => 'GCash', 'name' => 'Juan', 'detail' => '0917 111 1111', 'qr' => null],
-        ['label' => 'Maya', 'name' => 'Juan', 'detail' => '0918 222 2222', 'qr' => null, 'active' => false],
+        ['label' => 'GCash', 'name' => 'Juan Cruz', 'detail' => '0917 111 1111', 'qr' => 'qr/gcash-code.png'],
+        ['label' => 'UnionBank', 'name' => 'Juan Cruz', 'detail' => '1093 2222 3333', 'qr' => null, 'active' => false],
     ]);
 
+    // the number, the name and the QR code are for a joiner with a booking, on that booking's own page
     Livewire::test(Show::class, ['user' => $host])->set('tab', 'about')
-        ->assertSee('0917 111 1111')->assertDontSee('0918 222 2222');
+        ->assertSee('GCash')->assertDontSee('UnionBank')
+        ->assertDontSee('0917 111 1111')->assertDontSee('Juan Cruz')->assertDontSee('gcash-code.png')->assertDontSee('Scan to pay');
 });

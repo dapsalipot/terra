@@ -6,14 +6,13 @@
 <div style="--accent: {{ $accent }}; --accent-soft: {{ $accentSoft }}; --accent-text: {{ $accentText }}">
     <div class="backdrop backdrop-{{ \App\Support\Backdrops::key($p?->backdrop) }}">
     {{-- ══════════════════ POSTER ══════════════════
-         Their card at full size: the face cut on a slant into their cover, the name on the cover side. Edge to edge on a phone, a
-         rounded panel in the column from md. The shade follows the words, and the poster grows with a name that wraps, so the cream stays
+         Their card at full size: the face cut on a slant into their cover, the name on the cover side. The whole page runs edge to
+         edge, padded like the site bar. The shade follows the words, and the poster grows with a name that wraps, so the cream stays
          readable over any photo and the cover stays clear above. It comes before the face, which keeps the face bright. --}}
-    <div class="mx-auto max-w-5xl md:px-6 md:pt-6">
-        <div class="relative flex min-h-64 flex-col justify-end overflow-hidden bg-[var(--accent)] text-cream md:min-h-[22rem] md:rounded-3xl">
+    <div class="relative flex min-h-64 flex-col justify-end overflow-hidden bg-[var(--accent)] text-cream md:min-h-[22rem]">
             <x-host-cover :url="$p?->cover_url" eager />
             @unless($p?->cover_url)<div class="absolute inset-0 bg-ink/35" aria-hidden="true"></div>@endunless
-            <div class="relative bg-gradient-to-t from-ink/85 via-ink/70 to-transparent pb-4 pl-[44%] pr-4 pt-20 md:pb-7 md:pl-[calc(min(34%,18rem)_+_0.5rem)] md:pr-7">
+            <div class="relative bg-gradient-to-t from-ink/85 via-ink/70 to-transparent pb-4 pl-[44%] pr-4 pt-20 md:pb-7 md:pl-[calc(min(34%,22rem)_+_0.5rem)] md:pr-10">
                 <h1 class="break-words text-2xl font-bold leading-tight tracking-tight md:text-4xl">
                     {{ $user->name }}
                     @if($p?->isVerified())
@@ -27,29 +26,28 @@
                     @endif
                 </p>
             </div>
-            <x-host-face :host="$user" eager class="absolute inset-y-0 left-0 w-[44%] text-5xl md:w-[34%] md:max-w-[18rem] md:text-7xl" />
+            <x-host-face :host="$user" eager class="absolute inset-y-0 left-0 w-[44%] text-5xl md:w-[34%] md:max-w-[22rem] md:text-7xl" />
 
             @unless($this->isOwner)
                 {{-- Keyed, so Livewire swaps the button rather than patching it and the click goes with the word. --}}
                 @if($this->isFollowing)
                     <button type="button" wire:key="unfollow" wire:click="unfollow" dusk="follow-toggle"
-                            class="absolute right-3 top-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-cream/60 bg-ink/70 px-5 text-sm font-bold text-cream transition hover:bg-ink/85 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream md:right-5 md:top-5">
+                            class="absolute right-3 top-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-cream/60 bg-ink/70 px-5 text-sm font-bold text-cream transition hover:bg-ink/85 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream md:right-10 md:top-6">
                         <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
                         Following
                     </button>
                 @else
                     <button type="button" wire:key="follow" wire:click="follow" dusk="follow-toggle"
-                            class="absolute right-3 top-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-cream px-5 text-sm font-bold text-ink transition hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream md:right-5 md:top-5">
+                            class="absolute right-3 top-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-cream px-5 text-sm font-bold text-ink transition hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream md:right-10 md:top-6">
                         <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>
                         Follow
                     </button>
                 @endif
             @endunless
-        </div>
     </div>
 
     {{-- ══════════════════ DETAILS ══════════════════ --}}
-    <div class="mx-auto max-w-5xl px-6 pt-4 md:pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-10">
+    <div class="px-6 pt-4 md:px-10 md:pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-10">
         {{-- The proof and the owner's buttons: first on a phone, on the right from lg. --}}
         <div class="space-y-3 lg:order-2">
             @php($rating = $p?->rating)
@@ -140,7 +138,7 @@
     {{-- ══════════════════ TABS ══════════════════ --}}
     {{-- They stay under the site bar as the page scrolls. Tighter padding on phones so all four fit; scroll is the fallback. --}}
     <div class="sticky top-[var(--nav-h)] z-20 mt-6 border-b border-ink/10 bg-canvas/95 backdrop-blur">
-        <div class="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 sm:px-1" role="tablist">
+        <div class="flex gap-1 overflow-x-auto px-3 sm:px-1 md:px-5" role="tablist">
             @php($tabs = ['trips' => 'Trips', 'wall' => 'Wall', 'reviews' => 'Reviews', 'about' => 'About'])
             @foreach($tabs as $key => $label)
                 <button wire:click="setTab('{{ $key }}')" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
@@ -159,40 +157,48 @@
     </div>
 
     {{-- ══════════════════ PANELS ══════════════════ --}}
-    <div class="max-w-5xl mx-auto px-6 py-8 min-h-[40vh]">
+    <div class="min-h-[40vh] px-6 py-8 md:px-10">
 
         {{-- ───── TRIPS ───── --}}
         @if($tab === 'trips')
             @if($upcoming->isNotEmpty())
-                <x-card icon="calendar" title="Next departures" sub="Upcoming dates, soonest first." flush class="mb-10 bg-surface" dusk="upcoming">
-                    <ul class="divide-y divide-ink/10">
+                <section dusk="upcoming" aria-labelledby="next-departures" class="mb-10">
+                    <div class="mb-4 flex items-center gap-3">
+                        <x-icon-tile icon="calendar" />
+                        <div>
+                            <h2 id="next-departures" class="text-xl font-bold tracking-tight">Next departures</h2>
+                            <p class="text-sm text-ink-soft">Upcoming dates, soonest first.</p>
+                        </div>
+                    </div>
+                    <ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                         @foreach($upcoming as $dep)
                             @php($left = $dep->spotsLeft())
                             <li>
-                                <a href="{{ route('trips.show', $dep->trip) }}" class="block px-5 py-3.5 transition-colors hover:bg-ink/[.03]">
-                                    <span class="flex items-center gap-4">
-                                        <span class="grid h-14 w-12 shrink-0 place-content-center rounded-xl bg-[var(--accent-soft)] text-center leading-none text-[var(--accent-text)]">
-                                            <span class="block text-[11px] font-bold uppercase tracking-wide">{{ $dep->starts_at->format('M') }}</span>
-                                            <span class="mt-1 block text-xl font-bold tabular-nums">{{ $dep->starts_at->format('j') }}</span>
-                                        </span>
-                                        <span class="min-w-0 flex-1">
-                                            <span class="line-clamp-2 font-semibold leading-snug">{{ $dep->trip->title }}</span>
-                                            <span class="block truncate text-sm text-ink/65">{{ $dep->trip->place?->name }}@if($dep->trip->place?->country), {{ $dep->trip->place->country }}@endif</span>
-                                        </span>
-                                        <span class="shrink-0 text-right text-sm">
-                                            <span class="block font-semibold tabular-nums">{{ $user->hostProfile?->currency ?? 'PHP' }} {{ number_format($dep->trip->current_price) }}</span>
-                                            @if($left !== null)<span class="block {{ $left <= 4 ? 'font-semibold text-terra-deep' : 'text-ink/65' }}">{{ $left === 0 ? 'Full' : $left.' left' }}</span>@endif
+                                <a href="{{ route('trips.show', $dep->trip) }}"
+                                   class="group flex h-full gap-3 rounded-2xl border border-ink/10 bg-surface p-2.5 transition hover:border-ink/25 hover:shadow-[0_14px_30px_-20px_rgba(31,28,21,.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss">
+                                    {{-- The date sits on a solid tag, so it reads over any photo. --}}
+                                    <span class="relative min-h-[7rem] w-28 shrink-0 overflow-hidden rounded-xl bg-[var(--accent-soft)] sm:w-36">
+                                        <img src="{{ $dep->trip->cover_url }}" alt="" loading="lazy" class="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105 motion-reduce:transition-none">
+                                        <span class="absolute left-1.5 top-1.5 grid w-11 rounded-lg bg-surface py-1 text-center leading-none shadow-sm">
+                                            <span class="text-[10px] font-bold uppercase tracking-wide text-[var(--accent-text)]">{{ $dep->starts_at->format('M') }}</span>
+                                            <span class="mt-0.5 text-lg font-bold tabular-nums">{{ $dep->starts_at->format('j') }}</span>
                                         </span>
                                     </span>
-                                    {{-- Said to the trip's host only, so most rows have none. On a line of its own under the title (ml-16 is the
-                                         date's w-12 and the gap-4 after it) because "Followers first until 29 Nov" is wider than the room the
-                                         title has beside the date and the price on a phone. --}}
-                                    <x-visibility-chip :trip="$dep->trip" class="mt-2 ml-16" />
+                                    <span class="flex min-w-0 flex-1 flex-col py-1 pr-1">
+                                        <span class="line-clamp-2 font-semibold leading-snug">{{ $dep->trip->title }}</span>
+                                        <span class="truncate text-sm text-ink/65">{{ $dep->trip->place?->name }}@if($dep->trip->place?->country), {{ $dep->trip->place->country }}@endif</span>
+                                        {{-- Said to the trip's host only, so most have none. --}}
+                                        <x-visibility-chip :trip="$dep->trip" class="mt-2 self-start" />
+                                        <span class="mt-auto flex flex-wrap items-end justify-between gap-x-2 pt-2 text-sm">
+                                            <span class="font-bold tabular-nums">{{ $user->hostProfile?->currency ?? 'PHP' }} {{ number_format($dep->trip->current_price) }}</span>
+                                            @if($left !== null)<span class="{{ $left <= 4 ? 'font-semibold text-terra-deep' : 'text-ink/65' }}">{{ $left === 0 ? 'Full' : $left.' left' }}</span>@endif
+                                        </span>
+                                    </span>
                                 </a>
                             </li>
                         @endforeach
                     </ul>
-                </x-card>
+                </section>
             @endif
 
             @if($trips->isNotEmpty())
@@ -200,7 +206,7 @@
                     <x-icon-tile icon="mountain" />
                     <h2 class="text-xl font-bold tracking-tight">{{ $upcoming->isNotEmpty() ? 'All trips' : 'Trips' }}</h2>
                 </div>
-                <div class="grid sm:grid-cols-2 gap-8">
+                <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                     @foreach($trips as $trip)<x-trip-card :$trip />@endforeach
                 </div>
             @else
@@ -217,7 +223,7 @@
 
         {{-- ───── WALL ───── --}}
         @if($tab === 'wall')
-            <div class="max-w-2xl mx-auto">
+            <div>
                 @if($this->isOwner)
                     <div class="rounded-2xl border border-ink/10 bg-surface p-5 mb-6 shadow-sm">
                         <textarea wire:model="postBody" dusk="post-body" rows="2"
@@ -279,7 +285,7 @@
                     </div>
                 @endif
 
-                <div class="space-y-5" dusk="wall">
+                <div class="grid gap-5 lg:grid-cols-2 lg:items-start 2xl:grid-cols-3" dusk="wall">
                     @forelse($posts as $post)
                         <article class="rounded-2xl border border-ink/8 bg-surface overflow-hidden shadow-sm">
                             <div class="flex items-center gap-3 p-5 pb-3">
@@ -325,7 +331,7 @@
                             @endif
                         </article>
                     @empty
-                        <div class="text-center py-16">
+                        <div class="col-span-full text-center py-16">
                             <p class="tracking-tight text-xl text-ink/70">Nothing posted yet.</p>
                             <p class="text-ink/65 mt-1">{{ $this->isOwner ? 'Share a photo or an update to start your wall.' : 'Check back after their next trip.' }}</p>
                         </div>
@@ -336,7 +342,7 @@
 
         {{-- ───── REVIEWS ───── --}}
         @if($tab === 'reviews')
-            <div class="max-w-2xl mx-auto">
+            <div>
                 @if($reviews->isNotEmpty())
                     <div class="flex items-baseline gap-3 mb-6">
                         <span class="tracking-tight font-semibold text-4xl">{{ $p?->rating ?? '—' }}</span>
@@ -344,7 +350,7 @@
                         <span class="text-ink/65 text-sm">{{ $reviews->count() }} {{ Str::plural('review', $reviews->count()) }}</span>
                     </div>
 
-                    <div class="space-y-4">
+                    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                         @foreach($reviews as $review)
                             <article class="rounded-2xl border border-ink/8 bg-surface p-5">
                                 <div class="flex items-center gap-3">
@@ -377,7 +383,7 @@
 
         {{-- ───── ABOUT ───── --}}
         @if($tab === 'about')
-            <div class="max-w-2xl grid gap-5">
+            <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
                 <x-card icon="info" :title="'About '.$user->name" class="bg-surface">
                     <p class="text-ink/75 leading-relaxed">{{ $p?->bio ?: 'This host hasn’t written a bio yet.' }}</p>
                     @if($base = $p?->baseLabel())
@@ -385,26 +391,15 @@
                     @endif
                 </x-card>
 
-                @if($p?->activePaymentMethods())
+                @php($payTypes = collect($p?->activePaymentMethods())->pluck('label')->filter()->unique())
+                @if($payTypes->isNotEmpty())
                     <x-card icon="wallet" title="How you pay" :sub="'You pay '.$user->name.' directly. joinr.ph never holds your money.'" class="bg-surface">
-                        <div class="grid sm:grid-cols-2 gap-3">
-                            @foreach($p->activePaymentMethods() as $m)
-                                <div class="flex items-center gap-3 rounded-2xl border border-ink/12 p-3">
-                                    @if($m['qr'] ?? null)
-                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($m['qr']) }}"
-                                             alt="{{ $m['label'] ?? '' }} QR code"
-                                             class="w-20 h-20 rounded-xl object-cover shrink-0 border border-ink/8">
-                                    @endif
-                                    <div class="min-w-0">
-                                        <div class="font-semibold text-sm">{{ $m['label'] ?? '' }}</div>
-                                        <div class="text-sm text-ink/65 break-words">{{ $m['detail'] ?? '' }}</div>
-                                        @if($m['qr'] ?? null)
-                                            <div class="text-[11px] text-ink/65 mt-1">Scan to pay</div>
-                                        @endif
-                                    </div>
-                                </div>
+                        {{-- The kind only: the account number, its name and the QR code are for a joiner, on their booking. --}}
+                        <ul class="flex flex-wrap gap-2">
+                            @foreach($payTypes as $type)
+                                <li class="flex items-center gap-2.5 rounded-2xl border border-ink/12 py-2 pl-2 pr-4 text-sm font-semibold"><x-pay-tile :label="$type" />{{ $type }}</li>
                             @endforeach
-                        </div>
+                        </ul>
                     </x-card>
                 @endif
             </div>
