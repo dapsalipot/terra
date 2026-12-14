@@ -1,7 +1,7 @@
 <x-mail.layout>
     <p>Hi {{ $name }},</p>
 
-    <p><strong>Your request to join {{ $tripTitle }} is with {{ $hostName }}.</strong></p>
+    <p><strong>Your request to join {{ $tripTitle }} is with {{ Str::finish($hostName, '.') }}</strong></p>
 
     <p>{{ $when }} · {{ $seats }}</p>
 

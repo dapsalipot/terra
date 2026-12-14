@@ -1,7 +1,7 @@
 <x-mail.layout>
     <p>Hi {{ $name }},</p>
 
-    <p><strong>Your receipt is with {{ $hostName }}.</strong></p>
+    <p><strong>Your receipt is with {{ Str::finish($hostName, '.') }}</strong></p>
 
     @if($receiptLine)
         <p>{{ $receiptLine }}</p>

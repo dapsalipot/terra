@@ -1,6 +1,6 @@
 <div>
     <x-page-header title="Host dashboard">
-        Welcome back, {{ $host->name }}.
+        Welcome back, {{ Str::finish($host->name, '.') }}
         <x-slot:actions>
             {{-- On a phone the tab bar's raised "New trip" disc is this same action. --}}
             <a href="{{ route('host.trips.create') }}" wire:navigate

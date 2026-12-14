@@ -22,6 +22,7 @@ use App\Support\Provinces;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -283,7 +284,7 @@ class Dashboard extends Component
 
         $places->merge(Place::findOrFail($id), $into);
         unset($this->mergeInto[$id], $this->mergeSearch[$id]);
-        $this->dispatch('notify', 'Merged into '.$into->name.'.');
+        $this->dispatch('notify', Str::finish('Merged into '.$into->name, '.'));
     }
 
     /** Premium is arranged by email, so staff switch it on here once it is agreed. */
@@ -299,14 +300,14 @@ class Dashboard extends Component
 
         $user->turnPremiumOn(($this->premiumUntil[$userId] ?? '') ?: null);
         unset($this->premiumUntil[$userId]);
-        $this->dispatch('notify', 'Premium is on for '.$user->name.'.');
+        $this->dispatch('notify', Str::finish('Premium is on for '.$user->name, '.'));
     }
 
     public function premiumOff(int $userId): void
     {
         $user = User::findOrFail($userId);
         $user->turnPremiumOff();
-        $this->dispatch('notify', 'Premium is off for '.$user->name.'.');
+        $this->dispatch('notify', Str::finish('Premium is off for '.$user->name, '.'));
     }
 
     public function render()
