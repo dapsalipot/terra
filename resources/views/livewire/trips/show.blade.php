@@ -222,12 +222,13 @@
             @endforeach
 
             {{-- ═══ WHERE IT IS ═══ --}}
-            {{-- A place has no coordinates, so Google finds it by the words under the title. A trip of many stops shows its main one. --}}
+            {{-- No card: the map is the part. Edge to edge and tall below lg, a square from lg. A place has no coordinates, so Google finds
+                 it by name; a trip of many stops shows its main one. --}}
             @if($trip->place)
-                <x-card title="Where it is" :sub="$trip->place->mapQuery()">
+                <div class="-mx-4 h-[70svh] sm:-mx-6 lg:mx-auto lg:aspect-square lg:h-auto lg:max-w-[40rem] lg:overflow-hidden lg:rounded-2xl">
                     <iframe src="{{ \App\Support\GoogleMaps::placeUrl($trip->place->mapQuery()) }}" title="Map of {{ $trip->place->name }}"
-                            class="h-64 w-full rounded-xl border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
-                </x-card>
+                            class="h-full w-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+                </div>
             @endif
 
             {{-- ═══ ITINERARY ═══ --}}

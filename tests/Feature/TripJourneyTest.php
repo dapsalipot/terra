@@ -129,7 +129,7 @@ it('leaves the journey off the trip page, where nobody has chosen their points y
 
 it('maps where the trip goes on the trip page', function () {
     $this->get(route('trips.show', journeyTrip()))->assertOk()
-        ->assertSee('Where it is')->assertSeeHtml('q=Mount%20Pulag%2C%20Philippines&amp;zoom=11');
+        ->assertDontSee('Where it is')->assertSeeHtml('title="Map of Mount Pulag"')->assertSeeHtml('q=Mount%20Pulag%2C%20Philippines&amp;zoom=11');
 });
 
 it('puts the journey at the top of Where to meet on the booking page', function () {
