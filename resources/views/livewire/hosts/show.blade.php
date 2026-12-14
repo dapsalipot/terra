@@ -163,13 +163,12 @@
         {{-- ───── TRIPS ───── --}}
         @if($tab === 'trips')
             @if($upcoming->isNotEmpty())
-                <section class="mb-10" aria-labelledby="upcoming-heading" dusk="upcoming">
-                    <h2 id="upcoming-heading" class="text-xl font-semibold tracking-tight">Next departures</h2>
-                    <ul class="mt-4 divide-y divide-ink/10 overflow-hidden rounded-2xl border border-ink/10 bg-surface">
+                <x-card icon="calendar" title="Next departures" sub="Upcoming dates, soonest first." flush class="mb-10 bg-surface" dusk="upcoming">
+                    <ul class="divide-y divide-ink/10">
                         @foreach($upcoming as $dep)
                             @php($left = $dep->spotsLeft())
                             <li>
-                                <a href="{{ route('trips.show', $dep->trip) }}" class="block px-4 py-3.5 transition-colors hover:bg-ink/[.03]">
+                                <a href="{{ route('trips.show', $dep->trip) }}" class="block px-5 py-3.5 transition-colors hover:bg-ink/[.03]">
                                     <span class="flex items-center gap-4">
                                         <span class="w-12 shrink-0 text-center leading-none">
                                             <span class="block text-xl font-semibold tabular-nums">{{ $dep->starts_at->format('j') }}</span>
@@ -192,11 +191,14 @@
                             </li>
                         @endforeach
                     </ul>
-                </section>
+                </x-card>
             @endif
 
             @if($trips->isNotEmpty())
-                <h2 class="mb-4 text-xl font-semibold tracking-tight">{{ $upcoming->isNotEmpty() ? 'All trips' : 'Trips' }}</h2>
+                <div class="mb-4 flex items-center gap-3">
+                    <x-icon-tile icon="mountain" />
+                    <h2 class="text-xl font-bold tracking-tight">{{ $upcoming->isNotEmpty() ? 'All trips' : 'Trips' }}</h2>
+                </div>
                 <div class="grid sm:grid-cols-2 gap-8">
                     @foreach($trips as $trip)<x-trip-card :$trip />@endforeach
                 </div>
@@ -375,18 +377,15 @@
         {{-- ───── ABOUT ───── --}}
         @if($tab === 'about')
             <div class="max-w-2xl grid gap-5">
-                <section class="rounded-2xl border border-ink/10 bg-surface p-6">
-                    <h2 class="font-semibold text-lg mb-2">About {{ $user->name }}</h2>
+                <x-card icon="info" :title="'About '.$user->name" class="bg-surface">
                     <p class="text-ink/75 leading-relaxed">{{ $p?->bio ?: 'This host hasn’t written a bio yet.' }}</p>
                     @if($base = $p?->baseLabel())
                         <p class="text-sm text-ink/65 mt-4">Based in <b class="text-ink/80">{{ $base }}</b></p>
                     @endif
-                </section>
+                </x-card>
 
                 @if($p?->activePaymentMethods())
-                    <section class="rounded-2xl border border-ink/10 bg-surface p-6">
-                        <h2 class="font-semibold text-lg mb-1">How you pay</h2>
-                        <p class="text-sm text-ink/65 mb-4">You pay {{ $user->name }} directly — joinr.ph never holds your money.</p>
+                    <x-card icon="wallet" title="How you pay" :sub="'You pay '.$user->name.' directly. joinr.ph never holds your money.'" class="bg-surface">
                         <div class="grid sm:grid-cols-2 gap-3">
                             @foreach($p->activePaymentMethods() as $m)
                                 <div class="flex items-center gap-3 rounded-2xl border border-ink/12 p-3">
@@ -405,7 +404,7 @@
                                 </div>
                             @endforeach
                         </div>
-                    </section>
+                    </x-card>
                 @endif
             </div>
         @endif

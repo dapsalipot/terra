@@ -144,3 +144,17 @@ it("shows a host's vibes, reasons and chosen backdrop in their own colours on th
         ->assertSee('backdrop-contours', false)
         ->assertSee('--accent-text: #A94524', false);
 });
+
+it("gives the host's face and cover their card on the trip page, and their initials where they have neither", function () {
+    $pictured = identityHost(['cover_photo' => 'covers/ridge.jpg']);
+    $pictured->forceFill(['avatar' => 'avatars/face.jpg'])->save();
+    $plain = identityHost([], 'plain', 'Backcountry Club');
+
+    $this->get(route('trips.show', Trip::factory()->published()->create(['host_id' => $pictured->id])))->assertOk()
+        ->assertSee('covers/ridge.jpg')
+        ->assertSee('avatars/face.jpg');
+
+    $this->get(route('trips.show', Trip::factory()->published()->create(['host_id' => $plain->id])))->assertOk()
+        ->assertSee('BC')
+        ->assertDontSee('covers/');
+});

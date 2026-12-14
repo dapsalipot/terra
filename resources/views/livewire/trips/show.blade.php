@@ -70,65 +70,90 @@
             {{-- A host with no handle has no page to link to, so the tags become plain text rather than anchors to nowhere. --}}
             @php($hostUrl = filled($host->handle) ? route('hosts.show', $host) : null)
             @php($hostTag = $hostUrl ? 'a' : 'span')
-            <div>
-                <section class="card p-4 md:p-5" dusk="hosted-by"
-                         style="--accent: {{ $hp?->accent_hex ?? '#5E6B44' }}; --accent-soft: {{ $hp?->accent_soft ?? '#EDF0E6' }}; --accent-text: {{ $hp?->accent_text ?? '#5E6B44' }}">
-                    <div class="flex items-start gap-4">
-                        <{{ $hostTag }} @if($hostUrl) href="{{ $hostUrl }}" wire:navigate tabindex="-1" @endif class="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-pine text-lg font-semibold text-cream" aria-hidden="true">
+            {{-- The one dark, photographic card on the page: the host's face down the whole left side, cut on a slant into their cover.
+                 With either one missing their accent stands in. Words on the cover side always sit on an ink shade, so they read over
+                 any photo (over pure white the cream is still above 4.5:1). --}}
+            <section class="card overflow-hidden" dusk="hosted-by"
+                     style="--accent: {{ $hp?->accent_hex ?? '#5E6B44' }}; --accent-soft: {{ $hp?->accent_soft ?? '#EDF0E6' }}; --accent-text: {{ $hp?->accent_text ?? '#5E6B44' }}">
+                <div class="flex">
+                    {{-- The pale layer under the face shows as a thin line along the slant. --}}
+                    <{{ $hostTag }} @if($hostUrl) href="{{ $hostUrl }}" wire:navigate tabindex="-1" @endif aria-hidden="true"
+                        class="relative z-10 w-[38%] max-w-[17rem] shrink-0 bg-[var(--accent-soft)] [clip-path:polygon(0_0,100%_0,calc(100%_-_1.5rem)_100%,0_100%)]">
+                        <span class="absolute inset-0 grid place-items-center bg-[var(--accent)] text-5xl font-bold tracking-tight text-cream md:text-7xl [clip-path:polygon(0_0,calc(100%_-_3px)_0,calc(100%_-_1.5rem_-_3px)_100%,0_100%)]">
                             @if($host->avatar_url)<img src="{{ $host->avatar_url }}" alt="" class="absolute inset-0 h-full w-full object-cover">@else{{ $host->initials }}@endif
-                        </{{ $hostTag }}>
+                        </span>
+                    </{{ $hostTag }}>
 
-                        <div class="min-w-0 flex-1">
-                            <p class="text-xs font-semibold text-ink/65">Hosted by</p>
-                            <{{ $hostTag }} @if($hostUrl) href="{{ $hostUrl }}" wire:navigate dusk="host-link-{{ $host->id }}" @endif class="inline-flex max-w-full items-center gap-1.5 text-lg font-semibold leading-tight {{ $hostUrl ? 'min-h-[44px] -my-2.5 hover:underline underline-offset-4' : '' }}">
-                                <span class="truncate">{{ $host->name }}</span>
-                                @if($hp?->isVerified())
-                                    <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0" style="color: var(--accent-text)" role="img" aria-label="Verified host"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div class="relative isolate -ml-6 flex min-h-[15rem] min-w-0 flex-1 flex-col justify-end bg-[var(--accent)] text-cream md:min-h-[17rem]">
+                        @if($hp?->cover_url)
+                            <img src="{{ $hp->cover_url }}" alt="" aria-hidden="true" class="absolute inset-0 -z-10 h-full w-full object-cover">
+                            <div class="absolute inset-0 -z-10 bg-ink/65"></div>
+                        @else
+                            <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" class="absolute inset-0 -z-10 h-full w-full" aria-hidden="true">
+                                <path d="M0 140 L70 80 L125 122 L200 55 L270 125 L330 85 L400 130 V200 H0Z" fill="#F4E2AE" opacity=".16"/>
+                                <path d="M0 175 L95 125 L175 168 L255 115 L335 162 L400 135 V200 H0Z" fill="#1F1C15" opacity=".35"/>
+                            </svg>
+                            <div class="absolute inset-0 -z-10 bg-gradient-to-br from-ink/30 via-ink/55 to-ink/80"></div>
+                        @endif
+
+                        <div class="flex flex-col items-start gap-4 py-4 pl-9 pr-4 md:flex-row md:items-end md:justify-between md:p-6 md:pl-12">
+                            <div class="min-w-0">
+                                <p class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em]"><x-icon.user class="h-3.5 w-3.5" />Hosted by</p>
+                                <{{ $hostTag }} @if($hostUrl) href="{{ $hostUrl }}" wire:navigate dusk="host-link-{{ $host->id }}" @endif class="mt-1 flex min-h-[44px] items-center gap-2 text-xl font-bold leading-tight tracking-tight md:text-3xl {{ $hostUrl ? 'underline-offset-4 hover:underline' : '' }}">
+                                    <span class="min-w-0 break-words">{{ $host->name }}</span>
+                                    @if($hp?->isVerified())
+                                        <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 md:h-6 md:w-6" style="color: var(--accent-soft)" role="img" aria-label="Verified host"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="var(--accent-text)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    @endif
+                                </{{ $hostTag }}>
+                                @if($hp?->tagline)
+                                    <p class="text-sm font-medium leading-snug md:text-base">{{ $hp->tagline }}</p>
                                 @endif
-                            </{{ $hostTag }}>
-                            @if($hp?->tagline)
-                                <p class="mt-1 text-sm font-medium" style="color: var(--accent-text)">{{ $hp->tagline }}</p>
+                                <p class="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm">
+                                    @if($hp?->rating)
+                                        <x-icon.star class="h-3.5 w-3.5 fill-amber text-amber" />
+                                        <span class="font-bold">{{ $hp->rating }}</span>
+                                        @if($hostReviews)<span>{{ number_format($hostReviews) }} {{ Str::plural('review', $hostReviews) }}</span>@endif
+                                        <span aria-hidden="true">·</span>
+                                    @endif
+                                    <span>{{ number_format($hp?->trips_count ?? 0) }} trips led</span>
+                                    @if($base = $hp?->baseLabel())<span aria-hidden="true">·</span><span>{{ $base }}</span>@endif
+                                </p>
+                            </div>
+
+                            @if(auth()->id() !== $host->id)
+                                <button type="button" wire:click="toggleFollow({{ $host->id }})" aria-pressed="{{ $hostFollowed ? 'true' : 'false' }}" dusk="trip-follow"
+                                        class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-5 text-sm font-bold transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream {{ $hostFollowed ? 'border border-cream/60 bg-ink/40 text-cream hover:bg-ink/60' : 'bg-cream text-ink hover:bg-white' }}">
+                                    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $hostFollowed ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 5.5v13M5.5 12h13' }}"/></svg>
+                                    {{ $hostFollowed ? 'Following' : 'Follow' }}
+                                </button>
                             @endif
-                            <p class="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm">
-                                @if($hp?->rating)
-                                    <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.6 6.1 20.8l1.2-6.5L2.5 9.7l6.6-.9z"/></svg>
-                                    <span class="font-semibold">{{ $hp->rating }}</span>
-                                    @if($hostReviews)<span class="text-ink/65">{{ number_format($hostReviews) }} {{ Str::plural('review', $hostReviews) }}</span>@endif
-                                    <span class="text-ink/65" aria-hidden="true">·</span>
-                                @endif
-                                <span class="text-ink/65">{{ number_format($hp?->trips_count ?? 0) }} trips led</span>
-                                @if($base = $hp?->baseLabel())<span class="text-ink/65" aria-hidden="true">·</span><span class="text-ink/65">{{ $base }}</span>@endif
-                            </p>
                         </div>
+                    </div>
+                </div>
 
-                        @if(auth()->id() !== $host->id)
-                            <button type="button" wire:click="toggleFollow({{ $host->id }})" aria-pressed="{{ $hostFollowed ? 'true' : 'false' }}" dusk="trip-follow"
-                                    class="shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition active:scale-95 {{ $hostFollowed ? 'border border-ink/20 bg-surface text-ink hover:border-ink/35' : 'bg-pine text-cream hover:bg-pine/90' }}">
-                                {{ $hostFollowed ? 'Following' : 'Follow' }}
-                            </button>
+                @if($hp?->vibeLabels() || $hp?->highlightLines())
+                    <div class="space-y-4 p-4 md:p-6">
+                        @if($hp->vibeLabels())
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach($hp->vibeLabels() as $label)
+                                    <span class="rounded-full px-3 py-1 text-xs font-semibold" style="background: var(--accent-soft); color: var(--accent-text)">{{ $label }}</span>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        @if($hp->highlightLines())
+                            <ul class="space-y-1.5 text-sm text-ink/85">
+                                @foreach($hp->highlightLines() as $line)
+                                    <li class="flex items-start gap-2">
+                                        <svg viewBox="0 0 24 24" class="mt-0.5 h-4 w-4 shrink-0" style="color: var(--accent-text)" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>
+                                        {{ $line }}
+                                    </li>
+                                @endforeach
+                            </ul>
                         @endif
                     </div>
-
-                    @if($hp?->vibeLabels())
-                        <div class="mt-4 flex flex-wrap gap-1.5">
-                            @foreach($hp->vibeLabels() as $label)
-                                <span class="rounded-full px-3 py-1 text-xs font-semibold" style="background: var(--accent-soft); color: var(--accent-text)">{{ $label }}</span>
-                            @endforeach
-                        </div>
-                    @endif
-
-                    @if($hp?->highlightLines())
-                        <ul class="mt-4 space-y-1.5 text-sm text-ink/85">
-                            @foreach($hp->highlightLines() as $line)
-                                <li class="flex items-start gap-2">
-                                    <svg viewBox="0 0 24 24" class="mt-0.5 h-4 w-4 shrink-0" style="color: var(--accent-text)" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>
-                                    {{ $line }}
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
-                </section>
-            </div>
+                @endif
+            </section>
 
             {{-- ═══ THE TRAIL — one panel per hiking stop ═══ --}}
             {{-- A traverse has a summit, a distance and a set of features per mountain, so
@@ -136,7 +161,7 @@
             @php($trailStops = $trip->destinations->filter(fn ($d) => $d->hikeDetail?->hasContent()))
             @foreach($trailStops as $stop)
                 @php($h = $stop->hikeDetail)
-                <x-card class="[&>div>:last-child]:mb-0" :title="$trailStops->count() > 1 ? $stop->place?->name : 'The trail'"
+                <x-card icon="mountain" class="[&>div>:last-child]:mb-0" :title="$trailStops->count() > 1 ? $stop->place?->name : 'The trail'"
                         :sub="collect([$h->trail_name, $trailStops->count() > 1 && $loop->first ? 'This trip takes in '.$trailStops->count().' summits' : null])->filter()->implode(' · ') ?: 'How hard it is and what to expect on the way.'">
 
                 {{-- headline numbers --}}
@@ -236,7 +261,7 @@
             @php($hasItinerary = $trip->destinations->count() > 1
                 || $trip->destinations->contains(fn ($s) => collect($s->days ?? [])->filter()->isNotEmpty() || collect($s->dayNotes())->filter()->isNotEmpty()))
             @if($hasItinerary)
-                <x-card title="The route" :sub="$trip->day_count ? $trip->day_count.' '.\Illuminate\Support\Str::plural('day', $trip->day_count).' across '.$trip->destinations->count().' '.\Illuminate\Support\Str::plural('stop', $trip->destinations->count()) : 'Where the trip goes, stop by stop.'">
+                <x-card icon="route" title="The route" :sub="$trip->day_count ? $trip->day_count.' '.\Illuminate\Support\Str::plural('day', $trip->day_count).' across '.$trip->destinations->count().' '.\Illuminate\Support\Str::plural('stop', $trip->destinations->count()) : 'Where the trip goes, stop by stop.'">
                 {{-- Capped, not stretched. A numbered route is read top to bottom; running each
                      line to 1,100px would make it harder to follow, not easier. --}}
                 <ol class="space-y-3.5 max-w-3xl">
@@ -272,14 +297,14 @@
             @endif
 
             @if($trip->description)
-                <x-card title="About this trip" sub="In the host's own words.">
+                <x-card icon="info" title="About this trip" sub="In the host's own words.">
                     <p class="max-w-3xl whitespace-pre-line leading-relaxed text-ink/80">{{ $trip->description }}</p>
                 </x-card>
             @endif
 
             {{-- ═══ PHOTO CAROUSEL ═══ --}}
             @if($trip->photos->isNotEmpty())
-                <x-card title="Photos" :sub="$trip->photos->count().' '.\Illuminate\Support\Str::plural('photo', $trip->photos->count()).' from the host'">
+                <x-card icon="image" title="Photos" :sub="$trip->photos->count().' '.\Illuminate\Support\Str::plural('photo', $trip->photos->count()).' from the host'">
                     <x-carousel :images="$trip->photos->map(fn($p) => ['url' => $p->url, 'alt' => $trip->title])"
                                 ratio="aspect-[16/10]" rounded="rounded-xl" />
                 </x-card>
@@ -287,7 +312,7 @@
 
             {{-- ═══ WHAT'S INCLUDED ═══ --}}
             @if($trip->inclusionItems->isNotEmpty())
-                <x-card class="[&>div>:last-child]:mb-0" title="What's included" sub="What the host takes care of, so you don't have to.">
+                <x-card icon="check" class="[&>div>:last-child]:mb-0" title="What's included" sub="What the host takes care of, so you don't have to.">
 
                 @php($withPhotos = $trip->inclusionItems->filter->image)
                 @if($withPhotos->isNotEmpty())
@@ -331,7 +356,7 @@
             --}}
             @php($packing = \App\Support\PackingItems::resolve($trip->packing_items))
             @if($packing)
-                <x-card title="What to bring" sub="Yours to pack: the host doesn't provide these.">
+                <x-card icon="backpack" title="What to bring" sub="Yours to pack: the host doesn't provide these.">
                 <div class="grid grid-cols-2 xl:grid-cols-3 gap-2" dusk="trip-packing">
                     @foreach($packing as $item)
                         <div class="flex items-start gap-2.5 sm:gap-3 rounded-xl border border-ink/8 bg-surface px-3 sm:px-4 py-2.5 sm:py-3">
@@ -350,7 +375,7 @@
             {{-- Pickups and drop-offs render identically; only the heading differs. --}}
             @foreach([['Pickup', 'Pickup points', $trip->meetups], ['Drop-off', 'Drop-off points', $trip->dropoffs]] as [$one, $many, $spots])
             @if($spots->isNotEmpty())
-                <x-card :title="$spots->count() > 1 ? $many : $one" :sub="$one === 'Pickup' ? 'Where to meet the group.' : 'Where the trip ends.'">
+                <x-card icon="pin" :title="$spots->count() > 1 ? $many : $one" :sub="$one === 'Pickup' ? 'Where to meet the group.' : 'Where the trip ends.'">
                 <div class="space-y-3">
                     @foreach($spots as $i => $spot)
                         <div class="rounded-2xl border border-ink/8 bg-surface overflow-hidden">
@@ -393,7 +418,7 @@
             @endforeach
 
             {{-- Reviews --}}
-            <x-card title="Reviews" :sub="$trip->reviews_count ? $trip->aggregate_rating.' out of 5 from '.$trip->reviews_count.' '.\Illuminate\Support\Str::plural('review', $trip->reviews_count) : 'What people who came say about it.'">
+            <x-card icon="star" title="Reviews" :sub="$trip->reviews_count ? $trip->aggregate_rating.' out of 5 from '.$trip->reviews_count.' '.\Illuminate\Support\Str::plural('review', $trip->reviews_count) : 'What people who came say about it.'">
                 @if($this->canReview && ! $showReview)
                     <button wire:click="$set('showReview', true)" dusk="rate-trip" class="mb-3 rounded-full border border-pine text-pine px-5 min-h-[44px] text-sm font-semibold">Rate this trip</button>
                 @endif
@@ -549,8 +574,10 @@
                 <div :class="open ? '' : 'max-md:hidden'">
                     @if($error)<p class="mt-4 rounded-xl bg-terra/10 text-terra-deep text-sm px-4 py-3">{{ $error }}</p>@endif
 
-                    <div class="mt-4 border-t border-ink/10 pt-4">
-                        <h2 class="text-base font-semibold leading-6 tracking-tight">Pick your date</h2>
+                    <div class="mt-4 flex items-start gap-3 border-t border-ink/10 pt-4">
+                        <x-icon-tile icon="calendar" />
+                        <div class="min-w-0">
+                        <h2 class="text-lg font-bold leading-6 tracking-tight">Pick your date</h2>
                         {{-- A trip that confirms on its own holds nothing: the seat is theirs and the host's window is for proof of payment.
                              Only a trip whose host answers each request holds the spot while it waits (see ReservationService::$holdHours). --}}
                         <p class="mt-0.5 text-[13px] leading-5 text-ink-soft">
@@ -562,6 +589,7 @@
                                 Spot held 24h · you pay the host directly
                             @endif
                         </p>
+                        </div>
                     </div>
 
                     <div class="mt-3 space-y-2">

@@ -12,6 +12,9 @@
     // Goes white, raised a little, while a field or button inside has focus: the part you are working in. For forms; a card that
     // only lists things stays off-white.
     'lift' => false,
+    // The name of an x-icon.*. It makes the joiner-facing header: a bigger title beside its icon, ruled off from what the card
+    // holds, so a name is never mistaken for content. The consoles leave it off and keep their quieter header.
+    'icon' => null,
 ])
 
 {{--
@@ -25,10 +28,13 @@
 @php($label = $title ? 'card-'.\Illuminate\Support\Str::slug($title) : null)
 <section {{ $attributes->class(['card', 'card-lift' => $lift, 'overflow-hidden' => $flush]) }} @if($label) aria-labelledby="{{ $label }}" @endif>
     @if($title)
-        <header @class(['flex items-start justify-between gap-4 px-5 pt-5', 'border-b border-ink/10 pb-4' => $flush, 'pb-3' => ! $flush])>
-            <div class="min-w-0">
-                <h2 id="{{ $label }}" class="text-base font-semibold leading-6 tracking-tight">{{ $title }}</h2>
-                @if($sub)<p class="mt-0.5 max-w-2xl text-[13px] leading-5 text-ink-soft {{ $subClass }}">{{ $sub }}</p>@endif
+        <header @class(['flex items-start justify-between gap-4 px-5 pt-5', 'border-b border-ink/10 pb-4' => $flush || $icon, 'pb-3' => ! $flush && ! $icon])>
+            <div class="flex min-w-0 gap-3 {{ $sub ? 'items-start' : 'items-center' }}">
+                @if($icon)<x-icon-tile :icon="$icon" />@endif
+                <div class="min-w-0">
+                    <h2 id="{{ $label }}" @class(['leading-6 tracking-tight', 'text-xl font-bold' => $icon, 'text-base font-semibold' => ! $icon])>{{ $title }}</h2>
+                    @if($sub)<p class="mt-0.5 max-w-2xl leading-5 text-ink-soft {{ $icon ? 'text-sm' : 'text-[13px]' }} {{ $subClass }}">{{ $sub }}</p>@endif
+                </div>
             </div>
             @if($more)
                 {{-- Padding with an equal negative margin: a 44px target that takes no more room than the words. --}}
@@ -44,6 +50,6 @@
     @if($flush)
         {{ $slot }}
     @else
-        <div @class(['px-5 pb-5', 'pt-5' => ! $title])>{{ $slot }}</div>
+        <div @class(['px-5 pb-5', 'pt-5' => ! $title, 'pt-4' => $title && $icon])>{{ $slot }}</div>
     @endif
 </section>
