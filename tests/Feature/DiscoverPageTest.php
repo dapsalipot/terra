@@ -112,12 +112,16 @@ it('names the photo strip of a screen with several photos, and gives it buttons'
 });
 
 it('puts Discover on the phone bar in place of Hosts, and in the top bar and footer', function () {
+    // the home page is a full screen of photo and goes without the phone bar; its top bar and footer still lead there
     $home = $this->get('/')->assertOk()
-        ->assertSee('dusk="tab-discover"', false)
-        ->assertDontSee('dusk="tab-hosts"', false)
+        ->assertDontSee('dusk="tab-discover"', false)
         ->assertSee('<footer', false);
 
     expect($home->getContent())->toContain('href="'.route('discover').'"');
+
+    $this->get('/hosts')->assertOk()
+        ->assertSee('dusk="tab-discover"', false)
+        ->assertDontSee('dusk="tab-hosts"', false);
 
     $page = $this->get('/discover')->assertOk()->assertDontSee('<footer', false);
 
