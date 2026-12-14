@@ -38,8 +38,7 @@ class TripJourney
         }
 
         if ($trip->place) {
-            // Town and province too: Google reads a bare "White Beach" as whichever one it likes best.
-            $stops[] = [$trip->place->name, implode(', ', array_filter([$trip->place->name, $trip->place->locationLabel(), $trip->place->country]))];
+            $stops[] = [$trip->place->name, $trip->place->mapQuery()];
         }
 
         foreach ($dropoffs as $spot) {

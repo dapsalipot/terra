@@ -26,6 +26,17 @@ class GoogleMaps
             : "https://maps.google.com/maps?q={$lat},{$lng}&z=15&output=embed";
     }
 
+    /** The same for a place known only by name, which Google finds itself; zoomed out far enough to show where it sits. */
+    public static function placeUrl(string $where): string
+    {
+        $key = self::key();
+        $where = rawurlencode($where);
+
+        return $key
+            ? 'https://www.google.com/maps/embed/v1/place?key='.rawurlencode($key)."&q={$where}&zoom=11"
+            : "https://maps.google.com/maps?q={$where}&z=11&output=embed";
+    }
+
     /**
      * One road route through every stop in order, for an iframe: the first is the start, the last the end, the rest waypoints.
      * Stops are places as Google reads them ("lat,lng" or an address). Null without a key, with fewer than two stops, or with more than ten:

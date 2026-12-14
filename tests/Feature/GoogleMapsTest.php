@@ -25,6 +25,16 @@ it('embeds with the Embed API when a key is set and keyless otherwise', function
         ->toBe('https://maps.google.com/maps?q=14.622,121.053&z=15&output=embed');
 });
 
+it('embeds a place known only by name, for Google to find', function () {
+    config(['services.google.maps_key' => 'KEY1']);
+    expect(GoogleMaps::placeUrl('Mount Pulag, Philippines'))
+        ->toBe('https://www.google.com/maps/embed/v1/place?key=KEY1&q=Mount%20Pulag%2C%20Philippines&zoom=11');
+
+    config(['services.google.maps_key' => null]);
+    expect(GoogleMaps::placeUrl('Mount Pulag, Philippines'))
+        ->toBe('https://maps.google.com/maps?q=Mount%20Pulag%2C%20Philippines&z=11&output=embed');
+});
+
 it('links directions to the pin, else the address, else nothing', function () {
     expect(GoogleMaps::directionsUrl(14.622, 121.053, 'Cubao'))
         ->toBe('https://www.google.com/maps/dir/?api=1&destination=14.622,121.053')

@@ -134,4 +134,10 @@ class Place extends Model
 
         return $province === null ? $town : $town.', '.$province;
     }
+
+    /** What Google is asked for: name, town, province, country. A bare "White Beach" is whichever one it likes best. */
+    public function mapQuery(): string
+    {
+        return implode(', ', array_filter([$this->name, $this->locationLabel(), $this->country]));
+    }
 }

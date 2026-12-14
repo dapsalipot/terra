@@ -221,6 +221,15 @@
                 </x-card>
             @endforeach
 
+            {{-- ═══ WHERE IT IS ═══ --}}
+            {{-- A place has no coordinates, so Google finds it by the words under the title. A trip of many stops shows its main one. --}}
+            @if($trip->place)
+                <x-card title="Where it is" :sub="$trip->place->mapQuery()">
+                    <iframe src="{{ \App\Support\GoogleMaps::placeUrl($trip->place->mapQuery()) }}" title="Map of {{ $trip->place->name }}"
+                            class="h-64 w-full rounded-xl border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+                </x-card>
+            @endif
+
             {{-- ═══ ITINERARY ═══ --}}
             {{-- Shown for a single stop too, now that a stop can span several described days. --}}
             @php($hasItinerary = $trip->destinations->count() > 1
