@@ -378,8 +378,8 @@ class SystemAuditTest extends DuskTestCase
             $browser->visit('/r/'.$reservation->public_token)
                 ->waitFor('@submit-proof', 10)
                 ->type('reference_no', 'GC-9021-5567')
-                ->pause(self::BEAT)
-                ->click('@submit-proof')
+                ->pause(self::BEAT);
+            $this->attachProof($browser)->click('@submit-proof')
                 ->waitFor('@proof-sent', 10)
                 ->pause(self::BEAT);
 

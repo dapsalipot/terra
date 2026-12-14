@@ -43,4 +43,14 @@
     @if($now)
         <p class="mt-3 text-sm leading-relaxed text-ink/75"><b class="font-semibold text-ink">Now:</b> {{ $now['note'] }}</p>
     @endif
+
+    {{-- On the last step there is nothing left to do here until the host has looked. Not for a guest with the link, who has no dashboard. --}}
+    @if($now && $now['key'] === 'pass')
+        @auth
+            <a href="{{ route('dashboard') }}" dusk="to-dashboard"
+               class="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-full bg-pine text-[15px] font-semibold text-cream transition-colors hover:bg-pine/90">
+                Go to dashboard
+            </a>
+        @endauth
+    @endif
 </div>

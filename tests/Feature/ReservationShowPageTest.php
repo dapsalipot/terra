@@ -8,6 +8,7 @@ use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
 use App\Services\ReservationService;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -203,7 +204,7 @@ it('routes the payment proof through the shared uploader', function () {
 
     $html = Livewire::test(Show::class, ['token' => $reservation->public_token])->html();
 
-    expect($html)->toContain('Add a receipt')
+    expect($html)->toContain('Add a screenshot')
         // the real input is still there, just not on show
         ->and($html)->toContain('type="file"')
         ->and($html)->toContain('sr-only');
@@ -240,8 +241,11 @@ it('acknowledges a receipt sent against a confirmed booking', function () {
         'payment_methods' => [['label' => 'GCash', 'detail' => '0917 000 1111']],
     ]);
 
+    Storage::fake('local');
+
     $page = Livewire::test(Show::class, ['token' => $reservation->public_token])
         ->set('reference_no', '9021 5567 3382')
+        ->set('proof', UploadedFile::fake()->image('proof.jpg'))
         ->call('submit')
         ->assertHasNoErrors();
 

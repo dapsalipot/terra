@@ -4,6 +4,8 @@ use App\Livewire\Reservations\Show;
 use App\Models\Reservation;
 use App\Models\ReservationParticipant;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 it('lets a guest open their booking with the token and no login', function () {
@@ -43,9 +45,12 @@ it('lets a guest submit payment details', function () {
         'payment_methods' => [['label' => 'GCash', 'detail' => '0917 000 1111']],
     ]);
 
+    Storage::fake('local');
+
     Livewire::test(Show::class, ['token' => $reservation->public_token])
         ->set('reference_no', 'GC-12345')
         ->set('method', 'GCash')
+        ->set('proof', UploadedFile::fake()->image('proof.jpg'))
         ->call('submit')
         ->assertHasNoErrors();
 

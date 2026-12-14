@@ -60,6 +60,20 @@ it('stores a payment proof on the private disk, not the public one', function ()
     Storage::disk('public')->assertMissing($path);    // not web-public
 });
 
+it('will not take proof of payment without a screenshot', function () {
+    $joiner = User::factory()->create(['role' => 'joiner']);
+    $reservation = Reservation::factory()->create(['joiner_id' => $joiner->id, 'status' => 'confirmed', 'confirmed_at' => now()]);
+
+    Livewire::actingAs($joiner)
+        ->test(Show::class, ['token' => $reservation->public_token])
+        ->set('reference_no', '9021')
+        ->call('submit')
+        ->assertHasErrors(['proof' => 'required'])
+        ->assertSee('Add a screenshot of your payment.');
+
+    expect($reservation->fresh()->latestPayment)->toBeNull();
+});
+
 it('lets only the host view a payment proof', function () {
     Storage::fake('local');
     $host = User::factory()->create(['role' => 'host']);

@@ -2,6 +2,7 @@
 
 use App\Models\PaymentSubmission;
 use App\Models\Reservation;
+use App\Models\User;
 use App\Services\RegistrationService;
 use App\Services\ReservationService;
 use App\Support\BookingSteps;
@@ -43,7 +44,7 @@ it('has exactly one step they are on, and words only for that one', function (bo
 it('says that the host is paid directly, and that joinr.ph takes no cut, while they are to pay', function () {
     $note = collect(BookingSteps::for(false, false, 'Ridgeline Treks'))->firstWhere('state', BookingSteps::NOW)['note'];
 
-    expect($note)->toContain('Pay Ridgeline Treks directly')->toContain('reference number')->toContain('takes no cut and holds no money');
+    expect($note)->toContain('Pay Ridgeline Treks directly')->toContain('reference number and a screenshot')->toContain('takes no cut and holds no money');
 });
 
 /*
@@ -94,6 +95,19 @@ it('moves to the pass once proof has been sent, and says the host will check it'
 
     $page->assertSee('Ridgeline Treks checks your payment')->assertDontSee('Pay Ridgeline Treks directly');
     expect($page->getContent())->toMatch('/aria-current="step"\s+dusk="step-pass"/');
+});
+
+it('gives a signed-in joiner a big way to their dashboard once the proof is in', function () {
+    $reservation = bookingToPay();
+    PaymentSubmission::factory()->for($reservation)->create(['reference_no' => 'GC-4', 'method' => 'GCash', 'submitted_at' => now()]);
+
+    // someone who only holds the link has no dashboard to go to
+    bookingPage($reservation->fresh())->assertDontSeeHtml('dusk="to-dashboard"');
+
+    $this->actingAs(User::factory()->create(['role' => 'joiner']));
+    bookingPage($reservation->fresh())->assertSeeHtml('dusk="to-dashboard"')->assertSee('Go to dashboard')
+        ->assertSeeHtml('href="'.route('dashboard').'"');
+    bookingPage(bookingToPay())->assertDontSeeHtml('dusk="to-dashboard"');
 });
 
 it('is not shown before the seat is granted, as there is nothing to pay yet', function () {

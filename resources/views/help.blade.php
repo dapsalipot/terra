@@ -21,7 +21,7 @@
             ['Pick a date and join', 'Open a trip, choose a date and tap Join this trip. You need an account to book, and making one takes a minute. If a date is full, join its waitlist and you get an email when a seat opens.', null],
             ['Say who is going', 'Give a mobile number, then a name, birthday, gender and emergency contact for each seat. Save emergency contacts once in Account settings and pick them on every booking. Some trips also ask for an ID photo.', null],
             ['Pay the host directly', 'joinr.ph takes no cut and holds no money. Your booking page lists the ways the host takes payment, so pay them through one of those.', null],
-            ['Send proof of payment', 'On your booking page, send the reference number from your payment, and a screenshot if you have one. On an Automatic trip your seat is confirmed straight away, and released if no proof arrives by the deadline your booking shows.', null],
+            ['Send proof of payment', 'On your booking page, send the reference number from your payment and a screenshot of it. On an Automatic trip your seat is confirmed straight away, and released if no proof arrives by the deadline your booking shows.', null],
             ['Get your QR pass', 'When the host marks you as paid, your booking page shows your QR pass, and you get an email for each update. To change a traveller or cancel, use the same page.', null],
             ['Travel', 'Show your QR pass at check-in. When someone writes in your trip chat, you get an email with a link to it. Rate the trip and your host afterwards. Your trips shows every booking on a calendar, and Your Philippines maps where you have been.', null],
         ],

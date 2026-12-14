@@ -7,6 +7,8 @@ use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 function publishedTripWithDeparture(): TripDeparture
@@ -71,9 +73,11 @@ it('host grants the seat, joiner pays, host verifies it', function () {
         ->and($reservation->fresh()->money()['paid'])->toBe(0.0);
 
     // Now the joiner has something to pay for.
+    Storage::fake('local');
     Livewire::actingAs($joiner)
         ->test(App\Livewire\Reservations\Show::class, ['token' => $reservation->public_token])
         ->set('reference_no', '9021 5567 3382')
+        ->set('proof', UploadedFile::fake()->image('proof.jpg'))
         ->call('submit');
     // Sending money does not un-accept the seat, and does not credit itself either.
     expect($reservation->fresh()->status)->toBe('confirmed')

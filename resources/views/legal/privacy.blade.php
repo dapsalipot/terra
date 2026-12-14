@@ -10,7 +10,7 @@
     <h2>What we keep</h2>
     <ul>
         <li><strong>Your account.</strong> Your name, email address and a handle. If you sign in with a password we keep it scrambled, never as you typed it. If you sign in with Google or Facebook, we receive your name and email from them and nothing else.</li>
-        <li><strong>A booking.</strong> Your mobile number, and for each traveller their name, birthday and gender, and an email or number if you give one. An emergency contact for each traveller. A photo of an ID, only on a trip whose host asks for one. Proof of payment you send: a reference number, and a screenshot if you add one.</li>
+        <li><strong>A booking.</strong> Your mobile number, and for each traveller their name, birthday and gender, and an email or number if you give one. An emergency contact for each traveller. A photo of an ID, only on a trip whose host asks for one. Proof of payment you send: a reference number and a screenshot of the payment.</li>
         <li><strong>If you host.</strong> Your page (photo, bio and tags), your trips, your pickup and drop-off points, and the payout accounts you choose to show joiners.</li>
         <li><strong>What you write.</strong> Messages in a trip's group chat, and reviews you leave.</li>
         <li><strong>Your settings.</strong> Saved emergency contacts, a draft of a trip you are writing, and a private link that feeds your trips to your calendar.</li>

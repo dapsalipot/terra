@@ -22,7 +22,7 @@ class Glossary
         ],
         'proof-of-payment' => [
             'Proof of payment',
-            'Joiners pay the host directly, with a payment method the host lists. Proof of payment is the reference number from that payment, and a screenshot if there is one. The joiner sends it from their booking page so the host can match it and mark them as paid.',
+            'Joiners pay the host directly, with a payment method the host lists. Proof of payment is the reference number from that payment and a screenshot of it. The joiner sends it from their booking page so the host can match it and mark them as paid.',
         ],
         'proof-window' => [
             'Proof window',

@@ -48,7 +48,7 @@ class BookingSteps
     {
         return match ($key) {
             'pass' => "{$host} checks your payment and marks it paid. Your QR pass then shows on this page, and you get an email.",
-            default => "Pay {$host} directly with one of the ways on this page, then send the reference number as proof of payment. joinr.ph takes no cut and holds no money.",
+            default => "Pay {$host} directly with one of the ways on this page, then send the reference number and a screenshot as proof of payment. joinr.ph takes no cut and holds no money.",
         };
     }
 }

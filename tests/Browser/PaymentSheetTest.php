@@ -83,8 +83,8 @@ class PaymentSheetTest extends DuskTestCase
                 ->waitFor('@open-pay')
                 ->click('@open-pay')
                 ->pause(600)
-                ->type('@reference_no', '9021 5567 3382')
-                ->click('@submit-proof')
+                ->type('@reference_no', '9021 5567 3382');
+            $this->attachProof($browser)->click('@submit-proof')
                 ->waitForText('Proof sent')
                 ->assertSee('9021 5567 3382')
                 // nothing left to do in the sheet, so it gets out of the way
@@ -103,8 +103,8 @@ class PaymentSheetTest extends DuskTestCase
                 ->waitFor('@open-pay')
                 ->click('@open-pay')
                 ->pause(600)
-                ->type('@reference_no', '9021 5567 3382')
-                ->click('@submit-proof')
+                ->type('@reference_no', '9021 5567 3382');
+            $this->attachProof($browser)->click('@submit-proof')
                 ->waitFor('@open-proof')
                 // parked until asked for
                 ->assertScript('document.querySelector(\'[dusk="proof-sheet"]\').getBoundingClientRect().top >= window.innerHeight - 1')
@@ -115,6 +115,28 @@ class PaymentSheetTest extends DuskTestCase
                 ->click('@close-proof')
                 ->pause(700)
                 ->assertScript('document.querySelector(\'[dusk="proof-sheet"]\').getBoundingClientRect().top >= window.innerHeight - 1');
+        });
+    }
+
+    /** Paying starts from a pinned button, so the page goes back up to the next step, where the way to the dashboard is. */
+    public function test_sending_proof_goes_back_to_the_top_where_the_dashboard_button_is(): void
+    {
+        $reservation = $this->booking();
+        $joiner = User::factory()->create(['role' => 'joiner']);
+        $reservation->update(['joiner_id' => $joiner->id]);
+
+        $this->browse(function (Browser $browser) use ($reservation, $joiner) {
+            $browser->loginAs($joiner)->resize(390, 844)
+                ->visit('/r/'.$reservation->public_token)
+                ->waitFor('@open-pay')
+                ->script('window.scrollTo(0, document.body.scrollHeight)');
+
+            $browser->click('@open-pay')->pause(600)
+                ->type('@reference_no', '9021 5567 3382');
+            $this->attachProof($browser)->click('@submit-proof')
+                ->waitFor('@to-dashboard')
+                ->waitUntil('window.scrollY === 0')
+                ->assertScript('document.querySelector(\'[dusk="to-dashboard"]\').getBoundingClientRect().bottom < window.innerHeight');
         });
     }
 
@@ -139,8 +161,8 @@ class PaymentSheetTest extends DuskTestCase
 
             // and again once the receipt bar has replaced it
             $browser->click('@open-pay')->pause(600)
-                ->type('@reference_no', '9021 5567 3382')
-                ->click('@submit-proof')
+                ->type('@reference_no', '9021 5567 3382');
+            $this->attachProof($browser)->click('@submit-proof')
                 ->waitFor('@open-proof')
                 ->script('window.scrollTo(0, 0)');
             $browser->pause(400)

@@ -325,13 +325,13 @@ class Show extends Component
             // Only a method this host actually offers. Free text here would let the roster show
             // a payment route the host never advertised.
             'method' => ['nullable', 'string', 'max:60', Rule::in(collect($this->payMethods)->pluck('label')->filter()->all())],
-            'proof' => ['nullable', 'image', 'max:5120'],
-        ]);
+            'proof' => ['required', 'image', 'max:5120'],
+        ], ['proof.required' => 'Add a screenshot of your payment.']);
 
         $service->submitPayment($this->reservation, [
             'method' => $this->method ?: null,
             'reference_no' => $this->reference_no,
-            'proof_image' => $this->proof ? $this->proof->store('proofs', 'local') : null,
+            'proof_image' => $this->proof->store('proofs', 'local'),
         ]);
 
         $this->reservation->refresh();
@@ -341,6 +341,9 @@ class Show extends Component
         $this->payOpen = false;
         $this->reference_no = '';
         $this->proof = null;
+
+        // The pay button is pinned, so they may be far down the page: the next step, and the way to the dashboard, are at the top.
+        $this->js('window.scrollTo(0, 0)');
     }
 
     public function cancel(ReservationService $service)

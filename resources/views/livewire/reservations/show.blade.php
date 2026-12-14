@@ -672,8 +672,8 @@
                         <div>
                             <x-upload wire:model="proof" dusk="proof" :multiple="false"
                                       label="Screenshot"
-                                      prompt="Add a receipt"
-                                      sub="Optional" />
+                                      prompt="Add a screenshot"
+                                      sub="Required" />
                             @error('proof')<p class="text-terra text-xs mt-1">{{ $message }}</p>@enderror
                         </div>
                     </div>
@@ -703,7 +703,7 @@
                     <button dusk="submit-proof"
                             class="mt-4 w-full rounded-full bg-pine text-cream min-h-[52px] font-semibold text-[15px] hover:bg-pine/90 transition-colors
                                    flex items-center justify-center gap-2"
-                            wire:loading.attr="disabled" wire:target="submit">
+                            wire:loading.attr="disabled" wire:target="submit, proof">
                         <span wire:loading.remove wire:target="submit">Submit payment</span>
                         <span wire:loading wire:target="submit">Sending…</span>
                     </button>

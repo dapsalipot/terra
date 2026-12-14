@@ -147,8 +147,8 @@ class ReserveFlowTest extends DuskTestCase
                 ->visit('/r/'.$reservation->public_token)
                 ->waitForText("You're confirmed")
                 ->assertSee('•••• 4821')                       // host payment method shows
-                ->type('reference_no', '9021 5567 3382')
-                ->click('@submit-proof')
+                ->type('reference_no', '9021 5567 3382');
+            $this->attachProof($browser)->click('@submit-proof')
                 // The status stays `confirmed` — sending money does not un-accept the seat — so
                 // the receipt bar, not the heading, is what says the proof landed.
                 ->waitFor('@proof-sent')

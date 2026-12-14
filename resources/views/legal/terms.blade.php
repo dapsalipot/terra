@@ -24,7 +24,7 @@
     <h2>Joining a trip</h2>
     <ul>
         <li>On a trip set to Automatic, your seat is yours the moment you book, and you then have the time shown on the trip (usually {{ $proofHours }}) to send proof of payment. If it does not arrive in time, the seat is released to others. On a trip where the host confirms first, you are only asking, and the seat is yours when the host accepts.</li>
-        <li>You pay the host in one of the ways their trip page lists. Send the reference number from your payment as proof. Your QR pass appears once the host marks you as paid.</li>
+        <li>You pay the host in one of the ways their trip page lists. Send the reference number from your payment and a screenshot of it as proof. Your QR pass appears once the host marks you as paid.</li>
         <li>Prices, what a trip includes, its meeting points, its cancellation and refund rules are the host's. Read them before you book. A refund, if one is due, is paid by the host to you, and the host records it on the site.</li>
         <li>Be on time, follow the host's and guide's instructions, and treat the group and the places you visit with respect.</li>
     </ul>
