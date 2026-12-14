@@ -108,4 +108,69 @@ class MultiDayCalendarFlowTest extends DuskTestCase
             $this->assertGreaterThan(1, $marked, 'The joiner calendar marked only one day of a three-day trip.');
         });
     }
+
+    /** A phone's square is about 44px wide: the day's number and the chip in the other corner cannot both sit along its top. */
+    public function test_no_chip_covers_a_day_number(): void
+    {
+        [$host, $departure, $start] = $this->threeDayDeparture();
+
+        // A second trip on the first of those days, so one square carries the "+1" chip as well as the "2/3" kind.
+        $other = TripDeparture::factory()->for(Trip::factory()->published()->create(['host_id' => $host->id]))->create([
+            'capacity' => 10, 'starts_at' => $start, 'ends_at' => null,
+        ]);
+
+        foreach (range(1, 2) as $n) {
+            TripDeparture::factory()->for(Trip::factory()->published()->create(['host_id' => $host->id]))->create([
+                'capacity' => 10, 'starts_at' => $start->copy()->addDays(10), 'ends_at' => null,
+            ]);
+        }
+
+        $joiner = User::factory()->create(['role' => 'joiner', 'name' => 'Mika Ramos']);
+        foreach ([$departure, $other] as $booked) {
+            Reservation::factory()->for($booked, 'departure')->create([
+                'joiner_id' => $joiner->id, 'status' => 'confirmed', 'party_size' => 1,
+            ]);
+        }
+
+        $this->browse(function (Browser $browser) use ($joiner) {
+            // A phone, the narrowest screen with the trip's name on the square, and the width where the calendar shares the page with
+            // the side column. Device emulation, not a window resize: headless Chrome stops a window at 500px.
+            foreach ([[360, 800, true], [390, 844, true], [640, 800, false], [1024, 768, false]] as [$width, $height, $phone]) {
+                $this->onScreen($browser, $width, $height, $phone, function () use ($browser, $joiner, $width, $phone) {
+                    $browser->loginAs($joiner)
+                        ->visit('/my-trips')
+                        ->waitFor('@calendar')
+                        ->click('@cal-next')
+                        ->pause(400);
+
+                    [$chips, $covered, $counts] = $browser->script(<<<'JS'
+const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+let chips = 0;
+const covered = Array.from(document.querySelectorAll('[dusk="calendar"] a[dusk^="cal-day-"]')).flatMap(tile => {
+  const [day, ...others] = tile.querySelectorAll(':scope > span.rounded-full');
+  chips += others.length;
+  return others.filter(chip => meet(day.getBoundingClientRect(), chip.getBoundingClientRect())).map(chip => tile.getAttribute('dusk') + ' ' + chip.textContent.trim());
+});
+// A free square's count of trips: it sits beside the number itself, so the number's own text is what is measured.
+let counts = 0;
+document.querySelectorAll('[dusk="calendar"] button[dusk^="cal-free-"]').forEach(tile => {
+  const badge = Array.from(tile.querySelectorAll(':scope > span.absolute.rounded-full')).find(e => e.offsetParent);
+  if (!badge) return;
+  counts++;
+  const text = document.createRange();
+  text.selectNodeContents(Array.from(tile.querySelectorAll(':scope > span.flex > span:first-child')).find(e => e.offsetParent));
+  if (meet(text.getBoundingClientRect(), badge.getBoundingClientRect())) covered.push(tile.getAttribute('dusk') + ' ' + badge.textContent.trim());
+});
+return [chips, covered, counts];
+JS)[0];
+
+
+                    $this->assertSame(3, $chips, 'Expected a chip on each of the three squares.');
+                    // Free squares only carry a count below the width where the square is laid out in full.
+                    $this->assertSame($phone ? 1 : 0, $counts, 'Expected one counted free square on a phone.');
+                    $this->assertSame([], $covered, "At {$width}px a chip covers the day number: ".implode(', ', $covered));
+                });
+            }
+        });
+    }
 }

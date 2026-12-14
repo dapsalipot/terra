@@ -212,18 +212,18 @@
                                                      class="absolute inset-0 w-full h-full object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-[1.12] {{ $isPast ? 'grayscale' : '' }}">
                                                 <div class="absolute inset-0 bg-gradient-to-t from-ink/70 via-ink/25 to-ink/10" aria-hidden="true"></div>
 
-                                                <span class="absolute top-1 left-1 sm:top-2 sm:left-2 grid place-items-center min-w-[1.35rem] sm:min-w-[1.6rem] h-5 sm:h-6 px-1 rounded-full bg-surface text-ink text-[11px] sm:text-xs font-bold shadow-sm">
+                                                <span class="absolute top-0.5 left-0.5 sm:top-2 sm:left-2 grid place-items-center min-w-[1.125rem] sm:min-w-[1.6rem] h-[18px] sm:h-6 px-1 rounded-full bg-surface text-ink text-[11px] sm:text-xs font-bold shadow-sm">
                                                     {{ $day['date']->day }}
                                                 </span>
 
                                                 @if($day['bookings']->count() > 1)
-                                                    <span class="absolute top-1 right-1 sm:top-2 sm:right-2 grid place-items-center h-5 sm:h-6 px-1.5 rounded-full bg-pine text-cream text-[10px] font-bold">
+                                                    <span class="absolute bottom-0.5 right-0.5 sm:bottom-auto sm:top-2 sm:right-2 grid place-items-center h-4 sm:h-6 px-1 sm:px-1.5 rounded-full bg-pine text-cream text-[10px] font-bold">
                                                         +{{ $day['bookings']->count() - 1 }}
                                                     </span>
                                                 @elseif($dayNo)
                                                     {{-- Visible at every size: the title panel below is sm-only, so on a phone
                                                          this chip is the only thing distinguishing day 2 from day 1. --}}
-                                                    <span class="absolute top-1 right-1 sm:top-2 sm:right-2 grid place-items-center h-5 sm:h-6 px-1.5 rounded-full bg-pine text-cream text-[10px] font-bold tabular-nums">
+                                                    <span class="absolute bottom-0.5 right-0.5 sm:bottom-auto sm:top-2 sm:right-2 grid place-items-center h-4 sm:h-6 px-1 sm:px-1.5 rounded-full bg-pine text-cream text-[10px] font-bold tabular-nums">
                                                         {{ $dayNo }}/{{ $span }}
                                                     </span>
                                                 @endif
@@ -331,7 +331,7 @@
                                                         @endif
                                                     </span>
                                                     @if($day['available'] > 1)
-                                                        <span class="sm:hidden absolute top-0.5 right-0.5 grid place-items-center
+                                                        <span class="sm:hidden absolute bottom-0.5 right-0.5 grid place-items-center
                                                                      min-w-[0.85rem] h-3.5 px-0.5 rounded-full ring-1 ring-surface
                                                                      bg-pine text-cream text-[8px] font-bold leading-none"
                                                               aria-hidden="true">{{ $day['available'] }}</span>
