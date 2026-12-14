@@ -127,7 +127,7 @@
                                         <label class="flex min-h-[52px] items-center gap-3 rounded-xl border px-4 py-2.5 {{ $room ? 'cursor-pointer border-ink/15 has-[:checked]:border-pine has-[:checked]:bg-moss/[.08]' : 'border-ink/10 bg-canvas text-ink/65' }}">
                                             <input type="radio" wire:model="moveTo" value="{{ $d->id }}" @disabled(! $room) dusk="move-date-{{ $d->id }}" class="h-4 w-4 border-ink/30 text-pine focus:ring-moss/40">
                                             <span class="min-w-0 flex-1 font-semibold">
-                                                <span class="whitespace-nowrap">{{ $d->starts_at->timezone('Asia/Manila')->format('D, j M Y') }}</span>
+                                                <span class="whitespace-nowrap">{{ $d->starts_at->format('D, j M Y') }}</span>
                                                 @if($d->isMultiDay()) <span class="whitespace-nowrap font-normal text-ink-soft">→ {{ $d->ends_at->format('j M') }}</span> @endif
                                             </span>
                                             <span class="text-sm {{ $room ? 'text-ink-soft' : 'font-semibold text-terra-deep' }}">

@@ -2,7 +2,7 @@
 @foreach($rows as $t)
     @php
         $currency = $t->host?->hostProfile?->currency ?? 'PHP';
-        $starts = $t->departure?->starts_at?->timezone('Asia/Manila')->format('j M Y');
+        $starts = $t->departure?->starts_at?->format('j M Y');
     @endphp
     <x-admin.row wire:key="admin-trip-{{ $t->id }}" dusk="admin-trip-{{ $t->id }}">
         <x-slot:lead>

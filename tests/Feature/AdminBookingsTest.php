@@ -179,3 +179,18 @@ it('keeps the reason to a short note', function () {
         ->set('moveReason', str_repeat('a', 201))->call('confirmMove')
         ->assertHasErrors('moveReason');
 });
+
+// A schedule's date is a date, not a moment: the wizard stores it at midnight. Reading it as a moment in Manila put a later one on the next
+// day, on the admin's pages only, and made the date tests above pass or fail with the hour they were run.
+it('prints a schedule on the date it is stored with, however late in that day', function () {
+    $booking = journeyBooking(['status' => 'confirmed', 'confirmed_at' => now(), 'expires_at' => null],
+        journeyDeparture(['starts_at' => now()->addWeek()->setTime(20, 0)]));
+    $stored = $booking->departure->starts_at;
+
+    bookingsDesk()->assertSee($stored->format('j M Y'))
+        ->set('tab', 'trips')->assertSee($stored->format('j M Y'));
+
+    $other = TripDeparture::factory()->for($booking->departure->trip)->create(['capacity' => 4, 'starts_at' => $stored->copy()->addWeeks(2)]);
+
+    bookingsDesk()->call('moveBooking', $booking->id)->assertSee($other->starts_at->format('D, j M Y'));
+});

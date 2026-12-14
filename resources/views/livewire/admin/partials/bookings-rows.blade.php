@@ -4,7 +4,7 @@
         $trip = $r->departure?->trip;
         $currency = $trip?->host?->hostProfile?->currency ?? 'PHP';
         $money = $r->money();
-        $date = $r->departure?->starts_at?->timezone('Asia/Manila')->format('j M Y');
+        $date = $r->departure?->starts_at?->format('j M Y');
     @endphp
     <x-admin.row wire:key="admin-booking-{{ $r->id }}" dusk="admin-booking-{{ $r->id }}">
         <x-slot:lead>
