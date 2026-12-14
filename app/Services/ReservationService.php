@@ -249,21 +249,9 @@ class ReservationService
             throw InvalidTransitionException::from($reservation->status, 'verify payment for');
         }
 
-        /*
-         * Default to what this joiner owes *next*, not to everything they will ever owe.
-         *
-         * On a deposit trip with nothing paid that is the deposit — which is what the joiner has
-         * actually just sent — and once it is in, it becomes the balance. On a trip with no
-         * deposit the two are the same number. Making the host retype a figure the app already
-         * knows is how a typo gets recorded as fact.
-         */
-        $money = $reservation->money();
-        $trip = $reservation->departure?->trip;
-        $depositOutstanding = $trip
-            ? max(0, ($trip->payable_now * $reservation->party_size) - $money['paid'])
-            : 0;
-
-        $amount ??= $depositOutstanding > 0 ? $depositOutstanding : $money['due'];
+        // Default to what the joiner was asked to send, not to everything they will ever owe: making the host retype a figure
+        // the app already knows is how a typo gets recorded as fact.
+        $amount ??= $reservation->nextPaymentAmount();
 
         // Money the host says is in: nothing is left to release the seat for, even if an earlier refusal had started the clock again.
         $reservation->update(['proof_due_at' => null]);

@@ -127,13 +127,10 @@ class Payments extends Component
     {
         $payment = $this->submission($id);
         $reservation = $payment->reservation;
-        $money = $reservation->money();
-        $trip = $reservation->departure->trip;
-        $deposit = max(0, ($trip->payable_now * $reservation->party_size) - $money['paid']);
 
         $this->reviewing = $payment->id;
         $this->rejectReason = '';
-        $this->payAmount = (string) ($payment->amount ?? ($deposit > 0 ? $deposit : $money['due']));
+        $this->payAmount = (string) ($payment->amount ?? $reservation->nextPaymentAmount());
         $this->payFor = $reservation->participants->reject(fn ($p) => $reservation->participantIsPaid($p))->pluck('id')->all();
         $this->resetErrorBag();
     }

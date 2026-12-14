@@ -304,3 +304,43 @@ it('keeps wire:navigate off the Back link, which steps through the history itsel
         ->toContain('window.history.back()')
         ->not->toContain('wire:navigate');
 });
+
+it('asks for what is left of the down payment, and for the remaining balance once it is in', function () {
+    $reservation = showPageBooking();
+    $trip = $reservation->departure->trip;
+    $trip->update(['price' => 8900, 'deposit_amount' => 3000]);
+    $service = app(ReservationService::class);
+    $page = fn () => Livewire::test(Show::class, ['token' => $reservation->public_token]);
+    $send = function (float $arrived) use ($service, $reservation, $trip) {
+        $service->submitPayment($reservation->fresh(), ['method' => 'GCash', 'reference_no' => 'R-'.$arrived]);
+        $service->verifyPayment($reservation->fresh(), $trip->host, $arrived);
+    };
+
+    $page()->assertSee('Pay PHP 3,000')->assertSee('Send PHP 3,000')->assertSeeHtml('>Down payment</span>')
+        ->assertSee('PHP 5,900 is due to your host on the day');
+
+    $send(1000);
+
+    $page()->assertSee('Send PHP 2,000')->assertSeeHtml('>Down payment</span>')->assertDontSee('Send PHP 3,000');
+
+    $send(2000);
+
+    $page()->assertSee('Pay PHP 5,900')->assertSee('Send PHP 5,900')->assertSeeHtml('>Balance</span>')
+        ->assertSee('Your down payment is in. Send the rest here, or pay your host on the day.')
+        ->assertDontSee('Pay PHP 3,000')->assertDontSee('Send PHP 3,000')->assertDontSeeHtml('>Down payment</span>');
+});
+
+it('names the date the host set for the balance instead of the day of the trip', function () {
+    $by = now()->addDays(3);
+    $reservation = showPageBooking(['full_payment_due_at' => $by]);
+    $reservation->departure->trip->update(['price' => 8900, 'deposit_amount' => 3000]);
+    $service = app(ReservationService::class);
+    $page = fn () => Livewire::test(Show::class, ['token' => $reservation->public_token]);
+
+    $page()->assertSee('PHP 5,900 is due to your host by '.$by->format('j M'))->assertDontSee('to your host on the day');
+
+    $service->submitPayment($reservation->fresh(), ['method' => 'GCash', 'reference_no' => 'R-1']);
+    $service->verifyPayment($reservation->fresh(), $reservation->departure->trip->host);
+
+    $page()->assertSee('Your down payment is in. Send the rest by '.$by->format('j M').'.');
+});

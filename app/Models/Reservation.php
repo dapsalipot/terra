@@ -233,6 +233,18 @@ class Reservation extends Model
     }
 
     /**
+     * What to ask the joiner for next, and what a host's payment form starts with: what is left of the down payment, then the
+     * balance. A trip with no deposit asks for the whole price, so there the two are the same figure.
+     */
+    public function nextPaymentAmount(): float
+    {
+        $money = $this->money();
+        $deposit = max(0, ($this->departure?->trip?->payable_now ?? 0) * $this->party_size - $money['paid']);
+
+        return $deposit > 0 ? min($deposit, $money['due']) : $money['due'];
+    }
+
+    /**
      * A payment the joiner submitted and the host verified.
      *
      * Reads the already-loaded latestPayment rather than querying the submissions, so a roster

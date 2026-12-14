@@ -168,14 +168,10 @@ class Roster extends Component
     public function openPayment(int $reservationId): void
     {
         $r = $this->guardedReservation($reservationId);
-        $trip = $this->departure->trip;
-        $money = $r->money();
-
-        $depositOutstanding = max(0, ($trip->payable_now * $r->party_size) - $money['paid']);
 
         $this->open = $r->id;
         $this->payOpen = true;
-        $this->payAmount = (string) ($depositOutstanding > 0 ? $depositOutstanding : $money['due']);
+        $this->payAmount = (string) $r->nextPaymentAmount();
         $this->payFor = $r->participants
             ->reject(fn ($p) => $r->participantIsPaid($p))
             ->pluck('id')->all();

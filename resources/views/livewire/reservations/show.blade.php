@@ -1,11 +1,12 @@
 @php($trip = $reservation->departure->trip)
 @php($departure = $reservation->departure)
 @php($host = $trip->host)
-{{-- A deposit holds the place; the balance is settled with the host on the day. --}}
+{{-- A deposit holds the place; the balance follows, sent here or settled with the host. --}}
 @php($currency = $host->hostProfile?->currency ?? 'PHP')
 @php($money = fn ($n) => $currency.' '.number_format($n))
 @php($perHead = $trip->current_price)
-@php($amount = $trip->payable_now * $reservation->party_size)
+{{-- What to send now: what is left of the down payment, then the rest of the trip once that is in. --}}
+@php($sending = $reservation->nextPaymentAmount())
 @php($balance = ($perHead - $trip->payable_now) * $reservation->party_size)
 @php($pending = $reservation->incompleteParticipants())
 {{-- What is actually still owed, from the money the booking has recorded — never inferred
@@ -13,6 +14,7 @@
      settled and hid the payment form from someone who still had to pay. --}}
 @php($owed = $reservation->money())
 @php($due = $owed['due'])
+@php($downPaymentIn = $owed['paid'] >= $trip->payable_now * $reservation->party_size)
 {{-- A receipt the host has not looked at yet.
      Status alone could not express this: confirming keeps a booking at `confirmed`, and an
      unverified submission credits nothing, so sending proof against a confirmed seat redrew the
@@ -465,7 +467,7 @@
                             class="w-full rounded-full bg-pine text-cream min-h-[52px] font-semibold text-[15px]
                                    shadow-[0_10px_28px_-10px_rgba(31,28,21,.55)]
                                    hover:bg-pine/90 transition-colors flex items-center justify-center gap-2">
-                        Pay {{ $money(min($amount, $due)) }}
+                        Pay {{ $money($sending) }}
                     </button>
                 </div>
 
@@ -478,7 +480,7 @@
                 <div data-sheet
                      x-bind:data-open="pay"
                      x-bind:aria-hidden="window.matchMedia('(max-width: 1023px)').matches && ! pay"
-                     dusk="pay-sheet" data-jump="Pay {{ $money(min($amount, $due)) }}" data-jump-icon="card" data-jump-open="open-pay"
+                     dusk="pay-sheet" data-jump="Pay {{ $money($sending) }}" data-jump-icon="card" data-jump-open="open-pay"
                      class="rounded-2xl border border-ink/10 bg-surface p-4 sm:p-6
                             max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50
                             max-lg:max-h-[92dvh] max-lg:overflow-y-auto
@@ -491,7 +493,7 @@
                         <div class="flex items-center justify-between gap-3">
                             <div class="min-w-0">
                                 <p class="text-[10px] font-semibold uppercase tracking-[0.09em] text-ink/65">Paying</p>
-                                <p class="font-semibold text-lg leading-tight">{{ $money(min($amount, $due)) }}</p>
+                                <p class="font-semibold text-lg leading-tight">{{ $money($sending) }}</p>
                             </div>
                             <button type="button" x-on:click="pay = false" dusk="close-pay" aria-label="Close"
                                     class="grid place-items-center w-10 h-10 rounded-full text-ink/65 hover:bg-ink/5 hover:text-ink transition-colors">
@@ -507,20 +509,25 @@
 
                 <div class="flex flex-wrap items-baseline justify-between gap-4">
                     <div>
-                        <h2 class="font-semibold text-lg">Send {{ $money(min($amount, $due)) }}</h2>
+                        <h2 class="font-semibold text-lg">Send {{ $money($sending) }}</h2>
                         <p class="text-sm text-ink/65">{{ $departure->starts_at->format('j M') }} · {{ $reservation->party_size }} {{ Str::plural('guest', $reservation->party_size) }}</p>
                     </div>
                     @if($trip->takesDeposit())
-                        <span class="rounded-full bg-amber/12 text-amber-deep text-xs font-semibold px-3 py-1.5">Down payment</span>
+                        <span class="rounded-full bg-amber/12 text-amber-deep text-xs font-semibold px-3 py-1.5">{{ $downPaymentIn ? 'Balance' : 'Down payment' }}</span>
                     @endif
                 </div>
 
                 {{-- Say what is still owed. A joiner who thinks they have paid in full and turns up
                      with no cash is a problem the host has to solve at the jump-off. --}}
                 @if($trip->takesDeposit())
+                    @php($balanceBy = $reservation->full_payment_due_at?->format('j M'))
                     <p class="mt-3 rounded-xl border border-amber/30 bg-amber/[.07] px-4 py-3 text-sm text-ink/75">
-                        {{ $money($balance) }} is due to your host on the day
-                        ({{ $money($perHead) }} per person in total).
+                        @if($downPaymentIn)
+                            Your down payment is in. {{ $balanceBy ? 'Send the rest by '.$balanceBy.'.' : 'Send the rest here, or pay your host on the day.' }}
+                        @else
+                            {{ $money($balance) }} is due to your host {{ $balanceBy ? 'by '.$balanceBy : 'on the day' }}
+                            ({{ $money($perHead) }} per person in total).
+                        @endif
                     </p>
                 @endif
 
@@ -694,7 +701,7 @@
                         @endif
                         <div class="flex items-baseline justify-between gap-3 pt-1.5 border-t border-dashed border-ink/10">
                             <dt class="font-semibold">Sending now</dt>
-                            <dd class="tracking-tight font-bold text-xl tabular-nums">{{ $money(min($amount, $due)) }}</dd>
+                            <dd class="tracking-tight font-bold text-xl tabular-nums">{{ $money($sending) }}</dd>
                         </div>
                     </dl>
 
