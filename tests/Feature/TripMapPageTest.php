@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use App\Support\Handles;
 use App\Support\Provinces;
 
@@ -43,3 +44,11 @@ it('anchors a province on its largest island', function () {
 it('keeps map away from handles', function () {
     expect(Handles::RESERVED)->toContain('map');
 });
+
+it('is reached from Explore and from the Actions tray', function (?string $role) {
+    if ($role) {
+        $this->actingAs($role === 'host' ? User::factory()->host()->create() : User::factory()->create(['role' => $role]));
+    }
+
+    $this->get('/trips')->assertOk()->assertSee(route('trips.map'))->assertSee('dusk="explore-map"', false)->assertSeeText('Trip map');
+})->with([null, 'joiner', 'host']);

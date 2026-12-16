@@ -11,6 +11,7 @@
     'account' => 'M12 4.5a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4zM4.6 20.2c0-4.1 3.4-6.2 7.4-6.2s7.4 2.1 7.4 6.2',
     'plus' => 'M12 5.5v13M5.5 12h13',
     'pin' => 'M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z',
+    'map' => 'M9 5 4.5 7v12L9 17l6 2 4.5-2V5L15 7zM9 5v12M15 7v12',
 ])
 @php($go = fn (string $label, string $href, string $icon, bool $active = false) => compact('label', 'href', 'icon', 'active'))
 @php($hosts = $go('Hosts', route('hosts.index'), $ico['hosts'], request()->routeIs('hosts.*')))
@@ -27,11 +28,12 @@
         ? ['label' => 'Account', 'href' => route('profile'), 'icon' => 'user', 'active' => request()->routeIs('profile'), 'dusk' => 'tab-account', 'coach' => 'account']
         : ['label' => 'Log in', 'href' => route('login'), 'icon' => 'login', 'active' => request()->routeIs('login'), 'dusk' => 'tab-login'],
 ])
+@php($map = $go('Trip map', route('trips.map'), $ico['map'], request()->routeIs('trips.map')))
 @php($links = match (true) {
-    ! $me => [$hosts, $go('Host your trips', route('register', ['role' => 'host']), $ico['plus']), $go('Sign up', route('register'), $ico['account'])],
-    $me->isHost() => [$go('Post a trip', route('host.trips.create'), $ico['plus']), $go('My trips', route('host.trips.index'), $ico['list']), $hosts],
-    $me->role === 'joiner' => [$go('Your Philippines', route('my.map'), $ico['pin']), $hosts],
-    default => [$hosts],
+    ! $me => [$map, $hosts, $go('Host your trips', route('register', ['role' => 'host']), $ico['plus']), $go('Sign up', route('register'), $ico['account'])],
+    $me->isHost() => [$map, $go('Post a trip', route('host.trips.create'), $ico['plus']), $go('My trips', route('host.trips.index'), $ico['list']), $hosts],
+    $me->role === 'joiner' => [$map, $go('Your Philippines', route('my.map'), $ico['pin']), $hosts],
+    default => [$map, $hosts],
 })
 
 <div x-data="{ more: false }" x-on:keydown.escape.window="more = false" x-on:resize.window="if (window.innerWidth >= 768) more = false">

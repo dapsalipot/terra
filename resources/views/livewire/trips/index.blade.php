@@ -1,7 +1,13 @@
 <div class="max-w-6xl mx-auto px-6 py-10">
-    <div class="max-w-2xl">
-        <h1 class="tracking-tight font-semibold text-4xl">Explore trips</h1>
-        <p class="text-ink/70 mt-2">Group departures led by hosts who know the route. Filter to your pace and pick a date.</p>
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div class="max-w-2xl">
+            <h1 class="tracking-tight font-semibold text-4xl">Explore trips</h1>
+            <p class="text-ink/70 mt-2">Group departures led by hosts who know the route. Filter to your pace and pick a date.</p>
+        </div>
+        <a href="{{ route('trips.map') }}" wire:navigate class="con-btn" dusk="explore-map">
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4.5 7v12L9 17l6 2 4.5-2V5L15 7zM9 5v12M15 7v12"/></svg>
+            Trip map
+        </a>
     </div>
 
     {{-- Stays under the nav only on a screen at least 700px tall. On a shorter one, a phone held sideways included,
