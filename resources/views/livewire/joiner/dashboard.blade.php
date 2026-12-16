@@ -45,10 +45,11 @@
     {{-- ═══ HEADER ═══ --}}
     {{-- The view switcher used to live up here, a full column away from the thing it switched.
          It now sits on the calendar it controls, which leaves the header as a title and one way on, to
-         the map of where those trips have been. On a phone that button wraps under the title rather than
-         squeezing the heading to two lines. --}}
+         the map of where those trips have been. On a phone, where the tab bar says Home and the button is what
+         this screen leads with, the title and its line are left to screen readers (sr-only is out of the flow, so
+         the button stays at the start); from md they are drawn. --}}
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div class="max-md:sr-only">
             <h1 class="tracking-tight font-semibold text-3xl mb-1">Your trips</h1>
             <p class="text-ink/65">Everything you have booked, and anything still waiting on you.</p>
         </div>

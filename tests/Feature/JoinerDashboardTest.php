@@ -47,6 +47,20 @@ it('sends a joiner to their trips and a host to the console', function () {
         ->get('/dashboard')->assertRedirect(route('host.dashboard'));
 });
 
+it('takes the title and subtitle off a phone\'s header but keeps the heading for a screen reader', function () {
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="utf-8">'.Livewire::actingAs(joiner())->test(Dashboard::class)->html());
+    $xpath = new DOMXPath($dom);
+    $title = $xpath->query('//h1[normalize-space()="Your trips"]')->item(0);
+
+    expect($title)->not->toBeNull()
+        // sr-only up to md, the width where the tab bar takes over; from md the title and its line are drawn as before
+        ->and($title->parentNode->getAttribute('class'))->toContain('max-md:sr-only')
+        ->and($xpath->query('.//p[contains(., "Everything you have booked")]', $title->parentNode)->length)->toBe(1)
+        // and the Your Philippines button is not in it, so it stays on screen
+        ->and($xpath->query('.//a[@dusk="my-map"]', $title->parentNode)->length)->toBe(0);
+});
+
 it('is not reachable without signing in', function () {
     $this->get(route('my.trips'))->assertRedirect(route('login'));
 });
