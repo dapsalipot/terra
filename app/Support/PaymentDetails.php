@@ -73,6 +73,29 @@ final class PaymentDetails
         };
     }
 
+    /**
+     * Where money can go: one string for each method, from everything a joiner would pay by, in no particular order. A method switched
+     * off still counts, so switching it back on is nothing new. Blank rows are not places.
+     *
+     * @param  array<int, mixed>|null  $methods
+     * @return list<string>
+     */
+    public static function destinations(?array $methods): array
+    {
+        return collect($methods)
+            ->filter(fn ($m) => is_array($m))
+            ->map(fn (array $m) => array_map(fn (string $key) => trim((string) ($m[$key] ?? '')), ['label', 'detail', 'name', 'qr']))
+            ->filter(fn (array $parts) => implode('', $parts) !== '')
+            ->map(fn (array $parts) => json_encode($parts))
+            ->sort()->values()->all();
+    }
+
+    /** One short value that changes when destinations() does. @param  array<int, mixed>|null  $methods */
+    public static function fingerprint(?array $methods): string
+    {
+        return sha1(implode("\n", self::destinations($methods)));
+    }
+
     /** @return list<string> the names of the required fields this method leaves blank, whether or not it is switched on */
     public static function lacking(array $method): array
     {

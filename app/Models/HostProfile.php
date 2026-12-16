@@ -33,6 +33,15 @@ class HostProfile extends Model
         // arrow function: a saving listener that returns false cancels the save, and "not ready" is exactly false.
         static::saving(function (self $profile) {
             $profile->payments_ready = PaymentDetails::complete($profile->payment_methods);
+
+            // The tick says the accounts were checked against the host's ID. Money going somewhere new has not been, so it goes;
+            // switching off, removing or reordering adds nowhere. Here, so that no screen can skip it.
+            if ($profile->verified_at && $profile->isDirty('payment_methods') && array_diff(
+                PaymentDetails::destinations($profile->payment_methods),
+                PaymentDetails::destinations(json_decode((string) $profile->getRawOriginal('payment_methods'), true)),
+            )) {
+                $profile->verified_at = null;
+            }
         });
     }
 
