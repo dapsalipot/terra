@@ -117,7 +117,9 @@ it('puts creating an account and hosting a trip on the first screen for a guest'
         ->toContain('href="'.route('register').'"')
         ->toContain('Create an account')
         ->toContain('href="'.route('register', ['role' => 'host']).'"')
-        ->toContain('Host your Trips');
+        ->toContain('Host your Trips')
+        ->toContain('href="'.route('login').'"')
+        ->toContain('Log in');
 });
 
 it('has a section for each hero link to land on', function () {

@@ -1,6 +1,6 @@
 {{-- The home page's first screen: a full view of joiners crossing the Mount Pulag ridge above the clouds, with the
      search on it. The top bar sits clear over the photo until the page is scrolled (see the site layout).
-     Kept quiet on purpose: the logo, one calm line, the search, the kinds of trip, the two ways in, and a row of
+     Kept quiet on purpose: the logo, one calm line, the search, the kinds of trip, the ways in, and a row of
      links down the page. The logo lives here and the top bar holds the sign alone. --}}
 <section class="relative isolate flex min-h-[100svh] flex-col items-center overflow-hidden bg-pine px-5 pb-3 pt-[calc(68px+1.5svh)] text-center" aria-labelledby="hero-title" data-hero dusk="home-hero">
     <img src="{{ asset('images/stock/pulag-climb.jpg') }}" alt="Hikers crossing a ridge above a sea of clouds on Mount Pulag"
@@ -38,12 +38,13 @@
     @endif
 
     {{-- Sign-up and hosting, out loud on the first screen: two solid buttons, stacked on a phone and side by side from
-         768px. This page is for someone without an account: anyone with one is sent on to their own dashboard before
-         it loads. --}}
+         768px, and a quieter one under them for someone who has an account but is not signed in (the top bar has no
+         room for Log in on a phone). Anyone signed in is sent on to their own dashboard before this page loads. --}}
     <div class="mt-[clamp(20px,5svh,36px)] w-full max-w-md md:mt-9" data-hero-actions dusk="hero-cta">
         <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
             <a href="{{ route('register') }}" class="inline-flex min-h-[48px] w-full items-center justify-center whitespace-nowrap rounded-full bg-terra px-3 text-sm font-semibold text-cream shadow-lg shadow-ink/30 transition hover:bg-terra-deep active:scale-[.98] md:px-8">Create an account</a>
             <a href="{{ route('register', ['role' => 'host']) }}" class="inline-flex min-h-[48px] w-full items-center justify-center whitespace-nowrap rounded-full bg-cream px-3 text-sm font-semibold text-ink shadow-lg shadow-ink/30 transition hover:bg-surface active:scale-[.98] md:px-8">Host your Trips</a>
+            <a href="{{ route('login') }}" class="inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-cream/50 bg-ink/45 px-3 text-sm font-semibold text-cream backdrop-blur transition hover:bg-ink/65 active:scale-[.98] md:col-span-2 md:mx-auto md:w-1/2" dusk="hero-login">Log in</a>
         </div>
     </div>
 

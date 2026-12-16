@@ -18,7 +18,7 @@ class HomeFeaturesTest extends DuskTestCase
     use ChecksPhotoPages;
     use DatabaseTruncation;
 
-    // The page has no bottom bar on a phone: the two buttons and the links at the foot all sit in the first screen.
+    // The page has no bottom bar on a phone: the three buttons and the links at the foot all sit in the first screen.
     public function test_the_hero_buttons_and_links_fit_on_the_first_screen(): void
     {
         $this->browse(function (Browser $browser) {
@@ -35,7 +35,7 @@ class HomeFeaturesTest extends DuskTestCase
                         };
                     JS)[0];
 
-                    $this->assertCount(2, $seen['buttons']);
+                    $this->assertCount(3, $seen['buttons']);
                     $this->assertCount(2, $seen['jumps'], 'with no trips, only the two sections are linked');
                     $this->assertSame(0, $seen['tabbar']);
                     $this->assertSame(0, $seen['sideways']);
@@ -146,7 +146,7 @@ class HomeFeaturesTest extends DuskTestCase
 
                 $browser->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth', 0);
 
-                // the two sign-up buttons are stacked, each with its words whole
+                // the three buttons are stacked, each with its words whole
                 $buttons = $browser->script(<<<'JS'
                     const buttons = [...document.querySelectorAll('[dusk=hero-cta] a')];
                     return {
@@ -155,7 +155,7 @@ class HomeFeaturesTest extends DuskTestCase
                         clipped: buttons.filter((a) => a.scrollWidth > a.clientWidth + 1).length,
                     };
                 JS)[0];
-                $this->assertEquals(['count' => 2, 'rows' => 2, 'clipped' => 0], $buttons);
+                $this->assertEquals(['count' => 3, 'rows' => 3, 'clipped' => 0], $buttons);
 
                 // the links at the foot are whole, and inside the screen
                 $jumps = $browser->script(<<<'JS'
