@@ -48,11 +48,11 @@ class VisitedProvinces
 
     /**
      * What the traveler's map shows them. All of it with Premium, or with 3 counted trips or fewer. Otherwise the latest
-     * 3 fill it, and a province only older trips reached is locked: it shows as visited, with nothing about those trips.
-     * `total` counts filled and locked, `earlier` counts the older trips in each filled province that has any, and
+     * 3 fill it, and a province only older trips reached is veiled: it shows as visited, with nothing about those trips.
+     * `total` counts filled and veiled, `earlier` counts the older trips in each filled province that has any, and
      * `only` holds the ids of the trips the free map may list (null for all).
      *
-     * @return array{counts: array<string, int>, locked: list<string>, total: int, earlier: array<string, int>, only: list<int>|null}
+     * @return array{counts: array<string, int>, veiled: list<string>, total: int, earlier: array<string, int>, only: list<int>|null}
      */
     public static function mapFor(User $user): array
     {
@@ -60,7 +60,7 @@ class VisitedProvinces
         $latest = $user->isPremium() ? [] : self::latestTripIds($user, self::FREE_TRIPS + 1);
 
         if (count($latest) <= self::FREE_TRIPS) {
-            return ['counts' => $all, 'locked' => [], 'total' => count($all), 'earlier' => [], 'only' => null];
+            return ['counts' => $all, 'veiled' => [], 'total' => count($all), 'earlier' => [], 'only' => null];
         }
 
         $only = array_slice($latest, 0, self::FREE_TRIPS);
@@ -68,7 +68,7 @@ class VisitedProvinces
 
         return [
             'counts' => $counts,
-            'locked' => array_keys(array_diff_key($all, $counts)),
+            'veiled' => array_keys(array_diff_key($all, $counts)),
             'total' => count($all),
             'earlier' => collect($counts)->map(fn (int $count, string $province) => $all[$province] - $count)->filter()->all(),
             'only' => $only,

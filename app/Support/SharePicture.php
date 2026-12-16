@@ -10,7 +10,7 @@ use App\Models\User;
  */
 class SharePicture
 {
-    /** @return array{premium: bool, heading: string, summary: string, filled: array<string, int>, locked: list<string>, stats: list<array{label: string, value: string}>} */
+    /** @return array{premium: bool, heading: string, summary: string, filled: array<string, int>, veiled: list<string>, stats: list<array{label: string, value: string}>} */
     public static function data(User $user): array
     {
         $map = VisitedProvinces::mapFor($user);
@@ -38,7 +38,7 @@ class SharePicture
             'heading' => $first ? "{$first}'s Philippines" : 'My Philippines',
             'summary' => $map['total'].' of '.count(Provinces::keys()).' provinces',
             'filled' => $map['counts'],
-            'locked' => $map['locked'],
+            'veiled' => $map['veiled'],
             'stats' => $stats,
         ];
     }

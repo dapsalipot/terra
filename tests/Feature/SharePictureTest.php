@@ -34,7 +34,7 @@ it('makes the free picture from the free map, with trips and days only', functio
     $data = SharePicture::data($mika);
 
     expect($data['heading'])->toBe("Mika's Philippines")->and($data['summary'])->toBe('4 of 82 provinces')
-        ->and($data['locked'])->toBe(['benguet'])
+        ->and($data['veiled'])->toBe(['benguet'])
         ->and($data['stats'])->toBe([['label' => 'Trips', 'value' => '4'], ['label' => 'Days', 'value' => '4']])
         ->and(json_encode($data))->not->toContain('Secret');
 });

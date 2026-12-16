@@ -110,8 +110,8 @@ it('shows a traveler their filled provinces and the count', function () {
 
     $this->actingAs($traveler)->get(route('my.map'))->assertOk()
         ->assertSee('<title>joinr.ph · Your Philippines</title>', false)
-        ->assertSeeText('2 of '.count(Provinces::keys()).' provinces')
-        ->assertSeeTextInOrder(['Not visited', '1 trip', '5 or more trips'])
+        ->assertSeeText('2 of '.count(Provinces::keys()).' provinces unlocked')
+        ->assertSeeTextInOrder(['Locked', '1 trip', '5 or more trips'])
         ->assertSee('data-province="palawan"', false)->assertSee('is-visited', false)
         ->assertDontSeeText('Book your first trip');
 });
@@ -128,6 +128,15 @@ it('draws every province and marks only the visited ones', function () {
     expect(mapDom($html)->query('//path[@data-province]')->length)->toBe(count(Provinces::keys()))
         ->and(array_keys($controls))->toEqualCanonicalizing(Provinces::keys())
         ->and(array_keys($visited))->toEqualCanonicalizing(['benguet', 'palawan']);
+});
+
+it('defines the looks of a locked and a veiled province and the glow of a visited one, on every map', function () {
+    // Even with nothing veiled and nothing visited, so that a province's fill never points at a pattern that is not there.
+    $html = Livewire::actingAs(mapTraveler())->test(Map::class)->html();
+
+    foreach (['map-locked', 'map-locked-lit', 'map-veiled', 'map-glow'] as $id) {
+        expect(mapDom($html)->query("//*[@id='{$id}']")->length)->toBe(1, "#{$id} is not defined once");
+    }
 });
 
 it('names each province with its count and deepens its fill with every trip, up to five', function (int $trips, string $class, string $name) {
@@ -192,7 +201,7 @@ it('opens a panel with the trips for a visited province and an Explore link for 
 
     $page->call('select', 'batanes')->assertDontSee('Pulag Sunrise')
         ->assertSee(route('trips.index', ['province' => 'batanes']), false);
-    expect($panel($page))->toBe('Batanes Not visited yet See trips in Batanes');
+    expect($panel($page))->toBe('Batanes Locked Join a trip here to unlock it. See trips in Batanes');
 });
 
 it('ignores a province key it does not know', function () {
@@ -240,7 +249,7 @@ it('mirrors the map with a list, visited provinces first', function () {
     expect(array_keys($items))->toBe(['benguet', 'palawan', ...$rest])
         ->and($items['benguet'])->toBe('Benguet 1 trip')
         ->and($items['palawan'])->toBe('Palawan 2 trips')
-        ->and($items['batanes'])->toBe('Batanes Not visited')
+        ->and($items['batanes'])->toBe('Batanes Locked')
         // A row's swatch is the step the map and the legend give that count.
         ->and(array_map(
             fn (string $key) => mapDom($html)->query("//li[@data-list-province='{$key}']//span[contains(@class, 'map-swatch')]")->item(0)->getAttribute('class'),

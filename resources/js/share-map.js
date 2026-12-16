@@ -4,7 +4,7 @@
 import { CREAM, HEIGHT, INK, PINE, WIDTH, download as saveFile, drawSign, fileFrom, loadType, send as shareFile, shadow, write, writeMark, writeWord } from './story-art';
 
 const VIEW = { width: 523, height: 900 }; // the map's viewBox (App\Support\Provinces::VIEWBOX)
-const LAND = '#56633f'; // a province not visited, on the pine poster
+const MOSS = '#46533C'; // a province not visited: the map's dark moss, the page's --map-empty
 
 /** "6 of 82 provinces", the count big and the rest beside it. */
 function writeSummary(ctx, summary, x, y) {
@@ -25,18 +25,36 @@ function writeStats(ctx, stats, { x, y, width, color, muted, align = 'left' }) {
     });
 }
 
-/** Diagonal stripes for a province only older trips reached, like the map's (components/province-map.blade.php). */
-function stripes(ctx) {
-    const tile = Object.assign(document.createElement('canvas'), { width: 36, height: 36 });
-    const draw = tile.getContext('2d');
-    draw.fillStyle = LAND;
-    draw.fillRect(0, 0, 36, 36);
-    draw.fillStyle = '#D9CDB4';
-    draw.fillRect(0, 0, 10, 36);
-    const pattern = ctx.createPattern(tile, 'repeat');
-    pattern.setTransform(new DOMMatrix().rotate(45).scale(0.25));
+/**
+ * What the map fills a province not visited with, dots on moss, and one only older trips reached, terracotta stripes
+ * on the same moss. Drawn four times too big and laid down a quarter the size, as the patterns are in
+ * components/province-map.blade.php (6 and 8 map units wide).
+ */
+function patterns(ctx) {
+    const make = (size, paint, angle = 0) => {
+        const tile = Object.assign(document.createElement('canvas'), { width: size, height: size });
+        const draw = tile.getContext('2d');
+        draw.fillStyle = MOSS;
+        draw.fillRect(0, 0, size, size);
+        paint(draw);
+        const pattern = ctx.createPattern(tile, 'repeat');
+        pattern.setTransform(new DOMMatrix().rotate(angle).scale(0.25));
 
-    return pattern;
+        return pattern;
+    };
+
+    return {
+        dots: make(24, (draw) => {
+            draw.fillStyle = '#62724F';
+            draw.beginPath();
+            draw.arc(12, 12, 3.6, 0, Math.PI * 2);
+            draw.fill();
+        }),
+        stripes: make(32, (draw) => {
+            draw.fillStyle = 'rgba(210, 111, 73, .8)';
+            draw.fillRect(0, 0, 13, 32);
+        }, 45),
+    };
 }
 
 const mapWidth = (height) => (height * VIEW.width) / VIEW.height;
@@ -48,10 +66,13 @@ const shades = () => {
     return [1, 2, 3, 4, 5].map((level) => style.getPropertyValue(`--map-${level}`).trim());
 };
 
-/** The traveler's map `height` tall with its top left at (x, y): the page's own outlines, filled as `data` says. */
+/**
+ * The traveler's map `height` tall with its top left at (x, y): the page's own outlines, filled as `data` says. A
+ * province not visited is `empty`, or the page's dotted moss where that is left out.
+ */
 function drawMap(ctx, data, { x, y, height, empty, outline }) {
     const scale = height / VIEW.height;
-    const locked = stripes(ctx);
+    const { dots, stripes } = patterns(ctx);
     const shade = shades();
 
     ctx.save();
@@ -66,7 +87,7 @@ function drawMap(ctx, data, { x, y, height, empty, outline }) {
         const trips = data.filled[key] ?? 0;
         const shape = new Path2D(province.getAttribute('d'));
 
-        ctx.fillStyle = trips ? shade[Math.min(trips, 5) - 1] : data.locked.includes(key) ? locked : empty;
+        ctx.fillStyle = trips ? shade[Math.min(trips, 5) - 1] : data.veiled.includes(key) ? stripes : (empty ?? dots);
         ctx.fill(shape);
         ctx.stroke(shape);
     });
@@ -92,7 +113,7 @@ function paintPoster(ctx, data) {
     write(ctx, data.heading, 80, 150, { size: 48, color: '#c9c5b6' });
     writeSummary(ctx, data.summary, 80, 292);
     const height = data.premium ? 1130 : 1070;
-    drawMap(ctx, data, { x: (WIDTH - mapWidth(height)) / 2, y: 320, height, empty: LAND, outline: PINE });
+    drawMap(ctx, data, { x: (WIDTH - mapWidth(height)) / 2, y: 320, height, outline: PINE });
     writeStats(ctx, data.stats, { x: 80, y: data.premium ? 1540 : 1500, width: WIDTH - 160, color: CREAM, muted: '#b8b4a4' });
 
     if (data.premium) {

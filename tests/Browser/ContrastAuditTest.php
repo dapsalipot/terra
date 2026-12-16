@@ -402,7 +402,7 @@ JS;
             'trip_departure_id' => TripDeparture::factory()->for($trip)->create(['starts_at' => $left])->id,
             'joiner_id' => $w['joiner']->id,
         ]);
-        // A free map holds the latest 3 trips, so Benguet's older one is locked and Palawan has an earlier one too.
+        // A free map holds the latest 3 trips, so Benguet's older one is veiled and Palawan has an earlier one too.
         foreach (['cebu' => 2, 'aklan' => 3, 'palawan' => 40, 'benguet' => 30] as $province => $daysAgo) {
             $older = Trip::factory()->published()->create(['host_id' => $w['host']->id, 'place_id' => Place::factory()->inProvince($province)]);
             $day = now()->subDays($daysAgo);
@@ -421,10 +421,10 @@ JS;
                     ->assertSeeIn('@map-panel', 'Striped provinces are from earlier trips.')->pause(700);
 
                 foreach ($browser->script(self::PROBE)[0] as $f) {
-                    $failures[] = sprintf('my map, locked notice @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
+                    $failures[] = sprintf('my map, veiled notice @%d  %.2f:1 (needs %s)  "%s"  [%s]', $width, $f['ratio'], $f['need'], $f['text'], $f['cls']);
                 }
 
-                // The share panel opens from its button, with the free plan's locked styles and Go Premium under it.
+                // The share panel opens from its button, with the free plan's veiled styles and Go Premium under it.
                 // Both taps are made from mid-screen. Once the page was scrolled so far that the button sat at the very top, in
                 // view to the driver but under the sticky nav, and the second tap hit the nav's logo; why it was scrolled
                 // there was not found (a second visit to the same page starts at the top, and nothing here scrolls).

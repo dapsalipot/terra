@@ -1,12 +1,14 @@
 @props([
     'counts' => [],     // province key => trips there, for the visited ones only
-    'locked' => [],     // provinces only older trips reached, on a free traveler's map: striped, with no count
+    'veiled' => [],     // provinces only older trips reached, on a free traveler's map: striped, with no count
     'selected' => null, // the province to mark as the current one
 ])
 
 {{--
-    The country, a path to a province, filled by how often the traveler has been there, a shade deeper for each trip up
-    to five. Every path is a button named with its province and count, so colour is never the only cue.
+    The country, a path to a province. One the traveler has not been to is locked: dark, dotted moss. One they have is
+    unlocked: filled by how often, a shade deeper for each trip up to five, with a pale edge and a soft glow. On a free
+    map, one only older trips reached is veiled: terracotta stripes over the locked moss. Texture as well as colour tells
+    the three apart, and every path is a button named with its province and count, so neither is the only cue.
 
     It only draws. Clicks, keys, focus and the picked province are the wrapper's work (livewire/joiner/map-canvas),
     which also copies a province's outline into the empty rings at the end. Styles: "Your Philippines" in app.css.
@@ -24,14 +26,29 @@
 
 <svg {{ $attributes->class('province-map') }} viewBox="{{ \App\Support\Provinces::VIEWBOX }}"
      role="group" aria-label="Map of the Philippines, a button for each province">
-    @if($locked)
-        <defs>
-            <pattern id="map-locked" patternUnits="userSpaceOnUse" width="9" height="9" patternTransform="rotate(45)">
-                <rect width="9" height="9" fill="#E3DCCB" />
-                <line x1="0" y1="0" x2="0" y2="9" stroke="#6F6A5E" stroke-width="5" />
-            </pattern>
-        </defs>
-    @endif
+    {{-- Always here, as every province's fill points at one of them. Their colours are in the stylesheet (--map-empty and the rest). --}}
+    <defs>
+        <pattern id="map-locked" patternUnits="userSpaceOnUse" width="6" height="6">
+            <rect width="6" height="6" class="map-tile" />
+            <circle cx="3" cy="3" r=".9" class="map-tile-dot" />
+        </pattern>
+        {{-- The same under a pointer: a shade lighter, as a province is lit when it is about to be picked. --}}
+        <pattern id="map-locked-lit" patternUnits="userSpaceOnUse" width="6" height="6" style="--map-empty: #566649; --map-dot: #7B8D66">
+            <rect width="6" height="6" class="map-tile" />
+            <circle cx="3" cy="3" r=".9" class="map-tile-dot" />
+        </pattern>
+        <pattern id="map-veiled" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+            <rect width="8" height="8" class="map-tile" />
+            <rect width="3.2" height="8" class="map-tile-veil" />
+        </pattern>
+        {{-- The light round a visited province. Its region is wide, as a thin island's box is only a few units across. --}}
+        <filter id="map-glow" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="blur" />
+            <feFlood flood-color="#ECA98C" flood-opacity=".55" />
+            <feComposite in2="blur" operator="in" result="glow" />
+            <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+    </defs>
 
     {{-- Under the provinces, so the dot is drawn over the frame. A tap on the frame or its label means Palawan. --}}
     <g class="map-inset" data-inset-of="palawan">
@@ -45,12 +62,12 @@
             $key = $province['key'];
             $trips = $counts[$key] ?? 0;
             $level = \App\Livewire\Joiner\Map::level($trips);
-            $isLocked = in_array($key, $locked, true);
+            $isVeiled = in_array($key, $veiled, true);
         @endphp
         <path d="{{ $province['d'] }}{{ $key === 'palawan' ? $pagasa : '' }}"
-              class="province{{ $level ? " is-visited level-{$level}" : ($isLocked ? ' is-locked' : '') }}"
+              class="province{{ $level ? " is-visited level-{$level}" : ($isVeiled ? ' is-veiled' : '') }}"
               data-province="{{ $key }}" dusk="province-{{ $key }}" role="button" tabindex="0"
-              aria-label="{{ $province['name'] }}, {{ $isLocked ? 'locked, from an earlier trip' : ($trips ? $trips.' '.\Illuminate\Support\Str::plural('trip', $trips) : 'not visited') }}"
+              aria-label="{{ $province['name'] }}, {{ $isVeiled ? 'from an earlier trip' : ($trips ? $trips.' '.\Illuminate\Support\Str::plural('trip', $trips) : 'not visited') }}"
               @if($level) style="--i: {{ $reveal++ }}" @endif
               @if($key === 'palawan') aria-describedby="map-inset-pagasa" @endif
               @if($selected === $key) aria-current="true" @endif />

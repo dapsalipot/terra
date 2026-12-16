@@ -113,7 +113,7 @@ class YourPhilippinesFlowTest extends DuskTestCase
             // a click lands in the middle of the province's box, which for Batanes is sea.)
             $browser->click('@province-abra');
             $this->assertPanelHasFocus($browser, 'Abra');
-            $browser->assertSeeIn('@map-panel', 'Not visited yet');
+            $browser->assertSeeIn('@map-panel', 'Join a trip here to unlock it.');
             $browser->script('window.sameDocument = true');
             $browser->clickLink('See trips in Abra')
                 ->waitForLocation('/trips')
@@ -184,8 +184,8 @@ class YourPhilippinesFlowTest extends DuskTestCase
         $this->assertPanelHasFocus($browser, 'Palawan');
     }
 
-    /** A free map fills from the latest 3 trips and stripes the rest, until Premium shows them all. */
-    public function test_older_provinces_are_locked_until_premium(): void
+    /** A free map fills from the latest 3 trips and veils the rest, in stripes, until Premium shows them all. */
+    public function test_older_provinces_are_veiled_until_premium(): void
     {
         $traveler = User::factory()->create(['role' => 'joiner']);
         foreach (['palawan' => 3, 'cebu' => 4, 'aklan' => 5, 'benguet' => 30] as $province => $daysAgo) {
@@ -204,15 +204,15 @@ class YourPhilippinesFlowTest extends DuskTestCase
             $toRow = "document.querySelector('{$row}').scrollIntoView({ block: 'center' })";
 
             $browser->loginAs($traveler)->resize(1440, 900)->visit('/my-map')->waitFor('@province-benguet')
-                ->assertSeeIn($row, 'Locked')
+                ->assertSeeIn($row, 'Earlier trip')
                 // the stripes are a pattern in this page, so the fill has to point here and not into the stylesheet
-                ->assertScript("getComputedStyle(document.querySelector('[data-province=benguet]')).fill", 'url("#map-locked")');
+                ->assertScript("getComputedStyle(document.querySelector('[data-province=benguet]')).fill", 'url("#map-veiled")');
             $browser->script($toRow);
             $browser->click($row.' button')->waitForTextIn('@map-panel', 'From an earlier trip.')
                 ->assertDontSeeIn('@map-panel', 'Benguet Weekend');
 
             $traveler->turnPremiumOn();
-            $browser->refresh()->waitFor('@province-benguet')->assertDontSeeIn('#province-list', 'Locked');
+            $browser->refresh()->waitFor('@province-benguet')->assertDontSeeIn('#province-list', 'Earlier trip');
             $browser->script($toRow);
             $browser->click($row.' button')->waitForTextIn('@map-panel', 'Benguet Weekend');
         });

@@ -470,21 +470,45 @@ body {
 .backdrop-none::before { display: none; }
 
 /* ── Your Philippines (components/province-map.blade.php) ─────────────────────
-   Sand for a province not visited, then terracotta a shade deeper for each trip there, up to five, with cream
-   outlines, on a pine sea. The counts are also in words, on each button and in the list. The home map and the share
-   pictures read these five shades too, so they cannot drift apart. */
-:root { --map-empty: #F1EBDD; --map-line: #F7F4EC; --map-1: #ECA98C; --map-2: #DD8461; --map-3: #C9603A; --map-4: #A7421F; --map-5: #7E2D13; }
+   A dusk map on a pine sea. A province the traveler has not been to is locked: dark moss with a fine dot texture. One
+   they have been to is unlocked: terracotta a shade deeper for each trip there, up to five, with a pale edge and a soft
+   glow, as if lit. On a free map, one that only older trips reached is veiled: terracotta stripes over the same moss.
+   Texture and edge tell the three apart as well as colour, and the counts are also in words, on each button and in
+   the list. The home map and the share pictures read these colours too, so they cannot drift apart. */
+:root {
+    --map-empty: #46533C; --map-dot: #62724F; --map-veil: #D26F49; --map-line: #F7F4EC;
+    --map-1: #ECA98C; --map-2: #DD8461; --map-3: #C9603A; --map-4: #A7421F; --map-5: #7E2D13;
+}
+
+/* The sea: pine, lit from the top left, with a faint grid of dots like an atlas's. The colour is the fallback. */
+.map-sea {
+    background-color: #2C3826;
+    background-image: radial-gradient(rgba(247, 244, 236, .06) 1px, transparent 1.5px),
+                      radial-gradient(130% 90% at 32% 18%, #3B4B34 0%, #2C3826 52%, #212B1D 100%);
+    background-size: 22px 22px, auto;
+    box-shadow: inset 0 0 0 1px rgba(247, 244, 236, .06);
+}
+
+/* What the locked and veiled patterns are made of. The patterns themselves are in components/province-map. */
+.map-tile { fill: var(--map-empty); }
+.map-tile-dot { fill: var(--map-dot); }
+.map-tile-veil { fill: var(--map-veil); fill-opacity: .8; }
 
 .province-map .province {
-    fill: var(--map-empty); stroke: var(--map-line); stroke-width: .75px; vector-effect: non-scaling-stroke;
+    fill: url(#map-locked); stroke: rgba(247, 244, 236, .3); stroke-width: .75px; vector-effect: non-scaling-stroke;
     cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
+.province-map .province.is-veiled { fill: url(#map-veiled); stroke: rgba(247, 244, 236, .55); }
+.province-map .province.is-visited { stroke: #FFF6E8; stroke-width: 1px; filter: url(#map-glow); }
 .province-map .province.level-1 { fill: var(--map-1); }
 .province-map .province.level-2 { fill: var(--map-2); }
 .province-map .province.level-3 { fill: var(--map-3); }
 .province-map .province.level-4 { fill: var(--map-4); }
 .province-map .province.level-5 { fill: var(--map-5); }
-@media (hover: hover) { .province-map .province:hover { fill-opacity: .8; } }
+@media (hover: hover) {
+    .province-map .province:hover { fill-opacity: .8; }
+    .province-map .province:not(.is-visited, .is-veiled):hover { fill: url(#map-locked-lit); fill-opacity: 1; }
+}
 
 /* A path's own outline would be a box round all of its islands, so the focus is drawn along its coasts: here,
    and again on top of the neighbours by the ring below. */
@@ -493,11 +517,11 @@ body {
 
 /* The rings for the picked and the focused province. Each is that province drawn again on top, filled as it is and
    stroked before it is filled, so only the outer half of a stroke shows: round the coasts, never over the fill.
-   Two strokes, so that one shows on sand, on every terracotta and on the sea. The focus ring is the heavier,
+   Two strokes, so that one shows on moss, on every terracotta and on the sea. The focus ring is the heavier,
    with the colours the other way round. */
 .map-ring { pointer-events: none; }
 .map-ring path { paint-order: stroke; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.map-ring-selected path:first-child { stroke: var(--map-line); stroke-width: 6px; }
+.map-ring-selected path:first-child { stroke: var(--map-line); stroke-width: 8px; }
 .map-ring-selected path:last-child { stroke: #1F1C15; stroke-width: 3px; }
 .map-ring-focus path:first-child { stroke: #1F1C15; stroke-width: 10px; }
 .map-ring-focus path:last-child { stroke: var(--map-line); stroke-width: 5px; }
@@ -508,19 +532,21 @@ body {
 .map-inset text { fill: rgba(247, 244, 236, .9); font-size: 22px; font-weight: 500; }
 @media (min-width: 640px) and (min-height: 600px) { .map-inset text { font-size: 17px; } }
 
-.map-swatch { width: .875rem; height: .875rem; flex: none; border-radius: 4px; background: var(--map-empty); box-shadow: inset 0 0 0 1px rgba(31, 28, 21, .2); }
+/* The key's squares: locked unless a level or veiled says otherwise. */
+.map-swatch {
+    width: .875rem; height: .875rem; flex: none; border-radius: 4px;
+    background: radial-gradient(circle, var(--map-dot) .8px, transparent 1.1px) 0 0 / 4px 4px, var(--map-empty);
+    box-shadow: inset 0 0 0 1px rgba(31, 28, 21, .2);
+}
 .map-swatch.level-1 { background: var(--map-1); }
 .map-swatch.level-2 { background: var(--map-2); }
 .map-swatch.level-3 { background: var(--map-3); }
 .map-swatch.level-4 { background: var(--map-4); }
 .map-swatch.level-5 { background: var(--map-5); }
+.map-swatch.is-veiled { background: repeating-linear-gradient(45deg, var(--map-empty) 0 3px, var(--map-veil) 3px 6px); }
 
 /* Behind the see-through sticker's preview, so its white shows and what is see-through reads as such. */
 .see-through { background: conic-gradient(#7b776d 25%, #8d897e 0 50%, #7b776d 0 75%, #8d897e 0) 0 0 / 20px 20px; }
-
-/* On a free map, a province only older trips reached is striped. The pattern is in components/province-map. */
-.province-map .province.is-locked { fill: url(#map-locked); }
-.map-swatch.is-locked { background: repeating-linear-gradient(45deg, #E3DCCB 0 3px, #6F6A5E 3px 5px); }
 
 /* As the page opens, the visited provinces fill in one after another, the thirteenth and later ones together. */
 .province-map .province.is-visited { animation: map-fill .45s ease-out backwards; animation-delay: calc(min(var(--i, 0), 12) * 60ms + 150ms); }
