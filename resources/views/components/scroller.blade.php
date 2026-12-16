@@ -1,4 +1,5 @@
-@props(['title', 'href' => null])
+{{-- `compact`: a shorter head on a phone, for a page with much to hold. --}}
+@props(['title', 'href' => null, 'compact' => false])
 
 {{--
     A titled row that scrolls sideways: swipe on a phone, arrows beside the title from md up.
@@ -19,7 +20,7 @@
          }"
          x-init="sync()">
     <div class="flex items-end justify-between gap-4">
-        <h2 class="text-xl font-semibold tracking-tight md:text-2xl">
+        <h2 @class(['text-xl font-semibold tracking-tight md:text-2xl', 'max-md:text-lg' => $compact])>
             @if($href)
                 <a href="{{ $href }}" class="inline-flex items-center gap-1.5 hover:underline underline-offset-4">
                     {{ $title }}
@@ -41,7 +42,7 @@
     </div>
 
     <div x-ref="row" @scroll.passive.throttle.100ms="sync()" tabindex="0" role="region" aria-label="{{ $title }}"
-         class="no-scrollbar -mx-6 mt-4 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-6 px-6 pb-3 focus-visible:outline-none">
+         @class(['no-scrollbar -mx-6 mt-4 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-6 px-6 pb-3 focus-visible:outline-none', 'max-md:mt-2 max-md:gap-3 max-md:pb-1' => $compact])>
         {{ $slot }}
     </div>
 </section>

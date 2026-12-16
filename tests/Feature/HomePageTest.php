@@ -322,3 +322,9 @@ it('shows the trip map straight after the photo, without taking over the page', 
 it('leaves the map off the landing page when there is nothing on it', function () {
     $this->get('/')->assertOk()->assertDontSee('id="trip-map"', false);
 });
+
+it('gives the search in the top bar a button of its own', function () {
+    $form = Str::betweenFirst(Str::after($this->get('/')->assertOk()->getContent(), 'class="site-nav'), 'role="search"', '</form>');
+
+    expect($form)->toContain('dusk="nav-search"')->toContain('type="submit"')->toContain('aria-label="Search trips"');
+});

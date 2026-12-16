@@ -2,6 +2,7 @@
 
 namespace Tests\Browser;
 
+use App\Models\User;
 use App\Support\SignupTour;
 use Facebook\WebDriver\Chrome\ChromeDevToolsDriver;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -18,18 +19,39 @@ class HomeFeaturesTest extends DuskTestCase
     use ChecksPhotoPages;
     use DatabaseTruncation;
 
-    // A phone's page was congested: the photo, the two account blocks and the footer are each held to part of a screen.
-    public function test_on_a_phone_the_photo_the_account_blocks_and_the_footer_are_short(): void
+    // A phone's page was congested: the rows of trips, the two account blocks and the footer are each held to part of a
+    // screen, and the rows the map already answers are left out. The photo keeps the whole first screen.
+    public function test_on_a_phone_the_photo_fills_the_screen_and_the_rest_is_short(): void
     {
+        foreach (range(1, 5) as $i) {
+            tripMapTrip(tripMapTown('benguet', "Town {$i}"), category: 'hike');
+        }
+        // the row of hosts lists only those with a page of their own
+        User::whereHas('trips')->get()->each(fn (User $host) => $host->forceFill(['role' => 'host', 'handle' => "host{$host->id}"])->save());
+
         $this->browse(function (Browser $browser) {
             $this->onScreen($browser, 390, 844, true, function () use ($browser) {
                 $browser->visit('/')->waitFor('@home-hero')->waitUntil('document.fonts.status === "loaded"');
-                [$hero, $joiners, $hosts, $footer] = $browser->script("return ['[data-hero]', '#joiners', '#hosts', 'footer'].map((s) => document.querySelector(s).getBoundingClientRect().height);")[0];
+                $tall = $browser->script(<<<'JS'
+                    const tall = (s) => Math.round(document.querySelector(s)?.getBoundingClientRect().height ?? -1);
+                    return {
+                        hero: tall('[data-hero]'), departing: tall('#departing'), hosts: tall('#top-hosts'),
+                        joiners: tall('#joiners'), forHosts: tall('#hosts'), footer: tall('footer'),
+                        repeats: [...document.querySelectorAll('[data-repeats-map]')].filter((row) => row.getClientRects().length).length,
+                        rows: document.querySelectorAll('[data-repeats-map]').length,
+                    };
+                JS)[0];
 
-                $this->assertLessThanOrEqual(507, $hero, 'the photo');
-                $this->assertLessThanOrEqual(422, $joiners, 'for joiners');
-                $this->assertLessThanOrEqual(422, $hosts, 'for hosts');
-                $this->assertLessThanOrEqual(422, $footer, 'the footer');
+                $this->assertSame(844, $tall['hero']);
+                foreach (['departing', 'hosts'] as $row) {
+                    $this->assertGreaterThan(150, $tall[$row], $row);
+                    $this->assertLessThanOrEqual(254, $tall[$row], $row);
+                }
+                foreach (['joiners', 'forHosts', 'footer'] as $block) {
+                    $this->assertLessThanOrEqual(422, $tall[$block], $block);
+                }
+                $this->assertGreaterThanOrEqual(2, $tall['rows']);
+                $this->assertSame(0, $tall['repeats'], 'a row the map already answers is showing');
             });
         });
     }

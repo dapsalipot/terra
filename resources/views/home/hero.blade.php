@@ -1,9 +1,9 @@
 {{-- The home page's first screen: a full view of joiners crossing the Mount Pulag ridge above the clouds, with the
      search on it. The top bar sits clear over the photo until the page is scrolled (see the site layout).
      Kept quiet on purpose: the logo, one calm line, the search and the ways in; from 768px also the kinds of trip
-     and a row of links down the page. A phone's photo stops at six tenths of the screen, so the map starts in sight.
+     and a row of links down the page. On a phone its foot fades into the colour the map below opens with.
      The logo lives here and the top bar holds the sign alone. --}}
-<section class="relative isolate flex min-h-[60svh] flex-col items-center overflow-hidden bg-pine px-5 pb-3 pt-[calc(68px+1.5svh)] text-center md:min-h-[100svh]" aria-labelledby="hero-title" data-hero dusk="home-hero">
+<section class="relative isolate flex min-h-[100svh] flex-col items-center overflow-hidden bg-pine px-5 pb-3 pt-[calc(68px+1.5svh)] text-center" aria-labelledby="hero-title" data-hero dusk="home-hero">
     <img src="{{ asset('images/stock/pulag-climb.jpg') }}" alt="Hikers crossing a ridge above a sea of clouds on Mount Pulag"
          width="1600" height="1071" fetchpriority="high" class="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_65%]">
     {{-- Darker at the top for the bar and at the foot for the links, and a soft pool behind the words, as the clouds
@@ -11,6 +11,9 @@
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/60 via-ink/20 to-ink/55" aria-hidden="true"></div>
     <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_100%_42%_at_50%_37%,rgba(31,28,21,.75),rgba(31,28,21,0)_100%)] md:bg-[radial-gradient(ellipse_75%_40%_at_50%_44%,rgba(31,28,21,.72),rgba(31,28,21,0)_100%)]" aria-hidden="true"></div>
     <div class="absolute inset-x-0 bottom-0 -z-10 h-[60%] bg-gradient-to-t from-ink/80 via-ink/50 via-[55%] to-transparent md:h-[35%]" aria-hidden="true"></div>
+    @if($soon->isNotEmpty())
+        <div class="absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-t from-[#2C3826] to-transparent md:hidden" aria-hidden="true"></div>
+    @endif
 
     {{-- The first and the last block carry an auto margin, so what is between them sits in the middle of the screen. --}}
     <x-wordmark tone="dark" size="xl" class="mb-4 mt-auto [filter:drop-shadow(0_2px_12px_rgba(31,28,21,.5))]" />

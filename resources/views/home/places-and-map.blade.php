@@ -2,7 +2,7 @@
      Places to go, then your own map with everything a joiner account does, below the real trips. Nothing here pretends
      to be a trip or counts what is not there yet. The pictures are close-ups of the real province outlines, as the project has photos of Mount Pulag
      only. --}}
-<x-scroller title="Where to next?" :href="route('trips.index')" class="mt-10 md:mt-14" dusk="destinations">
+<x-scroller title="Where to next?" :href="route('trips.index')" class="mt-10 max-md:hidden md:mt-14" dusk="destinations" data-repeats-map>
     @foreach([
         ['mt-pulag', 'Mt. Pulag', 'benguet', 'Benguet', 'Hiking'],
         ['el-nido', 'El Nido', 'palawan', 'Palawan', 'Islands'],

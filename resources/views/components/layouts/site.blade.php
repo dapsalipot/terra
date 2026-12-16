@@ -34,9 +34,14 @@
         </div>
         @if($overlayNav ?? false)
         <div class="flex min-w-0 flex-1 items-center gap-2 md:mx-auto md:max-w-sm md:flex-none md:basis-80" x-show="find" x-cloak>
-            <form action="{{ route('trips.index') }}" method="get" role="search" class="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-ink/10 bg-surface px-4 shadow-sm">
-                <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-ink/65" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.6"/><path d="M15.8 15.8l4.7 4.7"/></svg>
+            <form action="{{ route('trips.index') }}" method="get" role="search" class="flex h-11 min-w-0 flex-1 items-center rounded-full border border-ink/10 bg-surface pl-4 shadow-sm">
                 <input type="search" name="search" placeholder="Explore trips" aria-label="Explore trips" autocomplete="off" class="w-full min-w-0 border-0 bg-transparent p-0 text-sm text-ink placeholder:text-ink/65 focus:ring-0" dusk="nav-search">
+                {{-- A thumb's width to tap, with a smaller circle drawn inside the field. --}}
+                <button type="submit" aria-label="Search trips" class="grid h-11 w-11 shrink-0 place-items-center rounded-full transition active:scale-95">
+                    <span class="grid h-9 w-9 place-items-center rounded-full bg-terra text-cream">
+                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.6"/><path d="M15.8 15.8l4.7 4.7"/></svg>
+                    </span>
+                </button>
             </form>
             <a href="{{ route('discover') }}" aria-label="Discover" class="grid h-11 w-11 shrink-0 md:hidden place-items-center rounded-full text-pine hover:bg-ink/5">
                 <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.6 3.6h8.8a4 4 0 0 1 4 4v8.8a4 4 0 0 1-4 4H7.6a4 4 0 0 1-4-4V7.6a4 4 0 0 1 4-4zM10.2 8.8l5 3.2-5 3.2z"/></svg>
