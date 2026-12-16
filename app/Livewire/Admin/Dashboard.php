@@ -52,7 +52,7 @@ class Dashboard extends Component
     #[Url]
     public int|string|null $host = null;
 
-    public const TABS = ['overview' => 'Overview', 'finance' => 'Finance', 'trips' => 'Trips', 'hosts' => 'Hosts', 'bookings' => 'Bookings', 'reviews' => 'Reviews', 'places' => 'Places', 'premium' => 'Premium'];
+    public const TABS = ['overview' => 'Overview', 'finance' => 'Finance', 'trips' => 'Trips', 'hosts' => 'Hosts', 'verify' => 'Verify', 'bookings' => 'Bookings', 'reviews' => 'Reviews', 'places' => 'Places', 'premium' => 'Premium'];
 
     /** The ratings staff look for first: this many stars or fewer. */
     private const LOW_RATING = 2;
@@ -322,6 +322,7 @@ class Dashboard extends Component
             'reviews' => $this->reviews($term),
             'places' => $this->places($term),
             'premium' => $this->premium($term),
+            'verify' => [],
             default => $this->overview(),
         };
 

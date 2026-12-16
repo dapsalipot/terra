@@ -2,6 +2,7 @@
 
 use App\Livewire\Host\Trips\Create;
 use App\Models\HostProfile;
+use App\Models\HostVerification;
 use App\Models\Municipality;
 use App\Models\Place;
 use App\Models\Post;
@@ -12,6 +13,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -248,4 +250,14 @@ function journeyRegistration(array $overrides = []): array
         'create_account' => false,
         'actor' => null,
     ];
+}
+
+/** A waiting check for a fresh host, with its two photos on the private disk. */
+function waitingCheck(array $attrs = []): HostVerification
+{
+    $check = HostVerification::factory()->create($attrs);
+    Storage::disk('local')->put($check->id_path, 'id');
+    Storage::disk('local')->put($check->selfie_path, 'selfie');
+
+    return $check;
 }

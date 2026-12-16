@@ -4,6 +4,7 @@ use App\Http\Controllers\BookingProofController;
 use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\DevMailPreviewController;
 use App\Http\Controllers\HostPageQrController;
+use App\Http\Controllers\HostVerificationPhotoController;
 use App\Http\Controllers\MagicLinkController;
 use App\Http\Controllers\ParticipantIdController;
 use App\Http\Controllers\PassQrController;
@@ -175,6 +176,8 @@ Route::middleware(['auth', 'host'])->prefix('host')->group(function () {
  */
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/', App\Livewire\Admin\Dashboard::class)->name('admin.dashboard');
+    Route::get('/host-checks/{verification}/{photo}', HostVerificationPhotoController::class)
+        ->whereIn('photo', ['id', 'selfie'])->name('admin.host-check.photo');
 });
 
 // The booking emails as they would be delivered, to look at before any delivery is set up. A 404 anywhere but local.
