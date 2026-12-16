@@ -119,18 +119,22 @@ class VisitedProvinces
      */
     public static function tripProvinces(): QueryBuilder
     {
-        // ponytail: gathers every trip's places on each call. Narrow both halves to the trips asked about if it gets slow.
-        $tripPlaces = DB::table('trip_destinations')->select('trip_id', 'place_id')
-            ->union(DB::table('trips')->select('id as trip_id', 'place_id'));
-
         return DB::query()->fromSub(
-            DB::query()->fromSub($tripPlaces, 'trip_places')
+            DB::query()->fromSub(self::tripPlaces(), 'trip_places')
                 ->join('places', 'places.id', '=', 'trip_places.place_id')
                 ->where('places.country', 'Philippines')
                 ->whereNotNull('places.province')
                 ->select('trip_places.trip_id', 'places.province'),
             'trip_provinces',
         );
+    }
+
+    /** Every trip's places, its stops and its own: `trip_id` and `place_id`, once each. */
+    public static function tripPlaces(): QueryBuilder
+    {
+        // ponytail: gathers every trip's places on each call. Narrow both halves to the trips asked about if it gets slow.
+        return DB::table('trip_destinations')->select('trip_id', 'place_id')
+            ->union(DB::table('trips')->select('id as trip_id', 'place_id'));
     }
 
     /** @return array<string, int> province key => counted trips there, among `$onlyTripIds` when given */

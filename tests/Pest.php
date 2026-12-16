@@ -261,3 +261,23 @@ function waitingCheck(array $attrs = []): HostVerification
 
     return $check;
 }
+
+function tripMapTown(string $province = 'benguet', string $name = 'Kabayan'): App\Models\Municipality
+{
+    return App\Models\Municipality::factory()->create(['province' => $province, 'name' => $name]);
+}
+
+/** A published, payable trip a week out, at a place in the town given (or at the place given). */
+function tripMapTrip(App\Models\Municipality|App\Models\Place $at, array $trip = [], array $departure = [], string $category = 'hike'): App\Models\Trip
+{
+    $place = $at instanceof App\Models\Place ? $at : App\Models\Place::factory()->inMunicipality($at)->create(['category' => $category]);
+
+    $made = App\Models\Trip::factory()->published()->create($trip + [
+        'host_id' => App\Models\User::factory()->host()->create()->id,
+        'place_id' => $place->id,
+    ]);
+
+    App\Models\TripDeparture::factory()->create($departure + ['trip_id' => $made->id, 'starts_at' => now()->addWeek(), 'status' => 'open']);
+
+    return $made;
+}
