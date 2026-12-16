@@ -1,5 +1,7 @@
 {{-- Where the open trips are. Every popout is drawn with the page and Alpine shows the picked one, so a tap asks nothing of the server. --}}
-<div class="mx-auto max-w-6xl px-4 py-4 sm:px-6 md:py-8"
+{{-- Nothing on the landing page when no open trip is on the map. --}}
+<div @if($embedded && $total) id="trip-map" dusk="home-trip-map" @endif
+     @class(['mx-auto max-w-6xl', 'px-4 py-4 sm:px-6 md:py-8' => ! $embedded, 'scroll-mt-0 md:scroll-mt-[68px] md:px-6 md:py-10' => $embedded, 'hidden' => $embedded && ! $total])
      x-data="{
         open: null,   // the province whose popout is showing
         town: null,   // one of its towns, or all of them
@@ -21,6 +23,8 @@
         reveal() {
             const mark = this.$root.querySelector('[data-pin]');
             if (! mark || mark.style.display === 'none') return;
+            // On the landing page the map may be half off screen: line it up first. The sheet then holds the page still.
+            if (@js($embedded) && window.innerWidth < 768) this.$root.scrollIntoView({ block: 'start', behavior: 'instant' });
             const { top, bottom } = mark.getBoundingClientRect();
             if (window.innerWidth >= 768) {
                 if (top < 80 || bottom > window.innerHeight) window.scrollBy({ top: bottom - window.innerHeight * 0.7, behavior: 'instant' });
@@ -66,9 +70,14 @@
      x-on:keydown.escape.window="open = null; drawer = false"
      x-on:resize.window="if (window.innerWidth >= 768) drawer = false">
 
-    <h1 class="sr-only">Trip map</h1>
+    @if($embedded)
+        <h2 class="sr-only">Trips on the map</h2>
+    @else
+        <h1 class="sr-only">Trip map</h1>
+    @endif
 
-    @if($total === 0)
+    @if($total === 0 && $embedded)
+    @elseif($total === 0)
         @if(count($chips) > 1)
             <select wire:model.live="filter" x-on:change="hint = ''" aria-label="Trip type" dusk="map-filter"
                         class="min-h-[44px] rounded-xl border-0 bg-canvas py-2 pl-3 pr-9 text-sm font-semibold text-ink shadow-sm focus:ring-2 focus:ring-moss">
@@ -85,8 +94,9 @@
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
             {{-- On a phone the map is the whole screen and nothing scrolls (app.css drops the top bar and the footer):
                  the type sits top left, the provinces button top right, the tab bar over the foot. --}}
-            <div class="map-sea relative max-md:fixed max-md:inset-0 max-md:overflow-hidden md:rounded-3xl md:p-4" data-full-map>
-                <div class="absolute inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-10 flex items-start justify-between gap-2">
+            <div @class(['map-sea relative max-md:overflow-hidden md:rounded-3xl md:p-4', 'max-md:fixed max-md:inset-0' => ! $embedded, 'max-md:h-[100svh]' => $embedded])
+                 data-map-panel @unless($embedded) data-full-map @endunless>
+                <div @class(['absolute inset-x-3 z-10 flex items-start justify-between gap-2', 'top-[calc(0.75rem+env(safe-area-inset-top))]' => ! $embedded, 'top-3 max-md:top-[calc(68px+0.75rem)]' => $embedded])>
                     <select wire:model.live="filter" x-on:change="hint = ''" aria-label="Trip type" dusk="map-filter"
                         class="min-h-[44px] rounded-xl border-0 bg-canvas py-2 pl-3 pr-9 text-sm font-semibold text-ink shadow-lg focus:ring-2 focus:ring-moss">
                     @foreach($chips as $key => $label)
@@ -101,15 +111,15 @@
                 </div>
 
                 <div x-ref="art" wire:key="map-{{ $filter }}" dusk="trip-map"
-                     class="transition-transform duration-200 max-md:absolute max-md:inset-x-2 max-md:top-16 max-md:bottom-[calc(var(--tabbar-h)+var(--tabbar-gap)+4.5rem+env(safe-area-inset-bottom))] md:pt-12"
+                     @class(['transition-transform duration-200 max-md:absolute max-md:inset-x-2 md:pt-12', 'max-md:top-16 max-md:bottom-[calc(var(--tabbar-h)+var(--tabbar-gap)+4.5rem+env(safe-area-inset-bottom))]' => ! $embedded, 'max-md:top-32 max-md:bottom-[5.5rem]' => $embedded])
                      x-on:click="tap($event)" x-on:keydown.enter="tap($event)" x-on:keydown.space="tap($event)"
                      x-on:mouseover="name($event)" x-on:focusin="name($event); ring($event.target.matches(':focus-visible') ? $event.target.closest('[data-province]') : null)"
                      x-on:focusout="ring(null)">
                     <x-province-map :counts="array_map(fn ($p) => $p['count'], $provinces)" noun="open trip" none="no open trips" badges
-                                    class="mx-auto block w-full max-md:h-full md:h-auto md:max-h-[max(80vh,30rem)]" />
+                                    :class="'mx-auto block w-full max-md:h-full md:h-auto '.($embedded ? 'md:max-h-[max(calc(100svh-16rem),26rem)]' : 'md:max-h-[max(80vh,30rem)]')" />
                 </div>
 
-                <div class="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-center gap-1 text-center max-md:bottom-[calc(var(--tabbar-h)+var(--tabbar-gap)+0.5rem+env(safe-area-inset-bottom))] md:static md:mt-3">
+                <div @class(['pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-center gap-1 text-center md:static md:mt-3', 'max-md:bottom-[calc(var(--tabbar-h)+var(--tabbar-gap)+0.5rem+env(safe-area-inset-bottom))]' => ! $embedded])>
                     <p class="rounded-full bg-canvas px-3 py-1.5 text-sm font-semibold text-ink shadow-lg" aria-hidden="true" x-text="hint || '{{ $total }} open {{ \Illuminate\Support\Str::plural('trip', $total) }} on the map'">{{ $total }} open {{ \Illuminate\Support\Str::plural('trip', $total) }} on the map</p>
                     <p class="pointer-events-auto text-[10px] leading-tight text-cream/75">Boundaries: NAMRIA, PSA and OCHA Philippines via geoBoundaries, simplified. <a href="https://creativecommons.org/licenses/by/3.0/igo/" rel="license" class="whitespace-nowrap underline underline-offset-2">CC BY 3.0 IGO</a></p>
                 </div>
@@ -119,7 +129,7 @@
 
             <section id="map-list" aria-label="Provinces with open trips" x-bind:data-open="drawer"
                      x-effect="if (drawer) $nextTick(() => trapped = drawer); else trapped = false" x-trap.inert.noscroll="trapped"
-                     class="max-md:invisible max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:z-50 max-md:w-[82vw] max-md:max-w-xs max-md:translate-x-full max-md:overflow-y-auto max-md:overscroll-contain max-md:bg-canvas max-md:p-3 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))] max-md:shadow-2xl max-md:transition-[transform,visibility] max-md:duration-200 max-md:data-[open=true]:visible max-md:data-[open=true]:translate-x-0">
+                     @class(['md:max-h-80 md:overflow-y-auto lg:max-h-[calc(100svh-8rem)]' => $embedded, 'max-md:invisible max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:z-50 max-md:w-[82vw] max-md:max-w-xs max-md:translate-x-full max-md:overflow-y-auto max-md:overscroll-contain max-md:bg-canvas max-md:p-3 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))] max-md:shadow-2xl max-md:transition-[transform,visibility] max-md:duration-200 max-md:data-[open=true]:visible max-md:data-[open=true]:translate-x-0'])>
                 <div class="mb-2 flex items-center justify-between gap-3 pl-3 md:hidden">
                     <h2 class="text-lg font-semibold">Provinces</h2>
                     <button type="button" x-on:click="drawer = false" aria-label="Close" dusk="map-drawer-close"

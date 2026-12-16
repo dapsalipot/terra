@@ -5,6 +5,11 @@
     {{-- The page opens on a full screen of photo with the search on it; what is below scrolls up to meet it. --}}
     @include('home.hero')
 
+    {{-- Where the trips are, a screen of its own straight after the photo. It draws nothing with no trip to put on it. --}}
+    @if($soon->isNotEmpty())
+        <livewire:trips.map :embedded="true" key="home-trip-map" />
+    @endif
+
     {{-- ═══════════════════════════════ TRIPS ═══════════════════════════════ --}}
     @php($tripSlot = 'shrink-0 snap-start w-[72vw] sm:w-[calc(50%-10px)] md:w-[calc(33.333%-13.34px)] lg:w-[calc(25%-15px)]')
 

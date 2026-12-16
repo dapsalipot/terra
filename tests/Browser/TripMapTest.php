@@ -84,3 +84,20 @@ it('fills a phone screen with nothing to scroll, the list shut away at the side'
             ->resize(1280, 860)->pause(400)->assertVisible('@list-benguet')->assertMissing('@map-provinces');
     });
 });
+
+it('is a screenful on the landing page, which still scrolls, and opens a province there', function () {
+    tripMapTrip(tripMapTown('benguet', 'Kabayan'), ['title' => 'Pulag overnight']);
+
+    $this->browse(function (Browser $browser) {
+        $browser->resize(390, 844)->visit('/')->waitFor('@trip-map');
+
+        expect($browser->script('return getComputedStyle(document.body).overflowY !== "hidden"
+            && Math.round(document.querySelector("#trip-map [data-map-panel]").getBoundingClientRect().height) >= innerHeight - 1;')[0])->toBeTrue();
+
+        // tapped with the section only half on screen: the page lines it up, and the pin shows above the sheet
+        $browser->script('window.scrollTo(0, document.querySelector("#trip-map").offsetTop - 200)');
+        $browser->pause(400)->click('@province-benguet')->waitFor('@map-popout')->pause(900)->assertSeeIn('@map-popout', 'Pulag overnight');
+        expect($browser->script('const pin = document.querySelector("[data-pin]").getBoundingClientRect();
+            return pin.top >= 68 && pin.bottom <= document.querySelector("[dusk=map-popout]").getBoundingClientRect().top;')[0])->toBeTrue();
+    });
+});

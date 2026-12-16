@@ -309,3 +309,16 @@ it('links the foot of the phone hero to the parts of the page it can show', func
         expect(str_contains($jumps, 'href="#'.$id.'"'))->toBe(str_contains($html, 'id="'.$id.'"'));
     }
 });
+
+it('shows the trip map straight after the photo, without taking over the page', function () {
+    tripMapTrip(tripMapTown('benguet', 'Kabayan'), ['title' => 'Pulag overnight']);
+
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect(strpos($html, 'id="trip-map"'))->toBeGreaterThan(strpos($html, 'data-hero'))->toBeLessThan(strpos($html, 'dusk="departing-soon"'))
+        ->and($html)->toContain('aria-label="Benguet, 1 open trip"')->not->toContain('data-full-map');
+});
+
+it('leaves the map off the landing page when there is nothing on it', function () {
+    $this->get('/')->assertOk()->assertDontSee('id="trip-map"', false);
+});
