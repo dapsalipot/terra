@@ -1,6 +1,8 @@
 <?php
 
 use App\Livewire\Host\IdCheck;
+use App\Livewire\Host\Payments;
+use App\Models\HostProfile;
 use App\Models\HostVerification;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -77,4 +79,24 @@ it('asks again after the accounts change', function () {
     $host->hostProfile->forceFill(['verified_at' => now()])->save();
 
     Livewire::actingAs($host->fresh())->test(IdCheck::class)->assertSee('Your ID is checked')->assertDontSeeHtml('wire:submit="send"');
+});
+
+it('keeps uploads in progress off the public disk and leaves no copy behind', function () {
+    expect(config('livewire.temporary_file_upload.disk'))->toBe('local');
+
+    filledIdCheck(User::factory()->host()->create())->call('send')->assertHasNoErrors();
+
+    expect(Storage::disk('tmp-for-tests')->allFiles('livewire-tmp'))->toBe([]);
+});
+
+it('drops the tick when a save that began before the approval changes an account', function () {
+    $host = User::factory()->host()->create();
+    $host->load('hostProfile');   // the copy this request holds, read before the approval
+    HostProfile::whereKey($host->hostProfile->id)->update(['verified_at' => now()]);
+
+    Livewire::actingAs($host)->test(Payments::class)
+        ->set('payment_methods', [['label' => 'Maya', 'name' => 'Someone Else', 'detail' => '0999', 'qr' => null, 'active' => true]])
+        ->call('save')->assertHasNoErrors();
+
+    expect(HostProfile::find($host->hostProfile->id)->isVerified())->toBeFalse();
 });

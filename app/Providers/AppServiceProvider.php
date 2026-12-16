@@ -20,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // A file still being uploaded can be an ID photo: it waits on the private disk, whatever the default disk is.
+        config(['livewire.temporary_file_upload.disk' => 'local']);
+
         /*
          * Away from a developer's machine, every link route() and url() write starts with APP_URL.
          *

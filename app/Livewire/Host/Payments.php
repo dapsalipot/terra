@@ -9,6 +9,7 @@ use App\Services\ReservationService;
 use App\Support\PaymentDetails;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -214,17 +215,23 @@ class Payments extends Component
         ]);
 
         $user = Auth::user();
-        $profile = $user->hostProfile ?: new HostProfile(['user_id' => $user->id]);
 
-        $profile->fill([
-            'user_id' => $user->id,
-            'currency' => strtoupper($this->currency),
-            // drop rows the host left blank
-            'payment_methods' => array_values(array_filter(
-                $this->withStagedQrCodes(),
-                fn ($m) => filled($m['label'] ?? null) || filled($m['detail'] ?? null),
-            )),
-        ])->save();
+        // Read again under a lock: an ID approval landing mid-save must be seen, or its tick would cover the new accounts.
+        DB::transaction(function () use ($user) {
+            $profile = $user->hostProfile()->lockForUpdate()->first() ?: new HostProfile(['user_id' => $user->id]);
+
+            $profile->fill([
+                'user_id' => $user->id,
+                'currency' => strtoupper($this->currency),
+                // drop rows the host left blank
+                'payment_methods' => array_values(array_filter(
+                    $this->withStagedQrCodes(),
+                    fn ($m) => filled($m['label'] ?? null) || filled($m['detail'] ?? null),
+                )),
+            ])->save();
+
+            $user->setRelation('hostProfile', $profile);
+        });
 
         // Said in the toast, which sits where the host is looking: the Save button is at the bottom of the page.
         $this->dispatch('notify', 'Payment details saved.');

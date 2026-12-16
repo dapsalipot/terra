@@ -4,8 +4,8 @@ namespace App\Livewire\Host;
 
 use App\Models\HostVerification;
 use App\Models\User;
-use App\Support\PaymentDetails;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -53,12 +53,22 @@ class IdCheck extends Component
 
         $folder = HostVerification::folder($host->id);
 
-        $host->hostVerifications()->create([
-            'id_type' => $this->idType,
-            'id_path' => $this->idPhoto->store($folder, 'local'),
-            'selfie_path' => $this->selfie->store($folder, 'local'),
-            'consented_at' => now(),
-        ]);
+        // Locked on the profile, so two tabs sending together leave one waiting check, not two.
+        DB::transaction(function () use ($host, $folder) {
+            $host->hostProfile()->lockForUpdate()->first();
+            abort_if($host->hostVerifications()->where('status', 'pending')->exists(), 403);
+
+            $host->hostVerifications()->create([
+                'id_type' => $this->idType,
+                'id_path' => $this->idPhoto->store($folder, 'local'),
+                'selfie_path' => $this->selfie->store($folder, 'local'),
+                'consented_at' => now(),
+            ]);
+        });
+
+        // store() copies; the upload itself would otherwise sit there for a day or more.
+        $this->idPhoto->delete();
+        $this->selfie->delete();
 
         $this->reset('idType', 'idPhoto', 'selfie', 'consent');
         $this->dispatch('notify', 'Sent. We will email you once it is checked.');

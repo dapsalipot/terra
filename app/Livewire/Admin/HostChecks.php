@@ -61,7 +61,18 @@ class HostChecks extends Component
             ['required' => 'Say why, so the host can fix it.', 'max' => 'Keep it to 200 characters.'],
         );
 
-        $check = HostVerification::where('status', 'pending')->find($id);
+        // Same lock as approve, so of two admins deciding at once only the first is heard.
+        $check = DB::transaction(function () use ($id) {
+            $check = HostVerification::lockForUpdate()->find($id);
+
+            if ($check?->status !== 'pending') {
+                return null;
+            }
+
+            $check->update(['status' => 'rejected', 'reason' => trim($this->reason[$id]), 'reviewed_by' => Auth::id(), 'reviewed_at' => now()]);
+
+            return $check;
+        });
 
         if (! $check) {
             $this->addError('check', 'That check or its accounts changed. Look again before deciding.');
@@ -69,7 +80,6 @@ class HostChecks extends Component
             return;
         }
 
-        $check->update(['status' => 'rejected', 'reason' => trim($this->reason[$id]), 'reviewed_by' => Auth::id(), 'reviewed_at' => now()]);
         $check->deletePhotos();
         unset($this->reason[$id]);
 
