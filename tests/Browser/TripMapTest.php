@@ -1,6 +1,9 @@
 <?php
 
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
+
+uses(DatabaseTruncation::class);
 
 it('opens a province or a town from the map and the list, by tap and by keyboard', function () {
     $atok = tripMapTown('benguet', 'Atok');
@@ -26,9 +29,8 @@ it('opens a province or a town from the map and the list, by tap and by keyboard
         expect($browser->script("return document.querySelector('[data-ring=focus] path').getAttribute('d')")[0])->not->toBeEmpty();
 
         // a town shows only its own trips
-        // mid-screen, clear of the tab bar at the foot
-        $browser->script("document.querySelector('[dusk=town-{$atok->id}]').scrollIntoView({ block: 'center' })");
-        $browser->pause(300)->click("@town-{$atok->id}")->waitFor('@map-popout')
+        // the list is a drawer at the side on a phone
+        $browser->click('@map-provinces')->pause(400)->click("@town-{$atok->id}")->waitFor('@map-popout')
             ->assertSeeIn('@map-popout', 'Atok sunrise')->assertDontSeeIn('@map-popout', 'Kabayan overnight')
             ->click('@map-close')->waitUntilMissing('@map-popout');
 
@@ -41,7 +43,7 @@ it('redraws for a category', function () {
     tripMapTrip(tripMapTown('la-union', 'San Juan'), ['title' => 'Surf weekend'], category: 'beach');
 
     $this->browse(function (Browser $browser) {
-        $browser->resize(390, 844)->visit('/map')->click('@filter-beach')
+        $browser->resize(390, 844)->visit('/map')->select('@map-filter', 'beach')
             ->waitUntilMissing('@list-benguet')
             ->click('@province-la-union')->waitFor('@map-popout')->assertSeeIn('@map-popout', 'Surf weekend');
     });
@@ -56,14 +58,29 @@ it('keeps the pin in view above the sheet on a phone, however the province was p
             const sheet = document.querySelector("[dusk=map-popout]").getBoundingClientRect();
             return pin.height > 0 && pin.top >= 60 && pin.bottom <= sheet.top;';
 
-        // from the list, far below the map, for a province at the bottom of it and one at the top
+        // from the drawer, for a province at the bottom of it and one at the top
         $browser->resize(390, 844)->visit('/map')->waitFor('@trip-map');
 
         foreach (['davao-del-sur', 'benguet'] as $province) {
-            $browser->script("document.querySelector('[dusk=list-{$province}]').scrollIntoView({ block: 'center' })");
-            $browser->pause(300)->click("@list-{$province}")->waitFor('@map-popout')->pause(900);
+            $browser->click('@map-provinces')->pause(400)->click("@list-{$province}")->waitFor('@map-popout')->pause(900);
             expect($browser->script($clear)[0])->toBeTrue($province);
             $browser->click('@map-close')->waitUntilMissing('@map-popout');
         }
+    });
+});
+
+it('fills a phone screen with nothing to scroll, the list shut away at the side', function () {
+    tripMapTrip(tripMapTown('benguet', 'Kabayan'));
+
+    $this->browse(function (Browser $browser) {
+        $browser->resize(390, 844)->visit('/map')->waitFor('@trip-map')->assertMissing('@list-benguet');
+
+        expect($browser->script('const map = document.querySelector("[data-full-map]").getBoundingClientRect();
+            return getComputedStyle(document.body).overflowY === "hidden" && map.top === 0 && Math.round(map.height) === innerHeight
+                && getComputedStyle(document.querySelector(".site-nav")).display === "none";')[0])->toBeTrue();
+
+        $browser->click('@map-provinces')->pause(400)->assertVisible('@list-benguet')
+            ->click('@map-drawer-close')->pause(400)->assertMissing('@list-benguet')
+            ->resize(1280, 860)->pause(400)->assertVisible('@list-benguet')->assertMissing('@map-provinces');
     });
 });

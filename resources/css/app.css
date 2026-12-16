@@ -527,6 +527,12 @@ body {
 .map-ring-focus path:last-child { stroke: var(--map-line); stroke-width: 5px; }
 
 /* Pag-asa's inset. Its text is in map units, which are about half a pixel on a phone, hence the larger size there. */
+/* On a phone the Trip map is the whole screen: nothing scrolls, and the top bar and footer step aside. */
+@media (max-width: 767.98px) {
+    body:has([data-full-map]) { overflow: hidden; }
+    body:has([data-full-map]) :is(.site-nav, footer) { display: none; }
+}
+
 /* The Trip map's counts and pin. */
 .map-badge, .map-pin { pointer-events: none; }
 .map-badge circle { fill: #FBF9F4; stroke: #1F1C15; stroke-width: 1.5px; }

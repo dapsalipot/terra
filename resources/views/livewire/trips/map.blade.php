@@ -1,26 +1,33 @@
 {{-- Where the open trips are. Every popout is drawn with the page and Alpine shows the picked one, so a tap asks nothing of the server. --}}
-<div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10"
+<div class="mx-auto max-w-6xl px-4 py-4 sm:px-6 md:py-8"
      x-data="{
         open: null,   // the province whose popout is showing
         town: null,   // one of its towns, or all of them
         title: '',
         hint: '',
+        drawer: false, // the list of provinces, which on a phone waits at the side
+        trapped: false, // the drawer's focus trap, on once it is in sight. Not a scope of its own: pick() looks from this root
         pick(province, town = null) {
             const block = this.$root.querySelector(`[data-popout='${province}']`);
             if (! block) return;
             this.title = town === null ? block.dataset.name : block.querySelector(`[data-town='${town}']`).dataset.name;
             this.town = town;
+            this.drawer = false;
             this.open = province;
             this.pin(province);
             this.reveal();
         },
-        // Scrolls the page so the pin shows: clear of the bar at the top, and on a phone above the sheet.
+        // Brings the pin into sight: on a phone the drawing slides, clear of the sheet; on a wider screen the page scrolls.
         reveal() {
             const mark = this.$root.querySelector('[data-pin]');
             if (! mark || mark.style.display === 'none') return;
             const { top, bottom } = mark.getBoundingClientRect();
-            const floor = window.innerWidth < 640 ? window.innerHeight * 0.45 : window.innerHeight;
-            if (top < 80 || bottom > floor) window.scrollBy({ top: bottom - floor * 0.7, behavior: 'instant' });
+            if (window.innerWidth >= 768) {
+                if (top < 80 || bottom > window.innerHeight) window.scrollBy({ top: bottom - window.innerHeight * 0.7, behavior: 'instant' });
+                return;
+            }
+            const floor = window.innerHeight * 0.45;
+            if (top < 70 || bottom > floor) this.$refs.art.style.transform = `translateY(${floor * 0.7 - bottom}px)`;
         },
         // A click, Enter or Space on the drawing.
         tap(event) {
@@ -47,6 +54,7 @@
         },
         // The pin drops on the picked province, over its badge.
         pin(province) {
+            if (! province && this.$refs.art) this.$refs.art.style.transform = '';
             const mark = this.$root.querySelector('[data-pin]');
             if (! mark) return;
             const path = province ? this.$root.querySelector(`[data-province='${province}']`) : null;
@@ -55,37 +63,70 @@
         },
      }"
      x-effect="pin(open)"
-     x-on:keydown.escape.window="open = null">
+     x-on:keydown.escape.window="open = null; drawer = false"
+     x-on:resize.window="if (window.innerWidth >= 768) drawer = false">
 
-    <header>
-        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Trip map</h1>
-        <p class="mt-1 text-ink/70">{{ $total }} open {{ \Illuminate\Support\Str::plural('trip', $total) }} on the map</p>
-    </header>
-
-    @if(count($chips) > 1)
-        <div class="mt-4" x-on:click="hint = ''"><x-filter-chips :options="$chips" :current="$filter" /></div>
-    @endif
+    <h1 class="sr-only">Trip map</h1>
 
     @if($total === 0)
-        <div class="mt-6 rounded-3xl border border-ink/10 bg-surface p-8 text-center" dusk="map-empty">
+        @if(count($chips) > 1)
+            <select wire:model.live="filter" x-on:change="hint = ''" aria-label="Trip type" dusk="map-filter"
+                        class="min-h-[44px] rounded-xl border-0 bg-canvas py-2 pl-3 pr-9 text-sm font-semibold text-ink shadow-sm focus:ring-2 focus:ring-moss">
+                    @foreach($chips as $key => $label)
+                        <option value="{{ $key }}">{{ $key === 'all' ? 'All trips' : $label }}</option>
+                    @endforeach
+                </select>
+        @endif
+        <div class="mt-4 rounded-3xl border border-ink/10 bg-surface p-8 text-center" dusk="map-empty">
             <p class="font-semibold">No open trips on the map yet</p>
             <a href="{{ route('trips.index') }}" wire:navigate class="con-btn con-btn-primary mt-4">See all trips</a>
         </div>
     @else
-        <div class="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-            <div>
-                <p class="mb-2 min-h-[1.25rem] text-sm font-semibold" aria-hidden="true" x-text="hint || 'Tap a lit province to see its trips'"></p>
-                <div class="map-sea rounded-3xl p-2 sm:p-4" dusk="trip-map" wire:key="map-{{ $filter }}"
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+            {{-- On a phone the map is the whole screen and nothing scrolls (app.css drops the top bar and the footer):
+                 the type sits top left, the provinces button top right, the tab bar over the foot. --}}
+            <div class="map-sea relative max-md:fixed max-md:inset-0 max-md:overflow-hidden md:rounded-3xl md:p-4" data-full-map>
+                <div class="absolute inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-10 flex items-start justify-between gap-2">
+                    <select wire:model.live="filter" x-on:change="hint = ''" aria-label="Trip type" dusk="map-filter"
+                        class="min-h-[44px] rounded-xl border-0 bg-canvas py-2 pl-3 pr-9 text-sm font-semibold text-ink shadow-lg focus:ring-2 focus:ring-moss">
+                    @foreach($chips as $key => $label)
+                        <option value="{{ $key }}">{{ $key === 'all' ? 'All trips' : $label }}</option>
+                    @endforeach
+                </select>
+                    <button type="button" x-on:click="drawer = true" x-bind:aria-expanded="drawer" aria-controls="map-list" dusk="map-provinces"
+                            class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-canvas px-3 text-sm font-semibold text-ink shadow-lg md:hidden">
+                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+                        Provinces
+                    </button>
+                </div>
+
+                <div x-ref="art" wire:key="map-{{ $filter }}" dusk="trip-map"
+                     class="transition-transform duration-200 max-md:absolute max-md:inset-x-2 max-md:top-16 max-md:bottom-[calc(var(--tabbar-h)+var(--tabbar-gap)+4.5rem+env(safe-area-inset-bottom))] md:pt-12"
                      x-on:click="tap($event)" x-on:keydown.enter="tap($event)" x-on:keydown.space="tap($event)"
                      x-on:mouseover="name($event)" x-on:focusin="name($event); ring($event.target.matches(':focus-visible') ? $event.target.closest('[data-province]') : null)"
                      x-on:focusout="ring(null)">
                     <x-province-map :counts="array_map(fn ($p) => $p['count'], $provinces)" noun="open trip" none="no open trips" badges
-                                    class="mx-auto block h-auto max-h-[max(80vh,30rem)] w-full" />
+                                    class="mx-auto block w-full max-md:h-full md:h-auto md:max-h-[max(80vh,30rem)]" />
                 </div>
-                <p class="mt-2 text-xs text-ink/65">Boundaries: NAMRIA, PSA and OCHA Philippines via geoBoundaries, simplified for this map. <a href="https://creativecommons.org/licenses/by/3.0/igo/" rel="license" class="whitespace-nowrap underline underline-offset-2 hover:text-ink">CC BY 3.0 IGO</a></p>
+
+                <div class="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-center gap-1 text-center max-md:bottom-[calc(var(--tabbar-h)+var(--tabbar-gap)+0.5rem+env(safe-area-inset-bottom))] md:static md:mt-3">
+                    <p class="rounded-full bg-canvas px-3 py-1.5 text-sm font-semibold text-ink shadow-lg" aria-hidden="true" x-text="hint || '{{ $total }} open {{ \Illuminate\Support\Str::plural('trip', $total) }} on the map'">{{ $total }} open {{ \Illuminate\Support\Str::plural('trip', $total) }} on the map</p>
+                    <p class="pointer-events-auto text-[10px] leading-tight text-cream/75">Boundaries: NAMRIA, PSA and OCHA Philippines via geoBoundaries, simplified. <a href="https://creativecommons.org/licenses/by/3.0/igo/" rel="license" class="whitespace-nowrap underline underline-offset-2">CC BY 3.0 IGO</a></p>
+                </div>
             </div>
 
-            <section aria-label="Provinces with open trips">
+            <div x-show="drawer" x-cloak x-on:click="drawer = false" class="fixed inset-0 z-[45] bg-ink/40 md:hidden"></div>
+
+            <section id="map-list" aria-label="Provinces with open trips" x-bind:data-open="drawer"
+                     x-effect="if (drawer) $nextTick(() => trapped = drawer); else trapped = false" x-trap.inert.noscroll="trapped"
+                     class="max-md:invisible max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:z-50 max-md:w-[82vw] max-md:max-w-xs max-md:translate-x-full max-md:overflow-y-auto max-md:overscroll-contain max-md:bg-canvas max-md:p-3 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))] max-md:shadow-2xl max-md:transition-[transform,visibility] max-md:duration-200 max-md:data-[open=true]:visible max-md:data-[open=true]:translate-x-0">
+                <div class="mb-2 flex items-center justify-between gap-3 pl-3 md:hidden">
+                    <h2 class="text-lg font-semibold">Provinces</h2>
+                    <button type="button" x-on:click="drawer = false" aria-label="Close" dusk="map-drawer-close"
+                            class="grid h-11 w-11 place-items-center rounded-full hover:bg-ink/5">
+                        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
                 <ul class="divide-y divide-ink/10 rounded-3xl border border-ink/10 bg-surface">
                     @foreach($provinces as $key => $province)
                         <li class="p-2" wire:key="list-{{ $key }}">
@@ -110,15 +151,15 @@
         </div>
     @endif
 
-    {{-- The popout: a short sheet from the bottom on a phone, a card from sm up, to the side on a wide screen. Both
+    {{-- The popout: a short sheet from the bottom on a phone, a card from md up, to the side on a wide screen. Both
          leave the pin in sight, and the scrim is light so that it reads. --}}
-    <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6 lg:justify-end">
+    <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6 lg:justify-end">
         <div class="absolute inset-0 bg-ink/25" x-on:click="open = null" dusk="map-scrim"></div>
 
         {{-- The trap starts once the dialog is on screen, so the focus can move into it, as in x-more-sheet. --}}
         <div role="dialog" aria-modal="true" aria-labelledby="map-popout-title" dusk="map-popout"
              x-data="{ onScreen: false }" x-effect="if (open) $nextTick(() => onScreen = !! open); else onScreen = false" x-trap.inert.noscroll="onScreen"
-             class="relative flex max-h-[50vh] w-full max-w-lg flex-col rounded-t-3xl bg-canvas shadow-[0_24px_60px_-18px_rgba(31,28,21,.55)] sm:max-h-[75vh] sm:rounded-3xl">
+             class="relative flex max-h-[50vh] w-full max-w-lg flex-col rounded-t-3xl bg-canvas shadow-[0_24px_60px_-18px_rgba(31,28,21,.55)] md:max-h-[75vh] md:rounded-3xl">
             <div class="flex items-center justify-between gap-3 border-b border-ink/10 px-5 py-3">
                 <h2 id="map-popout-title" class="text-lg font-semibold" x-text="title"></h2>
                 <button type="button" x-on:click="open = null" aria-label="Close" dusk="map-close"
