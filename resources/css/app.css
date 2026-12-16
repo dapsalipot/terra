@@ -527,6 +527,13 @@ body {
 .map-ring-focus path:last-child { stroke: var(--map-line); stroke-width: 5px; }
 
 /* Pag-asa's inset. Its text is in map units, which are about half a pixel on a phone, hence the larger size there. */
+/* The Trip map's counts and pin. */
+.map-badge, .map-pin { pointer-events: none; }
+.map-badge circle { fill: #FBF9F4; stroke: #1F1C15; stroke-width: 1.5px; }
+.map-badge text { fill: #1F1C15; font-size: 17px; font-weight: 700; }
+.map-pin path { fill: #2C3826; stroke: #FBF9F4; stroke-width: 2.5px; }
+.map-pin circle { fill: #FBF9F4; }
+
 .map-inset { cursor: pointer; }
 .map-inset rect { fill: transparent; stroke: rgba(247, 244, 236, .5); stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 .map-inset text { fill: rgba(247, 244, 236, .9); font-size: 22px; font-weight: 500; }

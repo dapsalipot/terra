@@ -2,6 +2,9 @@
     'counts' => [],     // province key => trips there, for the visited ones only
     'veiled' => [],     // provinces only older trips reached, on a free traveler's map: striped, with no count
     'selected' => null, // the province to mark as the current one
+    'noun' => 'trip',           // what a count is a count of, as the path's name says it
+    'none' => 'not visited',    // and what it says for none
+    'badges' => false,          // the count drawn on each province that has one, and a pin to drop on one
 ])
 
 {{--
@@ -63,15 +66,31 @@
             $trips = $counts[$key] ?? 0;
             $level = \App\Livewire\Joiner\Map::level($trips);
             $isVeiled = in_array($key, $veiled, true);
+            $at = $badges && $trips ? \App\Support\Provinces::anchor($province['d']) : null;
         @endphp
         <path d="{{ $province['d'] }}{{ $key === 'palawan' ? $pagasa : '' }}"
               class="province{{ $level ? " is-visited level-{$level}" : ($isVeiled ? ' is-veiled' : '') }}"
-              data-province="{{ $key }}" dusk="province-{{ $key }}" role="button" tabindex="0"
-              aria-label="{{ $province['name'] }}, {{ $isVeiled ? 'from an earlier trip' : ($trips ? $trips.' '.\Illuminate\Support\Str::plural('trip', $trips) : 'not visited') }}"
+              data-province="{{ $key }}" @if($at) data-x="{{ $at[0] }}" data-y="{{ $at[1] }}" @endif dusk="province-{{ $key }}" role="button" tabindex="0"
+              aria-label="{{ $province['name'] }}, {{ $isVeiled ? 'from an earlier trip' : ($trips ? $trips.' '.\Illuminate\Support\Str::plural($noun, $trips) : $none) }}"
               @if($level) style="--i: {{ $reveal++ }}" @endif
               @if($key === 'palawan') aria-describedby="map-inset-pagasa" @endif
               @if($selected === $key) aria-current="true" @endif />
     @endforeach
+
+    {{-- Over every province, so a neighbour never covers a number. They take no pointer: a tap goes to the province. --}}
+    @if($badges)
+        @foreach(\App\Support\Provinces::paths() as $province)
+            @if($counts[$province['key']] ?? 0)
+                @php($at = \App\Support\Provinces::anchor($province['d']))
+                <g class="map-badge" aria-hidden="true" transform="translate({{ $at[0] }} {{ $at[1] }})">
+                    <circle r="14" /><text text-anchor="middle" dominant-baseline="central">{{ $counts[$province['key']] }}</text>
+                </g>
+            @endif
+        @endforeach
+        <g class="map-pin" data-pin aria-hidden="true" style="display: none">
+            <path d="M0 0C-4-10-13-16-13-27a13 13 0 0 1 26 0C13-16 4-10 0 0Z" /><circle cy="-27" r="4.5" />
+        </g>
+    @endif
 
     {{-- Last, so no neighbour covers them. Two strokes each, so that one of them shows on sand, terracotta and sea. --}}
     <g class="map-ring map-ring-selected" data-ring="selected" aria-hidden="true"><path /><path /></g>

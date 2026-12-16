@@ -132,6 +132,36 @@ class Provinces
     }
 
     /**
+     * Where to mark a province: the middle of the box round its largest island. A box round them all would often
+     * have its middle in the sea. The outlines hold only absolute M and Z.
+     *
+     * @return array{float, float}
+     */
+    public static function anchor(string $d): array
+    {
+        $best = [-1.0, 0.0, 0.0];
+
+        foreach (preg_split('/[MZ]/', $d, -1, PREG_SPLIT_NO_EMPTY) as $island) {
+            preg_match_all('/-?\d*\.?\d+/', $island, $found);
+            $points = array_chunk(array_map('floatval', $found[0]), 2);
+
+            if ($points === []) {
+                continue;
+            }
+
+            $xs = array_column($points, 0);
+            $ys = array_column($points, 1);
+            $area = (max($xs) - min($xs)) * (max($ys) - min($ys));
+
+            if ($area > $best[0]) {
+                $best = [$area, round((max($xs) + min($xs)) / 2, 1), round((max($ys) + min($ys)) / 2, 1)];
+            }
+        }
+
+        return [(float) $best[1], (float) $best[2]];
+    }
+
+    /**
      * Every province's outline: one SVG path in VIEWBOX, with a subpath for each island.
      * The file is read once a request.
      *

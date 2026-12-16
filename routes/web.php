@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\Route;
 // to their own dashboard instead (`guest` sends them to the `dashboard` route below, which picks by role).
 Route::get('/', Home::class)->middleware('guest')->name('home');
 Route::get('/trips', Index::class)->name('trips.index');
+Route::get('/map', App\Livewire\Trips\Map::class)->name('trips.map');
 Route::get('/t/{trip:slug}', Show::class)->name('trips.show');
 // This throttle covers loading the page and nothing else. Booking is a Livewire action, sent to
 // Livewire's update route, where it does not run. The limit on seat holds is in Register::submit().
