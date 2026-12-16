@@ -144,6 +144,22 @@ it('draws no map for a trip whose pickups are not pinned', function () {
     expect((string) $this->blade('<x-meet-spots :trip="$trip" :map="true" />', ['trip' => $trip]))->not->toContain('<iframe');
 });
 
+it('runs the dashboard card\'s single-pin map from one edge of the card to the other', function () {
+    $joiner = User::factory()->create(['role' => 'joiner']);
+    $departure = TripDeparture::factory()->create(['trip_id' => spotsTrip()->id, 'capacity' => 10, 'starts_at' => now()->addWeeks(2)]);
+    Reservation::factory()->create(['trip_departure_id' => $departure->id, 'joiner_id' => $joiner->id, 'status' => 'confirmed']);
+
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="utf-8">'.Livewire::actingAs($joiner)->test(Dashboard::class)->html());
+    $xpath = new DOMXPath($dom);
+    $map = $xpath->query('//iframe[@title="Map of Cubao & Aurora"]')->item(0);
+
+    expect($map)->not->toBeNull()
+        ->and($map->getAttribute('class'))->not->toContain('rounded')
+        ->and($map->parentNode->getAttribute('class'))->toContain('-mx-5')
+        ->and($map->parentNode->parentNode->getAttribute('class'))->toContain('p-5');
+});
+
 it('shows the map on the dashboard card and the booking flow summary, but not on the pass', function () {
     $joiner = User::factory()->create(['role' => 'joiner']);
     $trip = spotsTrip();

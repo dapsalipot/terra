@@ -711,8 +711,10 @@
                         @if($nextTrip->meetups->isNotEmpty() || $nextTrip->meetup_point)
                             <div class="flex items-start gap-2 text-sm text-ink/70">
                                 <x-icon.mountain class="w-4 h-4 mt-0.5 shrink-0 text-moss" />
-                                <div class="min-w-0 flex-1"><span class="font-semibold text-ink">Meet at</span> <x-meet-spots :trip="$nextTrip" :map="true" :booking="$nextUp" class="mt-1" /></div>
+                                <div class="min-w-0 flex-1"><span class="font-semibold text-ink">Meet at</span> <x-meet-spots :trip="$nextTrip" :booking="$nextUp" class="mt-1" /></div>
                             </div>
+                            {{-- Out of the row, so that the icon beside it does not narrow it: from one edge of the card to the other. --}}
+                            <x-meet-map :trip="$nextTrip" :booking="$nextUp" :bleed="true" />
                         @endif
 
                         <div class="pt-4 border-t border-ink/8">

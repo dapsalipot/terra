@@ -152,6 +152,23 @@ it('replaces the single-pin map with the journey on the dashboard card and the b
         ->assertSeeHtml('embed/v1/directions')->assertDontSeeHtml('embed/v1/place');
 });
 
+it('runs the dashboard card\'s journey map from one edge of the card to the other, with its caption inset', function () {
+    $joiner = User::factory()->create(['role' => 'joiner']);
+    journeyBooked($joiner);
+
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="utf-8">'.Livewire::actingAs($joiner)->test(Dashboard::class)->html());
+    $xpath = new DOMXPath($dom);
+    $figure = $xpath->query('//figure[@dusk="trip-journey"]')->item(0);
+
+    expect($figure)->not->toBeNull()
+        // a child of the card's padded body, so not narrowed by the icon column of the Meet at row, and pulled out of the padding
+        ->and($figure->getAttribute('class'))->toContain('-mx-5')
+        ->and($figure->parentNode->getAttribute('class'))->toContain('p-5')
+        ->and($xpath->query('.//iframe', $figure)->item(0)->getAttribute('class'))->not->toContain('rounded')
+        ->and($xpath->query('.//figcaption', $figure)->item(0)->getAttribute('class'))->toContain('px-5');
+});
+
 it('falls back to the single-pin map, and shows no journey anywhere, without a key', function () {
     config(['services.google.maps_key' => null]);
     $joiner = User::factory()->create(['role' => 'joiner']);

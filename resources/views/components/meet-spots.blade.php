@@ -21,13 +21,9 @@
         @endforeach
     </ul>
 
-    {{-- The whole journey when it can be drawn; else one map, for the first pickup that has a pin: the others are a Directions tap away, and three maps would bury the card. --}}
-    @php($journey = $map && \App\Support\GoogleMaps::key() ? \App\Support\TripJourney::for($trip, $pickups ?? $booking?->pickupPoints(), $dropoffs ?? $booking?->dropoffPoints()) : null)
-    @if($journey)
-        <x-trip-journey :journey="$journey" class="mt-3" />
-    @elseif($map && ($pinned = $spots->first(fn ($spot) => $spot->map_embed_url)))
-        <iframe src="{{ $pinned->map_embed_url }}" title="Map of {{ $pinned->label }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-                class="mt-3 h-44 w-full rounded-xl border-0 print:hidden" allowfullscreen></iframe>
+    {{-- Under the list, inside whatever column holds it. A card that wants it wider draws x-meet-map itself. --}}
+    @if($map)
+        <x-meet-map :trip="$trip" :booking="$booking" :pickups="$pickups" :dropoffs="$dropoffs" class="mt-3" />
     @endif
 @elseif(filled($trip->meetup_point))
     <span {{ $attributes }}>{{ $trip->meetup_point }}</span>
