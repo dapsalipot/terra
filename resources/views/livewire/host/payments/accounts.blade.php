@@ -146,5 +146,8 @@
             <span wire:loading wire:target="save">Saving…</span>
         </button>
         <p class="text-sm text-ink/65">Joiners see the new details as soon as you save.</p>
+        @if(auth()->user()->hostProfile?->isVerified())
+            <p class="basis-full text-sm text-terra-deep">Changing where money is sent removes your verified tick until it is checked again.</p>
+        @endif
     </div>
 </form>

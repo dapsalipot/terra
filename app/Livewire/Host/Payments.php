@@ -228,6 +228,7 @@ class Payments extends Component
 
         // Said in the toast, which sits where the host is looking: the Save button is at the bottom of the page.
         $this->dispatch('notify', 'Payment details saved.');
+        $this->dispatch('accounts-saved');
     }
 
     /**

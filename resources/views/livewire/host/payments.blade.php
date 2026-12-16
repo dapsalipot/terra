@@ -43,6 +43,7 @@
     @elseif($tab === 'payments')
         @include('livewire.host.payments.list')
     @else
+        <div class="mb-6"><livewire:host.id-check /></div>
         @include('livewire.host.payments.accounts')
     @endif
 
