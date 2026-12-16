@@ -52,6 +52,16 @@ class User extends Authenticatable
     ];
 
     /** Reviews written *about* this host (polymorphic target). */
+    public function hostVerifications()
+    {
+        return $this->hasMany(HostVerification::class);
+    }
+
+    public function latestHostVerification()
+    {
+        return $this->hasOne(HostVerification::class)->latestOfMany();
+    }
+
     public function reviewsReceived()
     {
         return $this->morphMany(Review::class, 'reviewable')->latest();
@@ -90,6 +100,12 @@ class User extends Authenticatable
         ])));
 
         return $parts ?: (string) $this->name;
+    }
+
+    protected static function booted(): void
+    {
+        // The database cascade takes the rows but fires no model events, so the ID photos would stay on disk.
+        static::deleting(fn (User $user) => Storage::disk('local')->deleteDirectory(HostVerification::folder($user->id)));
     }
 
     /**
