@@ -36,7 +36,7 @@ class HostProfile extends Model
 
             // The tick says the accounts were checked against the host's ID. Money going somewhere new has not been, so it goes;
             // switching off, removing or reordering adds nowhere. Here, so that no screen can skip it.
-            if ($profile->verified_at && $profile->isDirty('payment_methods') && array_diff(
+            if ($profile->exists && $profile->verified_at && ! $profile->isDirty('verified_at') && $profile->isDirty('payment_methods') && array_diff(
                 PaymentDetails::destinations($profile->payment_methods),
                 PaymentDetails::destinations(json_decode((string) $profile->getRawOriginal('payment_methods'), true)),
             )) {

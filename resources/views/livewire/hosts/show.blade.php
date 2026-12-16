@@ -400,6 +400,7 @@
                                 <li class="flex items-center gap-2.5 rounded-2xl border border-ink/12 py-2 pl-2 pr-4 text-sm font-semibold"><x-pay-tile :label="$type" />{{ $type }}</li>
                             @endforeach
                         </ul>
+                        <x-host-check-note :profile="$p" :short="true" class="mt-3" />
                     </x-card>
                 @endif
             </div>
