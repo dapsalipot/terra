@@ -1,6 +1,6 @@
 # Map discovery page
 
-Status: waiting for approval. Nothing is built.
+Status: approved 2026-12-16. Plan: docs/superpowers/plans/2026-12-16-map-discovery.md
 
 ## Intent
 
