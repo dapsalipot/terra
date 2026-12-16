@@ -11,6 +11,16 @@
             this.title = town === null ? block.dataset.name : block.querySelector(`[data-town='${town}']`).dataset.name;
             this.town = town;
             this.open = province;
+            this.pin(province);
+            this.reveal();
+        },
+        // Scrolls the page so the pin shows: clear of the bar at the top, and on a phone above the sheet.
+        reveal() {
+            const mark = this.$root.querySelector('[data-pin]');
+            if (! mark || mark.style.display === 'none') return;
+            const { top, bottom } = mark.getBoundingClientRect();
+            const floor = window.innerWidth < 640 ? window.innerHeight * 0.45 : window.innerHeight;
+            if (top < 80 || bottom > floor) window.scrollBy({ top: bottom - floor * 0.7, behavior: 'instant' });
         },
         // A click, Enter or Space on the drawing.
         tap(event) {
@@ -100,14 +110,15 @@
         </div>
     @endif
 
-    {{-- The popout: a sheet from the bottom on a phone, a card in the middle from sm up. --}}
-    <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-        <div class="absolute inset-0 bg-ink/50" x-on:click="open = null" dusk="map-scrim"></div>
+    {{-- The popout: a short sheet from the bottom on a phone, a card from sm up, to the side on a wide screen. Both
+         leave the pin in sight, and the scrim is light so that it reads. --}}
+    <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6 lg:justify-end">
+        <div class="absolute inset-0 bg-ink/25" x-on:click="open = null" dusk="map-scrim"></div>
 
         {{-- The trap starts once the dialog is on screen, so the focus can move into it, as in x-more-sheet. --}}
         <div role="dialog" aria-modal="true" aria-labelledby="map-popout-title" dusk="map-popout"
              x-data="{ onScreen: false }" x-effect="if (open) $nextTick(() => onScreen = !! open); else onScreen = false" x-trap.inert.noscroll="onScreen"
-             class="relative flex max-h-[80vh] w-full max-w-lg flex-col rounded-t-3xl bg-canvas shadow-[0_24px_60px_-18px_rgba(31,28,21,.55)] sm:rounded-3xl">
+             class="relative flex max-h-[50vh] w-full max-w-lg flex-col rounded-t-3xl bg-canvas shadow-[0_24px_60px_-18px_rgba(31,28,21,.55)] sm:max-h-[75vh] sm:rounded-3xl">
             <div class="flex items-center justify-between gap-3 border-b border-ink/10 px-5 py-3">
                 <h2 id="map-popout-title" class="text-lg font-semibold" x-text="title"></h2>
                 <button type="button" x-on:click="open = null" aria-label="Close" dusk="map-close"

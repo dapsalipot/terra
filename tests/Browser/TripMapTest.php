@@ -46,3 +46,24 @@ it('redraws for a category', function () {
             ->click('@province-la-union')->waitFor('@map-popout')->assertSeeIn('@map-popout', 'Surf weekend');
     });
 });
+
+it('keeps the pin in view above the sheet on a phone, however the province was picked', function () {
+    tripMapTrip(tripMapTown('benguet', 'Kabayan'));
+    tripMapTrip(tripMapTown('davao-del-sur', 'Digos City'));
+
+    $this->browse(function (Browser $browser) {
+        $clear = 'const pin = document.querySelector("[data-pin]").getBoundingClientRect();
+            const sheet = document.querySelector("[dusk=map-popout]").getBoundingClientRect();
+            return pin.height > 0 && pin.top >= 60 && pin.bottom <= sheet.top;';
+
+        // from the list, far below the map, for a province at the bottom of it and one at the top
+        $browser->resize(390, 844)->visit('/map')->waitFor('@trip-map');
+
+        foreach (['davao-del-sur', 'benguet'] as $province) {
+            $browser->script("document.querySelector('[dusk=list-{$province}]').scrollIntoView({ block: 'center' })");
+            $browser->pause(300)->click("@list-{$province}")->waitFor('@map-popout')->pause(900);
+            expect($browser->script($clear)[0])->toBeTrue($province);
+            $browser->click('@map-close')->waitUntilMissing('@map-popout');
+        }
+    });
+});
