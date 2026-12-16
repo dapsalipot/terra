@@ -33,11 +33,11 @@
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <x-upload wire:model="idPhoto" label="Photo of your ID" :multiple="false" :max="1" compact prompt="Add the ID photo" />
+                        <x-upload wire:model="idPhoto" label="Photo of your ID" :multiple="false" :max="1" compact prompt="Add the ID photo" sub="required" />
                         @error('idPhoto')<p class="mt-1.5 text-sm text-terra-deep">{{ $message }}</p>@enderror
                     </div>
                     <div>
-                        <x-upload wire:model="selfie" label="Selfie holding that ID" :multiple="false" :max="1" compact prompt="Add the selfie" />
+                        <x-upload wire:model="selfie" label="Selfie holding that ID" :multiple="false" :max="1" compact prompt="Add the selfie" sub="required" />
                         @error('selfie')<p class="mt-1.5 text-sm text-terra-deep">{{ $message }}</p>@enderror
                     </div>
                 </div>
