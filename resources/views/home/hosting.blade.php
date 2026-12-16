@@ -34,6 +34,6 @@
             </div>
         </div>
 
-        <x-home.steps role="host" />
+        <div class="max-md:hidden"><x-home.steps role="host" /></div>
     </div>
 </section>

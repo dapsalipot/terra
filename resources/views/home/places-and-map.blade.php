@@ -36,7 +36,8 @@
                 <a href="{{ route('register') }}"
                    class="mt-7 inline-flex min-h-[48px] items-center rounded-full bg-cream px-6 font-semibold text-pine transition hover:bg-surface active:scale-[.98]">Start your map</a>
             </div>
-            <figure class="mx-auto">
+            {{-- A phone gets the words and the way in: the real map is already further up. --}}
+            <figure class="mx-auto max-md:hidden">
                 {{-- Its room is held while it loads, at no more than 28rem tall. Without that the page grew under a
                      hero link's glide, which then stopped short of the section below. --}}
                 <img src="{{ asset('images/ph-map-teaser.svg') }}" width="523" height="900" loading="lazy" class="mx-auto aspect-[523/900] h-auto w-full max-w-[16.27rem]"
@@ -46,6 +47,6 @@
             </figure>
         </div>
 
-        <x-home.steps role="joiner" />
+        <div class="max-md:hidden"><x-home.steps role="joiner" /></div>
     </div>
 </section>

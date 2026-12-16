@@ -18,25 +18,41 @@ class HomeFeaturesTest extends DuskTestCase
     use ChecksPhotoPages;
     use DatabaseTruncation;
 
-    // The page has no bottom bar on a phone: the three buttons and the links at the foot all sit in the first screen.
+    // A phone's page was congested: the photo, the two account blocks and the footer are each held to part of a screen.
+    public function test_on_a_phone_the_photo_the_account_blocks_and_the_footer_are_short(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser) {
+                $browser->visit('/')->waitFor('@home-hero')->waitUntil('document.fonts.status === "loaded"');
+                [$hero, $joiners, $hosts, $footer] = $browser->script("return ['[data-hero]', '#joiners', '#hosts', 'footer'].map((s) => document.querySelector(s).getBoundingClientRect().height);")[0];
+
+                $this->assertLessThanOrEqual(507, $hero, 'the photo');
+                $this->assertLessThanOrEqual(422, $joiners, 'for joiners');
+                $this->assertLessThanOrEqual(422, $hosts, 'for hosts');
+                $this->assertLessThanOrEqual(422, $footer, 'the footer');
+            });
+        });
+    }
+
+    // The page has no bottom bar on a phone: the buttons and, from 768px, the links at the foot sit in the first screen.
     public function test_the_hero_buttons_and_links_fit_on_the_first_screen(): void
     {
         $this->browse(function (Browser $browser) {
             foreach ([[360, 740], [375, 667], [390, 844], [1440, 900]] as [$width, $height]) {
                 $this->onScreen($browser, $width, $height, $width < 640, function () use ($browser, $width, $height) {
-                    $browser->visit('/')->waitFor('@hero-jumps')->waitUntil('document.fonts.status === "loaded"');
+                    $browser->visit('/')->waitFor('@home-hero')->waitUntil('document.fonts.status === "loaded"');
                     $seen = $browser->script(<<<'JS'
                         const reach = (el) => ({ words: el.textContent.trim(), bottom: el.getBoundingClientRect().bottom, height: el.offsetHeight });
                         return {
                             buttons: [...document.querySelectorAll('[dusk=hero-cta] a')].map(reach),
-                            jumps: [...document.querySelectorAll('[dusk=hero-jumps] a')].map(reach),
+                            jumps: [...document.querySelectorAll('[dusk=hero-jumps] a')].filter((a) => a.getClientRects().length).map(reach),
                             tabbar: document.querySelectorAll('[data-tabbar]').length,
                             sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                         };
                     JS)[0];
 
                     $this->assertCount(3, $seen['buttons']);
-                    $this->assertCount(2, $seen['jumps'], 'with no trips, only the two sections are linked');
+                    $this->assertCount($width < 768 ? 0 : 2, $seen['jumps'], 'with no trips, only the two sections are linked');
                     $this->assertSame(0, $seen['tabbar']);
                     $this->assertSame(0, $seen['sideways']);
 
@@ -49,28 +65,19 @@ class HomeFeaturesTest extends DuskTestCase
         });
     }
 
-    // The five kinds of trip once wrapped onto two or three rows and crowded a small phone's first screen.
-    public function test_on_phones_the_trip_types_share_one_row(): void
+    // A phone's first screen goes without the kinds of trip: the map below has its own dropdown.
+    public function test_the_trip_types_share_one_row_and_stay_off_phones(): void
     {
         $this->browse(function (Browser $browser) {
-            foreach ([[320, 568, true], [376, 738, true], [640, 900, false], [1440, 900, false]] as [$width, $height, $phone]) {
-                $this->onScreen($browser, $width, $height, $phone, function () use ($browser, $width, $phone) {
-                    $browser->visit('/')->waitFor('@hero-jumps')->waitUntil('document.fonts.status === "loaded"');
+            foreach ([[390, 844, true, 0], [820, 1180, false, 5], [1440, 900, false, 5]] as [$width, $height, $phone, $count]) {
+                $this->onScreen($browser, $width, $height, $phone, function () use ($browser, $width, $count) {
+                    $browser->visit('/')->waitFor('@home-hero')->waitUntil('document.fonts.status === "loaded"');
                     $types = $browser->script(<<<'JS'
-                        const links = [...document.querySelectorAll('[dusk=home-hero] nav[aria-label="Trip types"] a')];
-                        const at = links.map((a) => a.getBoundingClientRect());
-                        return {
-                            count: links.length,
-                            rows: new Set(at.map((r) => Math.round(r.top))).size,
-                            outside: at.filter((r) => r.left < 0 || r.right > document.documentElement.clientWidth).length,
-                            small: at.filter((r) => r.width < 44 || r.height < 44).length,
-                            clipped: links.filter((a) => a.scrollWidth > a.clientWidth).length,
-                            iconOverName: links.filter((a) => getComputedStyle(a).flexDirection === 'column').length,
-                        };
+                        const at = [...document.querySelectorAll('[dusk=home-hero] nav[aria-label="Trip types"] a')].filter((a) => a.getClientRects().length).map((a) => a.getBoundingClientRect());
+                        return { count: at.length, rows: new Set(at.map((r) => Math.round(r.top))).size };
                     JS)[0];
 
-                    // below 640px each is an icon over its name, all in view; from there up they stay pills
-                    $this->assertEquals(['count' => 5, 'rows' => 1, 'outside' => 0, 'small' => 0, 'clipped' => 0, 'iconOverName' => $phone ? 5 : 0], $types, "at {$width}px");
+                    $this->assertEquals(['count' => $count, 'rows' => min($count, 1)], $types, "at {$width}px");
                 });
             }
         });
@@ -79,15 +86,13 @@ class HomeFeaturesTest extends DuskTestCase
     public function test_each_hero_link_lands_on_its_section(): void
     {
         $this->browse(function (Browser $browser) {
-            foreach ([[1440, 900, false], [390, 844, true]] as [$width, $height, $phone]) {
-                $this->onScreen($browser, $width, $height, $phone, function () use ($browser) {
-                    foreach (['joiners', 'hosts'] as $id) {
-                        $browser->visit('/')->waitFor('@hero-jumps')->click("[dusk=hero-jumps] a[href=\"#{$id}\"]")
-                            // just under the 68px top bar
-                            ->waitUntil("Math.abs(document.getElementById('{$id}').getBoundingClientRect().top - 80) <= 2");
-                    }
-                });
-            }
+            $this->onScreen($browser, 1440, 900, false, function () use ($browser) {
+                foreach (['joiners', 'hosts'] as $id) {
+                    $browser->visit('/')->waitFor('@hero-jumps')->click("[dusk=hero-jumps] a[href=\"#{$id}\"]")
+                        // just under the 68px top bar
+                        ->waitUntil("Math.abs(document.getElementById('{$id}').getBoundingClientRect().top - 80) <= 2");
+                }
+            });
         });
     }
 
@@ -102,7 +107,7 @@ class HomeFeaturesTest extends DuskTestCase
             $devTools->execute('Fetch.enable', ['patterns' => [['urlPattern' => '*ph-map-teaser.svg*']]]);
 
             try {
-                foreach ([[1440, 900, false], [390, 844, true]] as [$width, $height, $phone]) {
+                foreach ([[1440, 900, false], [820, 1180, true]] as [$width, $height, $phone]) {
                     $this->onScreen($browser, $width, $height, $phone, function () use ($browser, $width) {
                         $browser->visit('/')->waitFor('#joiners figure')->script("document.querySelector('#joiners figure').scrollIntoView()");
                         [$arrived, $room] = $browser->pause(500)->script(<<<'JS'
@@ -130,7 +135,7 @@ class HomeFeaturesTest extends DuskTestCase
             try {
                 foreach (['no-preference' => 'smooth', 'reduce' => 'auto'] as $asked => $behaviour) {
                     $devTools->execute('Emulation.setEmulatedMedia', ['features' => [['name' => 'prefers-reduced-motion', 'value' => $asked]]]);
-                    $browser->visit('/')->waitFor('@hero-jumps')->assertScript('getComputedStyle(document.documentElement).scrollBehavior', $behaviour);
+                    $browser->visit('/')->waitFor('@home-hero')->assertScript('getComputedStyle(document.documentElement).scrollBehavior', $behaviour);
                 }
             } finally {
                 $devTools->execute('Emulation.setEmulatedMedia', ['features' => []]);
@@ -142,7 +147,7 @@ class HomeFeaturesTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser) {
             $this->onScreen($browser, 320, 568, true, function () use ($browser) {
-                $browser->visit('/')->waitFor('@hero-jumps')->waitUntil('document.fonts.status === "loaded"');
+                $browser->visit('/')->waitFor('@home-hero')->waitUntil('document.fonts.status === "loaded"');
 
                 $browser->assertScript('document.documentElement.scrollWidth - document.documentElement.clientWidth', 0);
 
@@ -251,7 +256,7 @@ class HomeFeaturesTest extends DuskTestCase
     public function test_narrow_screens_show_the_steps_as_tabs(): void
     {
         $this->browse(function (Browser $browser) {
-            foreach ([[390, 844], [820, 1180]] as [$width, $height]) {
+            foreach ([[768, 1024], [820, 1180]] as [$width, $height]) {
                 $this->onScreen($browser, $width, $height, true, function () use ($browser, $width) {
                     $browser->visit('/')->waitFor('@home-tab-find')->waitUntil('document.fonts.status === "loaded"')
                         ->assertScript("[...document.querySelectorAll('[data-home-step]')].filter((step) => step.getClientRects().length).length", 0)
@@ -276,11 +281,11 @@ class HomeFeaturesTest extends DuskTestCase
         });
     }
 
-    public function test_on_the_narrowest_phone_the_tabs_fit(): void
+    public function test_on_the_narrowest_screen_with_tabs_they_fit(): void
     {
         $this->browse(function (Browser $browser) {
-            $this->onScreen($browser, 320, 568, true, function () use ($browser) {
-                $browser->visit('/')->waitFor('@home-tab-find')->waitUntil('document.fonts.status === "loaded"')->assertScript('window.innerWidth', 320)
+            $this->onScreen($browser, 768, 1024, true, function () use ($browser) {
+                $browser->visit('/')->waitFor('@home-tab-find')->waitUntil('document.fonts.status === "loaded"')->assertScript('window.innerWidth', 768)
                     ->assertScript("[...document.querySelectorAll('[data-home-steps] [role=tab]')].filter((tab) => tab.scrollWidth > tab.clientWidth + 1).map((tab) => tab.textContent.trim()).join()", '');
 
                 foreach (SignupTour::STEPS as $role => $steps) {
@@ -296,7 +301,7 @@ class HomeFeaturesTest extends DuskTestCase
     public function test_without_container_units_the_home_cards_still_fit(): void
     {
         $this->browse(function (Browser $browser) {
-            $this->onScreen($browser, 360, 780, true, function () use ($browser) {
+            $this->onScreen($browser, 768, 1024, true, function () use ($browser) {
                 $browser->visit('/')->waitFor('@home-tab-find')->waitUntil('document.fonts.status === "loaded"');
                 $this->assertGreaterThan(0, $browser->script(self::NO_CONTAINER_UNITS)[0], 'nothing was dropped');
 
@@ -319,17 +324,17 @@ class HomeFeaturesTest extends DuskTestCase
     public function test_the_host_section_reads_clearly_whatever_the_photo_behind_it(): void
     {
         $this->browse(function (Browser $browser) {
-            foreach ([[1440, 900, false], [390, 844, true]] as [$width, $height, $phone]) {
+            foreach ([[1440, 900, false], [820, 1180, true], [390, 844, true]] as [$width, $height, $phone]) {
                 $this->onScreen($browser, $width, $height, $phone, function () use ($browser, $width, $phone) {
                     $browser->visit('/')->waitFor('#hosts [data-over-photo]')->waitUntil('document.fonts.status === "loaded"');
 
-                    foreach ($phone ? array_column(SignupTour::STEPS['host'], 'key') : [null] as $key) {
+                    foreach ($width === 820 ? array_column(SignupTour::STEPS['host'], 'key') : [null] as $key) {
                         if ($key) {
                             $this->pickHomeStep($browser, 'host', $key);
                         }
 
                         $seen = $this->worstCaseOverPhoto($browser, '#hosts [data-over-photo]');
-                        $this->assertGreaterThanOrEqual(10, $seen['checked'], "{$key} at {$width}px");
+                        $this->assertGreaterThanOrEqual($width < 768 ? 4 : 10, $seen['checked'], "{$key} at {$width}px");
                         $this->assertSame([], $seen['failures'], "{$key} at {$width}px");
                     }
                 });

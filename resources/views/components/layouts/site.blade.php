@@ -75,11 +75,12 @@
     @if($footer ?? true)
     {{-- A link per line, so each is a target of its own: a thumb's height on a phone, a lighter row beside a pointer. --}}
     @php($footerLink = 'inline-flex min-h-[44px] items-center hover:text-ink hover:underline underline-offset-4 sm:min-h-[28px]')
-    <footer class="mt-20 border-t border-ink/10 bg-sand/60">
-        <div class="mx-auto grid max-w-7xl gap-10 px-6 py-12 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <div>
+    {{-- On a phone the link lists sit three across and the kinds of trip are left out, so the foot is half a screen. --}}
+    <footer class="mt-20 max-md:mt-12 border-t border-ink/10 bg-sand/60">
+        <div class="mx-auto grid max-w-7xl gap-10 px-6 py-12 text-sm max-sm:grid-cols-3 max-sm:gap-x-3 max-sm:gap-y-1 max-sm:py-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="max-sm:col-span-3">
                 <a href="{{ route('home') }}" class="inline-flex min-h-[44px] items-center"><x-wordmark /></a>
-                <p class="mt-3 max-w-xs text-ink/65">Group trips led by local hosts. Hikes, islands and everywhere in between.</p>
+                <p class="mt-3 max-w-xs text-ink/65 max-sm:hidden">Group trips led by local hosts. Hikes, islands and everywhere in between.</p>
             </div>
 
             <nav aria-label="Explore">
@@ -88,7 +89,7 @@
                     <li><a href="{{ route('trips.index') }}" class="{{ $footerLink }}">All trips</a></li>
                     <li><a href="{{ route('discover') }}" class="{{ $footerLink }}">Discover</a></li>
                     @foreach(\App\Support\PlaceCategories::HEADLINE as $key)
-                        <li><a href="{{ route('trips.index', ['category' => $key]) }}" class="{{ $footerLink }}">{{ \App\Support\PlaceCategories::label($key) }} trips</a></li>
+                        <li class="max-sm:hidden"><a href="{{ route('trips.index', ['category' => $key]) }}" class="{{ $footerLink }}">{{ \App\Support\PlaceCategories::label($key) }} trips</a></li>
                     @endforeach
                 </ul>
             </nav>
@@ -126,7 +127,7 @@
         </div>
 
         <div class="border-t border-ink/10">
-            <div class="mx-auto flex max-w-7xl flex-col px-6 py-2 text-sm text-ink/65 sm:flex-row sm:items-center sm:justify-between sm:gap-x-8">
+            <div class="mx-auto flex max-w-7xl flex-col px-6 py-2 text-sm text-ink/65 max-sm:text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-x-8">
                 <p class="flex flex-wrap items-center gap-x-1.5 py-1.5 sm:py-3"><span>&copy; {{ date('Y') }} joinr.ph</span> <a href="{{ route('privacy') }}" class="inline-flex min-h-[44px] items-center px-1.5 underline underline-offset-4 hover:text-ink">Privacy</a> <a href="{{ route('terms') }}" class="inline-flex min-h-[44px] items-center px-1.5 underline underline-offset-4 hover:text-ink">Terms</a></p>
                 {{-- Where the places and their towns come from. Each name is a link and each link a target of its own. --}}
                 @php($creditLink = 'inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-ink')
