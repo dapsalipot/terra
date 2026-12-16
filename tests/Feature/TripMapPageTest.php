@@ -52,3 +52,17 @@ it('is reached from Explore and from the Actions tray', function (?string $role)
 
     $this->get('/trips')->assertOk()->assertSee(route('trips.map'))->assertSee('dusk="explore-map"', false)->assertSeeText('Trip map');
 })->with([null, 'joiner', 'host']);
+
+it('keeps the badges of close provinces apart, the busiest one where it is', function () {
+    $counts = ['benguet' => 10, 'la-union' => 1, 'metro-manila' => 1, 'rizal' => 2, 'cavite' => 1];
+    $marks = Provinces::marks($counts);
+    $anchor = fn (string $key) => Provinces::anchor(collect(Provinces::paths())->firstWhere('key', $key)['d']);
+
+    expect($marks['benguet'])->toBe($anchor('benguet'));
+
+    foreach ($marks as $a => [$x, $y]) {
+        foreach (collect($marks)->except($a) as [$u, $v]) {
+            expect(hypot($x - $u, $y - $v))->toBeGreaterThanOrEqual(29);
+        }
+    }
+});

@@ -25,6 +25,7 @@
     // A circle of radius 6 around (59, 518), inside the frame below.
     $pagasa = 'M53 518a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z';
     $reveal = 0; // the visited ones fill in one after another
+    $marks = $badges ? \App\Support\Provinces::marks($counts) : [];
 @endphp
 
 <svg {{ $attributes->class('province-map') }} viewBox="{{ \App\Support\Provinces::VIEWBOX }}"
@@ -66,7 +67,7 @@
             $trips = $counts[$key] ?? 0;
             $level = \App\Livewire\Joiner\Map::level($trips);
             $isVeiled = in_array($key, $veiled, true);
-            $at = $badges && $trips ? \App\Support\Provinces::anchor($province['d']) : null;
+            $at = $marks[$province['key']] ?? null;
         @endphp
         <path d="{{ $province['d'] }}{{ $key === 'palawan' ? $pagasa : '' }}"
               class="province{{ $level ? " is-visited level-{$level}" : ($isVeiled ? ' is-veiled' : '') }}"
@@ -79,13 +80,10 @@
 
     {{-- Over every province, so a neighbour never covers a number. They take no pointer: a tap goes to the province. --}}
     @if($badges)
-        @foreach(\App\Support\Provinces::paths() as $province)
-            @if($counts[$province['key']] ?? 0)
-                @php($at = \App\Support\Provinces::anchor($province['d']))
-                <g class="map-badge" aria-hidden="true" transform="translate({{ $at[0] }} {{ $at[1] }})">
-                    <circle r="14" /><text text-anchor="middle" dominant-baseline="central">{{ $counts[$province['key']] }}</text>
-                </g>
-            @endif
+        @foreach($marks as $key => [$x, $y])
+            <g class="map-badge" aria-hidden="true" transform="translate({{ $x }} {{ $y }})">
+                <circle r="14" /><text text-anchor="middle" dominant-baseline="central">{{ $counts[$key] }}</text>
+            </g>
         @endforeach
         <g class="map-pin" data-pin aria-hidden="true" style="display: none">
             <path d="M0 0C-4-10-13-16-13-27a13 13 0 0 1 26 0C13-16 4-10 0 0Z" /><circle cy="-27" r="4.5" />

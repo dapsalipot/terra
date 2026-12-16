@@ -162,6 +162,46 @@ class Provinces
     }
 
     /**
+     * Where each province's count badge goes: at its anchor, or nudged off a busier neighbour's so both numbers can be read.
+     *
+     * @param  array<string, int>  $counts
+     * @return array<string, array{float, float}>
+     */
+    public static function marks(array $counts, float $gap = 30): array
+    {
+        $paths = array_column(self::paths(), 'd', 'key');
+        arsort($counts);
+        $marks = [];
+
+        foreach (array_filter($counts) as $key => $count) {
+            [$x, $y] = self::anchor($paths[$key]);
+
+            // A push off one badge can land on another, so go round again until it is clear of all of them.
+            for ($round = 0; $round < 20; $round++) {
+                $clear = true;
+
+                foreach ($marks as [$u, $v]) {
+                    $far = hypot($x - $u, $y - $v);
+
+                    if ($far < $gap - 0.5) {
+                        [$dx, $dy] = $far > 0.1 ? [($x - $u) / $far, ($y - $v) / $far] : [1, 0];
+                        [$x, $y] = [$u + $dx * $gap, $v + $dy * $gap];
+                        $clear = false;
+                    }
+                }
+
+                if ($clear) {
+                    break;
+                }
+            }
+
+            $marks[$key] = [round($x, 1), round($y, 1)];
+        }
+
+        return $marks;
+    }
+
+    /**
      * Every province's outline: one SVG path in VIEWBOX, with a subpath for each island.
      * The file is read once a request.
      *
