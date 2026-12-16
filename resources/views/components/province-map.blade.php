@@ -68,10 +68,12 @@
             $level = \App\Livewire\Joiner\Map::level($trips);
             $isVeiled = in_array($key, $veiled, true);
             $at = $marks[$province['key']] ?? null;
+            // With badges, only a province with something in it opens anything: the rest are not buttons or tab stops.
+            $press = ! $badges || $trips;
         @endphp
         <path d="{{ $province['d'] }}{{ $key === 'palawan' ? $pagasa : '' }}"
               class="province{{ $level ? " is-visited level-{$level}" : ($isVeiled ? ' is-veiled' : '') }}"
-              data-province="{{ $key }}" @if($at) data-x="{{ $at[0] }}" data-y="{{ $at[1] }}" @endif dusk="province-{{ $key }}" role="button" tabindex="0"
+              data-province="{{ $key }}" @if($at) data-x="{{ $at[0] }}" data-y="{{ $at[1] }}" @endif dusk="province-{{ $key }}" @if($press) role="button" tabindex="0" @endif
               aria-label="{{ $province['name'] }}, {{ $isVeiled ? 'from an earlier trip' : ($trips ? $trips.' '.\Illuminate\Support\Str::plural($noun, $trips) : $none) }}"
               @if($level) style="--i: {{ $reveal++ }}" @endif
               @if($key === 'palawan') aria-describedby="map-inset-pagasa" @endif

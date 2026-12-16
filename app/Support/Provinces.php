@@ -132,33 +132,51 @@ class Provinces
     }
 
     /**
-     * Where to mark a province: the middle of the box round its largest island. A box round them all would often
-     * have its middle in the sea. The outlines hold only absolute M and Z.
+     * Where to mark a province: on its largest island, half way down, in the middle of the widest stretch of land
+     * across that line. The middle of a box round a bent or many-island province is often sea. The outlines hold
+     * only absolute M and Z.
      *
      * @return array{float, float}
      */
     public static function anchor(string $d): array
     {
-        $best = [-1.0, 0.0, 0.0];
+        $largest = [];
+        $area = -1.0;
 
         foreach (preg_split('/[MZ]/', $d, -1, PREG_SPLIT_NO_EMPTY) as $island) {
             preg_match_all('/-?\d*\.?\d+/', $island, $found);
             $points = array_chunk(array_map('floatval', $found[0]), 2);
-
-            if ($points === []) {
-                continue;
-            }
-
             $xs = array_column($points, 0);
             $ys = array_column($points, 1);
-            $area = (max($xs) - min($xs)) * (max($ys) - min($ys));
 
-            if ($area > $best[0]) {
-                $best = [$area, round((max($xs) + min($xs)) / 2, 1), round((max($ys) + min($ys)) / 2, 1)];
+            if ($points !== [] && ($box = (max($xs) - min($xs)) * (max($ys) - min($ys))) > $area) {
+                [$largest, $area] = [$points, $box];
             }
         }
 
-        return [(float) $best[1], (float) $best[2]];
+        $ys = array_column($largest, 1);
+        $y = (max($ys) + min($ys)) / 2;
+        $crossings = [];
+
+        foreach ($largest as $i => [$x1, $y1]) {
+            [$x2, $y2] = $largest[($i + 1) % count($largest)];
+
+            if (($y1 > $y) !== ($y2 > $y)) {
+                $crossings[] = $x1 + ($y - $y1) / ($y2 - $y1) * ($x2 - $x1);
+            }
+        }
+
+        sort($crossings);
+        $best = [-1.0, 0.0];
+
+        // In pairs: land from the first crossing to the second, sea to the third, and so on.
+        foreach (array_chunk($crossings, 2) as [$from, $to]) {
+            if ($to - $from > $best[0]) {
+                $best = [$to - $from, ($from + $to) / 2];
+            }
+        }
+
+        return [round($best[1], 1), round($y, 1)];
     }
 
     /**

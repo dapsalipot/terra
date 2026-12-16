@@ -21,6 +21,10 @@ it('opens a province or a town from the map and the list, by tap and by keyboard
         $browser->keys('@province-benguet', '{enter}')->waitFor('@map-popout')
             ->click('@map-close')->waitUntilMissing('@map-popout');
 
+        // and the province in hand from the keyboard is ringed, clear of its neighbours
+        $browser->keys('@province-benguet', '{shift}', '{tab}')->keys('', '{tab}');
+        expect($browser->script("return document.querySelector('[data-ring=focus] path').getAttribute('d')")[0])->not->toBeEmpty();
+
         // a town shows only its own trips
         // mid-screen, clear of the tab bar at the foot
         $browser->script("document.querySelector('[dusk=town-{$atok->id}]').scrollIntoView({ block: 'center' })");

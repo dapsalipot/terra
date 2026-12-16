@@ -23,6 +23,14 @@
             path.focus({ preventScroll: true }); // so that closing the popout has somewhere to give the focus back to
             this.pick(key);
         },
+        // The province in hand from the keyboard is drawn again on top with its outline, as on Your Philippines.
+        ring(path) {
+            const level = path?.getAttribute('class').match(/level-(\d)/)?.[1];
+            this.$root.querySelectorAll(`[data-ring='focus'] path`).forEach((line) => {
+                line.setAttribute('d', path?.getAttribute('d') ?? '');
+                line.style.fill = level ? `var(--map-${level})` : 'url(#map-locked)';
+            });
+        },
         name(event) {
             const path = event.target.closest('[data-province]');
             if (path) this.hint = path.getAttribute('aria-label');
@@ -45,7 +53,7 @@
     </header>
 
     @if(count($chips) > 1)
-        <div class="mt-4"><x-filter-chips :options="$chips" :current="$filter" /></div>
+        <div class="mt-4" x-on:click="hint = ''"><x-filter-chips :options="$chips" :current="$filter" /></div>
     @endif
 
     @if($total === 0)
@@ -59,7 +67,8 @@
                 <p class="mb-2 min-h-[1.25rem] text-sm font-semibold" aria-hidden="true" x-text="hint || 'Tap a lit province to see its trips'"></p>
                 <div class="map-sea rounded-3xl p-2 sm:p-4" dusk="trip-map" wire:key="map-{{ $filter }}"
                      x-on:click="tap($event)" x-on:keydown.enter="tap($event)" x-on:keydown.space="tap($event)"
-                     x-on:mouseover="name($event)" x-on:focusin="name($event)">
+                     x-on:mouseover="name($event)" x-on:focusin="name($event); ring($event.target.matches(':focus-visible') ? $event.target.closest('[data-province]') : null)"
+                     x-on:focusout="ring(null)">
                     <x-province-map :counts="array_map(fn ($p) => $p['count'], $provinces)" noun="open trip" none="no open trips" badges
                                     class="mx-auto block h-auto max-h-[max(80vh,30rem)] w-full" />
                 </div>
