@@ -533,6 +533,9 @@ body {
     body:has([data-full-map]) :is(.site-nav, footer) { display: none; }
 }
 
+/* With the map's popout or drawer open, the top bar goes under them: on the landing page they sit in an isolated wrapper. */
+.map-over .site-nav { z-index: 0; }
+
 /* The Trip map's counts and pin. */
 .map-badge, .map-pin { pointer-events: none; }
 .map-badge circle { fill: #FBF9F4; stroke: #1F1C15; stroke-width: 1.5px; }

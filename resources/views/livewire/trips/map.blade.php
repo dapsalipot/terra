@@ -7,6 +7,13 @@
         town: null,   // one of its towns, or all of them
         title: '',
         hint: '',
+        search: '', // narrows the list by province or town, in the browser: every row is already here
+        // Whether any of these names holds what was typed, whatever the case or the marks on its letters.
+        found(...names) {
+            const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            const typed = plain(this.search.trim());
+            return names.some((name) => plain(name).includes(typed));
+        },
         drawer: false, // the list of provinces, which on a phone waits at the side
         trapped: false, // the drawer's focus trap, on once it is in sight. Not a scope of its own: pick() looks from this root
         pick(province, town = null) {
@@ -66,7 +73,7 @@
             if (path?.dataset.x) mark.setAttribute('transform', `translate(${path.dataset.x} ${path.dataset.y - 14})`);
         },
      }"
-     x-effect="pin(open)"
+     x-effect="pin(open); document.body.classList.toggle('map-over', !! (open || drawer))"
      x-on:keydown.escape.window="open = null; drawer = false"
      x-on:resize.window="if (window.innerWidth >= 768) drawer = false">
 
@@ -129,26 +136,33 @@
 
             <section id="map-list" aria-label="Provinces with open trips" x-bind:data-open="drawer"
                      x-effect="if (drawer) $nextTick(() => trapped = drawer); else trapped = false" x-trap.inert.noscroll="trapped"
-                     @class(['md:max-h-80 md:overflow-y-auto lg:max-h-[calc(100svh-8rem)]' => $embedded, 'max-md:invisible max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:z-50 max-md:w-[82vw] max-md:max-w-xs max-md:translate-x-full max-md:overflow-y-auto max-md:overscroll-contain max-md:bg-canvas max-md:p-3 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))] max-md:shadow-2xl max-md:transition-[transform,visibility] max-md:duration-200 max-md:data-[open=true]:visible max-md:data-[open=true]:translate-x-0'])>
-                <div class="mb-2 flex items-center justify-between gap-3 pl-3 md:hidden">
-                    <h2 class="text-lg font-semibold">Provinces</h2>
-                    <button type="button" x-on:click="drawer = false" aria-label="Close" dusk="map-drawer-close"
-                            class="grid h-11 w-11 place-items-center rounded-full hover:bg-ink/5">
-                        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                    </button>
+                     @class(['md:max-h-80 md:overflow-y-auto lg:max-h-[calc(100svh-8rem)]' => $embedded, 'max-md:invisible max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:z-50 max-md:w-[82vw] max-md:max-w-xs max-md:translate-x-full max-md:overflow-y-auto max-md:overscroll-contain max-md:bg-canvas max-md:px-3 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))] max-md:shadow-2xl max-md:transition-[transform,visibility] max-md:duration-200 max-md:data-[open=true]:visible max-md:data-[open=true]:translate-x-0'])>
+                {{-- Stays put while the list under it scrolls. --}}
+                <div class="sticky top-0 z-10 pb-2 max-md:-mx-3 max-md:bg-canvas max-md:px-3 max-md:pt-3 md:bg-canvas">
+                    <div class="mb-2 flex items-center justify-between gap-3 pl-3 md:hidden">
+                        <h2 class="text-lg font-semibold">Provinces</h2>
+                        <button type="button" x-on:click="drawer = false" aria-label="Close" dusk="map-drawer-close"
+                                class="grid h-11 w-11 place-items-center rounded-full hover:bg-ink/5">
+                            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
+                    </div>
+                    {{-- 16px text, or a phone zooms the page on focus. --}}
+                    <input type="search" x-model="search" placeholder="Search province or town" aria-label="Search province or town" dusk="map-search"
+                           class="min-h-[44px] w-full rounded-xl border-ink/15 bg-surface text-base focus:border-moss focus:ring-moss">
                 </div>
-                <ul class="divide-y divide-ink/10 rounded-3xl border border-ink/10 bg-surface">
+                <ul class="divide-y divide-ink/10 rounded-2xl border border-ink/10 bg-surface">
                     @foreach($provinces as $key => $province)
-                        <li class="p-2" wire:key="list-{{ $key }}">
+                        @php($names = [$province['name'], ...array_column($province['towns'], 'name')])
+                        <li class="px-1.5 py-1" wire:key="list-{{ $key }}" x-show="found(...{{ \Illuminate\Support\Js::from($names) }})">
                             <button type="button" x-on:click="pick('{{ $key }}')" dusk="list-{{ $key }}"
-                                    class="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 text-left font-semibold hover:bg-ink/5">
+                                    class="flex min-h-[40px] w-full items-center justify-between gap-3 rounded-lg px-2.5 text-left text-[15px] font-semibold hover:bg-ink/5">
                                 <span>{{ $province['name'] }}</span><span class="tabular-nums">{{ $province['count'] }}</span>
                             </button>
                             <ul>
                                 @foreach($province['towns'] as $townId => $town)
-                                    <li>
+                                    <li x-show="found({{ \Illuminate\Support\Js::from($province['name']) }}, {{ \Illuminate\Support\Js::from($town['name']) }})">
                                         <button type="button" x-on:click="pick('{{ $key }}', {{ $townId }})" dusk="town-{{ $townId }}"
-                                                class="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl py-1 pl-7 pr-3 text-left text-sm text-ink/75 hover:bg-ink/5">
+                                                class="flex min-h-[36px] w-full items-center justify-between gap-3 rounded-lg pl-6 pr-2.5 text-left text-sm text-ink/75 hover:bg-ink/5">
                                             <span>{{ $town['name'] }}</span><span class="tabular-nums">{{ $town['count'] }}</span>
                                         </button>
                                     </li>
@@ -157,6 +171,8 @@
                         </li>
                     @endforeach
                 </ul>
+                <p class="px-3 py-4 text-sm text-ink/70" role="status"
+                   x-show="! found(...{{ \Illuminate\Support\Js::from(collect($provinces)->flatMap(fn ($p) => [$p['name'], ...array_column($p['towns'], 'name')])->values()) }})">No province or town by that name.</p>
             </section>
         </div>
     @endif

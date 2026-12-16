@@ -101,3 +101,27 @@ it('is a screenful on the landing page, which still scrolls, and opens a provinc
             return pin.top >= 68 && pin.bottom <= document.querySelector("[dusk=map-popout]").getBoundingClientRect().top;')[0])->toBeTrue();
     });
 });
+
+it('keeps the drawer over the top bar on the landing page, with short rows and a search', function () {
+    tripMapTrip(tripMapTown('benguet', 'Kabayan'));
+    tripMapTrip($atok = tripMapTown('benguet', 'Atok'));
+    tripMapTrip(tripMapTown('davao-del-sur', 'Digos City'));
+
+    $this->browse(function (Browser $browser) use ($atok) {
+        $browser->resize(390, 844)->visit('/')->waitFor('@trip-map')
+            ->script('window.scrollTo(0, document.querySelector("#trip-map").offsetTop)');
+        $browser->pause(400)->click('@map-provinces')->pause(400);
+
+        expect($browser->script('const close = document.querySelector("[dusk=map-drawer-close]");
+            const box = close.getBoundingClientRect();
+            return close.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));')[0])->toBeTrue('the close button is covered')
+            ->and($browser->script("return document.querySelector('[dusk=town-{$atok->id}]').getBoundingClientRect().height")[0])->toBeLessThanOrEqual(36);
+
+        // a town by name brings its province with it; a province by name keeps all its towns
+        $browser->type('@map-search', 'ato')->pause(200)
+            ->assertVisible("@town-{$atok->id}")->assertVisible('@list-benguet')->assertMissing('@list-davao-del-sur')
+            ->assertDontSeeIn('#map-list', 'Kabayan')
+            ->type('@map-search', 'benguet')->pause(200)->assertSeeIn('#map-list', 'Kabayan')->assertSeeIn('#map-list', 'Atok')
+            ->type('@map-search', 'zzz')->pause(200)->assertSeeIn('#map-list', 'No province or town by that name');
+    });
+});
