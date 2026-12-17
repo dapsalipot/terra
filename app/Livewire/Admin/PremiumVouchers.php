@@ -8,7 +8,7 @@ use Livewire\Component;
 
 /**
  * Voucher links for the Premium tab: make a batch, copy the links, take back one that has not been used. Each link gives one account a
- * year of Premium (see PremiumVoucher).
+ * few months of Premium (see PremiumVoucher).
  */
 class PremiumVouchers extends Component
 {

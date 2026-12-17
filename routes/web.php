@@ -50,7 +50,7 @@ Route::view('/help', 'help')->name('help');
 // The small print, public so it can be read before signing up. `privacy` and `terms` are reserved handles.
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms', 'legal.terms')->name('terms');
-// A voucher link staff give out: a year of Premium for one account. Opening it claims nothing; the page asks for a tap. Throttled like the join page.
+// A voucher link staff give out: a few months of Premium for one account. Opening it claims nothing; the page asks for a tap. Throttled like the join page.
 Route::get('/v/{code}', Voucher::class)->middleware('throttle:30,1')->name('premium.voucher');
 Route::get('/@{user:handle}', App\Livewire\Hosts\Show::class)->name('hosts.show');
 

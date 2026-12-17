@@ -1,6 +1,6 @@
-{{-- Voucher links: one year of Premium each, for one account each. Give them out in chat; opening one claims nothing, the person taps to claim. --}}
+{{-- Voucher links: a few months of Premium each, for one account each. Give them out in chat; opening one claims nothing, the person taps to claim. --}}
 <div class="mb-6" dusk="vouchers">
-    <x-card title="Voucher links" sub="Each link gives one host or joiner account a free year of Premium, once. Paste one into a chat; the person signs up or in and taps Claim.">
+    <x-card title="Voucher links" :sub="'Each link gives one host or joiner account '.\App\Models\PremiumVoucher::MONTHS.' months of free Premium, once. Paste one into a chat; the person signs up or in and taps Claim.'">
         <form wire:submit="generate" class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <label class="block text-sm font-semibold text-ink/70">How many
                 <input type="number" min="1" max="50" wire:model="count" dusk="voucher-count" class="field mt-1.5 font-normal text-ink sm:w-28">

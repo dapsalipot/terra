@@ -11,7 +11,7 @@ use Livewire\Component;
  * The page a voucher link opens. Opening it never claims: it says what the link is, and the signed-in person taps to claim. A guest
  * signs up or in first and comes back to this page, as the Go Premium button does.
  *
- * A voucher kept for hosts or for joiners (`vouchers:make`) takes a guest straight to that sign-up form, and once they are back the year
+ * A voucher kept for hosts or for joiners (`vouchers:make`) takes a guest straight to that sign-up form, and once they are back it
  * is claimed for them: they have just made or opened an account for it.
  */
 class Voucher extends Component
@@ -68,6 +68,6 @@ class Voucher extends Component
             'until' => $user?->isPremium() ? $user->premium_until : null,
             'side' => $voucher->side,
             'wrongSide' => $user !== null && $voucher->refuses($user),
-        ])->layout('components.layouts.site', ['title' => 'joinr.ph · A year of Premium']);
+        ])->layout('components.layouts.site', ['title' => 'joinr.ph · '.PremiumVoucher::MONTHS.' months of Premium']);
     }
 }

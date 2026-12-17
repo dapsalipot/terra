@@ -6,7 +6,7 @@
 @php($free = \App\Support\HostPlaceLimit::free())
 @php($proofHours = \App\Support\PaymentTerms::describeHours(\App\Models\Trip::DEFAULT_PROOF_HOURS))
 
-<x-legal title="Terms and conditions" updated="11 December 2026" :meta="\App\Support\PageMeta::legal('Terms and conditions', 'The rules for using joinr.ph as a host or a joiner, in plain words.')">
+<x-legal title="Terms and conditions" updated="17 December 2026" :meta="\App\Support\PageMeta::legal('Terms and conditions', 'The rules for using joinr.ph as a host or a joiner, in plain words.')">
     <p>These are the rules for using joinr.ph. By creating an account, or by using the site, you agree to them and to our <a href="{{ route('privacy') }}">Privacy page</a>. If you do not agree, please do not use joinr.ph.</p>
 
     <h2>What joinr.ph is</h2>
@@ -44,7 +44,7 @@
     <h2>Premium</h2>
     <ul>
         <li>joinr.ph has a free plan and Premium. What each includes is shown on the site and may change.</li>
-        <li>Premium is arranged with us by email, or by a voucher link. A voucher link gives one account one free year of Premium, once. It cannot be exchanged for money, and it is for the person it was given to.</li>
+        <li>Premium is arranged with us by email, or by a voucher link. A voucher link gives one account {{ \App\Models\PremiumVoucher::MONTHS }} months of free Premium, once. It cannot be exchanged for money, and it is for the person it was given to.</li>
         <li>We may end Premium on an account that breaks these terms.</li>
     </ul>
 

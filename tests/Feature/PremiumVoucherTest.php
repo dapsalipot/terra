@@ -16,7 +16,7 @@ beforeEach(function () {
 });
 
 it('opens for a guest without claiming anything, and asks them to sign up or in', function () {
-    $this->get(route('premium.voucher', $this->voucher->code))->assertOk()->assertSee('A year of Premium')->assertSee('Sign up');
+    $this->get(route('premium.voucher', $this->voucher->code))->assertOk()->assertSee('3 months of Premium')->assertSee('Sign up');
 
     expect($this->voucher->fresh()->isClaimed())->toBeFalse();
 });
@@ -31,12 +31,12 @@ it('sends a guest to sign up and brings them back to the voucher', function () {
     expect(session('url.intended'))->toBe(route('premium.voucher', $this->voucher->code));
 });
 
-it('gives a joiner a year of Premium when they tap', function () {
+it('gives a joiner three months of Premium when they tap', function () {
     $joiner = User::factory()->create(['role' => 'joiner']);
 
     Livewire::actingAs($joiner)->test(Voucher::class, ['code' => $this->voucher->code])->call('claim')->assertSee('Premium is on for your account');
 
-    $until = Carbon::parse(Premium::today())->addYear()->toDateString();
+    $until = Carbon::parse(Premium::today())->addMonthsNoOverflow(3)->toDateString();
     expect($joiner->fresh()->isPremium())->toBeTrue()
         ->and($joiner->fresh()->premium_until->toDateString())->toBe($until)
         ->and($this->voucher->fresh()->redeemed_by)->toBe($joiner->id);
@@ -60,21 +60,21 @@ it('can be claimed once only', function () {
     expect($second->fresh()->isPremium())->toBeFalse()->and($this->voucher->fresh()->redeemed_by)->toBe($first->id);
 });
 
-it('shows the one who claimed it their year again, not an error', function () {
+it('shows the one who claimed it their Premium again, not an error', function () {
     $joiner = User::factory()->create(['role' => 'joiner']);
     $this->voucher->claimFor($joiner);
 
     $this->actingAs($joiner)->get(route('premium.voucher', $this->voucher->code))->assertSee('Premium is on for your account');
 });
 
-it('adds a year after the end of Premium they already have', function () {
+it('adds three months after the end of Premium they already have', function () {
     $joiner = User::factory()->create(['role' => 'joiner']);
     $end = Carbon::parse(Premium::today())->addMonths(3)->toDateString();
     $joiner->turnPremiumOn($end);
 
     $this->voucher->claimFor($joiner);
 
-    expect($joiner->fresh()->premium_until->toDateString())->toBe(Carbon::parse($end)->addYear()->toDateString());
+    expect($joiner->fresh()->premium_until->toDateString())->toBe(Carbon::parse($end)->addMonthsNoOverflow(3)->toDateString());
 });
 
 it('starts again from today when their Premium has ended', function () {
@@ -85,7 +85,7 @@ it('starts again from today when their Premium has ended', function () {
     $this->voucher->claimFor($joiner);
 
     expect($joiner->fresh()->isPremium())->toBeTrue()
-        ->and($joiner->fresh()->premium_until->toDateString())->toBe(Carbon::parse(Premium::today())->addYear()->toDateString());
+        ->and($joiner->fresh()->premium_until->toDateString())->toBe(Carbon::parse(Premium::today())->addMonthsNoOverflow(3)->toDateString());
 });
 
 it('does not use up a voucher on Premium that never ends', function () {
@@ -95,7 +95,7 @@ it('does not use up a voucher on Premium that never ends', function () {
     expect($this->voucher->claimFor($joiner))->toBe(PremiumVoucher::ALREADY_OPEN_ENDED)->and($this->voucher->fresh()->isClaimed())->toBeFalse();
 });
 
-it('does not give staff a year', function () {
+it('does not give staff Premium', function () {
     $admin = User::factory()->create(['role' => 'admin']);
 
     expect($this->voucher->claimFor($admin))->toBe(PremiumVoucher::STAFF)->and($this->voucher->fresh()->isClaimed())->toBeFalse();
@@ -160,7 +160,7 @@ it('takes a guest straight from such a link to sign-up on that side, claiming no
     expect($voucher->fresh()->isClaimed())->toBeFalse()->and(session('url.intended'))->toBe($voucher->url());
 })->with(['host', 'joiner']);
 
-it('turns the year on by itself once they are back from signing up', function () {
+it('turns Premium on by itself once they are back from signing up', function () {
     $voucher = PremiumVoucher::mint(null, null, 'host');
     $this->get($voucher->url());
     $host = User::factory()->create(['role' => 'host']);
@@ -173,7 +173,7 @@ it('turns the year on by itself once they are back from signing up', function ()
 it('still waits for a tap from someone already signed in', function () {
     $voucher = PremiumVoucher::mint(null, null, 'host');
 
-    $this->actingAs(User::factory()->create(['role' => 'host']))->get($voucher->url())->assertOk()->assertSee('Claim my free year');
+    $this->actingAs(User::factory()->create(['role' => 'host']))->get($voucher->url())->assertOk()->assertSee('Claim my free months');
 
     expect($voucher->fresh()->isClaimed())->toBeFalse();
 });
@@ -183,7 +183,7 @@ it('keeps a voucher to its own side, and leaves it unused for the other', functi
     $user = User::factory()->create(['role' => $other]);
 
     Livewire::actingAs($user)->test(Voucher::class, ['code' => $voucher->code])
-        ->assertSee("for {$side} accounts")->assertDontSee('Claim my free year')
+        ->assertSee("for {$side} accounts")->assertDontSee('Claim my free months')
         ->call('claim');
 
     expect($user->fresh()->isPremium())->toBeFalse()->and($voucher->fresh()->isClaimed())->toBeFalse();
@@ -207,4 +207,8 @@ it('brings a new host from the link through sign-up to a claimed year', function
     Livewire::test(Voucher::class, ['code' => $this->voucher->code])->assertSee('Premium is on for your account');
 
     expect(User::where('email', 'new@host.test')->sole())->role->toBe('host')->isPremium()->toBeTrue();
+});
+
+it('says three months in the terms', function () {
+    $this->get(route('terms'))->assertSee('gives one account 3 months of free Premium')->assertDontSee('one free year');
 });
