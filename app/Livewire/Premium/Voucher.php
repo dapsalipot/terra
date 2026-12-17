@@ -11,8 +11,8 @@ use Livewire\Component;
  * The page a voucher link opens. Opening it never claims: it says what the link is, and the signed-in person taps to claim. A guest
  * signs up or in first and comes back to this page, as the Go Premium button does.
  *
- * A link made by `vouchers:make` says which side to sign up on (`?as=host` or `?as=joiner`). It takes a guest straight to that form, and
- * once they are back the year is claimed for them: they have just made or opened an account for it.
+ * A voucher kept for hosts or for joiners (`vouchers:make`) takes a guest straight to that sign-up form, and once they are back the year
+ * is claimed for them: they have just made or opened an account for it.
  */
 class Voucher extends Component
 {
@@ -29,11 +29,9 @@ class Voucher extends Component
         $voucher = PremiumVoucher::where('code', $code)->first();
         abort_unless($voucher, 404);
 
-        $side = request()->query('as');
-
-        if (! Auth::check() && ! $voucher->isClaimed() && in_array($side, ['host', 'joiner'], true)) {
+        if (! Auth::check() && ! $voucher->isClaimed() && $voucher->side !== null) {
             session()->put(['url.intended' => $voucher->url(), 'voucher.claim' => $code]);
-            $this->redirectRoute('register', ['role' => $side]);
+            $this->redirectRoute('register', ['role' => $voucher->side]);
 
             return;
         }
@@ -68,6 +66,8 @@ class Voucher extends Component
             'usedByOther' => $voucher->isClaimed() && $voucher->redeemed_by !== $user?->id,
             'mine' => $voucher->isClaimed() && $voucher->redeemed_by === $user?->id,
             'until' => $user?->isPremium() ? $user->premium_until : null,
+            'side' => $voucher->side,
+            'wrongSide' => $user !== null && $voucher->refuses($user),
         ])->layout('components.layouts.site', ['title' => 'joinr.ph · A year of Premium']);
     }
 }

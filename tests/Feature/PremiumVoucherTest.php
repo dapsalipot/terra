@@ -137,7 +137,8 @@ it('prints ready sign-up links from the terminal, one for each voucher asked for
 
     $made = PremiumVoucher::orderBy('id')->get();
     expect($made)->toHaveCount(3)
-        ->and(explode("\n", trim(Artisan::output())))->toBe($made->map(fn ($v) => $v->url().'?as='.$side)->all());
+        ->and(explode("\n", trim(Artisan::output())))->toBe($made->map->url()->all())
+        ->and($made->pluck('side')->unique()->all())->toBe([$side]);
 })->with([['host', 'host'], ['organizer', 'host'], ['joiner', 'joiner']]);
 
 it('makes no voucher for a type or a count it does not understand', function (array $given) {
@@ -152,37 +153,52 @@ it('makes no voucher for a type or a count it does not understand', function (ar
 ]);
 
 it('takes a guest straight from such a link to sign-up on that side, claiming nothing', function (string $side) {
-    $this->get(route('premium.voucher', $this->voucher->code).'?as='.$side)->assertRedirect(route('register', ['role' => $side]));
+    $voucher = PremiumVoucher::mint(null, null, $side);
 
-    expect($this->voucher->fresh()->isClaimed())->toBeFalse()
-        ->and(session('url.intended'))->toBe(route('premium.voucher', $this->voucher->code));
+    $this->get($voucher->url())->assertRedirect(route('register', ['role' => $side]));
+
+    expect($voucher->fresh()->isClaimed())->toBeFalse()->and(session('url.intended'))->toBe($voucher->url());
 })->with(['host', 'joiner']);
 
 it('turns the year on by itself once they are back from signing up', function () {
-    $this->get(route('premium.voucher', $this->voucher->code).'?as=host');
+    $voucher = PremiumVoucher::mint(null, null, 'host');
+    $this->get($voucher->url());
     $host = User::factory()->create(['role' => 'host']);
 
-    $this->actingAs($host)->get(route('premium.voucher', $this->voucher->code))->assertOk()->assertSee('Premium is on for your account');
+    $this->actingAs($host)->get($voucher->url())->assertOk()->assertSee('Premium is on for your account');
 
-    expect($host->fresh()->isPremium())->toBeTrue()->and($this->voucher->fresh()->redeemed_by)->toBe($host->id);
+    expect($host->fresh()->isPremium())->toBeTrue()->and($voucher->fresh()->redeemed_by)->toBe($host->id);
 });
 
 it('still waits for a tap from someone already signed in', function () {
-    $host = User::factory()->create(['role' => 'host']);
+    $voucher = PremiumVoucher::mint(null, null, 'host');
 
-    $this->actingAs($host)->get(route('premium.voucher', $this->voucher->code).'?as=host')->assertOk()->assertSee('Claim my free year');
+    $this->actingAs(User::factory()->create(['role' => 'host']))->get($voucher->url())->assertOk()->assertSee('Claim my free year');
 
-    expect($this->voucher->fresh()->isClaimed())->toBeFalse();
+    expect($voucher->fresh()->isClaimed())->toBeFalse();
 });
 
-it('tells a guest a used link is used, without sending them to sign up', function () {
-    $this->voucher->claimFor(User::factory()->create(['role' => 'joiner']));
+it('keeps a voucher to its own side, and leaves it unused for the other', function (string $side, string $other) {
+    $voucher = PremiumVoucher::mint(null, null, $side);
+    $user = User::factory()->create(['role' => $other]);
 
-    $this->get(route('premium.voucher', $this->voucher->code).'?as=host')->assertOk()->assertSee('already been used');
+    Livewire::actingAs($user)->test(Voucher::class, ['code' => $voucher->code])
+        ->assertSee("for {$side} accounts")->assertDontSee('Claim my free year')
+        ->call('claim');
+
+    expect($user->fresh()->isPremium())->toBeFalse()->and($voucher->fresh()->isClaimed())->toBeFalse();
+})->with([['host', 'joiner'], ['joiner', 'host']]);
+
+it('tells a guest a used link is used, without sending them to sign up', function () {
+    $voucher = PremiumVoucher::mint(null, null, 'joiner');
+    $voucher->claimFor(User::factory()->create(['role' => 'joiner']));
+
+    $this->get($voucher->url())->assertOk()->assertSee('already been used');
 });
 
 it('brings a new host from the link through sign-up to a claimed year', function () {
-    $this->get(route('premium.voucher', $this->voucher->code).'?as=host');
+    $this->voucher->update(['side' => 'host']);
+    $this->get($this->voucher->url());
 
     Volt::test('pages.auth.register')->set('role', 'host')->set('name', 'New Host')->set('email', 'new@host.test')
         ->set('password', 'password-123')->set('password_confirmation', 'password-123')->call('register')

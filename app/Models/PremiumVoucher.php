@@ -9,7 +9,8 @@ use Illuminate\Support\Str;
 
 /**
  * A link that gives one account a year of Premium, for staff to hand out. Opening the link only shows it; the claim is a button on that
- * page, because chat apps and mail scanners open links on their own and must not use one up.
+ * page, because chat apps and mail scanners open links on their own and must not use one up. One with a `side` is for that kind of
+ * account only.
  */
 class PremiumVoucher extends Model
 {
@@ -20,6 +21,8 @@ class PremiumVoucher extends Model
     public const ALREADY_OPEN_ENDED = 'open-ended';
 
     public const STAFF = 'staff';
+
+    public const WRONG_SIDE = 'wrong-side';
 
     protected $guarded = [];
 
@@ -33,14 +36,20 @@ class PremiumVoucher extends Model
         return $this->belongsTo(User::class, 'redeemed_by');
     }
 
-    public static function mint(?string $label, ?User $by): self
+    public static function mint(?string $label, ?User $by, ?string $side = null): self
     {
-        return self::create(['code' => Str::random(24), 'label' => $label ?: null, 'created_by' => $by?->id]);
+        return self::create(['code' => Str::random(24), 'label' => $label ?: null, 'created_by' => $by?->id, 'side' => $side]);
     }
 
     public function isClaimed(): bool
     {
         return $this->redeemed_by !== null;
+    }
+
+    /** Whether this voucher is kept for the other kind of account. Staff are answered by their own message. */
+    public function refuses(User $user): bool
+    {
+        return $this->side !== null && ! $user->isAdmin() && $user->role !== $this->side;
     }
 
     public function url(): string
@@ -53,12 +62,16 @@ class PremiumVoucher extends Model
      * lost; Premium with no end date is left alone and the voucher is not used up. The claim is one conditional update, so of two people
      * opening the same link at once only one gets the year.
      *
-     * @return self::CLAIMED|self::TAKEN|self::ALREADY_OPEN_ENDED|self::STAFF
+     * @return self::CLAIMED|self::TAKEN|self::ALREADY_OPEN_ENDED|self::STAFF|self::WRONG_SIDE
      */
     public function claimFor(User $user): string
     {
         if ($user->isAdmin()) {
             return self::STAFF;
+        }
+
+        if ($this->refuses($user)) {
+            return self::WRONG_SIDE;
         }
 
         if ($user->premium_since !== null && $user->premium_until === null) {
