@@ -8,8 +8,11 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * The page a voucher link opens. It never claims by itself: it says what the link is, and the signed-in person taps to claim. A guest
+ * The page a voucher link opens. Opening it never claims: it says what the link is, and the signed-in person taps to claim. A guest
  * signs up or in first and comes back to this page, as the Go Premium button does.
+ *
+ * A link made by `vouchers:make` says which side to sign up on (`?as=host` or `?as=joiner`). It takes a guest straight to that form, and
+ * once they are back the year is claimed for them: they have just made or opened an account for it.
  */
 class Voucher extends Component
 {
@@ -23,7 +26,21 @@ class Voucher extends Component
     {
         $this->code = $code;
 
-        abort_unless(PremiumVoucher::where('code', $code)->exists(), 404);
+        $voucher = PremiumVoucher::where('code', $code)->first();
+        abort_unless($voucher, 404);
+
+        $side = request()->query('as');
+
+        if (! Auth::check() && ! $voucher->isClaimed() && in_array($side, ['host', 'joiner'], true)) {
+            session()->put(['url.intended' => $voucher->url(), 'voucher.claim' => $code]);
+            $this->redirectRoute('register', ['role' => $side]);
+
+            return;
+        }
+
+        if (Auth::check() && session()->pull('voucher.claim') === $code) {
+            $this->claim();
+        }
     }
 
     public function claim(): void
