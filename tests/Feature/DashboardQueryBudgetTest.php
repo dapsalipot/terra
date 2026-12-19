@@ -84,10 +84,13 @@ it('renders within its query budget', function () {
      * And one more: the pickup points of the next trip, for its "Meet at" lines. One query for the one trip
      * the card is about (plus its towns, when it has pickup points), not one per booking.
      *
-     * The ceiling sits one above. It is not a target to grow into: an N+1 regression costs six
+     * Since then: the count on the passport link (one query with nothing finished, a fixed few with), and two for
+     * the wishlist's "new" badge — the joiner's saves and follows. All are for the page, none per booking.
+     *
+     * The ceiling is what that comes to. It is not a target to grow into: an N+1 regression costs six
      * or more at this fixture size, so it still fails loudly.
      */
-    expect(count($queries))->toBeLessThanOrEqual(17);
+    expect(count($queries))->toBeLessThanOrEqual(20);
 });
 
 it('does not issue more queries as bookings grow', function () {

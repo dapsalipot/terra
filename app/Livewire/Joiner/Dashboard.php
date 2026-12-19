@@ -10,6 +10,7 @@ use App\Models\TripDeparture;
 use App\Services\MagicLinkService;
 use App\Services\PhilippineHolidays;
 use App\Services\ReservationService;
+use App\Services\WishlistService;
 use App\Support\DaySpan;
 use App\Support\PassportStamps;
 use App\Support\PlaceCategories;
@@ -20,6 +21,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -142,8 +144,14 @@ class Dashboard extends Component
         return 'joiner-dismissed.'.Auth::id();
     }
 
+    /** Offerings on the wishlist with a date not yet seen. Counted once, when the page is opened. */
+    #[Locked]
+    public int $wishNew = 0;
+
     public function mount(): void
     {
+        $this->wishNew = WishlistService::isFor(Auth::user()) ? app(WishlistService::class)->newCount(Auth::user()) : 0;
+
         $this->month = $this->month ?: now()->format('Y-m');
 
         // #[Url] hydration writes the raw query value straight onto the property via

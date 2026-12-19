@@ -66,6 +66,14 @@
                 Your passport
                 <span class="rounded-full bg-sand px-2.5 py-1 text-xs text-ink/70">{{ $stampCount }} {{ \Illuminate\Support\Str::plural('stamp', $stampCount) }}</span>
             </a>
+            @if(\App\Services\WishlistService::isFor(auth()->user()))
+                <a href="#wishlist" dusk="my-wishlist"
+                   class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-ink/15 bg-surface pl-4 {{ $wishNew ? 'pr-2' : 'pr-4' }} text-sm font-semibold transition-colors hover:border-ink/35">
+                    <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-terra" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                    Your wishlist
+                    @if($wishNew)<span class="rounded-full bg-terra-deep px-2.5 py-1 text-xs text-cream">{{ $wishNew }} new</span>@endif
+                </a>
+            @endif
         </div>
     </div>
 
@@ -81,7 +89,7 @@
         stack of cards does. Not sticky either — this column is taller than a viewport, and
         pinning it would strand the bottom.
     --}}
-    <div class="xl:grid xl:grid-cols-[3fr_2fr] xl:gap-8 xl:items-start">
+    <div class="xl:grid xl:grid-cols-[3fr_2fr] xl:grid-rows-[auto_1fr] xl:gap-8 xl:items-start">
 
         {{--
             The calendar comes first in the source, and therefore first on a phone.
@@ -604,7 +612,7 @@
         @endif
         </div>
 
-        <aside class="xl:col-start-2 xl:row-start-1 space-y-5 mb-8 xl:mb-0 min-w-0">
+        <aside class="xl:col-start-2 xl:row-start-1 xl:row-span-2 space-y-5 mb-8 xl:mb-0 min-w-0">
 
         {{--
             ═══ THE RIGHT-HAND COLUMN, AS TABS ═══
@@ -948,6 +956,14 @@
             @endif
         </section>
         </aside>
+
+        {{-- Last on a phone, after what is waiting on the joiner, and under the calendar from xl. Lazy: it loads when
+             scrolled to, which is when its dates count as seen, and nothing below it moves. --}}
+        @if(\App\Services\WishlistService::isFor(auth()->user()))
+            <div id="wishlist" class="scroll-mt-24 xl:col-start-1 xl:row-start-2 min-w-0">
+                <livewire:joiner.wishlist lazy />
+            </div>
+        @endif
     </div>
 
 {{--

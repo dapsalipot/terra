@@ -10,6 +10,7 @@ use App\Models\WishlistPlace;
 use App\Support\Provinces;
 use App\Support\VisitedProvinces;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -71,6 +72,33 @@ class WishlistService
             ->get()
             ->filter(fn (Trip $trip) => $trip->departures->contains(fn ($date) => $date->capacity > (int) $date->seats_held))
             ->values();
+    }
+
+    /**
+     * Matching dates as the list and the email show them: those published together as one, the soonest first.
+     *
+     * @param  Collection<int, Trip>  $trips  as matches() returns them
+     * @return SupportCollection<int, array{trip: Trip, ids: list<int>, dates: int}>
+     */
+    public function offerings(Collection $trips): SupportCollection
+    {
+        $leaves = fn (Trip $trip) => $trip->departures->min('starts_at')->timestamp;
+
+        return $trips->toBase()
+            ->sortBy($leaves)
+            // The grouping Trip::collapseSchedules() uses, keeping every date's id: each is told on its own.
+            ->groupBy(fn (Trip $trip) => $trip->trip_group_id ?: 'solo-'.$trip->id)
+            ->map(fn (SupportCollection $dates) => ['trip' => $dates->first(), 'ids' => $dates->pluck('id')->all(), 'dates' => $dates->count()])
+            ->values();
+    }
+
+    /** How many offerings hold a date `$user` has not seen. */
+    public function newCount(User $user): int
+    {
+        $offerings = $this->offerings($this->matches($user));
+        $unseen = $this->unseen($user, $offerings->flatMap(fn (array $offering) => $offering['ids'])->all());
+
+        return $offerings->filter(fn (array $offering) => array_intersect($offering['ids'], $unseen))->count();
     }
 
     /** Save a place or a province, one of the two. What is already listed for it is not news, so it is recorded as told. */
@@ -152,6 +180,10 @@ class WishlistService
      */
     public function unseen(User $user, array $tripIds): array
     {
+        if (! $tripIds) {
+            return [];
+        }
+
         return array_values(array_diff($tripIds, $this->alerts($user, $tripIds)->whereNotNull('seen_at')->pluck('trip_id')->all()));
     }
 
