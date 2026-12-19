@@ -4,7 +4,7 @@
 --}}
 @php($contact = config('joinr.contact_email') ?: config('joinr.premium_email'))
 
-<x-legal title="Privacy" updated="11 December 2026" :meta="\App\Support\PageMeta::legal('Privacy', 'What joinr.ph keeps about you, why, who sees it, and how to ask us to change or remove it.')">
+<x-legal title="Privacy" updated="20 December 2026" :meta="\App\Support\PageMeta::legal('Privacy', 'What joinr.ph keeps about you, why, who sees it, and how to ask us to change or remove it.')">
     <p>This page says what joinr.ph keeps about the people who use it, why, and what you can do about it. We follow the Data Privacy Act of 2012 (Republic Act 10173) of the Philippines. We have written it in plain words on purpose. If something here is unclear, write to us.</p>
 
     <h2>What we keep</h2>
@@ -14,6 +14,7 @@
         <li><strong>If you host.</strong> Your page (photo, bio and tags), your trips, your pickup and drop-off points, and the payout accounts you choose to show joiners.</li>
         <li><strong>What you write.</strong> Messages in a trip's group chat, and reviews you leave.</li>
         <li><strong>Your settings.</strong> Saved emergency contacts, a draft of a trip you are writing, and a private link that feeds your trips to your calendar.</li>
+        <li><strong>Your wishlist.</strong> The places and provinces you save, which new trip dates we have told you about, and whether you want the alert emails.</li>
         <li><strong>Counts of visits.</strong> See below.</li>
     </ul>
 
@@ -31,6 +32,7 @@
     <h2>Why we use it</h2>
     <ul>
         <li>To run the site: show trips, take bookings, send the emails about them, and keep the check-in passes.</li>
+        <li>To tell you when there are new dates for somewhere you saved or from a host you follow, on the site and by email. Every alert email has a link to turn them off.</li>
         <li>To let a host run their trip: they see who is coming, how to reach them, and who to call in an emergency.</li>
         <li>To keep the site safe and fair: moderating reviews and places, and stopping fraud and misuse.</li>
         <li>To count how the site is used, as above.</li>
