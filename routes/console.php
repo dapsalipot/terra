@@ -25,6 +25,9 @@ Schedule::command('reservations:pre-trip')->dailyAt('17:00')->timezone('Asia/Man
 // A departure that completion has not reached yet is left for the next day's run, up to three days on.
 Schedule::command('reservations:after-trip')->dailyAt('10:00')->timezone('Asia/Manila');
 
+// New dates for what joiners saved or follow, in the morning in the Philippines. Once a day at most for each.
+Schedule::command('wishlist:alerts')->dailyAt('09:00')->timezone('Asia/Manila');
+
 // Livewire's own copy of every upload, photo IDs among them, is removed only when someone else's upload finishes.
 Schedule::command('uploads:purge')->hourly();
 

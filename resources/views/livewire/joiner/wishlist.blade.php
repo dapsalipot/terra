@@ -19,7 +19,7 @@
                                             <span dusk="wish-new" class="rounded-full bg-terra-deep px-2 py-0.5 text-[11px] font-bold text-cream">New</span>
                                         @endif
                                     </span>
-                                    <span class="block text-sm text-ink/65">{{ $trip->place->name }} · {{ $offering['dates'] > 1 ? $offering['dates'].' dates' : $trip->departures->min('starts_at')->format('D j M Y') }} · {{ $trip->host->name }}</span>
+                                    <span class="block text-sm text-ink/65">{{ $trip->place->name }} · {{ $offering['when'] }} · {{ $trip->host->name }}</span>
                                 </span>
                                 <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-ink/40 group-hover:text-ink" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
                             </a>

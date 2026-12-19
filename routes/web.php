@@ -12,6 +12,7 @@ use App\Http\Controllers\ProofController;
 use App\Http\Controllers\SendMagicLinkController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\TripQrController;
+use App\Http\Controllers\WishlistEmailController;
 use App\Livewire\Chat\Room;
 use App\Livewire\Discover;
 use App\Livewire\Home;
@@ -190,6 +191,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
 Route::get('/dev/mail', DevMailPreviewController::class)->name('dev.mail');
 
 require __DIR__.'/auth.php';
+
+// The "turn off these emails" link in a wishlist email: the signature is the proof, so nobody has to sign in. Only the POST changes anything.
+Route::middleware('signed:relative')->group(function () {
+    Route::get('/wishlist/emails/{user}', [WishlistEmailController::class, 'show'])->name('wishlist.emails');
+    Route::post('/wishlist/emails/{user}', [WishlistEmailController::class, 'off'])->name('wishlist.emails.off');
+});
 
 /*
  * Root-level host pages: /trailco

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\WishlistMail;
 use App\Models\Place;
 use App\Models\Reservation;
 use App\Models\Trip;
@@ -12,6 +13,9 @@ use App\Support\VisitedProvinces;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+use Throwable;
 
 /**
  * The wishlist's rules: what a joiner wants to hear about, which dates that turns up, and what they have been told.
@@ -78,7 +82,7 @@ class WishlistService
      * Matching dates as the list and the email show them: those published together as one, the soonest first.
      *
      * @param  Collection<int, Trip>  $trips  as matches() returns them
-     * @return SupportCollection<int, array{trip: Trip, ids: list<int>, dates: int}>
+     * @return SupportCollection<int, array{trip: Trip, ids: list<int>, dates: int, when: string}>
      */
     public function offerings(Collection $trips): SupportCollection
     {
@@ -88,7 +92,13 @@ class WishlistService
             ->sortBy($leaves)
             // The grouping Trip::collapseSchedules() uses, keeping every date's id: each is told on its own.
             ->groupBy(fn (Trip $trip) => $trip->trip_group_id ?: 'solo-'.$trip->id)
-            ->map(fn (SupportCollection $dates) => ['trip' => $dates->first(), 'ids' => $dates->pluck('id')->all(), 'dates' => $dates->count()])
+            ->map(fn (SupportCollection $dates) => [
+                'trip' => $dates->first(),
+                'ids' => $dates->pluck('id')->all(),
+                'dates' => $dates->count(),
+                // The one way the list and the email say when.
+                'when' => $dates->count() > 1 ? $dates->count().' dates' : $dates->first()->departures->min('starts_at')->format('D j M Y'),
+            ])
             ->values();
     }
 
@@ -99,6 +109,68 @@ class WishlistService
         $unseen = $this->unseen($user, $offerings->flatMap(fn (array $offering) => $offering['ids'])->all());
 
         return $offerings->filter(fn (array $offering) => array_intersect($offering['ids'], $unseen))->count();
+    }
+
+    /** Why a date is in front of `$user`: the first that holds of a place they saved, a province, and a host they follow. */
+    public function why(User $user, Trip $trip): string
+    {
+        $saves = WishlistPlace::where('user_id', $user->id)->get(['place_id', 'province']);
+
+        $saved = $trip->loadMissing('place', 'destinations.place', 'host')->destinations
+            ->pluck('place')->prepend($trip->place)
+            ->first(fn (?Place $place) => $place && $saves->contains('place_id', $place->id));
+
+        if ($saved) {
+            return 'You saved '.$saved->name;
+        }
+
+        $province = VisitedProvinces::tripProvinces()->where('trip_id', $trip->id)
+            ->whereIn('province', $saves->pluck('province')->filter()->all())
+            ->value('province');
+
+        return $province ? Provinces::label($province).' is on your wishlist' : 'You follow '.$trip->host->name;
+    }
+
+    /** The link that turns the emails off with no signing in. Signed without the domain, so it holds behind a proxy. */
+    public function offUrl(User $user): string
+    {
+        return url(URL::signedRoute('wishlist.emails', ['user' => $user->id], absolute: false));
+    }
+
+    /** Email each joiner what is new for them, once a day at most (Manila's day). Returns how many were sent. */
+    public function sendAlerts(): int
+    {
+        $today = now('Asia/Manila')->startOfDay()->utc();
+        $sent = 0;
+
+        User::where('role', 'joiner')
+            ->whereNull('suspended_at')
+            ->where('wishlist_emails', true)
+            ->where(fn ($q) => $q->whereHas('following')->orWhereIn('id', WishlistPlace::select('user_id')))
+            ->whereNotIn('id', DB::table('wishlist_alerts')->select('user_id')->where('emailed_at', '>=', $today))
+            ->chunkById(100, function ($joiners) use (&$sent) {
+                foreach ($joiners as $joiner) {
+                    $trips = $this->untold($joiner, $this->matches($joiner));
+
+                    if ($trips->isEmpty()) {
+                        continue;
+                    }
+
+                    try {
+                        Mail::to($joiner->email)->send(new WishlistMail($joiner, $this->offerings($trips)));
+                    } catch (Throwable $e) {
+                        // Nothing is recorded, so tomorrow's run tries this one again. The others are still written to.
+                        report($e);
+
+                        continue;
+                    }
+
+                    $this->tell($joiner, $trips->modelKeys(), 'emailed_at');
+                    $sent++;
+                }
+            });
+
+        return $sent;
     }
 
     /** Save a place or a province, one of the two. What is already listed for it is not news, so it is recorded as told. */
