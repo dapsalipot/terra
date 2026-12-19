@@ -262,22 +262,36 @@ function waitingCheck(array $attrs = []): HostVerification
     return $check;
 }
 
-function tripMapTown(string $province = 'benguet', string $name = 'Kabayan'): App\Models\Municipality
+function tripMapTown(string $province = 'benguet', string $name = 'Kabayan'): Municipality
 {
-    return App\Models\Municipality::factory()->create(['province' => $province, 'name' => $name]);
+    return Municipality::factory()->create(['province' => $province, 'name' => $name]);
 }
 
 /** A published, payable trip a week out, at a place in the town given (or at the place given). */
-function tripMapTrip(App\Models\Municipality|App\Models\Place $at, array $trip = [], array $departure = [], string $category = 'hike'): App\Models\Trip
+function tripMapTrip(Municipality|Place $at, array $trip = [], array $departure = [], string $category = 'hike'): Trip
 {
-    $place = $at instanceof App\Models\Place ? $at : App\Models\Place::factory()->inMunicipality($at)->create(['category' => $category]);
+    $place = $at instanceof Place ? $at : Place::factory()->inMunicipality($at)->create(['category' => $category]);
 
-    $made = App\Models\Trip::factory()->published()->create($trip + [
-        'host_id' => App\Models\User::factory()->host()->create()->id,
+    $made = Trip::factory()->published()->create($trip + [
+        'host_id' => User::factory()->host()->create()->id,
         'place_id' => $place->id,
     ]);
 
-    App\Models\TripDeparture::factory()->create($departure + ['trip_id' => $made->id, 'starts_at' => now()->addWeek(), 'status' => 'open']);
+    TripDeparture::factory()->create($departure + ['trip_id' => $made->id, 'starts_at' => now()->addWeek(), 'status' => 'open']);
 
     return $made;
+}
+
+/** A trip anyone can book: published, its host able to be paid, at a place in `$province`, leaving next month with seats. */
+function wishTrip(string $province = 'benguet', array $trip = [], array $departure = []): Trip
+{
+    $trip = Trip::factory()->published()->create($trip + ['place_id' => Place::factory()->inProvince($province)]);
+    TripDeparture::factory()->create($departure + ['trip_id' => $trip->id, 'starts_at' => now()->addMonth(), 'capacity' => 10]);
+
+    return $trip;
+}
+
+function wishJoiner(): User
+{
+    return User::factory()->create(['role' => 'joiner']);
 }

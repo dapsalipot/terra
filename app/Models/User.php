@@ -126,7 +126,15 @@ class User extends Authenticatable
             'premium_until' => 'date',
             // Not mass assignable either: only markWelcomed() writes it.
             'welcomed_at' => 'datetime',
+            // Not mass assignable: only the wishlist's switch and its turn-off link write it.
+            'wishlist_emails' => 'boolean',
         ];
+    }
+
+    /** On unless turned off. A model just created has not read the column's default yet. */
+    public function wantsWishlistEmails(): bool
+    {
+        return $this->wishlist_emails ?? true;
     }
 
     /**
