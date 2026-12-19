@@ -194,14 +194,14 @@ it('opens a panel with the trips for a visited province and an Explore link for 
         ->assertDontSee('Another Traveler Kayaks')
         ->assertDontSee('<b>Island</b>', false)
         ->assertDontSee(route('trips.index', ['province' => 'palawan']), false);
-    expect($panel($page))->toBe("Palawan 2 trips El Nido Lagoons {$date($sooner)} Coron <b>Island</b> Hop {$date($later)}");
+    expect($panel($page))->toBe("Palawan 2 trips El Nido Lagoons {$date($sooner)} Coron <b>Island</b> Hop {$date($later)} Tell me about trips here");
 
     $page->call('select', 'benguet')->assertDontSee('El Nido Lagoons');
     expect($panel($page))->toStartWith('Benguet 1 trip Pulag Sunrise');
 
     $page->call('select', 'batanes')->assertDontSee('Pulag Sunrise')
         ->assertSee(route('trips.index', ['province' => 'batanes']), false);
-    expect($panel($page))->toBe('Batanes Locked Join a trip here to unlock it. See trips in Batanes');
+    expect($panel($page))->toBe('Batanes Locked Join a trip here to unlock it. See trips in Batanes Tell me about trips here');
 });
 
 it('ignores a province key it does not know', function () {

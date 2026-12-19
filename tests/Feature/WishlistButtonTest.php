@@ -6,6 +6,7 @@ use App\Livewire\Trips\Index;
 use App\Models\Place;
 use App\Models\User;
 use App\Models\WishlistPlace;
+use App\Services\WishlistService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
 
@@ -16,8 +17,8 @@ it('saves and removes with one tap', function () {
 
     Livewire::actingAs($this->joiner)->test(SaveWish::class, ['placeId' => $trip->place_id])
         ->assertSee('Tell me about new dates')
-        ->call('toggle')->assertSee('On your wishlist')
-        ->call('toggle')->assertSee('Tell me about new dates');
+        ->call('toggle', true)->assertSee('On your wishlist')
+        ->call('toggle', false)->assertSee('Tell me about new dates');
 
     expect(WishlistPlace::count())->toBe(0);
 });
@@ -26,7 +27,7 @@ it('sends a guest to sign up and makes the save when they sign in', function () 
     $trip = wishTrip();
 
     Livewire::test(SaveWish::class, ['placeId' => $trip->place_id, 'returnTo' => route('trips.show', $trip)])
-        ->call('toggle')->assertRedirect(route('register'));
+        ->call('toggle', true)->assertRedirect(route('register'));
     expect(session('url.intended'))->toBe(route('trips.show', $trip));
 
     Auth::login($this->joiner);
@@ -70,4 +71,15 @@ it('offers the province, or the first place the words match, when Explore finds 
     Livewire::test(Index::class, ['province' => 'benguet'])->assertSee('Tell me about trips here');
     Livewire::test(Index::class)->set('search', 'pulag')->assertSee('Tell me about Mount Pulag');
     Livewire::test(Index::class)->set('search', 'zzzz')->assertDontSee('Tell me about');
+});
+
+it('keeps a save when a button still showing unsaved is tapped', function () {
+    $trip = wishTrip();
+    $stale = Livewire::actingAs($this->joiner)->test(SaveWish::class, ['placeId' => $trip->place_id]);
+    app(WishlistService::class)->save($this->joiner, $trip->place_id);
+
+    // Drawn before the save was made elsewhere, so what it asks for is still "save".
+    $stale->call('toggle', true)->assertSee('On your wishlist');
+
+    expect(WishlistPlace::count())->toBe(1);
 });

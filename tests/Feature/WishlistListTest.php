@@ -68,10 +68,10 @@ it('removes only a save of their own', function () {
 
 it('turns the alert emails off and on', function () {
     wished($this->joiner, wishTrip()->place_id);
-    $page = Livewire::actingAs($this->joiner)->test(Wishlist::class)->call('toggleEmails');
+    $page = Livewire::actingAs($this->joiner)->test(Wishlist::class)->call('toggleEmails', false);
     expect($this->joiner->fresh()->wantsWishlistEmails())->toBeFalse();
 
-    $page->call('toggleEmails');
+    $page->call('toggleEmails', true);
     expect($this->joiner->fresh()->wantsWishlistEmails())->toBeTrue();
 });
 
@@ -83,4 +83,15 @@ it('counts what is new on Your trips', function () {
 
 it('shows no wishlist to a host', function () {
     Livewire::actingAs(User::factory()->host()->create())->test(Wishlist::class)->assertDontSee('New for you');
+});
+
+it('leaves the emails off when a switch still showing on is tapped', function () {
+    wished($this->joiner, wishTrip()->place_id);
+    $stale = Livewire::actingAs($this->joiner)->test(Wishlist::class);
+    // Turned off from the link in an email while this page stayed open.
+    $this->joiner->forceFill(['wishlist_emails' => false])->save();
+
+    $stale->call('toggleEmails', false);
+
+    expect($this->joiner->fresh()->wantsWishlistEmails())->toBeFalse();
 });

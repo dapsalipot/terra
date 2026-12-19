@@ -54,7 +54,7 @@
 
                 <div class="flex items-center justify-between gap-3 border-t border-ink/10 pt-1">
                     <span id="wish-emails-label" class="text-sm font-semibold">Email me new dates</span>
-                    <button type="button" role="switch" aria-checked="{{ $emails ? 'true' : 'false' }}" aria-labelledby="wish-emails-label" wire:click="toggleEmails" dusk="wish-emails"
+                    <button type="button" role="switch" aria-checked="{{ $emails ? 'true' : 'false' }}" aria-labelledby="wish-emails-label" wire:click="toggleEmails({{ $emails ? 'false' : 'true' }})" dusk="wish-emails"
                             class="grid h-11 w-14 shrink-0 place-items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/60">
                         <span @class(['relative h-6 w-11 rounded-full transition-colors', 'bg-pine' => $emails, 'bg-ink/30' => ! $emails])>
                             <span @class(['absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform', 'translate-x-[22px]' => $emails, 'translate-x-0.5' => ! $emails])></span>

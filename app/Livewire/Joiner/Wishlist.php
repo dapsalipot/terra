@@ -37,11 +37,11 @@ class Wishlist extends Component
         WishlistPlace::where('user_id', Auth::id())->whereKey($id)->delete();
     }
 
-    public function toggleEmails(): void
+    /** `$on` is what the tapped switch asked for: the emails may have been turned off since this page was drawn. */
+    public function toggleEmails(bool $on): void
     {
-        $user = Auth::user();
         // Not mass assignable: only this switch and the turn-off link write it.
-        $user->forceFill(['wishlist_emails' => ! $user->wantsWishlistEmails()])->save();
+        Auth::user()->forceFill(['wishlist_emails' => $on])->save();
     }
 
     public function placeholder(): string

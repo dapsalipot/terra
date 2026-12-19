@@ -30,7 +30,8 @@ class SaveWish extends Component
         $this->returnTo = $returnTo ?? Livewire::originalUrl();
     }
 
-    public function toggle(WishlistService $wishlist): void
+    /** `$on` is what the tapped button offered, not the opposite of what is stored: a page left open may be behind. */
+    public function toggle(bool $on, WishlistService $wishlist): void
     {
         $user = Auth::user();
 
@@ -42,9 +43,9 @@ class SaveWish extends Component
             return;
         }
 
-        $wishlist->saved($user, $this->placeId, $this->province)
-            ? $wishlist->remove($user, $this->placeId, $this->province)
-            : $wishlist->save($user, $this->placeId, $this->province);
+        $on
+            ? $wishlist->save($user, $this->placeId, $this->province)
+            : $wishlist->remove($user, $this->placeId, $this->province);
     }
 
     public function render()

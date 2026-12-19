@@ -125,3 +125,13 @@ it('runs at 09:00 Manila', function () {
         ->and($event->expression)->toBe('0 9 * * *')
         ->and($event->timezone)->toBe('Asia/Manila');
 });
+
+it('does not call a date news once the joiner has booked it, however that ended', function () {
+    savedFor($this->joiner, $trip = wishTrip());
+    journeyBooking(['joiner_id' => $this->joiner->id, 'status' => 'cancelled'], $trip->departure);
+
+    $this->artisan('wishlist:alerts');
+
+    Mail::assertNothingSent();
+    expect(app(WishlistService::class)->newCount($this->joiner))->toBe(0);
+});

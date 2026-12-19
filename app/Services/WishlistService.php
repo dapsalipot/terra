@@ -241,7 +241,7 @@ class WishlistService
      */
     public function untold(User $user, Collection $trips): Collection
     {
-        $told = $this->alerts($user, $trips->modelKeys())->pluck('trip_id')->flip();
+        $told = $this->alerts($user, $trips->modelKeys())->pluck('trip_id')->merge($this->booked($user, $trips->modelKeys()))->flip();
 
         return $trips->reject(fn (Trip $trip) => $told->has($trip->id))->values();
     }
@@ -256,7 +256,11 @@ class WishlistService
             return [];
         }
 
-        return array_values(array_diff($tripIds, $this->alerts($user, $tripIds)->whereNotNull('seen_at')->pluck('trip_id')->all()));
+        return array_values(array_diff(
+            $tripIds,
+            $this->alerts($user, $tripIds)->whereNotNull('seen_at')->pluck('trip_id')->all(),
+            $this->booked($user, $tripIds),
+        ));
     }
 
     /** Record what matches now as told: it was already listed, so it is never emailed. */
@@ -284,6 +288,19 @@ class WishlistService
     private function wish(User $user, ?int $placeId, ?string $province)
     {
         return WishlistPlace::where(['user_id' => $user->id, 'place_id' => $placeId, 'province' => $province]);
+    }
+
+    /**
+     * @param  list<int>  $tripIds
+     * @return list<int> those `$user` has booked, however that ended: they know of them, so they are never news
+     */
+    private function booked(User $user, array $tripIds): array
+    {
+        return Reservation::where('joiner_id', $user->id)
+            ->join('trip_departures', 'trip_departures.id', '=', 'reservations.trip_departure_id')
+            ->whereIn('trip_departures.trip_id', $tripIds)
+            ->pluck('trip_departures.trip_id')
+            ->all();
     }
 
     /** @param  list<int>  $tripIds */
