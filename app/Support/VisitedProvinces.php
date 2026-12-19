@@ -149,17 +149,26 @@ class VisitedProvinces
             ->all();
     }
 
-    /** The traveler's counted bookings, a row for each place of the trip that is in a Philippine province. */
-    private static function counted(User $user): Builder
+    /**
+     * The bookings that count as having been there: the traveler's own and confirmed, on a departure that has started
+     * and was not cancelled, each joined to its departure. The passport's stamps (PassportStamps) go by the same rule.
+     */
+    public static function bookings(User $user): Builder
     {
         return Reservation::query()
             ->join('trip_departures', 'trip_departures.id', '=', 'reservations.trip_departure_id')
-            ->joinSub(self::tripProvinces(), 'trip_provinces', 'trip_provinces.trip_id', '=', 'trip_departures.trip_id')
             ->where('reservations.joiner_id', $user->id)
             // With a null id the line above means "has no joiner", which is every guest booking.
             ->whereNotNull('reservations.joiner_id')
             ->where('reservations.status', 'confirmed')
             ->where('trip_departures.starts_at', '<', now())
             ->where('trip_departures.status', '!=', 'cancelled');
+    }
+
+    /** The traveler's counted bookings, a row for each place of the trip that is in a Philippine province. */
+    private static function counted(User $user): Builder
+    {
+        return self::bookings($user)
+            ->joinSub(self::tripProvinces(), 'trip_provinces', 'trip_provinces.trip_id', '=', 'trip_departures.trip_id');
     }
 }
