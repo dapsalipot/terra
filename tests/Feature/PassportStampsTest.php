@@ -120,7 +120,8 @@ it('gives a booking its own stamp, and none when the booking does not count', fu
     Carbon::setTestNow('2026-12-20 04:00:00');
     $counted = stampBooking($this->joiner, ['name' => 'Mount Pulag'], ['starts_at' => '2026-10-10 21:00:00']);
 
-    expect(PassportStamps::forBooking($counted))->toBe(['name' => 'Mount Pulag', 'when' => 'OCT 2026', 'inked' => false]);
+    // The picture leans its stamp as the passport page does.
+    expect(PassportStamps::forBooking($counted))->toBe(['name' => 'Mount Pulag', 'when' => 'OCT 2026', 'inked' => false, 'tilt' => PassportStamps::for($this->joiner)->firstWhere('name', 'Mount Pulag')['tilt']]);
 
     ReservationParticipant::factory()->create(['reservation_id' => $counted->id, 'checked_in_at' => now()]);
 

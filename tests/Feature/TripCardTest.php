@@ -248,7 +248,7 @@ it('gives a joiner\'s card the passport stamp of that booking, inked once they a
     $joiner = User::factory()->create(['role' => 'joiner']);
     $booking = cardSeats($trip, 1, attributes: ['joiner_id' => $joiner->id]);
 
-    expect(TripCard::data($trip, $joiner, 'joiner', $booking)['stamp'])->toBe(['name' => 'Mount Pulag', 'when' => 'DEC 2026', 'inked' => false]);
+    expect(TripCard::data($trip, $joiner, 'joiner', $booking)['stamp'])->toBe(['name' => 'Mount Pulag', 'when' => 'DEC 2026', 'inked' => false, 'tilt' => $trip->place_id % 17 - 8]);
 
     ReservationParticipant::factory()->create(['reservation_id' => $booking->id, 'checked_in_at' => now()]);
 

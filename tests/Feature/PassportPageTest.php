@@ -110,7 +110,11 @@ it('is linked from the dashboard with the number of stamps', function () {
     $this->actingAs($this->joiner)->get(route('my.trips'))
         ->assertSeeHtml('href="'.route('my.passport').'"')
         ->assertSee('Your passport')
-        ->assertSeeInOrder(['dusk="my-passport"', '1', 'stamp'], false);
+        ->assertSee('>1 stamp</span>', false);
+
+    passportBooking($this->joiner, 'Mount Apo', 'Apo Traverse');
+
+    $this->actingAs($this->joiner)->get(route('my.trips'))->assertSee('>2 stamps</span>', false);
 });
 
 it('is linked to and from the map', function () {

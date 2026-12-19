@@ -524,7 +524,7 @@ JS;
         $this->browse(function (Browser $browser) use ($joiner, $booking, $white) {
             $this->onScreen($browser, 390, 844, true, function () use ($browser, $joiner, $booking, $white) {
                 // Just inside each disc's left edge, clear of its rings and words.
-                $spots = ['poster' => [753, 315], 'photo' => [78, 340], 'sticker' => [609, 520]];
+                $spots = ['poster' => [753, 315], 'photo' => [78, 340], 'sticker' => [313, 672]];
 
                 foreach (['247,244,236,255' => false, '188,75,38,255' => true] as $disc => $scanned) {
                     if ($scanned) {
@@ -543,6 +543,58 @@ JS;
                         ->assertScript($this->pixel(...$spots['sticker']), $disc);
                     $browser->screenshot('card-stamp-sticker-'.(int) $scanned);
                 }
+            });
+        });
+    }
+
+    /**
+     * Draws the sticker with its longest date line, without the stamp and with it, and counts the solid pixels of the words and
+     * the logo that the stamp changed.
+     */
+    private const COVERED_BY_STAMP = <<<'JS'
+const done = arguments[arguments.length - 1];
+const base = (0, eval)(document.querySelector('[x-data^=shareTrip]').getAttribute('x-data').slice('shareTrip('.length, -1));
+const card = { ...base, premium: true, date: '30 DEC – 2 JAN 2027', joiners: 12, figures: base.figures.filter(({ label }) => label !== 'With') };
+const draw = async (stamp) => {
+    const copy = document.createElement('div');
+    copy.setAttribute('x-data', `shareTrip(${JSON.stringify({ ...card, stamp })})`);
+    copy.innerHTML = '<canvas x-ref="canvas"></canvas>';
+    document.body.append(copy);
+    await new Promise((resolve) => setTimeout(resolve));
+    if (! copy._x_dataStack) Alpine.initTree(copy);
+    const picture = Alpine.$data(copy);
+    picture.style = 'sticker';
+    await picture.draw();
+    const canvas = copy.querySelector('canvas');
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    copy.remove();
+
+    return data;
+};
+
+(async () => {
+    const bare = await draw(null);
+    const stamped = await draw({ name: 'Mount Pulag', when: 'DEC 2026', inked: true, tilt: -8 });
+    let covered = 0;
+    for (let i = 0; i < bare.length; i += 4) {
+        if (bare[i + 3] > 200 && [0, 1, 2, 3].some((part) => stamped[i + part] !== bare[i + part])) covered++;
+    }
+    done(covered);
+})();
+JS;
+
+    public function test_the_stamp_covers_no_words_on_the_sticker(): void
+    {
+        [, $trip] = $this->hostWithTrip();
+        $trip->departure->update(['status' => 'completed', 'starts_at' => '2026-11-14', 'ends_at' => '2026-11-14']);
+        $joiner = User::factory()->create(['role' => 'joiner']);
+        $booking = Reservation::factory()->confirmed()->create(['trip_departure_id' => $trip->departure->id, 'joiner_id' => $joiner->id]);
+
+        $this->browse(function (Browser $browser) use ($joiner, $booking) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $joiner, $booking) {
+                $browser->loginAs($joiner)->visit("/r/{$booking->public_token}")->waitFor('@card-open');
+
+                $this->assertSame(0, $browser->driver->executeAsyncScript(self::COVERED_BY_STAMP), 'the stamp is drawn over words');
             });
         });
     }

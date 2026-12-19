@@ -7,6 +7,7 @@ const MUTED = '#c9c5b6'; // quiet words on pine
 const SOFT = '#b8b4a4';
 const FOOT = '#e6e1d2'; // the dimmest words on the photo's dark foot
 const STICKER = { width: 760, height: 600 }; // a small picture of its own, not a story: its canvas takes this size for it
+const STAMP_ROOM = 160; // added under a stamped sticker, so that the stamp covers no words however long their lines run
 
 /** A province's size and place in its own coordinates. A canvas path cannot say, so an SVG one is asked. */
 function boxOf(d) {
@@ -41,7 +42,7 @@ function drawOutline(ctx, d, { x, y, width, height }, { fill, stroke, line }) {
 
 /**
  * The joiner's passport stamp, as the passport page draws it (components/passport-stamp.blade.php): an opaque disc, so that it
- * reads on anything, terracotta when the host scanned them in and cream when not, leaning a little.
+ * reads on anything, terracotta when the host scanned them in and cream when not, leaning as that place's stamp does on the page.
  */
 function drawStamp(ctx, stamp, { x, y, radius }) {
     const [disc, ink] = stamp.inked ? [TERRA, CREAM] : [CREAM, PINE];
@@ -64,7 +65,7 @@ function drawStamp(ctx, stamp, { x, y, radius }) {
     ctx.save();
     ctx.shadowColor = 'transparent';
     ctx.translate(x, y);
-    ctx.rotate((-6 * Math.PI) / 180);
+    ctx.rotate((stamp.tilt * Math.PI) / 180);
 
     circle(radius * 1.05); // a cream edge, which keeps a terracotta stamp off the terracotta province
     ctx.fillStyle = CREAM;
@@ -308,7 +309,7 @@ function paintSticker(ctx, card, tone) {
     say([card.date, joiners].filter(Boolean).join('  ·  '), 474 + lower + higher, { size: 28, weight: 600, color: quiet, spacing: 3 });
     writeMark(ctx, x, 546 + lower + higher, 52, main, true);
 
-    if (card.stamp) drawStamp(ctx, card.stamp, { x: 676, y: 520, radius: 72 });
+    if (card.stamp) drawStamp(ctx, card.stamp, { x, y: 672 + lower + higher, radius: 72 }); // under the logo
 }
 
 export default function shareTrip(card) {
@@ -357,7 +358,7 @@ export default function shareTrip(card) {
 
             // Setting the size also empties the canvas, and the sticker is not the size of a story.
             const canvas = this.$refs.canvas;
-            [canvas.width, canvas.height] = style === 'sticker' ? [STICKER.width, STICKER.height] : [WIDTH, HEIGHT];
+            [canvas.width, canvas.height] = style === 'sticker' ? [STICKER.width, STICKER.height + (card.stamp ? STAMP_ROOM : 0)] : [WIDTH, HEIGHT];
             const ctx = canvas.getContext('2d');
 
             if (style === 'photo' && ! photo) {

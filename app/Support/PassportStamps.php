@@ -45,7 +45,7 @@ class PassportStamps
                     'trips' => $bookings->unique(fn (Reservation $booking) => $booking->departure->trip_id)->count(),
                     'inked' => $bookings->contains(fn (Reservation $booking) => self::scanned($booking)),
                     // A fixed lean for each place, -8 to 8 degrees, so a stamp never moves between visits to the page.
-                    'tilt' => $place->id % 17 - 8,
+                    'tilt' => self::tilt($place->id),
                     'bookings' => $bookings->map(fn (Reservation $booking) => [
                         'token' => $booking->public_token,
                         'title' => $booking->departure->trip->title,
@@ -60,7 +60,7 @@ class PassportStamps
      * The stamp of this one booking, for its trip's story picture: its own date, and inked only if it was scanned. Null when the
      * booking earns none.
      *
-     * @return array{name: string, when: string, inked: bool}|null
+     * @return array{name: string, when: string, inked: bool, tilt: int}|null
      */
     public static function forBooking(Reservation $booking): ?array
     {
@@ -68,11 +68,17 @@ class PassportStamps
             return null;
         }
 
-        $name = $booking->departure->trip?->place?->name;
+        $place = $booking->departure->trip?->place;
 
-        return filled($name)
-            ? ['name' => $name, 'when' => self::month(self::day($booking)), 'inked' => self::scanned($booking)]
+        return filled($place?->name)
+            ? ['name' => $place->name, 'when' => self::month(self::day($booking)), 'inked' => self::scanned($booking), 'tilt' => self::tilt($place->id)]
             : null;
+    }
+
+    /** A place's stamp always leans the same way, on the page and on the picture. */
+    private static function tilt(int $placeId): int
+    {
+        return $placeId % 17 - 8;
     }
 
     private static function day(Reservation $booking): CarbonImmutable
