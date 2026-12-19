@@ -158,6 +158,7 @@ class PlaceService
             $this->moveReviews($from, $into);
             $this->moveDrafts($from, $into);
             $this->rememberMerge($from, $into);
+            app(WishlistService::class)->movePlace($from->id, $into->id);
             $from->delete();
         });
     }

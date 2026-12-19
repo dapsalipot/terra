@@ -6,12 +6,13 @@ use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\User;
 use App\Models\WishlistPlace;
+use App\Support\Provinces;
 use App\Support\VisitedProvinces;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The wishlist's rules: what a joiner wants to hear about and which dates that turns up.
+ * The wishlist's rules: what a joiner wants to hear about, which dates that turns up, and what they have been told.
  *
  * A target is a saved place, a saved province or a followed host. A trip runs on one date, so a
  * trip here is one date.
@@ -66,5 +67,105 @@ class WishlistService
             ->get()
             ->filter(fn (Trip $trip) => $trip->departures->contains(fn ($date) => $date->capacity > (int) $date->seats_held))
             ->values();
+    }
+
+    /** Save a place or a province, one of the two. What is already listed for it is not news, so it is recorded as told. */
+    public function save(User $user, ?int $placeId = null, ?string $province = null): void
+    {
+        if (! self::isFor($user) || ($placeId === null) === ($province === null)
+            || ($province !== null && Provinces::label($province) === null)) {
+            return;
+        }
+
+        $wish = WishlistPlace::firstOrCreate(['user_id' => $user->id, 'place_id' => $placeId, 'province' => $province]);
+
+        if ($wish->wasRecentlyCreated) {
+            // Only what was just saved: a date still waiting to be emailed from another save must not be swallowed.
+            $this->baseline($user, $placeId !== null ? ['places' => [$placeId]] : ['provinces' => [$province]]);
+        }
+    }
+
+    public function remove(User $user, ?int $placeId = null, ?string $province = null): void
+    {
+        $this->wish($user, $placeId, $province)->delete();
+    }
+
+    public function saved(User $user, ?int $placeId = null, ?string $province = null): bool
+    {
+        return $this->wish($user, $placeId, $province)->exists();
+    }
+
+    /**
+     * Record that `$user` has been told about these dates, and with `$mark` how: `emailed_at` or `seen_at`.
+     *
+     * @param  list<int>  $tripIds
+     */
+    public function tell(User $user, array $tripIds, ?string $mark = null): void
+    {
+        if (! $tripIds) {
+            return;
+        }
+
+        DB::table('wishlist_alerts')->insertOrIgnore(array_map(
+            fn (int $tripId) => ['user_id' => $user->id, 'trip_id' => $tripId, 'created_at' => now()],
+            array_values($tripIds),
+        ));
+
+        if ($mark !== null) {
+            $this->alerts($user, $tripIds)->whereNull($mark)->update([$mark => now()]);
+        }
+    }
+
+    /**
+     * @param  Collection<int, Trip>  $trips
+     * @return Collection<int, Trip> those `$user` has not been told about
+     */
+    public function untold(User $user, Collection $trips): Collection
+    {
+        $told = $this->alerts($user, $trips->modelKeys())->pluck('trip_id')->flip();
+
+        return $trips->reject(fn (Trip $trip) => $told->has($trip->id))->values();
+    }
+
+    /**
+     * @param  list<int>  $tripIds
+     * @return list<int> those `$user` has not seen in the list
+     */
+    public function unseen(User $user, array $tripIds): array
+    {
+        return array_values(array_diff($tripIds, $this->alerts($user, $tripIds)->whereNotNull('seen_at')->pluck('trip_id')->all()));
+    }
+
+    /** Record what matches now as told: it was already listed, so it is never emailed. */
+    public function baseline(User $user, ?array $targets = null): void
+    {
+        $this->tell($user, $this->matches($user, $targets)->modelKeys());
+    }
+
+    /** The same for every follow that already exists, run once by the migration that brings the wishlist in. */
+    public function baselineFollows(): void
+    {
+        User::where('role', 'joiner')->whereHas('following')
+            ->chunkById(100, fn ($joiners) => $joiners->each(fn (User $joiner) => $this->baseline($joiner)));
+    }
+
+    /** Staff merged one place into another: its saves go with it. Where a joiner had both, the save of the one kept stays. */
+    public function movePlace(int $from, int $into): void
+    {
+        $both = WishlistPlace::where('place_id', $into)->pluck('user_id');
+        WishlistPlace::where('place_id', $from)->whereIn('user_id', $both)->delete();
+        WishlistPlace::where('place_id', $from)->update(['place_id' => $into]);
+    }
+
+    /** This one save. A null column is matched as null, so a place's save and a province's never meet. */
+    private function wish(User $user, ?int $placeId, ?string $province)
+    {
+        return WishlistPlace::where(['user_id' => $user->id, 'place_id' => $placeId, 'province' => $province]);
+    }
+
+    /** @param  list<int>  $tripIds */
+    private function alerts(User $user, array $tripIds)
+    {
+        return DB::table('wishlist_alerts')->where('user_id', $user->id)->whereIn('trip_id', $tripIds);
     }
 }

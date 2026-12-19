@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\WishlistService;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -33,6 +34,9 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->boolean('wishlist_emails')->default(true);
         });
+
+        // Nothing already listed for a follow that exists today is ever emailed. On a new database there is none.
+        app(WishlistService::class)->baselineFollows();
     }
 
     public function down(): void

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\WishlistService;
 use App\Support\Premium;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -280,8 +281,13 @@ class User extends Authenticatable
         if ($host->id === $this->id || ! $host->isHost()) {
             return;
         }
-        $this->following()->syncWithoutDetaching([$host->id]);
+        $attached = $this->following()->syncWithoutDetaching([$host->id])['attached'];
         $host->refreshFollowerCount();
+
+        // What the host already has up is not news to a new follower: only dates listed from now on are emailed.
+        if ($attached && WishlistService::isFor($this)) {
+            app(WishlistService::class)->baseline($this, ['hosts' => [$host->id]]);
+        }
     }
 
     public function unfollow(User $host): void
