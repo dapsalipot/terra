@@ -146,6 +146,7 @@
                         <a href="{{ route('trips.index', ['province' => $selected]) }}" wire:navigate dusk="map-see-trips"
                            class="mt-4 inline-flex min-h-[48px] items-center rounded-full bg-pine px-6 font-semibold text-cream transition-colors hover:bg-pine/90">See trips in {{ $name }}</a>
                     @endif
+                    <div class="mt-4"><livewire:save-wish :province="$selected" label="Tell me about trips here" :key="'wish-'.$selected" /></div>
                 </div>
             @else
                 @if($veiled)

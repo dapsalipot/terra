@@ -89,6 +89,11 @@
                     <p class="text-ink/65 mt-1">Try widening your filters.</p>
                 @endif
                 @endif
+                @if($provinceName)
+                    <div class="mt-4 flex justify-center"><livewire:save-wish :province="$province" label="Tell me about trips here" :key="'wish-province-'.$province" /></div>
+                @elseif($wishPlace)
+                    <div class="mt-4 flex justify-center"><livewire:save-wish :place-id="$wishPlace->id" :label="'Tell me about '.$wishPlace->name" :key="'wish-place-'.$wishPlace->id" /></div>
+                @endif
             </div>
         @endforelse
 

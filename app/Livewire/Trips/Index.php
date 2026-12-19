@@ -131,7 +131,10 @@ class Index extends Component
                 VisitedProvinces::tripProvinces()->where('province', $this->province)->select('trip_id')))
             ->exists();
 
-        return view('livewire.trips.index', compact('trips', 'countries', 'categories', 'provinces', 'provinceName', 'nothingListed', 'invite', 'hostedBefore'))
+        // Nothing to show for a search: offer to say when there is, for the place the words mean. A picked province speaks for itself.
+        $wishPlace = $trips->isEmpty() && ! $provinceName && $this->search !== '' ? Place::matching($this->search)->first() : null;
+
+        return view('livewire.trips.index', compact('trips', 'countries', 'categories', 'provinces', 'provinceName', 'nothingListed', 'invite', 'hostedBefore', 'wishPlace'))
             ->layout('components.layouts.site');
     }
 }

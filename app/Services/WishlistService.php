@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Place;
 use App\Models\Reservation;
 use App\Models\Trip;
 use App\Models\User;
@@ -19,6 +20,9 @@ use Illuminate\Support\Facades\DB;
  */
 class WishlistService
 {
+    /** Where a guest's save waits, in their session, until they sign in. */
+    private const PENDING = 'wishlist.pending';
+
     /** Saving is a joiner's: a host or staff account has no wishlist. */
     public static function isFor(?User $user): bool
     {
@@ -73,7 +77,9 @@ class WishlistService
     public function save(User $user, ?int $placeId = null, ?string $province = null): void
     {
         if (! self::isFor($user) || ($placeId === null) === ($province === null)
-            || ($province !== null && Provinces::label($province) === null)) {
+            || ($province !== null && Provinces::label($province) === null)
+            // Staff can merge or delete a place while a guest's save waits, or while a page showing it is open.
+            || ($placeId !== null && ! Place::whereKey($placeId)->exists())) {
             return;
         }
 
@@ -82,6 +88,19 @@ class WishlistService
         if ($wish->wasRecentlyCreated) {
             // Only what was just saved: a date still waiting to be emailed from another save must not be swallowed.
             $this->baseline($user, $placeId !== null ? ['places' => [$placeId]] : ['provinces' => [$province]]);
+        }
+    }
+
+    public function hold(?int $placeId, ?string $province): void
+    {
+        session()->put(self::PENDING, ['place_id' => $placeId, 'province' => $province]);
+    }
+
+    /** Make the save a guest left, now that they are signed in. It is dropped for an account that has no wishlist. */
+    public function claimPending(User $user): void
+    {
+        if ($wish = session()->pull(self::PENDING)) {
+            $this->save($user, $wish['place_id'], $wish['province']);
         }
     }
 

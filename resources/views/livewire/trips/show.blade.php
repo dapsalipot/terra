@@ -49,6 +49,16 @@
         </div>
     @endif
 
+    {{-- A way to hear about this place's next dates, on a flat colour under the hero like the host's bar above. --}}
+    @if(! auth()->user() || \App\Services\WishlistService::isFor(auth()->user()))
+        <div class="border-b border-ink/10 bg-surface">
+            <div class="max-w-[1600px] mx-auto px-6 lg:px-10 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <p class="mr-auto text-sm text-ink/70">Want other dates at {{ $trip->place->name }}?</p>
+                <livewire:save-wish :place-id="$trip->place_id" :key="'wish-trip-'.$trip->id" />
+            </div>
+        </div>
+    @endif
+
     {{--
         max-w-5xl left 352px of empty canvas down each side of a 1728px screen — 41% of the
         display — while squeezing the content column to 576px, which is what made the page run
