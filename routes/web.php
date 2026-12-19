@@ -23,6 +23,7 @@ use App\Livewire\Host\Scanner;
 use App\Livewire\Host\Trips\Create;
 use App\Livewire\Joiner\Dashboard;
 use App\Livewire\Joiner\Map;
+use App\Livewire\Joiner\Passport;
 use App\Livewire\Premium\Voucher;
 use App\Livewire\Reservations\Pass;
 use App\Livewire\Reservations\Register;
@@ -68,6 +69,10 @@ Route::get('/my-trips', Dashboard::class)
 // Your Philippines: the provinces a joiner's own trips have filled in. A host is sent to their console.
 Route::get('/my-map', Map::class)
     ->middleware('auth')->name('my.map');
+
+// Your passport: a stamp for each place those trips have taken them. A host is sent to their console.
+Route::get('/my-passport', Passport::class)
+    ->middleware('auth')->name('my.passport');
 
 Route::view('profile', 'profile')
     ->middleware(['auth'])
