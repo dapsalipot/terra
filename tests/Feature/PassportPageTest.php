@@ -103,3 +103,32 @@ it('inks a scanned stamp in terracotta and leaves the others pine', function () 
         ->and($html)->toMatch('/data-stamp="inked"[^>]*text-terra/')
         ->and($html)->toMatch('/data-stamp="plain"[^>]*text-pine/');
 });
+
+it('is linked from the dashboard with the number of stamps', function () {
+    passportBooking($this->joiner);
+
+    $this->actingAs($this->joiner)->get(route('my.trips'))
+        ->assertSeeHtml('href="'.route('my.passport').'"')
+        ->assertSee('Your passport')
+        ->assertSeeInOrder(['dusk="my-passport"', '1', 'stamp'], false);
+});
+
+it('is linked to and from the map', function () {
+    $this->actingAs($this->joiner)->get(route('my.map'))->assertSeeHtml('dusk="map-passport"');
+    $this->actingAs($this->joiner)->get(route('my.passport'))->assertSeeHtml('dusk="passport-map"');
+});
+
+it('is in the phone actions for a joiner only', function () {
+    $link = 'href="'.route('my.passport').'"';
+
+    $this->get(route('trips.index'))->assertDontSee($link, false);
+    $this->actingAs(User::factory()->create(['role' => 'host']))->get(route('trips.index'))->assertDontSee($link, false);
+    $this->actingAs($this->joiner)->get(route('trips.index'))->assertSee($link, false)->assertSee('Your passport');
+});
+
+it('lights the Home tab on the phone bar, as the map does', function () {
+    $lit = '/dusk="tab-home"[^>]*aria-current|aria-current="page"[^>]*dusk="tab-home"/';
+
+    expect($this->actingAs($this->joiner)->get(route('my.map'))->getContent())->toMatch($lit)
+        ->and($this->actingAs($this->joiner)->get(route('my.passport'))->getContent())->toMatch($lit);
+});

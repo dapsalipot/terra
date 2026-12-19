@@ -53,12 +53,20 @@
             <h1 class="tracking-tight font-semibold text-3xl mb-1">Your trips</h1>
             <p class="text-ink/65">Everything you have booked, and anything still waiting on you.</p>
         </div>
-        <a href="{{ route('my.map') }}" wire:navigate dusk="my-map"
-           class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-ink/15 bg-surface pl-4 pr-2 text-sm font-semibold transition-colors hover:border-ink/35">
-            <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-terra" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4.5 7v12L9 17l6 2 4.5-2V5L15 7z"/><path d="M9 5v12M15 7v12"/></svg>
-            Your Philippines
-            <span class="rounded-full bg-sand px-2.5 py-1 text-xs text-ink/70">{{ $provinceCount }} of {{ count(\App\Support\Provinces::keys()) }}<span class="sr-only"> provinces</span></span>
-        </a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('my.map') }}" wire:navigate dusk="my-map"
+               class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-ink/15 bg-surface pl-4 pr-2 text-sm font-semibold transition-colors hover:border-ink/35">
+                <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-terra" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 4.5 7v12L9 17l6 2 4.5-2V5L15 7z"/><path d="M9 5v12M15 7v12"/></svg>
+                Your Philippines
+                <span class="rounded-full bg-sand px-2.5 py-1 text-xs text-ink/70">{{ $provinceCount }} of {{ count(\App\Support\Provinces::keys()) }}<span class="sr-only"> provinces</span></span>
+            </a>
+            <a href="{{ route('my.passport') }}" wire:navigate dusk="my-passport"
+               class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-ink/15 bg-surface pl-4 pr-2 text-sm font-semibold transition-colors hover:border-ink/35">
+                <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-terra" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13V9.5C10 8 9 7.5 9 6a3 3 0 0 1 6 0c0 1.500-1 2-1 3.500V13h4a2 2 0 0 1 2 2v2H4v-2a2 2 0 0 1 2-2zM5 21h14"/></svg>
+                Your passport
+                <span class="rounded-full bg-sand px-2.5 py-1 text-xs text-ink/70">{{ $stampCount }} {{ \Illuminate\Support\Str::plural('stamp', $stampCount) }}</span>
+            </a>
+        </div>
     </div>
 
     {{-- A new account is offered the tour of the site here, once. It reads nothing of this page and asks nothing of it. --}}

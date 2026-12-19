@@ -11,6 +11,7 @@ use App\Services\MagicLinkService;
 use App\Services\PhilippineHolidays;
 use App\Services\ReservationService;
 use App\Support\DaySpan;
+use App\Support\PassportStamps;
 use App\Support\PlaceCategories;
 use App\Support\TrailStats;
 use App\Support\VisitedProvinces;
@@ -708,6 +709,7 @@ class Dashboard extends Component
             // For the Your Philippines button. Only a confirmed trip that has gone can fill a province, so a
             // joiner without one is not worth the query.
             'provinceCount' => $past->contains('status', 'confirmed') ? count(VisitedProvinces::for($user)) : 0,
+            'stampCount' => PassportStamps::for($user)->count(),
             'attention' => $attention,
             'needsAction' => $needsAction,
             'upcoming' => $upcoming,

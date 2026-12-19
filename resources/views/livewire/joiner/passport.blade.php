@@ -26,6 +26,7 @@
 
     <header class="mb-6">
         <h1 class="mb-1 text-3xl font-semibold tracking-tight">Your passport</h1>
+        <a href="{{ route('my.map') }}" wire:navigate dusk="passport-map" class="float-right inline-flex min-h-[44px] items-center text-sm font-semibold text-terra-deep underline underline-offset-4">Your Philippines</a>
         @if($stamps->isNotEmpty())
             <p class="text-ink/65" dusk="passport-count">{{ $stamps->count() }} {{ \Illuminate\Support\Str::plural('stamp', $stamps->count()) }}</p>
         @endif

@@ -101,20 +101,20 @@ it('keeps Home lit on the pages of a joiner\'s trips', function () {
 it('offers a guest the hosts, hosting, signing up and help in the tray, and no way to log out', function () {
     $html = $this->get('/trips')->assertOk()->assertDontSee('dusk="more-logout"', false)->getContent();
 
-    expect(trayLinks($html))->toBe([route('hosts.index'), route('register', ['role' => 'host']), route('register'), route('help')]);
+    expect(trayLinks($html))->toBe([route('trips.map'), route('hosts.index'), route('register', ['role' => 'host']), route('register'), route('help')]);
 });
 
-it('offers a joiner their map, the hosts and help in the tray, with a way to log out', function () {
+it('offers a joiner their map and passport, the hosts and help in the tray, with a way to log out', function () {
     $html = $this->actingAs(User::factory()->create(['role' => 'joiner']))->get('/trips')->assertOk()
         ->assertSee('dusk="more-logout"', false)->getContent();
 
-    expect(trayLinks($html))->toBe([route('my.map'), route('hosts.index'), route('help')]);
+    expect(trayLinks($html))->toBe([route('trips.map'), route('my.map'), route('my.passport'), route('hosts.index'), route('help')]);
 });
 
 it('offers a host a new trip, their trips, the hosts and help in the tray', function () {
     $html = $this->actingAs(tabbarHost())->get('/trips')->assertOk()->assertSee('dusk="more-logout"', false)->getContent();
 
-    expect(trayLinks($html))->toBe([route('host.trips.create'), route('host.trips.index'), route('hosts.index'), route('help')]);
+    expect(trayLinks($html))->toBe([route('trips.map'), route('host.trips.create'), route('host.trips.index'), route('hosts.index'), route('help')]);
 });
 
 it('marks the tab for the page you are on', function () {

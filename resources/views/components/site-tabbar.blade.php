@@ -12,11 +12,12 @@
     'plus' => 'M12 5.5v13M5.5 12h13',
     'pin' => 'M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z',
     'map' => 'M9 5 4.5 7v12L9 17l6 2 4.5-2V5L15 7zM9 5v12M15 7v12',
+    'passport' => 'M10 13V9.5C10 8 9 7.5 9 6a3 3 0 0 1 6 0c0 1.500-1 2-1 3.500V13h4a2 2 0 0 1 2 2v2H4v-2a2 2 0 0 1 2-2zM5 21h14',
 ])
 @php($go = fn (string $label, string $href, string $icon, bool $active = false) => compact('label', 'href', 'icon', 'active'))
 @php($hosts = $go('Hosts', route('hosts.index'), $ico['hosts'], request()->routeIs('hosts.*')))
 {{-- A host has their own console, so a joiner's pages are never lit for them. --}}
-@php($mine = ! $me?->isHost() && request()->routeIs('my.trips', 'my.map', 'reservations.*', 'chat.*'))
+@php($mine = ! $me?->isHost() && request()->routeIs('my.trips', 'my.map', 'my.passport', 'reservations.*', 'chat.*'))
 
 {{-- Home is the dashboard once there is an account (the home page is for guests, who are sent on from it), so it leads there. --}}
 @php($tabs = [
@@ -32,7 +33,7 @@
 @php($links = match (true) {
     ! $me => [$map, $hosts, $go('Host your trips', route('register', ['role' => 'host']), $ico['plus']), $go('Sign up', route('register'), $ico['account'])],
     $me->isHost() => [$map, $go('Post a trip', route('host.trips.create'), $ico['plus']), $go('My trips', route('host.trips.index'), $ico['list']), $hosts],
-    $me->role === 'joiner' => [$map, $go('Your Philippines', route('my.map'), $ico['pin']), $hosts],
+    $me->role === 'joiner' => [$map, $go('Your Philippines', route('my.map'), $ico['pin']), $go('Your passport', route('my.passport'), $ico['passport']), $hosts],
     default => [$map, $hosts],
 })
 

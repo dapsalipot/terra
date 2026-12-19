@@ -38,6 +38,7 @@
 
     <header class="mb-6">
         <h1 class="mb-1 text-3xl font-semibold tracking-tight">Your Philippines</h1>
+        <a href="{{ route('my.passport') }}" wire:navigate dusk="map-passport" class="float-right inline-flex min-h-[44px] items-center text-sm font-semibold text-terra-deep underline underline-offset-4">Your passport</a>
         <p class="text-ink/65"><span class="font-semibold text-ink">{{ $visited }}</span> of {{ $total }} provinces unlocked{{ $veiled ? ', '.count($veiled).' from earlier trips' : '' }}</p>
         <div class="mt-3 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-ink/10" aria-hidden="true">
             <div class="h-full rounded-full bg-terra" style="width: {{ round($visited / $total * 100, 1) }}%"></div>
