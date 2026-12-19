@@ -5,6 +5,7 @@ namespace Tests\Browser;
 use App\Models\HostProfile;
 use App\Models\Place;
 use App\Models\Reservation;
+use App\Models\ReservationParticipant;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
@@ -507,6 +508,41 @@ JS;
                     ->assertScript($this->pixel(5, 5), self::PINE)
                     ->assertScript('document.querySelector("[dusk=card-style-sticker]").disabled', true)
                     ->assertAttribute('[data-card-ready]', 'data-card-file', "joinr-{$trip->slug}-poster.png");
+            });
+        });
+    }
+
+    public function test_a_finished_booking_stamps_the_picture_terracotta_when_scanned_and_cream_when_not(): void
+    {
+        [, $trip] = $this->hostWithTrip();
+        $trip->departure->update(['status' => 'completed', 'starts_at' => '2026-11-14', 'ends_at' => '2026-11-14']);
+        $joiner = User::factory()->create(['role' => 'joiner']);
+        $joiner->turnPremiumOn(); // for the sticker
+        $booking = Reservation::factory()->confirmed()->create(['trip_departure_id' => $trip->departure->id, 'joiner_id' => $joiner->id, 'party_size' => 1]);
+        [$white] = $this->photos();
+
+        $this->browse(function (Browser $browser) use ($joiner, $booking, $white) {
+            $this->onScreen($browser, 390, 844, true, function () use ($browser, $joiner, $booking, $white) {
+                // Just inside each disc's left edge, clear of its rings and words.
+                $spots = ['poster' => [753, 315], 'photo' => [78, 340], 'sticker' => [609, 520]];
+
+                foreach (['247,244,236,255' => false, '188,75,38,255' => true] as $disc => $scanned) {
+                    if ($scanned) {
+                        ReservationParticipant::factory()->create(['reservation_id' => $booking->id, 'checked_in_at' => now()]);
+                    }
+
+                    $browser->loginAs($joiner)->visit("/r/{$booking->public_token}")->waitFor('@card-open');
+                    $this->tap($browser, 'card-open')->waitFor('[data-card-ready="poster"]')
+                        ->assertScript($this->pixel(...$spots['poster']), $disc);
+                    $this->assertSame(0, $browser->script(self::STRAYS)[0], 'the stamp reaches the side margins');
+                    $browser->screenshot('card-stamp-poster-'.(int) $scanned);
+                    $this->tap($browser, 'card-style-photo')->attach('@card-photo', $white)->waitFor('[data-card-ready="photo"]')
+                        ->assertScript($this->pixel(...$spots['photo']), $disc);
+                    $browser->screenshot('card-stamp-photo-'.(int) $scanned);
+                    $this->tap($browser, 'card-style-sticker')->waitFor('[data-card-ready="sticker"]')
+                        ->assertScript($this->pixel(...$spots['sticker']), $disc);
+                    $browser->screenshot('card-stamp-sticker-'.(int) $scanned);
+                }
             });
         });
     }

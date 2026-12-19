@@ -54,6 +54,8 @@ class TripCard
             'trail' => $trail !== [],
             'figures' => array_slice($figures, 0, self::ROW),
             'more' => array_slice($figures, self::ROW, self::ROW),
+            // Their passport stamp for this booking, drawn onto the picture. None on a host's card, or on a guest booking.
+            'stamp' => $as === 'joiner' && $booking ? PassportStamps::forBooking($booking) : null,
             'outline' => $province ? (collect(Provinces::paths())->firstWhere('key', $province)['d'] ?? null) : null,
             // Only a cover the host uploaded: the trip page's stock picture is not this trip.
             'cover' => $trip->cover_photo ? Storage::disk('public')->url($trip->cover_photo) : null,

@@ -39,6 +39,58 @@ function drawOutline(ctx, d, { x, y, width, height }, { fill, stroke, line }) {
     ctx.restore();
 }
 
+/**
+ * The joiner's passport stamp, as the passport page draws it (components/passport-stamp.blade.php): an opaque disc, so that it
+ * reads on anything, terracotta when the host scanned them in and cream when not, leaning a little.
+ */
+function drawStamp(ctx, stamp, { x, y, radius }) {
+    const [disc, ink] = stamp.inked ? [TERRA, CREAM] : [CREAM, PINE];
+    const words = stamp.name.trim().toUpperCase().split(/\s+/);
+    let lines = [words.join(' ')];
+
+    // Two lines at most, broken where the longer one is shortest.
+    if (words.length > 1 && lines[0].length > 9) {
+        const longer = (pair) => Math.max(pair[0].length, pair[1].length);
+        lines = words.slice(1)
+            .map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
+            .sort((a, b) => longer(a) - longer(b))[0];
+    }
+
+    const circle = (r) => {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+    };
+
+    ctx.save();
+    ctx.shadowColor = 'transparent';
+    ctx.translate(x, y);
+    ctx.rotate((-6 * Math.PI) / 180);
+
+    circle(radius * 1.05); // a cream edge, which keeps a terracotta stamp off the terracotta province
+    ctx.fillStyle = CREAM;
+    ctx.fill();
+    circle(radius);
+    ctx.fillStyle = disc;
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = radius * 0.045;
+    circle(radius * 0.88);
+    ctx.stroke();
+    ctx.lineWidth = radius * 0.015;
+    circle(radius * 0.8);
+    ctx.stroke();
+
+    // One size for every line, as small as the longest needs to stay inside the inner ring.
+    const room = radius * 1.4;
+    ctx.font = type(radius * 0.31, 700);
+    const widest = Math.max(...lines.map((line) => ctx.measureText(line).width));
+    const size = radius * 0.31 * Math.min(1, room / widest);
+    const top = lines.length === 1 ? size * 0.15 : -size * 0.4;
+    lines.forEach((line, i) => write(ctx, line, 0, top + i * size * 1.1, { size, weight: 700, color: ink, align: 'center', max: room }));
+    write(ctx, stamp.when, 0, radius * 0.52, { size: radius * 0.19, weight: 600, color: ink, align: 'center', max: radius * 1.15, spacing: 2 });
+    ctx.restore();
+}
+
 /** A row of figures, each a small label over its value. */
 function writeFigures(ctx, items, { x, y, width, color, muted, size }) {
     const column = width / items.length;
@@ -147,8 +199,12 @@ function paintPoster(ctx, card) {
     if (card.outline) {
         drawOutline(ctx, card.outline, { x: 120, y: 190, width: 840, height: 800 - lift + drop }, { fill: TERRA, stroke: CREAM, line: 7 });
     } else {
-        writeTitle(ctx, card.title, { x: 80, y: 190, width: WIDTH - 160, height: 800 + drop });
+        // The stamp takes the top of the box the title would otherwise be centred in.
+        const under = card.stamp ? 250 : 0;
+        writeTitle(ctx, card.title, { x: 80, y: 190 + under, width: WIDTH - 160, height: 800 + drop - under });
     }
+
+    if (card.stamp) drawStamp(ctx, card.stamp, { x: 875, y: 315, radius: 128 });
 
     write(ctx, card.place, 80, 1112 - lift + drop, { size: card.trail ? 140 : 170, weight: 700, color: CREAM });
     write(ctx, card.where, 80, 1182 - lift + drop, { size: 52, weight: 500, color: MUTED });
@@ -194,6 +250,8 @@ function paintPhoto(ctx, card, photo) {
         drawOutline(ctx, card.outline, { x: WIDTH - 80 - 330, y: 70, width: 330, height: 420 }, { fill: 'rgba(255, 255, 255, .2)', stroke: 'rgba(255, 255, 255, .9)', line: 6 });
     }
     ctx.restore();
+
+    if (card.stamp) drawStamp(ctx, card.stamp, { x: 200, y: 340, radius: 128 });
 
     write(ctx, clip(ctx, card.title.toUpperCase(), ` · ${card.date}`, { size: 38, weight: 600, spacing: 3 }), 80, 1296, { size: 38, weight: 600, color: FOOT, spacing: 3 });
     write(ctx, card.place, 80, 1440, { size: 150, weight: 700, color: '#fff' });
@@ -249,6 +307,8 @@ function paintSticker(ctx, card, tone) {
     const joiners = card.joiners && ! said ? `${card.joiners} JOINER${card.joiners === 1 ? '' : 'S'}` : null;
     say([card.date, joiners].filter(Boolean).join('  ·  '), 474 + lower + higher, { size: 28, weight: 600, color: quiet, spacing: 3 });
     writeMark(ctx, x, 546 + lower + higher, 52, main, true);
+
+    if (card.stamp) drawStamp(ctx, card.stamp, { x: 676, y: 520, radius: 72 });
 }
 
 export default function shareTrip(card) {

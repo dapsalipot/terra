@@ -2,6 +2,7 @@
 
 use App\Models\Place;
 use App\Models\Reservation;
+use App\Models\ReservationParticipant;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
@@ -240,4 +241,25 @@ it("draws a joiner's card from the date they were booked on, when the trip has r
 
     expect(TripCard::data($trip, null, 'joiner', $booking))->toMatchArray(['date' => '6 FEB 2027', 'top' => 'MIKA · 6 FEB 2027', 'joiners' => 2])
         ->and(TripCard::data($trip, $trip->host, 'host'))->toMatchArray(['date' => '14 DEC 2026', 'joiners' => 3]);
+});
+
+it('gives a joiner\'s card the passport stamp of that booking, inked once they are scanned in', function () {
+    $trip = cardTrip();
+    $joiner = User::factory()->create(['role' => 'joiner']);
+    $booking = cardSeats($trip, 1, attributes: ['joiner_id' => $joiner->id]);
+
+    expect(TripCard::data($trip, $joiner, 'joiner', $booking)['stamp'])->toBe(['name' => 'Mount Pulag', 'when' => 'DEC 2026', 'inked' => false]);
+
+    ReservationParticipant::factory()->create(['reservation_id' => $booking->id, 'checked_in_at' => now()]);
+
+    expect(TripCard::data($trip, $joiner, 'joiner', $booking->fresh())['stamp']['inked'])->toBeTrue()
+        ->and(TripCard::data($trip, null, 'host')['stamp'])->toBeNull();
+});
+
+it('gives a guest booking no stamp, whoever opens its link', function () {
+    $trip = cardTrip();
+    $booking = cardSeats($trip, 1, attributes: ['joiner_id' => null]);
+
+    expect(TripCard::data($trip, null, 'joiner', $booking)['stamp'])->toBeNull()
+        ->and(TripCard::data($trip, User::factory()->create(['role' => 'joiner']), 'joiner', $booking)['stamp'])->toBeNull();
 });

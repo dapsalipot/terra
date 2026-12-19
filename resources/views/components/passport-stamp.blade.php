@@ -33,7 +33,6 @@
         // Geist's capitals are about 0.68 of their size wide. A name too long even at the smallest size is squeezed to the ring.
         $longest = max(array_map('mb_strlen', $lines));
         $size = max(8, min(15, (int) floor(86 / (0.68 * $longest))));
-        $squeeze = 0.68 * $size * $longest > 90;
         $top = count($lines) === 1 ? 58 : 58 - $size / 2;
     @endphp
 
@@ -42,7 +41,7 @@
         <circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-width="1" />
         @foreach($lines as $i => $line)
             <text x="60" y="{{ $top + $i * ($size + 1) }}" text-anchor="middle" font-size="{{ $size }}" font-weight="700" fill="currentColor"
-                  @if($squeeze) textLength="90" lengthAdjust="spacingAndGlyphs" @endif>{{ $line }}</text>
+                  @if(0.68 * $size * mb_strlen($line) > 90) textLength="90" lengthAdjust="spacingAndGlyphs" @endif>{{ $line }}</text>
         @endforeach
         <text x="60" y="87" text-anchor="middle" font-size="9" font-weight="600" letter-spacing="1" fill="currentColor">{{ $when }}</text>
     </svg>
